@@ -53,6 +53,6 @@ puzzle_template = PuzzleTemplate(
 
 
 json_data = puzzle_template.model_dump_json(indent=4)  # 转换为 JSON
-# print(json_data)
+print(json_data)
 new_template = PuzzleTemplate.model_validate_json(json_data)  # 从 JSON 反序列化
 print(new_template.base_conditions["base"])

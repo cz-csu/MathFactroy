@@ -48,6 +48,7 @@ answer: D, B, B
       "domain": "[p_num // 2, p_num // 1.5]"
     }
   },
+  "custom_operator": null,
   "derived_vars": {
     "names": "generate_letters(p_num)",
     "name_desc": "'、'.join(names)"
@@ -66,10 +67,16 @@ answer: D, B, B
   },
   "extra_conditions": {
     "extra1": {
+      "formula": "gen_event_count_condition(_p, 'equal', 1)",
+      "desc": "{_p[0]}和{_p[1]}至少选派一个，但不能都选派。",
       "domain": "[1, 3]",
-      "pool_vals": "choose(events, 2, extra1_num)",
-      "formula": "gen_event_count_condition(p, 'equal', 1)",
-      "desc": "{p[0]}和{p[1]}至少选派一个，但不能都选派。"
+      "pool_vals": "choose(events, 2, _num)"
+    },
+    "extra2": {
+      "formula": "Implies(_p[0], _p[1])",
+      "desc": "除非选派{_p[1]}，否则不能选派{_p[0]}。",
+      "domain": "[1, 3]",
+      "pool_vals": "choose(events, 2, _num)"
     }
   },
   "query": {

@@ -1,5 +1,7 @@
 from itertools import product
 from random import randint, uniform
+from model.template import PuzzleTemplate
+import json
 def init_program():
     return """
 from z3 import *\n
@@ -173,6 +175,12 @@ puzzle_template = {
       "pool_vals": "choose(events, 2, _num)",
       "formula": "gen_event_count_condition(_p, 'equal', 1)",
       "desc": "{_p[0]}和{_p[1]}至少选派一个，但不能都选派。"
+    },
+    "extra2": {
+        "domain": '[1, 3]',
+        "pool_vals": "choose(events, 2, _num)",
+        "formula": 'Implies(_p[0], _p[1])',
+        "desc": '除非选派{_p[1]}，否则不能选派{_p[0]}。',
     }
   },
   "query": {
@@ -180,8 +188,13 @@ puzzle_template = {
       "desc": "以下哪项可以是符合条件的人选？"
     },
   },
-  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{query}"
+  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}"
 }
 
+
+template = PuzzleTemplate.model_validate_json(json.dumps(puzzle_template))
+json_data = template.model_dump_json(indent=2)  # 转换为 JSON
+
+print(json_data)
 
 translator(puzzle_template)
