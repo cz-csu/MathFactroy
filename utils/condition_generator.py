@@ -15,6 +15,8 @@ def gen_event_count_condition(events, fact, num):
     :param num: 数量，必须大于 0 且小于等于事件列表的长度
     """
 
+    if type(events) == dict:
+        events = events.values()
     n = len(events)
     
     # 检查 num 的范围
@@ -24,12 +26,12 @@ def gen_event_count_condition(events, fact, num):
         num = n
     
     if fact == "most":
-        return [Sum([If(e, 1, 0) for e in events]) <= num]
+        return [Sum([If(v, 1, 0) for v in events]) <= num]
 
     if fact == "least":
-        return [Sum([If(e, 1, 0) for e in events]) >= num]
+        return [Sum([If(v, 1, 0) for v in events]) >= num]
 
-    return [Sum([If(e, 1, 0) for e in events]) == num]
+    return [Sum([If(v, 1, 0) for v in events]) == num]
 
 
 

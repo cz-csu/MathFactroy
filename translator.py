@@ -1,0 +1,187 @@
+from itertools import product
+from random import randint, uniform
+def init_program():
+    return """
+from z3 import *\n
+from random import randint, uniform\n
+from itertools import product\n
+from utils import *\n
+_solver = Solver()\n
+"""
+
+symlist = {}
+exec("from random import randint, uniform\n", symlist)
+def resolve_rand(domain_str: str, isint: bool):
+    if isint:
+        exec(f"a = randint({eval(domain_str[1:-1].split(',')[0], symlist)}, {eval(domain_str[1:-1].split(',')[1], symlist)})", symlist)
+        return symlist["a"]
+    else:
+        exec(f"a = uniform({eval(domain_str[1:-1].split(',')[0], symlist)}, {eval(domain_str[1:-1].split(',')[1], symlist)})", symlist)
+        return symlist["a"]
+    
+def process_defined_vars(Dict: dict):
+    res = ""
+    for var in Dict:
+        val = resolve_rand(Dict[var]["domain"], Dict[var]["type"] == "int")
+        res += f"{var} = {val}\n"
+        exec(f"{var} = {val}\n", symlist)
+    return res + '\n\n'
+
+
+
+def process_custom_operator(Dict: dict):
+    # res = ""
+    # for func in Dict:
+    #     res += f"def {func}:\n"
+    #     lines = Dict[func].split('\n')
+    #     for line in lines:
+    #         res += '\t' + line
+    # return res + '\n\n'
+    return process_derived_vars(Dict)
+
+def process_derived_vars(Dict: dict):
+    res = ""
+    for var in Dict:
+        res += f"{var} = {Dict[var]}\n"
+    return res + '\n\n'
+
+
+def process_symbols(Dict: dict):
+    res = ""
+    for var in Dict:
+        type_text = Dict[var]["type"]
+        init = Dict[var]['init'][1:-1].split(',')
+        res += f"{var} = {{str(item): {type_text}(str(item)) for item in {Dict[var]['init'][1:-1] if len(init) == 1 else 'product(' + Dict[var]['init'][1:-1] + ')'}}}"
+    return res + '\n\n'
+
+def process_base_conditions(Dict: dict):
+    res = ""
+    res += "_base_conditions = []\n"
+    for item in Dict:
+        res += f"{item} = f\"{Dict[item]['desc']}\"\n"
+        res += f"_base_conditions.append({Dict[item]['formula']})\n"
+        res += f"_solver.add({Dict[item]['formula']})\n"
+    return res + '\n\n'
+
+def process_extra_conditions(Dict: dict):
+    res = ""
+    for item in Dict:
+        _num = resolve_rand(Dict[item]["domain"], True)
+        res += f"_num = {_num}\n"
+        res += f"{item} = ''\n"
+        res += f"_pool_vals = {Dict[item]['pool_vals']}\n"
+        res += "for _p in _pool_vals:\n"
+        res += f"\t_solver.add({Dict[item]['formula']})\n"
+        res += f"\t{item} += f\"{Dict[item]['desc']}\"\n"
+    return res + '\n\n'
+
+def process_query(Dict: dict):
+    res = ""
+    res += "query = ''\n"
+    for q in Dict:
+        res += f"{q} = f\"{Dict[q]['desc']}\"\n"
+        res += f"query += {q}\n"
+        if 'opt_num' in Dict[q]:
+            res += f"opt_num = {Dict[q]['opt_num']}\n"
+        if 'opt_formula' in Dict[q]:
+            res += f"_opt = {Dict[q]['opt_formula']}\n"
+        if 'opt_text' in Dict[q]:
+            res += f"{q} += f\"{Dict[q]['opt_text']}\"\n"
+    return res + '\n\n'
+
+
+def translator(spec: str):
+    res = init_program() # the result program
+    
+    # process defined_vars
+    if 'defined_vars' in spec:
+        res += process_defined_vars(spec['defined_vars'])
+    
+    # process custom operator
+    if 'custom_operator' in spec:
+        res += process_custom_operator(spec['custom_operator'])
+
+    # process derived vars
+    if 'derived_vars' in spec:
+        res += process_derived_vars(spec['derived_vars'])
+
+    # process symbols
+    if 'symbols' in spec:
+        res += process_symbols(spec['symbols'])
+
+    # process base conditions
+    if 'base_conditions' in spec:
+        res += process_base_conditions(spec['base_conditions'])
+
+    # process extra conditions
+    if 'extra_conditions' in spec:
+        res += process_extra_conditions(spec['extra_conditions'])
+
+    res += """_solutions = []
+while _solver.check() == sat:
+    model = _solver.model()  # 获取当前解
+    _solutions.append(model)  # 保存解
+    
+    # 添加排除条件：排除当前解的所有变量赋值
+    block = []
+    for var in model:
+        block.append(var() != model[var])  # 对每个变量添加反向约束
+    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+
+    
+"""
+
+    # process query
+    if 'defined_vars' in spec:
+        res += process_query(spec['query'])
+
+    res += f"print(f\"\"\"{spec['desc']}\"\"\")"
+
+    with open("output.py", "w", encoding='utf-8') as fp:
+        fp.write(res)
+
+puzzle_template = {
+  "defined_vars": {
+    "p_num": {
+      "type": "int",
+      "domain": "[5, 12]"
+    },
+    "sub_num": {
+      "type": "int",
+      "domain": "[p_num // 2, p_num // 1.5]"
+    }
+  },
+  "derived_vars": {
+    "names": "generate_letters(p_num)",
+    "name_desc": "'、'.join(names)"
+  },
+  "symbols": {
+    "events": {
+      "init": "[names]",
+      "type": "Bool"
+    }
+  },
+  "base_conditions": {
+    "base": {
+      "formula": "gen_event_count_condition(events, 'equal', sub_num)",
+      "desc": "将选派{sub_num}个人参加毕业典礼"
+    }
+  },
+  "extra_conditions": {
+    "extra1": {
+      "domain": "[1, 3]",
+      "pool_vals": "choose(events, 2, _num)",
+      "formula": "gen_event_count_condition(_p, 'equal', 1)",
+      "desc": "{_p[0]}和{_p[1]}至少选派一个，但不能都选派。"
+    }
+  },
+  "query": {
+    "q1": {
+      "desc": "以下哪项可以是符合条件的人选？"
+    },
+  },
+  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{query}"
+}
+
+
+translator(puzzle_template)
