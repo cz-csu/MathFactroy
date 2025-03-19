@@ -45,3 +45,14 @@ def choose(candidates, group_size, group_num):
         # 打乱整个结果列表以确保随机性
         random.shuffle(result)
         return result
+    
+def mapSolutionsToVar(solutions, events):
+    res = []
+    for solution in solutions:
+        vars = []
+        for var in solution:
+            if solution[var] == True:
+                tmp = [key for key, val in events.items() if val.decl() == var][0]
+                vars.append(tmp)
+        res.append(str(tuple(vars)))
+    return res

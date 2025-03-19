@@ -82,13 +82,13 @@ def process_query(Dict: dict):
     res += "query = ''\n"
     for q in Dict:
         res += f"{q} = f\"{Dict[q]['desc']}\"\n"
-        res += f"query += {q}\n"
         if 'opt_num' in Dict[q]:
             res += f"opt_num = {Dict[q]['opt_num']}\n"
         if 'opt_formula' in Dict[q]:
-            res += f"_opt = {Dict[q]['opt_formula']}\n"
+            res += f"_opt = mapSolutionsToVar({Dict[q]['opt_formula']}, events)\n"
         if 'opt_text' in Dict[q]:
             res += f"{q} += f\"{Dict[q]['opt_text']}\"\n"
+        res += f"query += {q}\n"
     return res + '\n\n'
 
 
@@ -185,7 +185,10 @@ puzzle_template = {
   },
   "query": {
     "q1": {
-      "desc": "以下哪项可以是符合条件的人选？"
+      "desc": "以下哪项可以是符合条件的人选？",
+      "opt_num": 5,
+      "opt_formula": "get_required_non_solutions(_solutions, _base_conditions, opt_num-1)",
+      "opt_text": "{'、'.join(_opt)}"
     },
   },
   "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}"
@@ -195,6 +198,6 @@ puzzle_template = {
 template = PuzzleTemplate.model_validate_json(json.dumps(puzzle_template))
 json_data = template.model_dump_json(indent=2)  # 转换为 JSON
 
-print(json_data)
+# print(json_data)
 
 translator(puzzle_template)
