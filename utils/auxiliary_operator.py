@@ -46,13 +46,14 @@ def choose(candidates, group_size, group_num):
         random.shuffle(result)
         return result
     
-def mapSolutionsToVar(solutions, events):
-    res = []
-    for solution in solutions:
-        vars = []
-        for var in solution:
-            if solution[var] == True:
-                tmp = [key for key, val in events.items() if val.decl() == var][0]
+def mapSolutionsToVar(satisfied_solutions, unsatisfied_solutions, events):
+    def work(sols):
+        res = []
+        for solution in sols:
+            vars = []
+            for var in solution:
+                tmp = [key for key, val in events.items() if val == var][0]
                 vars.append(tmp)
-        res.append(str(tuple(vars)))
-    return res
+            res.append(tuple(vars))
+        return res
+    return work(satisfied_solutions), work(unsatisfied_solutions)

@@ -5,7 +5,7 @@ import json
 def init_program():
     return """
 from z3 import *\n
-from random import randint, uniform\n
+from random import randint, uniform, sample\n
 from itertools import product\n
 from utils import *\n
 _solver = Solver()\n
@@ -80,14 +80,21 @@ def process_extra_conditions(Dict: dict):
 def process_query(Dict: dict):
     res = ""
     res += "query = ''\n"
+    res += "ans = ''\n"
     for q in Dict:
-        res += f"{q} = f\"{Dict[q]['desc']}\"\n"
-        if 'opt_num' in Dict[q]:
-            res += f"opt_num = {Dict[q]['opt_num']}\n"
+        res += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
+        res += f"opt_num = {Dict[q]['opt_num']}\n"
         if 'opt_formula' in Dict[q]:
-            res += f"_opt = mapSolutionsToVar({Dict[q]['opt_formula']}, events)\n"
-        if 'opt_text' in Dict[q]:
-            res += f"{q} += f\"{Dict[q]['opt_text']}\"\n"
+            res += f"_satisfied, _unsatisfied = {Dict[q]['opt_formula']}\n"
+            res += f"_satisfied = sample(_satisfied, 1)\n"
+            res += f"_unsatisfied = sample(_unsatisfied, opt_num - 1)\n"
+            res += f"_satisfied_vars, _unsatisfied_vars = mapSolutionsToVar(_satisfied, _unsatisfied, events)\n"
+            ans_index = randint(1, Dict[q]['opt_num']) - 1
+            res += f"_opts = _unsatisfied_vars[:{ans_index}] + _satisfied_vars + _unsatisfied_vars[{ans_index}:]\n"
+            if 'opt_text' in Dict[q]:
+                res += f"for _index, _opt in enumerate(_opts):\n\t"
+                res += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
+            res += f"ans += '{chr(ans_index + 65)}' + '\\n' \n"
         res += f"query += {q}\n"
     return res + '\n\n'
 
@@ -190,8 +197,20 @@ puzzle_template = {
       "opt_formula": "get_required_non_solutions(_solutions, _base_conditions, opt_num-1)",
       "opt_text": "{'、'.join(_opt)}"
     },
+    "q2": {
+      "desc": "被选派的人中一定包括：",
+      "opt_num": 4,
+      "opt_formula": "find_required_event_groups(events, _solutions, fact = 'least', event_num = 2, true_num = 1)",
+      "opt_text": "{_opt[0]}或{_opt[1]}或二者都被选派。"
+    },
+    "q3": {
+      "desc": "以下哪两个人不可能被同时选派？",
+      "opt_num": 5,
+      "opt_formula": "find_required_event_groups(events, _solutions, fact = 'most', event_num = 2, true_num = 1)",
+      "opt_text": "{_opt[0]}和{_opt[1]}"
+    }
   },
-  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}"
+  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}\n{ans}"
 }
 
 

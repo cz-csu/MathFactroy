@@ -24,7 +24,7 @@ class ExtraCondition(BaseCondition):
 # 查询问题
 class Query(BaseModel):
     desc: str  # 问题描述
-    opt_num: Optional[int] = None  # 选项数量（可选）
+    opt_num: Optional[int] = 4  # 选项数量（可选）
     opt_formula: Optional[str] = None  # 选项生成公式
     opt_text: Optional[str] = None  # 选项文本格式
 

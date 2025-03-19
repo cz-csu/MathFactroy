@@ -5,7 +5,7 @@
 
 from itertools import combinations
 from z3 import *
-
+from random import choice
 
 def get_TF_events_for_each_solution(events, solutions, require=True):
     """
@@ -51,9 +51,17 @@ def get_required_non_solutions(solutions, conditions = [], num = 5):
         solver.add(Or(block))  # 要求至少有一个变量与当前解不同
         current_num += 1
     
-    return non_solutions
-
-
+    satisfied_res, unsatisfied_res = solutions, non_solutions
+    def work(res):
+        _ans = []
+        for sol in res:
+            _res = []
+            for var in sol:
+                if sol[var] == True:
+                    _res.append(var())
+            _ans.append(tuple(_res))
+        return _ans
+    return work(satisfied_res), work(unsatisfied_res)
 def find_always_TF_events(events, solutions, require=True):
     """
     找出在所有可行解 (solutions) 中始终为 True/False 的事件 (events)。
@@ -89,6 +97,9 @@ def find_required_event_groups(events, solutions, fact = "most", event_num = 2, 
     :param true_num: 事件为真的数量，默认为1个
     :return: 返回满足条件的事件对列表satisfied_res，以及不满足条件的组合unsatisfied_res
     """
+
+    if type(events) == dict:
+        events = events.values()
 
     if len(events) < 2:
         return [], []
