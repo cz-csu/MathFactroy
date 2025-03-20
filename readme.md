@@ -48,7 +48,6 @@ answer: D, B, B
       "domain": "[p_num // 2, p_num // 1.5]"
     }
   },
-  "custom_operator": null,
   "derived_vars": {
     "names": "generate_letters(p_num)",
     "name_desc": "'、'.join(names)"
@@ -67,39 +66,39 @@ answer: D, B, B
   },
   "extra_conditions": {
     "extra1": {
-      "formula": "gen_event_count_condition(_p, 'equal', 1)",
-      "desc": "{_p[0]}和{_p[1]}至少选派一个，但不能都选派。",
       "domain": "[1, 3]",
-      "pool_vals": "choose(events, 2, _num)"
+      "pool_vals": "choose(events, 2, _num)",
+      "formula": "gen_event_count_condition(_p, 'equal', 1)",
+      "desc": "{_p[0]}和{_p[1]}至少选派一个，但不能都选派。"
     },
     "extra2": {
-      "formula": "Implies(_p[0], _p[1])",
-      "desc": "除非选派{_p[1]}，否则不能选派{_p[0]}。",
       "domain": "[1, 3]",
-      "pool_vals": "choose(events, 2, _num)"
+      "pool_vals": "choose(events, 2, _num)",
+      "formula": "Implies(_p[0], _p[1])",
+      "desc": "除非选派{_p[1]}，否则不能选派{_p[0]}。"
     }
   },
   "query": {
     "q1": {
       "desc": "以下哪项可以是符合条件的人选？",
       "opt_num": 5,
-      "opt_formula": "get_required_non_solutions(solutions, base_conditions, opt_num-1)",
-      "opt_text": "{'、'.join(q1_opt)}"
+      "opt_formula": "get_required_non_solutions(_solutions, _base_conditions, opt_num-1)",
+      "opt_text": "{'、'.join(_opt)}"
     },
     "q2": {
       "desc": "被选派的人中一定包括：",
       "opt_num": 4,
-      "opt_formula": "find_required_event_groups(events, solutions, fact = 'least', event_num = 2, true_num = 1)",
-      "opt_text": "{q2_opt[0]}或{q2_opt[1]}或二者都被选派。"
+      "opt_formula": "find_required_event_groups(events, _solutions, fact = 'least', event_num = 2, true_num = 1)",
+      "opt_text": "{_opt[0]}或{_opt[1]}或二者都被选派。"
     },
     "q3": {
       "desc": "以下哪两个人不可能被同时选派？",
       "opt_num": 5,
-      "opt_formula": "find_required_event_groups(events, solutions, fact = 'most', event_num = 2, true_num = 1)",
-      "opt_text": "{q3_opt[0]}和{q3_opt[1]}"
+      "opt_formula": "find_required_event_groups(events, _solutions, fact = 'most', event_num = 2, true_num = 1)",
+      "opt_text": "{_opt[0]}和{_opt[1]}"
     }
   },
-  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}"
+  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}\n"
 }
 ```
 

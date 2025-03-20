@@ -1,7 +1,7 @@
 from itertools import product
 from random import randint, uniform
 from model.template import PuzzleTemplate
-import json
+import json, os
 
 symlist = {}
 def init_program():
@@ -17,11 +17,12 @@ _solver = Solver()\n
 """
 
 def resolve_rand(domain_str: str, isint: bool):
+    domain_data = domain_str[1:-1].split(',')
     if isint:
-        exec(f"a = randint({eval(domain_str[1:-1].split(',')[0], symlist)}, {eval(domain_str[1:-1].split(',')[1], symlist)})", symlist)
+        exec(f"a = randint(int({eval(domain_data[0], symlist)}), int({eval(domain_data[1], symlist)}))", symlist)
         return symlist["a"]
     else:
-        exec(f"a = uniform({eval(domain_str[1:-1].split(',')[0], symlist)}, {eval(domain_str[1:-1].split(',')[1], symlist)})", symlist)
+        exec(f"a = uniform({eval(domain_data[0], symlist)}, {eval(domain_data[1], symlist)})", symlist)
         return symlist["a"]
     
 def process_defined_vars(Dict: dict):
@@ -104,7 +105,7 @@ def process_query(Dict: dict):
     return res + '\n\n'
 
 
-def translator(spec: str):
+def translator(spec: dict):
     res = init_program() # the result program
     
     # process defined_vars
@@ -112,7 +113,8 @@ def translator(spec: str):
         res += process_defined_vars(spec['defined_vars'])
     
     # process custom operator
-    if 'custom_operator' in spec:
+    # if 'custom_operator' in spec :
+    if spec.get('custom_operator'):
         res += process_custom_operator(spec['custom_operator'])
 
     # process derived vars
@@ -159,75 +161,6 @@ while _solver.check() == sat:
     
     return res
 
-puzzle_template = {
-  "defined_vars": {
-    "p_num": {
-      "type": "int",
-      "domain": "[5, 12]"
-    },
-    "sub_num": {
-      "type": "int",
-      "domain": "[p_num // 2, p_num // 1.5]"
-    }
-  },
-  "derived_vars": {
-    "names": "generate_letters(p_num)",
-    "name_desc": "'、'.join(names)"
-  },
-  "symbols": {
-    "events": {
-      "init": "[names]",
-      "type": "Bool"
-    }
-  },
-  "base_conditions": {
-    "base": {
-      "formula": "gen_event_count_condition(events, 'equal', sub_num)",
-      "desc": "将选派{sub_num}个人参加毕业典礼"
-    }
-  },
-  "extra_conditions": {
-    "extra1": {
-      "domain": "[1, 3]",
-      "pool_vals": "choose(events, 2, _num)",
-      "formula": "gen_event_count_condition(_p, 'equal', 1)",
-      "desc": "{_p[0]}和{_p[1]}至少选派一个，但不能都选派。"
-    },
-    "extra2": {
-        "domain": '[1, 3]',
-        "pool_vals": "choose(events, 2, _num)",
-        "formula": 'Implies(_p[0], _p[1])',
-        "desc": '除非选派{_p[1]}，否则不能选派{_p[0]}。',
-    }
-  },
-  "query": {
-    "q1": {
-      "desc": "以下哪项可以是符合条件的人选？",
-      "opt_num": 5,
-      "opt_formula": "get_required_non_solutions(_solutions, _base_conditions, opt_num-1)",
-      "opt_text": "{'、'.join(_opt)}"
-    },
-    "q2": {
-      "desc": "被选派的人中一定包括：",
-      "opt_num": 4,
-      "opt_formula": "find_required_event_groups(events, _solutions, fact = 'least', event_num = 2, true_num = 1)",
-      "opt_text": "{_opt[0]}或{_opt[1]}或二者都被选派。"
-    },
-    "q3": {
-      "desc": "以下哪两个人不可能被同时选派？",
-      "opt_num": 5,
-      "opt_formula": "find_required_event_groups(events, _solutions, fact = 'most', event_num = 2, true_num = 1)",
-      "opt_text": "{_opt[0]}和{_opt[1]}"
-    }
-  },
-  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}\n"
-}
-
-
-template = PuzzleTemplate.model_validate_json(json.dumps(puzzle_template))
-json_data = template.model_dump_json(indent=2)  # 转换为 JSON
-
-# print(json_data)
 
 def process(puzzle_template):
   code = translator(puzzle_template)
@@ -251,16 +184,38 @@ def process(puzzle_template):
     }
   }
 
-def repeat_process(puzzle_template, times):
-    res = []
-    for i in range(times):
-      while True:
-        try:
-            res.append(process(puzzle_template))
-            break
-        except:
-            continue
-    with open("output.json", "w", encoding="utf-8") as fp:
-        fp.write(json.dumps(res, ensure_ascii=False))
 
-repeat_process(puzzle_template, 100)
+def repeat_process(puzzle_spec_path, new_puzzles_num=100):
+    
+    puzzle_template = None
+    try:
+        with open(puzzle_spec_path, "r", encoding="utf-8") as file:
+            content = file.read()
+            puzzle_template = PuzzleTemplate.model_validate_json(content)
+            # puzzle_template_json = puzzle_template.model_dump_json(indent=2)  # 转换为 JSON str
+            puzzle_template = puzzle_template.model_dump()  # 转换为 JSON Data
+    except Exception as e:
+        print(e)
+
+    if not puzzle_template:
+        return False
+
+    output_path = os.path.join(os.path.dirname(puzzle_spec_path), "output.jsonl")
+    with open(output_path, "w", encoding="utf-8") as output_file:
+        for i in range(new_puzzles_num):
+          while True:
+            try:
+                sample = process(puzzle_template)
+                output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
+                break
+            except Exception as e:
+                print(e)
+                continue
+    return True 
+    
+
+if __name__ == "__main__":
+    
+    puzzle_spec_path = r'cases\sat1\spec.json'
+    new_puzzles_num = 10
+    repeat_process(puzzle_spec_path, new_puzzles_num)
