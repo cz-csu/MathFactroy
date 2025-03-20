@@ -2,8 +2,13 @@ from itertools import product
 from random import randint, uniform
 from model.template import PuzzleTemplate
 import json
+
+symlist = {}
 def init_program():
-    return """
+  global symlist 
+  symlist = {}
+  exec("from random import randint, uniform\n", symlist)
+  return """
 from z3 import *\n
 from random import randint, uniform, sample\n
 from itertools import product\n
@@ -11,8 +16,6 @@ from utils import *\n
 _solver = Solver()\n
 """
 
-symlist = {}
-exec("from random import randint, uniform\n", symlist)
 def resolve_rand(domain_str: str, isint: bool):
     if isint:
         exec(f"a = randint({eval(domain_str[1:-1].split(',')[0], symlist)}, {eval(domain_str[1:-1].split(',')[1], symlist)})", symlist)
@@ -81,7 +84,9 @@ def process_query(Dict: dict):
     res = ""
     res += "query = ''\n"
     res += "ans = ''\n"
+    cnt = 0
     for q in Dict:
+        cnt += 1
         res += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
         res += f"opt_num = {Dict[q]['opt_num']}\n"
         if 'opt_formula' in Dict[q]:
@@ -95,7 +100,7 @@ def process_query(Dict: dict):
                 res += f"for _index, _opt in enumerate(_opts):\n\t"
                 res += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
             res += f"ans += '{chr(ans_index + 65)}' + '\\n' \n"
-        res += f"query += {q}\n"
+        res += f"query += \"{cnt}. \" + {q}\n"
     return res + '\n\n'
 
 
@@ -126,7 +131,8 @@ def translator(spec: str):
     if 'extra_conditions' in spec:
         res += process_extra_conditions(spec['extra_conditions'])
 
-    res += """_solutions = []
+    res += """_solver_size = len(_solver.assertions())
+_solutions = []
 while _solver.check() == sat:
     model = _solver.model()  # 获取当前解
     _solutions.append(model)  # 保存解
@@ -144,10 +150,14 @@ while _solver.check() == sat:
     if 'defined_vars' in spec:
         res += process_query(spec['query'])
 
-    res += f"print(f\"\"\"{spec['desc']}\"\"\")"
+    res += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
 
-    with open("output.py", "w", encoding='utf-8') as fp:
-        fp.write(res)
+    res += f"print(problem)"
+
+    # with open("output.py", "w", encoding='utf-8') as fp:
+    #     fp.write(res)
+    
+    return res
 
 puzzle_template = {
   "defined_vars": {
@@ -210,7 +220,7 @@ puzzle_template = {
       "opt_text": "{_opt[0]}和{_opt[1]}"
     }
   },
-  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}\n{ans}"
+  "desc": "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}\n"
 }
 
 
@@ -219,4 +229,38 @@ json_data = template.model_dump_json(indent=2)  # 转换为 JSON
 
 # print(json_data)
 
-translator(puzzle_template)
+def process(puzzle_template):
+  code = translator(puzzle_template)
+  # print(code)
+  symlist_code = {}
+  exec(code, symlist_code)
+  problem = symlist_code["problem"]
+  answer = symlist_code["ans"]
+  sym_num = 0
+  for var in puzzle_template["symbols"]:
+      sym_num += len(symlist_code[var])
+  sym_type = list(set([v["type"] for v in puzzle_template["symbols"].values()]))
+  cond_num = int(symlist_code["_solver_size"])
+  return {
+    "problem": problem,
+    "answer": answer,
+    "parameters": {
+        "cond_num": cond_num,
+        "sym_num": sym_num,
+        "sym_type":  sym_type
+    }
+  }
+
+def repeat_process(puzzle_template, times):
+    res = []
+    for i in range(times):
+      while True:
+        try:
+            res.append(process(puzzle_template))
+            break
+        except:
+            continue
+    with open("output.json", "w", encoding="utf-8") as fp:
+        fp.write(json.dumps(res, ensure_ascii=False))
+
+repeat_process(puzzle_template, 100)
