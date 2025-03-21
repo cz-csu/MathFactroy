@@ -8,8 +8,7 @@ def init_program():
   global symlist 
   symlist = {}
   exec("from random import randint, uniform\n", symlist)
-  return """
-from z3 import *\n
+  return """from z3 import *\n
 from random import randint, uniform, sample\n
 from itertools import product\n
 from utils import *\n
@@ -147,6 +146,7 @@ while _solver.check() == sat:
 
     
 """
+    solution = res
 
     # process query
     if 'defined_vars' in spec:
@@ -159,11 +159,11 @@ while _solver.check() == sat:
     # with open("output.py", "w", encoding='utf-8') as fp:
     #     fp.write(res)
     
-    return res
+    return solution, res
 
 
 def process(puzzle_template):
-  code = translator(puzzle_template)
+  solution, code = translator(puzzle_template)
   # print(code)
   symlist_code = {}
   exec(code, symlist_code)
@@ -177,6 +177,7 @@ def process(puzzle_template):
   return {
     "problem": problem,
     "answer": answer,
+    "solution": solution,
     "parameters": {
         "cond_num": cond_num,
         "sym_num": sym_num,
