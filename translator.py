@@ -1,6 +1,6 @@
 from itertools import product
 from random import randint, uniform
-from model.template import PuzzleTemplate
+from model.template import Query, QuerySelection, PuzzleTemplate
 import json, os
 
 symlist = {}
@@ -51,12 +51,38 @@ def process_derived_vars(Dict: dict):
     return res + '\n\n'
 
 
-def process_symbols(Dict: dict):
+def process_defined_symbols(Dict: dict):
     res = ""
-    for var in Dict:
-        type_text = Dict[var]["type"]
-        init = Dict[var]['init'][1:-1].split(',')
-        res += f"{var} = {{str(item): {type_text}(str(item)) for item in {Dict[var]['init'][1:-1] if len(init) == 1 else 'product(' + Dict[var]['init'][1:-1] + ')'}}}"
+    for sym in Dict:
+        type_text = Dict[sym]["type"]
+        desc_text = Dict[sym]["desc"]
+        init = Dict[sym]['init'][1:-1].split(',')
+        # res += f"{var} = {{{type_text}(str(item)) for item in {Dict[var]['init'][1:-1] if len(init) == 1 else 'product(' + Dict[var]['init'][1:-1] + ')'}}}\n"
+
+        res += f"{sym} = []\n"
+        # 构建for循环，展开每个依赖的参数p
+        indent = "" # for循环每层前面的indent
+        var_name_str = "" # 计算变量名的程序字符串
+        p_str = "" # 计算sym config中的参数p信息的程序字符串
+        for index, p in enumerate(init):
+            res += f"{indent}for _{p} in {p}:\n"
+            indent += '\t'
+            var_name_str += (" + " if index != 0 else "") + f"_{p}"
+            p_str += (", " if index != 0 else "") + f"\"{p}\": _{p}"
+        res += f"{indent}_sym = {type_text}({var_name_str})\n"
+        res += f"{indent}{sym}.append(_sym)\n"
+        res += f"{indent}store_sym_config(_sym, {{\"p\": {{{p_str}}}, \"desc\": f\"{desc_text}\"}})\n"
+        
+    return res + '\n\n'
+
+def process_derived_symbols(Dict: dict):
+    res = ""
+    for sym in Dict:
+        res += "_user_context = globals()\n"
+        res += f"{sym}, _desc = {Dict[sym]['formula']}\n"
+        res += f"for _index, _sym in enumerate({sym}):\n"
+        res += f"\tstore_sym_config(_sym, {{\"desc\": _desc[_index]}})\n"
+    
     return res + '\n\n'
 
 def process_base_conditions(Dict: dict):
@@ -71,11 +97,14 @@ def process_base_conditions(Dict: dict):
 def process_extra_conditions(Dict: dict):
     res = ""
     for item in Dict:
-        _num = resolve_rand(Dict[item]["domain"], True)
+        if "domain" in Dict[item] and Dict[item]["domain"] != None:
+            _num = resolve_rand(Dict[item]["domain"], True)
+        else:
+            _num = 1
         res += f"_num = {_num}\n"
         res += f"{item} = ''\n"
         res += f"_pool_vals = {Dict[item]['pool_vals']}\n"
-        res += "for _p in _pool_vals:\n"
+        res += "for _sym in _pool_vals:\n"
         res += f"\t_solver.add({Dict[item]['formula']})\n"
         res += f"\t{item} += f\"{Dict[item]['desc']}\"\n"
     return res + '\n\n'
@@ -88,19 +117,27 @@ def process_query(Dict: dict):
     for q in Dict:
         cnt += 1
         res += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
-        res += f"opt_num = {Dict[q]['opt_num']}\n"
-        if 'opt_formula' in Dict[q]:
-            res += f"_satisfied, _unsatisfied = {Dict[q]['opt_formula']}\n"
-            res += f"_satisfied = sample(_satisfied, 1)\n"
-            res += f"_unsatisfied = sample(_unsatisfied, opt_num - 1)\n"
-            res += f"_satisfied_vars, _unsatisfied_vars = mapSolutionsToVar(_satisfied, _unsatisfied, events)\n"
-            ans_index = randint(1, Dict[q]['opt_num']) - 1
-            res += f"_opts = _unsatisfied_vars[:{ans_index}] + _satisfied_vars + _unsatisfied_vars[{ans_index}:]\n"
-            if 'opt_text' in Dict[q]:
-                res += f"for _index, _opt in enumerate(_opts):\n\t"
-                res += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
-            res += f"ans += '{chr(ans_index + 65)}' + '\\n' \n"
-        res += f"query += \"{cnt}. \" + {q}\n"
+        if "opt_num" in Dict[q]:
+            res += f"opt_num = {Dict[q]['opt_num']}\n"
+            if 'opt_formula' in Dict[q]:
+                res += f"_satisfied, _unsatisfied = {Dict[q]['opt_formula']}\n"
+                res += f"_satisfied = sample(_satisfied, 1)\n"
+                res += f"_unsatisfied = sample(_unsatisfied, opt_num - 1)\n"
+                # res += f"_satisfied_vars, _unsatisfied_vars = mapSolutionsToVar(_satisfied, _unsatisfied, events)\n"
+                ans_index = randint(1, Dict[q]['opt_num']) - 1
+                # res += f"_opts = _unsatisfied_vars[:{ans_index}] + _satisfied_vars + _unsatisfied_vars[{ans_index}:]\n"
+                res += f"_opts = _unsatisfied[:{ans_index}] + _satisfied + _unsatisfied[{ans_index}:]\n"
+                if 'opt_text' in Dict[q]:
+                    res += f"for _index, _opt in enumerate(_opts):\n\t"
+                    res += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
+                res += f"ans += '{chr(ans_index + 65)}' + '\\n' \n"
+            res += f"query += \"{cnt}. \" + {q}\n"
+        elif 'ans_formula' in Dict[q] and 'ans_text' in Dict[q]:
+            res += f"query += {q}\n"
+            res += f"_ans = {Dict[q]['ans_formula']}\n"
+            res += f"assert(len(_ans) == 1)\n"
+            res += f"_ans = _ans[0]\n"
+            res += f"ans += f\"{{{Dict[q]['ans_text']}}}\"\n"
     return res + '\n\n'
 
 
@@ -120,9 +157,13 @@ def translator(spec: dict):
     if 'derived_vars' in spec:
         res += process_derived_vars(spec['derived_vars'])
 
-    # process symbols
-    if 'symbols' in spec:
-        res += process_symbols(spec['symbols'])
+    # process defined symbols
+    if 'defined_symbols' in spec:
+        res += process_defined_symbols(spec['defined_symbols'])
+
+    # process derived symbols
+    if 'derived_symbols' in spec:
+        res += process_derived_symbols(spec['derived_symbols'])
 
     # process base conditions
     if 'base_conditions' in spec:
@@ -164,15 +205,20 @@ while _solver.check() == sat:
 
 def process(puzzle_template):
   solution, code = translator(puzzle_template)
-  # print(code)
+#   print(code)
+
+  # for debug
+  with open("output.py", "w", encoding="utf-8") as output_file:
+      output_file.write(code)
+
   symlist_code = {}
   exec(code, symlist_code)
   problem = symlist_code["problem"]
   answer = symlist_code["ans"]
   sym_num = 0
-  for var in puzzle_template["symbols"]:
+  for var in puzzle_template["defined_symbols"]:
       sym_num += len(symlist_code[var])
-  sym_type = list(set([v["type"] for v in puzzle_template["symbols"].values()]))
+  sym_type = list(set([v["type"] for v in puzzle_template["defined_symbols"].values()]))
   cond_num = int(symlist_code["_solver_size"])
   return {
     "problem": problem,
@@ -210,13 +256,14 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
                 output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
                 break
             except Exception as e:
-                print(e)
+                # raise e
+                # break
                 continue
     return True 
     
 
 if __name__ == "__main__":
     
-    puzzle_spec_path = r'cases\sat1\spec.json'
+    puzzle_spec_path = r'cases\sat2\spec.json'
     new_puzzles_num = 10
     repeat_process(puzzle_spec_path, new_puzzles_num)

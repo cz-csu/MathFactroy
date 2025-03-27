@@ -5,7 +5,7 @@
 
 from itertools import combinations
 from z3 import *
-from random import choice
+from random import choice, sample
 
 def get_TF_events_for_each_solution(events, solutions, require=True):
     """
