@@ -85,7 +85,7 @@ def find_always_TF_events(events, solutions, require=True):
     return satisfied_res, unsatisfied_res
 
 
-def find_required_event_groups(events, solutions, fact = "most", event_num = 2, true_num = 1):
+def find_required_event_groups(events, solutions, fact = "most", cond = "all", event_num = 2, true_num = 1):
     """
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
@@ -101,31 +101,38 @@ def find_required_event_groups(events, solutions, fact = "most", event_num = 2, 
     if type(events) == dict:
         events = events.values()
 
-    if len(events) < 2:
+    if len(events) < event_num:
         return [], []
 
     satisfied_res = []
     unsatisfied_res = []
 
-    # 遍历所有 event_num 个 events 的组合
-    for event_comb in combinations(events, event_num):
-        if fact == "most":
-            if all(len(list(filter(lambda e: model[e] == True, event_comb))) <= true_num for model in solutions):
-                satisfied_res.append(event_comb)
-            else:
-                unsatisfied_res.append(event_comb)
-        elif fact == "least":
-            if all(len(list(filter(lambda e: model[e] == True, event_comb))) >= true_num for model in solutions):
-                satisfied_res.append(event_comb)
-            else:
-                unsatisfied_res.append(event_comb)
-        elif fact == "equal":
-            if all(len(list(filter(lambda e: model[e] == True, event_comb))) == true_num for model in solutions):
-                satisfied_res.append(event_comb)
-            else:
-                unsatisfied_res.append(event_comb)
+    indices = list(range(len(events)))
+    check = all if cond == 'all' else any
 
-    return satisfied_res, unsatisfied_res
+    # 遍历所有 event_num 个 events 的组合
+    for indices_comb in combinations(indices, event_num):
+        event_comb = tuple(events[i] for i in indices_comb)
+        if fact == "most":
+            if check(len(list(filter(lambda e: model[e] == True, event_comb))) <= true_num for model in solutions):
+                satisfied_res.append(indices_comb)
+            else:
+                unsatisfied_res.append(indices_comb)
+        elif fact == "least":
+            if check(len(list(filter(lambda e: model[e] == True, event_comb))) >= true_num for model in solutions):
+                satisfied_res.append(indices_comb)
+            else:
+                unsatisfied_res.append(indices_comb)
+        elif fact == "equal":
+            if check(len(list(filter(lambda e: model[e] == True, event_comb))) == true_num for model in solutions):
+                satisfied_res.append(indices_comb)
+            else:
+                unsatisfied_res.append(indices_comb)
+
+    satisfied = [tuple(events[j] for j in sol) for sol in satisfied_res]
+    unsatisfied = [tuple(events[j] for j in sol) for sol in unsatisfied_res]
+
+    return satisfied_res, unsatisfied_res, satisfied, unsatisfied
 
 
 def find_always_TF_combined_events(events, solutions, require=True, num=2):

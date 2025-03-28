@@ -22,19 +22,24 @@
     },
     "derived_symbols": {
         "speeches_s": {
-            "formula": "generate_events(speech_num, {'operand_l': names_s, 'operand_r': [True, False], 'operator': ['eq'], 'desc': '有人说：\"{get_p(_operand_l, \"names\")}做{\"对\" if _operand_r else \"错\"}了\"'})"
+            "choose": ["p_num", 2, 1],
+            "init": ["names_s", "[True, False]", "['eq']"],
+            "domain": "speech_num",
+            "formula": "generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '有人说：\"{get_p(_sym[0], \"names\")}做{\"对\" if _sym[1] else \"错\"}了\"'})"
         }
     },
     "base_conditions": {
     },
     "extra_conditions": {
         "extra1": {
-            "pool_vals": "choose(range(1, p_num), 1, 1)",
+            "choose": ["p_num-1"],
+            "init": ["range(1, p_num)"],
             "formula": "gen_event_count_condition(names_s, 'equal', _sym[0])",
             "desc": "你们{p_num}个人中有{_sym[0]}个人做对了"
         },
         "extra2": {
-            "pool_vals": "choose(range(1, speech_num), 1, 1)",
+            "choose": ["speech_num-1"],
+            "init": ["range(1, speech_num)"],
             "formula": "gen_event_count_condition(speeches_s, 'equal', _sym[0])",
             "desc": "有{_sym[0]}个人说对了"
         }

@@ -9,12 +9,22 @@ from z3 import *
 import re
 import numpy as np
 import ast
+import contextvars
 
 _sym_config = {} # 储存所有symbol的相关信息，包括其依赖的变量p、描述方式等
-_user_context = {} # 储存主程序中的上下文
+_user_context_global = {}
+_user_context_local = {}
 
 def store_sym_config(key, value):
     _sym_config[key] = value
+
+def set_global_context(ctx):
+    global _user_context_global
+    _user_context_global = ctx
+
+def set_local_context(ctx):
+    global _user_context_local
+    _user_context_local = ctx
 def get_p(sym, p):
     '''
     返回符号sym的名为p的依赖变量值
@@ -32,6 +42,11 @@ def get_desc(sym):
     if isinstance(sym, (list, tuple)):
         return type(sym)(get_desc(item) for item in sym)
     return _sym_config[sym]["desc"]
+
+def generate_random_indices(choose, domain): 
+    chosen_res = [[random.randint(0, len - 1) for len in choose] for i in range(domain)]
+    chosen_res_str = [[f"__{i}__" for i in j] for j in chosen_res]
+    return chosen_res, chosen_res_str
 
 def generate_letters(n):
     '''
@@ -203,7 +218,7 @@ class SafeTemplate:
                 # 禁止以下不安全结构
                 if isinstance(node, ast.Call):
                     func_name = self._get_call_func_name(node.func)
-                    if func_name not in _user_context and func_name not in globals():
+                    if func_name not in _user_context_global and func_name not in _user_context_local and func_name not in globals():
                         raise ValueError(f"禁止调用的函数: {func_name}")
                 # if isinstance(node, ast.Subscript):
                 #     raise ValueError("禁止下标操作")
@@ -223,10 +238,10 @@ class SafeTemplate:
         except Exception as e:
             raise e
             return self.template
-def generate_events(event_num, config):
+def generate_events(config):
     """
     生成带自然语言描述的逻辑表达式
-    返回: list of tuples (z3_expr, description)
+    返回: tuple (z3_expr, description)
     """
     op_translation = {
         'eq': ('==', '等于'),
@@ -240,9 +255,9 @@ def generate_events(event_num, config):
         'implies': (Implies, '则')
     }
 
-    seen = set()
-    results = []
-    results_desc = []
+    # seen = set()
+    # results = []
+    # results_desc = []
 
     def generate_operand(domain_config):
         # 处理离散集合（列表、range、NumPy数组等）
@@ -288,9 +303,12 @@ def generate_events(event_num, config):
             '_operator': op_symbol,
             '_operand_l': left_expr,
             '_operand_r': right_expr,
-            **(_user_context or {}),
+            **(_user_context_global or {}),
+            **(_user_context_local or {}),
             **(globals())
         }
+
+        # print(_user_context_local)
 
         # 渲染描述模板
         # desc_template = config_node.get('desc', 
@@ -304,13 +322,12 @@ def generate_events(event_num, config):
 
         return z3_expr, description
 
-    while len(results) < event_num:
-        expr, desc = build_expr(config)
-        expr_hash = repr(expr)
-        
-        if expr_hash not in seen:
-            seen.add(expr_hash)
-            results.append(expr)
-            results_desc.append(desc)
+    return build_expr(config)
+    # expr_hash = repr(expr)
+    
+    # if expr_hash not in seen:
+    #     seen.add(expr_hash)
+    #     results.append(expr)
+    #     results_desc.append(desc)
 
-    return results, results_desc
+    # return results, results_desc

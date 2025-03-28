@@ -5,15 +5,18 @@ import json, os
 
 symlist = {}
 def init_program():
-  global symlist 
-  symlist = {}
-  exec("from random import randint, uniform\n", symlist)
-  return """from z3 import *\n
-from random import randint, uniform, sample\n
-from itertools import product\n
-from utils import *\n
-_solver = Solver()\n
+    global symlist 
+    symlist = {}
+    exec("from random import randint, uniform\n", symlist)
+    p = """from z3 import *
+from random import randint, uniform, sample
+from itertools import product
+from utils import *
+import re
+_solver = Solver()
+INDEX_PATTERN = re.compile(r'^__(\d+)__$')
 """
+    return p + "config = {}\n", p + "config = __config__\n"
 
 def resolve_rand(domain_str: str, isint: bool):
     domain_data = domain_str[1:-1].split(',')
@@ -23,14 +26,24 @@ def resolve_rand(domain_str: str, isint: bool):
     else:
         exec(f"a = uniform({eval(domain_data[0], symlist)}, {eval(domain_data[1], symlist)})", symlist)
         return symlist["a"]
+     
+# def generate_random_indices(choose, domain):
+#     dims = []
+#     for i in choose:
+#         dims.append(eval(str(i), symlist))
     
+#     chosen_res = [[f"__{randint(0, len - 1)}__" for len in dims] for i in range(domain)]
+#     return chosen_res
+
 def process_defined_vars(Dict: dict):
-    res = ""
+    codegen = ""
+    codeval = ""
     for var in Dict:
-        val = resolve_rand(Dict[var]["domain"], Dict[var]["type"] == "int")
-        res += f"{var} = {val}\n"
-        exec(f"{var} = {val}\n", symlist)
-    return res + '\n\n'
+        # val = resolve_rand(Dict[var]["domain"], Dict[var]["type"] == "int")
+        codegen += f"{var} = randint({Dict[var]['domain'][1:-1]})\n"
+        codegen += f"config[\"{var}\"] = {var}\n"
+        codeval += f"{var} = config[\"{var}\"]\n"
+    return codegen + '\n\n', codeval + '\n\n'
 
 
 
@@ -48,7 +61,7 @@ def process_derived_vars(Dict: dict):
     res = ""
     for var in Dict:
         res += f"{var} = {Dict[var]}\n"
-    return res + '\n\n'
+    return res + '\n\n', res + '\n\n'
 
 
 def process_defined_symbols(Dict: dict):
@@ -73,17 +86,32 @@ def process_defined_symbols(Dict: dict):
         res += f"{indent}{sym}.append(_sym)\n"
         res += f"{indent}store_sym_config(_sym, {{\"p\": {{{p_str}}}, \"desc\": f\"{desc_text}\"}})\n"
         
-    return res + '\n\n'
+    return res + '\n\n', res + '\n\n'
 
 def process_derived_symbols(Dict: dict):
     res = ""
     for sym in Dict:
-        res += "_user_context = globals()\n"
-        res += f"{sym}, _desc = {Dict[sym]['formula']}\n"
+        # 随机化参数
+        len = eval(Dict[sym]["domain"], symlist)
+        chosen_res = generate_random_indices(Dict[sym]["choose"], len)
+        # config[sym] = {"pool": chosen_res}
+
+        # 生成代码
+        res += f"_pool_indices = config['{sym}']['pool']\n"
+        res += f"_pool_sources = [{', '.join(Dict[sym]['init'])}]\n"
+        res += "_pool_vals = [[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for src, idx in zip(_pool_sources, item) ] for item in _pool_indices]\n"
+        res += f"{sym} = []\n"
+        res += "_desc = []\n"
+        res += "set_global_context(globals())\n"
+        res += "for _sym in _pool_vals:\n"
+        res += "\tset_local_context(locals())\n"
+        res += f"\t_s, _d = {Dict[sym]['formula']}\n"
+        res += f"\t{sym}.append(_s)\n"
+        res += f"\t_desc.append(_d)\n"
         res += f"for _index, _sym in enumerate({sym}):\n"
         res += f"\tstore_sym_config(_sym, {{\"desc\": _desc[_index]}})\n"
     
-    return res + '\n\n'
+    return res + '\n\n', res + '\n\n'
 
 def process_base_conditions(Dict: dict):
     res = ""
@@ -92,88 +120,144 @@ def process_base_conditions(Dict: dict):
         res += f"{item} = f\"{Dict[item]['desc']}\"\n"
         res += f"_base_conditions.append({Dict[item]['formula']})\n"
         res += f"_solver.add({Dict[item]['formula']})\n"
-    return res + '\n\n'
+    return res + '\n\n', res + '\n\n'
 
 def process_extra_conditions(Dict: dict):
-    res = ""
+    codegen = ""
+    codeval = ""
     for item in Dict:
-        if "domain" in Dict[item] and Dict[item]["domain"] != None:
-            _num = resolve_rand(Dict[item]["domain"], True)
-        else:
-            _num = 1
-        res += f"_num = {_num}\n"
-        res += f"{item} = ''\n"
-        res += f"_pool_vals = {Dict[item]['pool_vals']}\n"
-        res += "for _sym in _pool_vals:\n"
-        res += f"\t_solver.add({Dict[item]['formula']})\n"
-        res += f"\t{item} += f\"{Dict[item]['desc']}\"\n"
-    return res + '\n\n'
+        # 生成随机domain
+        codegen += f"_num = randint({Dict[item]['domain'][1:-1]})\n"
+        codegen += f"config[\"{item}\"] = {{\"domain\": _num}}\n"
+        codeval += f"_num = config[\"{item}\"][\"domain\"]\n"
+        codegen += f"{item} = ''\n"
+        codeval += f"{item} = ''\n"
+        # 生成随机下标
+        codegen += f"_pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[item]['init'])}]\n"
+        codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _num)\n"
+        codegen += f"config[\"{item}\"][\"pool\"] = _pool_indices_str\n"
+        codeval += f"_pool_indices = config[\"{item}\"][\"pool\"]\n"
+        codegen += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
+        codeval += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
+        codegen += "_pool_vals = [[list(src)[idx] for src, idx in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
+        codeval += "_pool_vals = [[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for src, idx in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
+
+        codegen += "for _sym in _pool_vals:\n"
+        codegen += f"\t_solver.add({Dict[item]['formula']})\n"
+        codegen += f"\t{item} += f\"{Dict[item]['desc']}\"\n"
+        codeval += "for _sym in _pool_vals:\n"
+        codeval += f"\t_solver.add({Dict[item]['formula']})\n"
+        codeval += f"\t{item} += f\"{Dict[item]['desc']}\"\n"
+    return codegen + '\n\n', codeval + '\n\n'
 
 def process_query(Dict: dict):
-    res = ""
-    res += "query = ''\n"
-    res += "ans = ''\n"
+    codegen = ""
+    codeval = ""
+    codegen += "query = ''\n"
+    codegen += "ans = ''\n"
     cnt = 0
     for q in Dict:
         cnt += 1
-        res += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
+        codegen += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
         if "opt_num" in Dict[q]:
-            res += f"opt_num = {Dict[q]['opt_num']}\n"
+            codegen += f"opt_num = {Dict[q]['opt_num']}\n"
             if 'opt_formula' in Dict[q]:
-                res += f"_satisfied, _unsatisfied = {Dict[q]['opt_formula']}\n"
-                res += f"_satisfied = sample(_satisfied, 1)\n"
-                res += f"_unsatisfied = sample(_unsatisfied, opt_num - 1)\n"
-                # res += f"_satisfied_vars, _unsatisfied_vars = mapSolutionsToVar(_satisfied, _unsatisfied, events)\n"
-                ans_index = randint(1, Dict[q]['opt_num']) - 1
-                # res += f"_opts = _unsatisfied_vars[:{ans_index}] + _satisfied_vars + _unsatisfied_vars[{ans_index}:]\n"
-                res += f"_opts = _unsatisfied[:{ans_index}] + _satisfied + _unsatisfied[{ans_index}:]\n"
+                codegen += f"""
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = {Dict[q]['opt_formula']}\n
+_satisfied_index = sample(list(range(len(_satisfied))), 1)[0]
+_unsatisfied_index = sample(list(range(len(_unsatisfied))), opt_num - 1)
+_satisfied = _satisfied[_satisfied_index]
+_unsatisfied = [_unsatisfied[i] for i in _unsatisfied_index]
+_satisfied_configs = _satisfied_configs[_satisfied_index]
+_unsatisfied_configs = [_unsatisfied_configs[i] for i in _unsatisfied_index]
+_ans_index = randint(0, opt_num - 1)
+_opts = _unsatisfied[:_ans_index] + [_satisfied] + _unsatisfied[_ans_index:]
+_configs = _unsatisfied_configs[:_ans_index] + [_satisfied_configs] + _unsatisfied_configs[_ans_index:]
+config["{q}"] = _configs
+"""
+                codeval += f"""
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = {Dict[q]['opt_formula']}\n
+_config_opts = config[\"{q}\"]
+res = ""
+for _index, _opt in enumerate(_config_opts):
+	if _opt in _satisfied_configs:
+		res += chr(_index + 65)
+print(res)
+"""
                 if 'opt_text' in Dict[q]:
-                    res += f"for _index, _opt in enumerate(_opts):\n\t"
-                    res += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
-                res += f"ans += '{chr(ans_index + 65)}' + '\\n' \n"
-            res += f"query += \"{cnt}. \" + {q}\n"
+                    codegen += f"for _index, _opt in enumerate(_opts):\n\t"
+                    codegen += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
+                codegen += f"ans += chr(_ans_index + 65) + '\\n' \n"
+            codegen += f"query += \"{cnt}. \" + {q}\n"
         elif 'ans_formula' in Dict[q] and 'ans_text' in Dict[q]:
-            res += f"query += {q}\n"
-            res += f"_ans = {Dict[q]['ans_formula']}\n"
-            res += f"assert(len(_ans) == 1)\n"
-            res += f"_ans = _ans[0]\n"
-            res += f"ans += f\"{{{Dict[q]['ans_text']}}}\"\n"
-    return res + '\n\n'
+            codegen += f"query += {q}\n"
+            codegen += f"_ans = {Dict[q]['ans_formula']}\n"
+            codegen += f"assert(len(_ans) == 1)\n"
+            codegen += f"_ans = _ans[0]\n"
+            codegen += f"ans += f\"{{{Dict[q]['ans_text']}}}\"\n"
+            codegen += f"""
+query += {q}
+_ans = {Dict[q]['ans_formula']}
+assert(len(_ans) == 1)
+_ans = _ans[0]
+ans += f\"{{{Dict[q]['ans_text']}}}\"
+"""
+            codeval += f"""
+_ans = {Dict[q]['ans_formula']}
+assert(len(_ans) == 1)
+_ans = _ans[0]
+print(f\"{{{Dict[q]['ans_text']}}}\")
+"""
+    return codegen + '\n\n', codeval + '\n\n'
 
 
 def translator(spec: dict):
-    res = init_program() # the result program
+    codegen, codeval = init_program() # the result program
     
     # process defined_vars
     if 'defined_vars' in spec:
-        res += process_defined_vars(spec['defined_vars'])
+        res = process_defined_vars(spec['defined_vars'])
+        codegen += res[0]
+        codeval += res[1]
     
     # process custom operator
     # if 'custom_operator' in spec :
     if spec.get('custom_operator'):
-        res += process_custom_operator(spec['custom_operator'])
+        res = process_custom_operator(spec['custom_operator'])
+        codegen += res[0]
+        codeval += res[1]
 
     # process derived vars
     if 'derived_vars' in spec:
-        res += process_derived_vars(spec['derived_vars'])
+        res = process_derived_vars(spec['derived_vars'])
+        codegen += res[0]
+        codeval += res[1]
 
     # process defined symbols
     if 'defined_symbols' in spec:
-        res += process_defined_symbols(spec['defined_symbols'])
+        res = process_defined_symbols(spec['defined_symbols'])
+        codegen += res[0]
+        codeval += res[1]
 
     # process derived symbols
     if 'derived_symbols' in spec:
-        res += process_derived_symbols(spec['derived_symbols'])
+        res = process_derived_symbols(spec['derived_symbols'])
+        codegen += res[0]
+        codeval += res[1]
 
     # process base conditions
     if 'base_conditions' in spec:
-        res += process_base_conditions(spec['base_conditions'])
+        res = process_base_conditions(spec['base_conditions'])
+        codegen += res[0]
+        codeval += res[1]
 
     # process extra conditions
     if 'extra_conditions' in spec:
-        res += process_extra_conditions(spec['extra_conditions'])
+        res = process_extra_conditions(spec['extra_conditions'])
+        codegen += res[0]
+        codeval += res[1]
 
-    res += """_solver_size = len(_solver.assertions())
+    codesol = """_solver_size = len(_solver.assertions())
 _solutions = []
 while _solver.check() == sat:
     model = _solver.model()  # 获取当前解
@@ -185,51 +269,61 @@ while _solver.check() == sat:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
 
-    
 """
-    solution = res
+    codegen += codesol
+    codeval += codesol
 
     # process query
     if 'defined_vars' in spec:
-        res += process_query(spec['query'])
+        res = process_query(spec['query'])
+        codegen += res[0]
+        codeval += res[1]
 
-    res += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
+    codegen += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
 
-    res += f"print(problem)"
+    codegen += f"print(problem)"
 
     # with open("output.py", "w", encoding='utf-8') as fp:
-    #     fp.write(res)
+    #     fp.write(codegen)
     
-    return solution, res
+    return codegen, codeval
 
 
 def process(puzzle_template):
-  solution, code = translator(puzzle_template)
-#   print(code)
+    codegen, codeval = translator(puzzle_template)
+    #   print(code)
 
-  # for debug
-  with open("output.py", "w", encoding="utf-8") as output_file:
-      output_file.write(code)
+    # for debug
+    with open("output.py", "w", encoding="utf-8") as output_file:
+        output_file.write(codegen)
 
-  symlist_code = {}
-  exec(code, symlist_code)
-  problem = symlist_code["problem"]
-  answer = symlist_code["ans"]
-  sym_num = 0
-  for var in puzzle_template["defined_symbols"]:
-      sym_num += len(symlist_code[var])
-  sym_type = list(set([v["type"] for v in puzzle_template["defined_symbols"].values()]))
-  cond_num = int(symlist_code["_solver_size"])
-  return {
-    "problem": problem,
-    "answer": answer,
-    "solution": solution,
-    "parameters": {
-        "cond_num": cond_num,
-        "sym_num": sym_num,
-        "sym_type":  sym_type
+    symlist_code = {}
+    #   print(config)
+    exec(codegen, symlist_code)
+    config = symlist_code['config']
+    codeval = codeval.replace("__config__", str(config))
+    with open("output_val.py", "w", encoding="utf-8") as output_file:
+        output_file.write(codeval)
+    with open("config.json", "w", encoding="utf-8") as output_file:
+        output_file.write(json.dumps(config, ensure_ascii=False))
+    problem = symlist_code["problem"]
+    answer = symlist_code["ans"]
+    sym_num = 0
+    for var in puzzle_template["defined_symbols"]:
+        sym_num += len(symlist_code[var])
+    sym_type = list(set([v["type"] for v in puzzle_template["defined_symbols"].values()]))
+    cond_num = int(symlist_code["_solver_size"])
+    return {
+        "problem": problem,
+        "answer": answer,
+        "solution": codeval,
+        "parameters": {
+            "cond_num": cond_num,
+            "sym_num": sym_num,
+            "sym_type":  sym_type
+        },
+        "config": config
     }
-  }
 
 
 def repeat_process(puzzle_spec_path, new_puzzles_num=100):
@@ -264,6 +358,6 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
 
 if __name__ == "__main__":
     
-    puzzle_spec_path = r'cases\sat2\spec.json'
-    new_puzzles_num = 10
+    puzzle_spec_path = r'cases\sat1\spec.json'
+    new_puzzles_num = 1
     repeat_process(puzzle_spec_path, new_puzzles_num)

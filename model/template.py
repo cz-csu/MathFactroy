@@ -14,6 +14,9 @@ class DefinedSymbol(BaseModel):
 
 # 衍生符号定义
 class DerivedSymbol(BaseModel):
+    choose: list # 用于随机化，每个元素表示每一维随机的source大小
+    init: list # 每一维的source
+    domain: str # 符号的个数
     formula: Optional[str] # 衍生符号
 
 # 基础约束条件
@@ -23,8 +26,9 @@ class BaseCondition(BaseModel):
 
 # 额外约束条件
 class ExtraCondition(BaseCondition):
+    init: list # 每一维的source
     domain: Optional[str] = None  # 控制随机数量
-    pool_vals: Optional[str] = None  # 约束变量的来源
+    assertion: Optional[str] = None # 控制随机数生成的条件        
 
 # 查询问题
 class QuerySelection(BaseModel):
