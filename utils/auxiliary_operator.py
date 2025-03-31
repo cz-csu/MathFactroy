@@ -43,9 +43,27 @@ def get_desc(sym):
         return type(sym)(get_desc(item) for item in sym)
     return _sym_config[sym]["desc"]
 
-def generate_random_indices(choose, domain): 
-    chosen_res = [[random.randint(0, len - 1) for len in choose] for i in range(domain)]
-    chosen_res_str = [[f"__{i}__" for i in j] for j in chosen_res]
+def generate_random_indices(choose, amount, domain):
+    assert(len(choose) == len(amount)) 
+    ran = [list(range(0, item)) for item in choose]
+    dim = len(choose)
+    chosen_res = [[] for i in range(domain)]
+    sets = set()
+    for i in range(domain):
+        for _ in range(500):
+            tmp_list = []
+            for j in range(dim):
+                tmp = random.sample(ran[j], amount[j])
+                tmp.sort()
+                tmp_list.append(tmp)
+            if str(tmp_list) not in sets:
+                sets.add(str(tmp_list))
+                chosen_res[i] = tmp_list
+                break
+        if _ >= 500:
+            raise Exception("Can't find non-repetitive index pair")
+            
+    chosen_res_str = [[[f"__{k}__" for k in j] for j in i] for i in chosen_res]
     return chosen_res, chosen_res_str
 
 def generate_letters(n):

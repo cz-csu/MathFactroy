@@ -96,13 +96,20 @@ def process_derived_symbols(Dict: dict):
         codegen += f"""
 _domain = {Dict[sym]['domain']}
 _pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[sym]['init'])}]
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _domain)
+"""
+        if Dict[sym]['amount']:
+            codegen += f"_pool_amount = [{', '.join(str(i) for i in Dict[sym]['amount'])}]\n"
+        else:
+            codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
+        codegen += f"""
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain)
 config[\"{sym}\"] = {{"pool": _pool_indices_str}}
 _pool_sources = [{', '.join(Dict[sym]['init'])}]
-_pool_vals = [[list(src)[idx] for src, idx in zip(_pool_sources, item) ] for item in _pool_indices ]
+_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 {sym} = []
 _desc = []
 for _sym in _pool_vals:
+    {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
     set_local_context(locals())
     _s, _d = {Dict[sym]['formula']}
     {sym}.append(_s)
@@ -114,10 +121,11 @@ for _index, _sym in enumerate({sym}):
 _domain = {Dict[sym]['domain']}
 _pool_indices = config[\"{sym}\"][\"pool\"]
 _pool_sources = [{', '.join(Dict[sym]['init'])}]
-_pool_vals = [[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for src, idx in zip(_pool_sources, item) ] for item in _pool_indices ]
+_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 {sym} = []
 _desc = []
 for _sym in _pool_vals:
+    {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
     set_local_context(locals())
     _s, _d = {Dict[sym]['formula']}
     {sym}.append(_s)
@@ -152,35 +160,47 @@ def process_extra_conditions(Dict: dict):
         codeval += f"{item} = ''\n"
         # 生成随机下标
         codegen += f"_pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[item]['init'])}]\n"
-        codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _num)\n"
+        if Dict[item]['amount']:
+            codegen += f"_pool_amount = [{', '.join(str(i) for i in Dict[item]['amount'])}]\n"
+        else:
+            codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
+        codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _num)\n"
         codegen += f"config[\"{item}\"][\"pool\"] = _pool_indices_str\n"
         codeval += f"_pool_indices = config[\"{item}\"][\"pool\"]\n"
         codegen += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
         codeval += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
-        codegen += "_pool_vals = [[list(src)[idx] for src, idx in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
-        codeval += "_pool_vals = [[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for src, idx in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
+        codegen += "_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
+        codeval += "_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
 
-        codegen += "for _sym in _pool_vals:\n"
-        codegen += f"\t_solver.add({Dict[item]['formula']})\n"
-        codegen += f"\t{item} += f\"{Dict[item]['desc']}\"\n"
-        codeval += "for _sym in _pool_vals:\n"
-        codeval += f"\t_solver.add({Dict[item]['formula']})\n"
-        codeval += f"\t{item} += f\"{Dict[item]['desc']}\"\n"
+        codegen += f"""for _sym in _pool_vals:\n
+    {'_sym = [item[0] for item in _sym]' if not Dict[item]['amount'] else ''}
+    _solver.add({Dict[item]['formula']})
+    {item} += f\"{Dict[item]['desc']}\"
+"""
+        codeval += f"""for _sym in _pool_vals:\n
+    {'_sym = [item[0] for item in _sym]' if not Dict[item]['amount'] else ''}
+    _solver.add({Dict[item]['formula']})
+    {item} += f\"{Dict[item]['desc']}\"
+"""
     return codegen + '\n\n', codeval + '\n\n'
 
 def process_query(Dict: dict):
     codegen = ""
     codeval = ""
     codegen += "query = ''\n"
+    codeval += "query = ''\n"
     codegen += "ans = ''\n"
     cnt = 0
     for q in Dict:
         cnt += 1
         codegen += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
+        codeval += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
         if "opt_num" in Dict[q]:
             codegen += f"opt_num = {Dict[q]['opt_num']}\n"
             if 'opt_formula' in Dict[q]:
                 codegen += f"""
+_init = [{', '.join(Dict[q]['init'])}]
+_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
 _satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = {Dict[q]['opt_formula']}\n
 _satisfied_index = sample(list(range(len(_satisfied))), 1)[0]
 _unsatisfied_index = sample(list(range(len(_unsatisfied))), opt_num - 1)
@@ -194,6 +214,8 @@ _configs = _unsatisfied_configs[:_ans_index] + [_satisfied_configs] + _unsatisfi
 config["{q}"] = _configs
 """
                 codeval += f"""
+_init = [{', '.join(Dict[q]['init'])}]
+_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
 _satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = {Dict[q]['opt_formula']}\n
 _config_opts = config[\"{q}\"]
 res = ""
@@ -201,12 +223,16 @@ for _index, _opt in enumerate(_config_opts):
 	if _opt in _satisfied_configs:
 		res += chr(_index + 65)
 print(res)
+_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
 """
                 if 'opt_text' in Dict[q]:
                     codegen += f"for _index, _opt in enumerate(_opts):\n\t"
                     codegen += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
+                    codeval += f"for _index, _opt in enumerate(_opts):\n\t"
+                    codeval += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
                 codegen += f"ans += chr(_ans_index + 65) + '\\n' \n"
             codegen += f"query += \"{cnt}. \" + {q}\n"
+            codeval += f"query += \"{cnt}. \" + {q}\n"
         elif 'ans_formula' in Dict[q] and 'ans_text' in Dict[q]:
             codegen += f"""
 query += {q}
@@ -216,6 +242,7 @@ _ans = _ans[0]
 ans += f\"{{{Dict[q]['ans_text']}}}\"
 """
             codeval += f"""
+query += {q}
 _ans = {Dict[q]['ans_formula']}
 assert(len(_ans) == 1)
 _ans = _ans[0]
@@ -295,6 +322,10 @@ while _solver.check() == sat:
     codegen += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
 
     codegen += f"print(problem)"
+
+    codeval += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
+
+    codeval += f"print(problem)"
 
     # with open("output.py", "w", encoding='utf-8') as fp:
     #     fp.write(codegen)

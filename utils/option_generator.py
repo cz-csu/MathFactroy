@@ -3,7 +3,7 @@
 '''
 
 
-from itertools import combinations
+import itertools
 from z3 import *
 from random import choice, sample
 
@@ -85,7 +85,7 @@ def find_always_TF_events(events, solutions, require=True):
     return satisfied_res, unsatisfied_res
 
 
-def find_required_event_groups(events, solutions, fact = "most", cond = "all", event_num = 2, true_num = 1):
+def find_required_event_groups(events, solutions, fact = "most", cond = "all", event_num = [2], true_num = 1):
     """
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
@@ -93,46 +93,58 @@ def find_required_event_groups(events, solutions, fact = "most", cond = "all", e
     :param events: 事件数组（Z3 布尔变量数组）
     :param solutions: 可行解数组（Z3 模型数组）
     :param fact: 条件（"most"（最多）、"least"（最少）或 "equal"（恰好））
-    :param event_num: 子事件的数量，默认为2个
+    :param cond: 对所有解都满足（"all"）还是存在一个满足的解（"any")即可
+    :param event_num: 数组，每个子事件的数量
     :param true_num: 事件为真的数量，默认为1个
-    :return: 返回满足条件的事件对列表satisfied_res，以及不满足条件的组合unsatisfied_res
+    :return: 返回满足条件的事件对列表satisfied及其下标列表satisfied_indices，以及不满足条件的组合unsatisfied及其下标列表unsatisfied_indices
     """
+    for i in range(len(events)):
+        if len(events[i]) < event_num[i]:
+            return [], []
 
-    if type(events) == dict:
-        events = events.values()
+    satisfied_indices = []
+    unsatisfied_indices = []
 
-    if len(events) < event_num:
-        return [], []
-
-    satisfied_res = []
-    unsatisfied_res = []
-
-    indices = list(range(len(events)))
+    indices = itertools.product(*[
+        itertools.combinations(range(len(group)), num)
+        for group, num in zip(events, event_num)
+    ])
     check = all if cond == 'all' else any
 
-    # 遍历所有 event_num 个 events 的组合
-    for indices_comb in combinations(indices, event_num):
-        event_comb = tuple(events[i] for i in indices_comb)
+    # 遍历所有组合
+    for indices_comb in list(indices):
+        # 将索引转换为对应事件
+        event_comb = []
+        for i, sub_indices in enumerate(indices_comb):
+            event_comb.extend(events[i][idx] for idx in sub_indices)
+                
         if fact == "most":
             if check(len(list(filter(lambda e: model[e] == True, event_comb))) <= true_num for model in solutions):
-                satisfied_res.append(indices_comb)
+                satisfied_indices.append(indices_comb)
             else:
-                unsatisfied_res.append(indices_comb)
+                unsatisfied_indices.append(indices_comb)
         elif fact == "least":
             if check(len(list(filter(lambda e: model[e] == True, event_comb))) >= true_num for model in solutions):
-                satisfied_res.append(indices_comb)
+                satisfied_indices.append(indices_comb)
             else:
-                unsatisfied_res.append(indices_comb)
+                unsatisfied_indices.append(indices_comb)
         elif fact == "equal":
             if check(len(list(filter(lambda e: model[e] == True, event_comb))) == true_num for model in solutions):
-                satisfied_res.append(indices_comb)
+                satisfied_indices.append(indices_comb)
             else:
-                unsatisfied_res.append(indices_comb)
+                unsatisfied_indices.append(indices_comb)
 
-    satisfied = [tuple(events[j] for j in sol) for sol in satisfied_res]
-    unsatisfied = [tuple(events[j] for j in sol) for sol in unsatisfied_res]
+    # 转换为事件对象列表
+    satisfied = [
+        tuple(tuple(events[i][idx] for idx in sub_indices) for i, sub_indices in enumerate(comb))
+        for comb in satisfied_indices
+    ]
+    unsatisfied = [
+        tuple(tuple(events[i][idx] for idx in sub_indices) for i, sub_indices in enumerate(comb))
+        for comb in unsatisfied_indices
+    ]
 
-    return satisfied_res, unsatisfied_res, satisfied, unsatisfied
+    return satisfied_indices, unsatisfied_indices, satisfied, unsatisfied
 
 
 def find_always_TF_combined_events(events, solutions, require=True, num=2):
