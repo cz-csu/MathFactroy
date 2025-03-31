@@ -89,29 +89,44 @@ def process_defined_symbols(Dict: dict):
     return res + '\n\n', res + '\n\n'
 
 def process_derived_symbols(Dict: dict):
-    res = ""
+    codegen = ""
+    codeval = ""
     for sym in Dict:
         # 随机化参数
-        len = eval(Dict[sym]["domain"], symlist)
-        chosen_res = generate_random_indices(Dict[sym]["choose"], len)
-        # config[sym] = {"pool": chosen_res}
-
-        # 生成代码
-        res += f"_pool_indices = config['{sym}']['pool']\n"
-        res += f"_pool_sources = [{', '.join(Dict[sym]['init'])}]\n"
-        res += "_pool_vals = [[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for src, idx in zip(_pool_sources, item) ] for item in _pool_indices]\n"
-        res += f"{sym} = []\n"
-        res += "_desc = []\n"
-        res += "set_global_context(globals())\n"
-        res += "for _sym in _pool_vals:\n"
-        res += "\tset_local_context(locals())\n"
-        res += f"\t_s, _d = {Dict[sym]['formula']}\n"
-        res += f"\t{sym}.append(_s)\n"
-        res += f"\t_desc.append(_d)\n"
-        res += f"for _index, _sym in enumerate({sym}):\n"
-        res += f"\tstore_sym_config(_sym, {{\"desc\": _desc[_index]}})\n"
+        codegen += f"""
+_domain = {Dict[sym]['domain']}
+_pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[sym]['init'])}]
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _domain)
+config[\"{sym}\"] = {{"pool": _pool_indices_str}}
+_pool_sources = [{', '.join(Dict[sym]['init'])}]
+_pool_vals = [[list(src)[idx] for src, idx in zip(_pool_sources, item) ] for item in _pool_indices ]
+{sym} = []
+_desc = []
+for _sym in _pool_vals:
+    set_local_context(locals())
+    _s, _d = {Dict[sym]['formula']}
+    {sym}.append(_s)
+    _desc.append(_d)
+for _index, _sym in enumerate({sym}):
+    store_sym_config(_sym, {{\"desc\": _desc[_index]}})
+"""
+        codeval += f"""
+_domain = {Dict[sym]['domain']}
+_pool_indices = config[\"{sym}\"][\"pool\"]
+_pool_sources = [{', '.join(Dict[sym]['init'])}]
+_pool_vals = [[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for src, idx in zip(_pool_sources, item) ] for item in _pool_indices ]
+{sym} = []
+_desc = []
+for _sym in _pool_vals:
+    set_local_context(locals())
+    _s, _d = {Dict[sym]['formula']}
+    {sym}.append(_s)
+    _desc.append(_d)
+for _index, _sym in enumerate({sym}):
+    store_sym_config(_sym, {{\"desc\": _desc[_index]}})
+"""
     
-    return res + '\n\n', res + '\n\n'
+    return codegen + '\n\n', codeval + '\n\n'
 
 def process_base_conditions(Dict: dict):
     res = ""
@@ -127,7 +142,10 @@ def process_extra_conditions(Dict: dict):
     codeval = ""
     for item in Dict:
         # 生成随机domain
-        codegen += f"_num = randint({Dict[item]['domain'][1:-1]})\n"
+        if Dict[item]['domain']:
+            codegen += f"_num = randint({Dict[item]['domain'][1:-1]})\n"
+        else:
+            codegen += f"_num = 1\n"
         codegen += f"config[\"{item}\"] = {{\"domain\": _num}}\n"
         codeval += f"_num = config[\"{item}\"][\"domain\"]\n"
         codegen += f"{item} = ''\n"
@@ -190,11 +208,6 @@ print(res)
                 codegen += f"ans += chr(_ans_index + 65) + '\\n' \n"
             codegen += f"query += \"{cnt}. \" + {q}\n"
         elif 'ans_formula' in Dict[q] and 'ans_text' in Dict[q]:
-            codegen += f"query += {q}\n"
-            codegen += f"_ans = {Dict[q]['ans_formula']}\n"
-            codegen += f"assert(len(_ans) == 1)\n"
-            codegen += f"_ans = _ans[0]\n"
-            codegen += f"ans += f\"{{{Dict[q]['ans_text']}}}\"\n"
             codegen += f"""
 query += {q}
 _ans = {Dict[q]['ans_formula']}
@@ -358,6 +371,6 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
 
 if __name__ == "__main__":
     
-    puzzle_spec_path = r'cases\sat1\spec.json'
+    puzzle_spec_path = r'cases\sat2\spec.json'
     new_puzzles_num = 1
     repeat_process(puzzle_spec_path, new_puzzles_num)

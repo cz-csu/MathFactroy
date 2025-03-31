@@ -14,7 +14,6 @@ class DefinedSymbol(BaseModel):
 
 # 衍生符号定义
 class DerivedSymbol(BaseModel):
-    choose: list # 用于随机化，每个元素表示每一维随机的source大小
     init: list # 每一维的source
     domain: str # 符号的个数
     formula: Optional[str] # 衍生符号
