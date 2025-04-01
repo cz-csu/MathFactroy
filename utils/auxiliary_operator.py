@@ -14,6 +14,7 @@ import contextvars
 _sym_config = {} # 储存所有symbol的相关信息，包括其依赖的变量p、描述方式等
 _user_context_global = {}
 _user_context_local = {}
+cnt = 0
 
 def store_sym_config(key, value):
     _sym_config[key] = value
@@ -70,8 +71,71 @@ def generate_letters(n):
     '''
     返回 n 个按字母表顺序的序列（A, B, C, ...）
     '''
-    return string.ascii_uppercase[:n]
+    global cnt
+    base = string.ascii_uppercase[cnt]
+    cnt += 1
+    return [base + str(i + 1) for i in range(n)]
 
+def generate_random_list(size, ele_type, ele_domain, cond):
+    '''
+    返回一个随机数组
+    size: 数组长度
+    ele_type: 数组中元素的类型，如'int', 'bool'
+    ele_domain: 数组中元素的取值范围，如[3, 5]
+    cond: 数组中元素需要满足的条件，为一数组，其中每个元素为一个函数字符串，如"lambda r: sum(l) == 5"
+    '''
+    # 参数有效性检查
+    if not isinstance(size, int) or size <= 0:
+        raise ValueError("size must be a positive integer")
+    
+    supported_types = ['int', 'bool', 'float']
+    if ele_type not in supported_types:
+        raise ValueError(f"Unsupported element type: {ele_type}")
+    
+    if ele_type in ['int', 'float']:
+        if len(ele_domain) < 2:
+            raise ValueError("ele_domain must have at least two elements for int or float types")
+        if ele_domain[0] > ele_domain[1]:
+            raise ValueError("ele_domain[0] must be <= ele_domain[1] for int or float types")
+    elif ele_type == 'bool':
+        if not isinstance(ele_domain, list) or len(ele_domain) == 0:
+            raise ValueError("ele_domain must be a non-empty list for bool type")
+    
+    # 转换条件字符串为函数
+    conditions = []
+    for c in cond:
+        try:
+            conditions.append(eval(c))
+        except:
+            raise ValueError(f"Invalid condition string: {c}")
+    
+    # 生成满足条件的列表
+    while True:
+        # 生成候选列表
+        lst = []
+        for _ in range(size):
+            if ele_type == 'int':
+                element = random.randint(ele_domain[0], ele_domain[1])
+            elif ele_type == 'bool':
+                element = random.choice(ele_domain)
+            elif ele_type == 'float':
+                element = random.uniform(ele_domain[0], ele_domain[1])
+            else:
+                raise ValueError("Unsupported element type")
+            lst.append(element)
+        
+        # 检查条件
+        satisfied = True
+        for cond_func in conditions:
+            try:
+                if not cond_func(lst):
+                    satisfied = False
+                    break
+            except:
+                satisfied = False
+                break
+        if satisfied:
+            return lst
 def choose(candidates, group_size, group_num):
     '''
     从若干个符号/事件（candidates）中选取group_num个长度为group_size的tuple
@@ -252,6 +316,7 @@ class SafeTemplate:
         try:
             code = compile(f"f{repr(self.template)}", "<string>", "eval")
             # print(code, context, f"f{repr(self.template)}", get_p(context["_operand_l"], "names"))
+            # print(context["students"], context["_index"])
             return eval(code, {'__builtins__': None}, context) 
         except Exception as e:
             raise e
@@ -325,7 +390,7 @@ def generate_events(config):
             **(_user_context_local or {}),
             **(globals())
         }
-
+        # print(template_vars["students"], template_vars["_index"])
         # print(_user_context_local)
 
         # 渲染描述模板

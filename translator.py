@@ -108,7 +108,7 @@ _pool_sources = [{', '.join(Dict[sym]['init'])}]
 _pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 {sym} = []
 _desc = []
-for _sym in _pool_vals:
+for _index, _sym in enumerate(_pool_vals):
     {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
     set_local_context(locals())
     _s, _d = {Dict[sym]['formula']}
@@ -124,7 +124,7 @@ _pool_sources = [{', '.join(Dict[sym]['init'])}]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 {sym} = []
 _desc = []
-for _sym in _pool_vals:
+for _index, _sym in enumerate(_pool_vals):
     {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
     set_local_context(locals())
     _s, _d = {Dict[sym]['formula']}
@@ -172,12 +172,12 @@ def process_extra_conditions(Dict: dict):
         codegen += "_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
         codeval += "_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
 
-        codegen += f"""for _sym in _pool_vals:\n
+        codegen += f"""for _index, _sym in enumerate(_pool_vals):\n
     {'_sym = [item[0] for item in _sym]' if not Dict[item]['amount'] else ''}
     _solver.add({Dict[item]['formula']})
     {item} += f\"{Dict[item]['desc']}\"
 """
-        codeval += f"""for _sym in _pool_vals:\n
+        codeval += f"""for _index, _sym in enumerate(_pool_vals):\n
     {'_sym = [item[0] for item in _sym]' if not Dict[item]['amount'] else ''}
     _solver.add({Dict[item]['formula']})
     {item} += f\"{Dict[item]['desc']}\"
@@ -402,6 +402,6 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
 
 if __name__ == "__main__":
     
-    puzzle_spec_path = r'cases\sat2\spec.json'
+    puzzle_spec_path = r'cases\stone\spec.json'
     new_puzzles_num = 1
     repeat_process(puzzle_spec_path, new_puzzles_num)

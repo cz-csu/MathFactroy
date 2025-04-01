@@ -5,62 +5,65 @@ from utils import *
 import re
 _solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
-config = {'p_num': 4, 'speech_num': 4, 'speeches_s': {'pool': [[['__2__'], ['__1__'], ['__0__']], [['__3__'], ['__0__'], ['__0__']], [['__3__'], ['__1__'], ['__0__']], [['__0__'], ['__0__'], ['__0__']]]}, 'extra1': {'domain': 1, 'pool': [[['__0__']]]}, 'extra2': {'domain': 1, 'pool': [[['__0__']]]}}
-p_num = config["p_num"]
-speech_num = config["speech_num"]
+config = {'student_num': 3, 'stone_num': 5, 'speech_s1': {'pool': [[['__0__'], ['__0__'], ['__0__']], [['__2__'], ['__0__'], ['__0__']], [['__0__'], ['__1__'], ['__0__']]]}, 'speech_s2': {'pool': [[['__4__'], ['__0__'], ['__0__']], [['__3__'], ['__0__'], ['__0__']], [['__1__'], ['__1__'], ['__0__']]]}}
+student_num = config["student_num"]
+stone_num = config["stone_num"]
 
 
-names = generate_letters(p_num)
-name_desc = '、'.join(names)
+correct_num = generate_random_list(2 + 1, 'int', [0, student_num], [f"lambda l: sum(l) == {student_num}"])
+correct_num_desc = ', '.join([f'有{v}人说对了{k}句话' for k, v in enumerate(correct_num)])
+students = generate_letters(student_num)
+stones = generate_letters(stone_num)
 
 
-names_s = []
-for _names in names:
-	_sym = Bool(_names)
-	names_s.append(_sym)
-	store_sym_config(_sym, {"p": {"names": _names}, "desc": f"{_names}做对了"})
+stones_s = []
+for _stones in stones:
+	_sym = Bool(_stones)
+	stones_s.append(_sym)
+	store_sym_config(_sym, {"p": {"stones": _stones}, "desc": f"矿石是{_stones}"})
 
 
 
-_domain = speech_num
-_pool_indices = config["speeches_s"]["pool"]
-_pool_sources = [names_s, [True, False], ['eq']]
+_domain = student_num
+_pool_indices = config["speech_s1"]["pool"]
+_pool_sources = [stones_s, [True, False], ['eq']]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-speeches_s = []
+speech_s1 = []
 _desc = []
-for _sym in _pool_vals:
+for _index, _sym in enumerate(_pool_vals):
     _sym = [item[0] for item in _sym]
     set_local_context(locals())
-    _s, _d = generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '有人说："{get_p(_sym[0], "names")}做{"对" if _sym[1] else "错"}了"'})
-    speeches_s.append(_s)
+    _s, _d = generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '{students[_index]}说："这{"是" if _sym[1] else "不是"}{get_p(_sym[0], "stones")}"'})
+    speech_s1.append(_s)
     _desc.append(_d)
-for _index, _sym in enumerate(speeches_s):
+for _index, _sym in enumerate(speech_s1):
+    store_sym_config(_sym, {"desc": _desc[_index]})
+
+_domain = student_num
+_pool_indices = config["speech_s2"]["pool"]
+_pool_sources = [stones_s, [True, False], ['eq']]
+_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
+speech_s2 = []
+_desc = []
+for _index, _sym in enumerate(_pool_vals):
+    _sym = [item[0] for item in _sym]
+    set_local_context(locals())
+    _s, _d = generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '{students[_index]}说："这{"是" if _sym[1] else "不是"}{get_p(_sym[0], "stones")}"'})
+    speech_s2.append(_s)
+    _desc.append(_d)
+for _index, _sym in enumerate(speech_s2):
     store_sym_config(_sym, {"desc": _desc[_index]})
 
 
 _base_conditions = []
+base = f"矿石必须是金属之一"
+_base_conditions.append(gen_event_count_condition(stones_s, 'equal', 1))
+_solver.add(gen_event_count_condition(stones_s, 'equal', 1))
+teacher_condition = f"{student_num}人判断满足：{correct_num_desc}"
+_base_conditions.append(gen_multi_event_count_condition(zip(speech_s1, speech_s2), 'wc', correct_num))
+_solver.add(gen_multi_event_count_condition(zip(speech_s1, speech_s2), 'wc', correct_num))
 
 
-_num = config["extra1"]["domain"]
-extra1 = ''
-_pool_indices = config["extra1"]["pool"]
-_pool_sources = [range(1, p_num)]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-for _sym in _pool_vals:
-
-    _sym = [item[0] for item in _sym]
-    _solver.add(gen_event_count_condition(names_s, 'equal', _sym[0]))
-    extra1 += f"你们{p_num}个人中有{_sym[0]}个人做对了"
-_num = config["extra2"]["domain"]
-extra2 = ''
-_pool_indices = config["extra2"]["pool"]
-_pool_sources = [range(1, speech_num)]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-for _sym in _pool_vals:
-
-    _sym = [item[0] for item in _sym]
-    _solver.add(gen_event_count_condition(speeches_s, 'equal', _sym[0]))
-    extra2 += f"有{_sym[0]}个人说对了"
 
 
 _solver_size = len(_solver.assertions())
@@ -76,15 +79,14 @@ while _solver.check() == sat:
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
 
 query = ''
-q1 = f"请问，他们中到底谁做对了？" + '\n'
+q1 = f"根据以上条件，你知道这矿石是什么吗？" + '\n'
 
 query += q1
-_ans = get_p(get_TF_events_for_each_solution(names_s, _solutions, True), 'names')
+_ans = get_p(get_TF_events_for_each_solution(stones_s, _solutions, True), 'stones')
 assert(len(_ans) == 1)
 _ans = _ans[0]
-print(f"{','.join(_ans)}")
+print(f"{_ans}")
 
 
-problem = f"""{name_desc}{p_num}个人在一起做作业，有一道数学题比较难，当他们{p_num}个人都把自己的解法说出来以后，{'，'.join(get_desc(speeches_s))}。在一旁的老师看到他们的答案并听了她们的意见后说：“{extra1},{extra2}。”{query}
-"""
+problem = f"""地理课上，老师拿出一块矿石要同学辨认。{'，'.join(get_desc(speech_s1))}，{'，'.join(get_desc(speech_s2))}。老师最后说："你们{teacher_condition}。"{q1}"""
 print(problem)

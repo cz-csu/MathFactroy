@@ -33,6 +33,37 @@ def gen_event_count_condition(events, fact, num):
 
     return [Sum([If(v, 1, 0) for v in events]) == num]
 
+def gen_multi_event_count_condition(events, op, target):
+    """
+    根据2维事件数组生成条件。
+
+    :param events: 事件数组，每个元素是一个事件
+    :param op: 算子，如wc (word count)
+    :param target: 条件的目标值
+    """
+    if op == "wc":
+        constraints = []
+        group_counts = []
+        # allowed_counts = [i for i, cnt in enumerate(target) if cnt > 0]
+
+        # 生成每组的真事件数并添加范围约束
+        for group in events:
+            count = Sum([If(e, 1, 0) for e in group])
+            group_counts.append(count)
+            # constraints.append(Or([count == k for k in allowed_counts]))  # 每组必须符合允许的计数
+
+        # 添加分布约束
+        for i, required in enumerate(target):
+            if required < 0:
+                raise ValueError(f"Invalid target count at index {i}: {required}")
+            if required == 0:
+                continue
+            
+            # 统计实际满足i个真事件的组数
+            actual = Sum([If(gc == i, 1, 0) for gc in group_counts])
+            constraints.append(actual == required)
+
+        return constraints
 
 
 if __name__ == "__main__":
