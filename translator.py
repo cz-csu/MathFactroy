@@ -449,7 +449,7 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
                 output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
                 break
             except Exception as e:
-                raise e
+                # raise e
                 # break
                 continue
     return True 
@@ -457,6 +457,6 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
 
 if __name__ == "__main__":
     
-    puzzle_spec_path = r'cases\sat1\spec.json'
-    new_puzzles_num = 1
+    puzzle_spec_path = r'cases\vase\spec.json'
+    new_puzzles_num = 1000
     repeat_process(puzzle_spec_path, new_puzzles_num)
