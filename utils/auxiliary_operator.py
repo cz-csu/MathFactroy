@@ -17,7 +17,10 @@ _user_context_local = {}
 cnt = 0
 
 def store_sym_config(key, value):
-    _sym_config[key] = value
+    if isinstance(key, (list, tuple)):
+        _sym_config[_convert_to_hashable(key)] = value
+    else:
+        _sym_config[key] = value
 
 def set_global_context(ctx):
     global _user_context_global
@@ -26,46 +29,175 @@ def set_global_context(ctx):
 def set_local_context(ctx):
     global _user_context_local
     _user_context_local = ctx
+
+def _convert_to_hashable(obj):
+    """递归将列表/元组转换为元组，确保可哈希性"""
+    if isinstance(obj, (list, tuple)):
+        return tuple(_convert_to_hashable(e) for e in obj)
+    else:
+        return obj
 def get_p(sym, p):
     '''
     返回符号sym的名为p的依赖变量值
     当sym为列表时，对每个元素如此做
     '''
-    if isinstance(sym, (list, tuple)):
+    # if isinstance(sym, (list, tuple)):
+    #     return type(sym)(get_p(item, p) for item in sym)
+    key = _convert_to_hashable(sym)
+    if key in _sym_config:
+        return _sym_config.get(key)["p"][p]
+    elif isinstance(sym, (list, tuple)):
         return type(sym)(get_p(item, p) for item in sym)
-    return _sym_config.get(sym)["p"][p]
+    else:
+        raise Exception(f"Cannot find the p of {sym}")
 
 def get_desc(sym):
     '''
     返回符号sym的描述
     当sym为列表时，对每个元素如此做
     '''
-    if isinstance(sym, (list, tuple)):
+    # if isinstance(sym, (list, tuple)):
+    #     return type(sym)(get_desc(item) for item in sym)
+    key = _convert_to_hashable(sym)
+    # print(key, _sym_config)
+    if key in _sym_config:
+        return _sym_config[key]["desc"]
+    elif isinstance(sym, (list, tuple)):
         return type(sym)(get_desc(item) for item in sym)
-    return _sym_config[sym]["desc"]
+    else:
+        raise Exception(f"Cannot find the description of {sym}")
 
-def generate_random_indices(choose, amount, domain):
+def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[]):
     assert(len(choose) == len(amount)) 
+
     ran = [list(range(0, item)) for item in choose]
-    dim = len(choose)
-    chosen_res = [[] for i in range(domain)]
-    sets = set()
-    for i in range(domain):
-        for _ in range(500):
-            tmp_list = []
-            for j in range(dim):
-                tmp = random.sample(ran[j], amount[j])
-                tmp.sort()
-                tmp_list.append(tmp)
-            if str(tmp_list) not in sets:
-                sets.add(str(tmp_list))
-                chosen_res[i] = tmp_list
-                break
-        if _ >= 500:
-            raise Exception("Can't find non-repetitive index pair")
+    subdim = len(choose)
+
+    # 第一步处理：先处理dim conditions
+    if len(dim_cond) == 0:
+        dim_cond = [list(range(subdim))]
+    flat_dim_cond = [element for row in dim_cond for element in row]
+    assert(len(set(flat_dim_cond)) == len(flat_dim_cond)) # 验证dim_cond不能有重复元素
+    combs = []
+    for c in dim_cond:
+        pools_per_dim = [[list(p) for p in itertools.permutations(ran[j], amount[j])] for j in c] # 3维: len(c) * (permutation_num * amount)
+        pool = [[list(item) for item in prod_tuple] for prod_tuple in itertools.product(*pools_per_dim)] # 3维 product_num * len(c) * amount
+        comb_dim = [[list(comb_item) for comb_item in comb] for comb in itertools.combinations(pool, dim)] # 4维 comb_num * dim * (len(c) * amount)
+        combs.append(list(comb_dim)) # 5维 len(dim_cond) * comb_num * dim * (len(c) * amount)
+    combs = list(itertools.product(*combs)) # 5维 product_num' * len(dim_cond) * dim * (len(c) * amount)
+    # combs = np.array(combs).tolist()
+    combs_new = [[[None for _l in range(subdim)] for _k in range(dim)] for i in range(len(combs))]
+    for i in range(len(combs)):
+        assert(len(combs[i]) == len(dim_cond))
+        for j in range(len(combs[i])):
+            assert(len(combs[i][j]) == dim)
+            for k in range(dim):
+                # 先合并倒数第二维
+                record_per_dim = combs[i][j][k]
+                new_record_per_dim = [None for _ in range(subdim)]
+                assert(len(dim_cond[j]) == len(record_per_dim))
+                for l in range(len(dim_cond[j])):
+                    field_idx = dim_cond[j][l]
+                    new_record_per_dim[field_idx] = record_per_dim[l]
+                combs[i][j][k] = new_record_per_dim # 5维 product_num' * len(dim_cond) * dim * subdim * amount
+        # 再对dim_cond进行合并
+        for k in range(dim):
+            merged = [None for _ in range(subdim)]
+            for l in range(subdim):
+                for j in range(len(dim_cond)):
+                    if combs[i][j][k][l] is not None:
+                        merged[l] = combs[i][j][k][l]
+            combs_new[i][k] = merged
+
+    # print(combs_new[0]) # 4维 product_num' * dim * subdim * amount
+
+    # 第二步处理custom conditions
+    custom_dim_cond = list(filter(lambda item: item['scope'] == 'dim', custom_cond))
+    def init_filter(candidate_comb): # 先对已经能判断的dim类custom condition进行一遍预过滤
+        ok = True
+        for cond in custom_dim_cond:
+            if set(cond["fields"]).issubset(set(flat_dim_cond)): # 如果当前cond涉及到的fields全部已经随机过，执行过滤
+                l = []
+                for row in candidate_comb:
+                    for idx, item in enumerate(row):
+                        if idx in cond["fields"]:
+                            l.append(item)
+                func = eval(cond["constraint"])
+                # print(l, func(l))
+                if not func(l):
+                    ok = False
+        return ok
+    combs_new = list(filter(init_filter, combs_new))
+
+
+    # 计算剩余dim类custom condition中未处理的fields
+    field_idxs = set()
+    for cond in custom_dim_cond:
+        if not set(cond["fields"]).issubset(set(flat_dim_cond)): # 如果当前cond涉及到的fields全部未随机过，先进行随机
+            field_idxs |= set(cond["fields"])
+    field_idxs -= set(flat_dim_cond) # 剩余的为尚未随机过的fields
+    field_idxs = list(field_idxs)
+    # 对剩余dim类custom condition中未处理的fields进行随机，与之前的结果合并
+    if len(field_idxs) > 0:
+        pools_per_dim = [[list(p) for p in itertools.permutations(ran[j], amount[j])] for j in field_idxs] # 3维: len(field_idxs) * (permutation_num * amount)
+        pool = [[list(item) for item in prod_tuple] for prod_tuple in itertools.product(*pools_per_dim)] # 3维 product_num * len(field_idxs) * amount
+        combs = [[list(comb_item) for comb_item in comb] for comb in itertools.product(pool, repeat=dim)] # 4维 comb_num * dim * (len(field_idxs) * amount)
+        for i in range(len(combs)):
+            assert(len(combs[i]) == dim)
+            for j in range(len(combs[i])):
+                # 先合并倒数第二维
+                record_per_dim = combs[i][j]
+                new_record_per_dim = [None for _ in range(subdim)]
+                assert(len(field_idxs) == len(record_per_dim))
+                for l in range(len(field_idxs)):
+                    field_idx = field_idxs[l]
+                    new_record_per_dim[field_idx] = record_per_dim[l]
+                combs[i][j] = new_record_per_dim # 4维 comb_num * dim * subdim * amount
+        
+        combs = list(itertools.product(combs_new, combs)) # 5维 product_num' * 2 * dim * subdim * amount
+        combs_new = [[[None for _l in range(subdim)] for _k in range(dim)] for i in range(len(combs))] # 4维 product_num' * dim * subdim * amount
+        # 再对dim_cond进行合并
+        for i in range(len(combs)):
+            for k in range(dim):
+                merged = [None for _ in range(subdim)]
+                for l in range(subdim):
+                    for j in range(2):
+                        if combs[i][j][k][l] is not None:
+                            merged[l] = combs[i][j][k][l]
+                combs_new[i][k] = merged 
+
+        # 二次过滤
+        flat_dim_cond = list(set(flat_dim_cond) | set(field_idxs))
+        combs_new = list(filter(init_filter, combs_new)) # 4维 product_num' * dim * subdim * amount
+
+    # 第三步：随机选取domain组，并将剩余未随机的部分随机化
+    if len(combs_new) < domain:
+        raise Exception("Fail to generate sufficient random indices to fulfill all conditions")
+    res_combs = random.sample(combs_new, domain) if domain_cond else random.choices(combs_new, k=domain) # 4维 domain * dim * subdim * amount
+    for comb in res_combs:
+        for comb_dim in comb:
+            assert(len(comb_dim) == subdim)
+            for i in range(subdim):
+                if comb_dim[i] is None:
+                    comb_dim[i] = list(random.sample(ran[i], amount[i]))
+
+    # 当dim为1时，简化该维
+    if dim == 1:
+        for idx in range(len(res_combs)):
+            res_combs[idx] = res_combs[idx][0]
+
+    def res_to_str(arr):
+        if type(arr) == list:
+            return [res_to_str(arr[idx]) for idx in range(len(arr))]
+        else:
+            return f"__{arr}__"
+
             
-    chosen_res_str = [[[f"__{k}__" for k in j] for j in i] for i in chosen_res]
-    return chosen_res, chosen_res_str
+    res_combs_str = res_to_str(res_combs)
+    # print(res_combs)
+    return res_combs, res_combs_str
+    
+    
 
 def generate_letters(n):
     '''

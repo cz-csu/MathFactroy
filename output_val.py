@@ -5,65 +5,50 @@ from utils import *
 import re
 _solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
-config = {'student_num': 3, 'stone_num': 5, 'speech_s1': {'pool': [[['__0__'], ['__0__'], ['__0__']], [['__2__'], ['__0__'], ['__0__']], [['__0__'], ['__1__'], ['__0__']]]}, 'speech_s2': {'pool': [[['__4__'], ['__0__'], ['__0__']], [['__3__'], ['__0__'], ['__0__']], [['__1__'], ['__1__'], ['__0__']]]}}
-student_num = config["student_num"]
-stone_num = config["stone_num"]
+config = {'p_num': 8, 'sub_num': 5, 'extra1': {'domain': 1, 'pool': [[['__4__', '__0__']]]}, 'extra2': {'domain': 1, 'pool': [[['__2__', '__6__']]]}, 'q1': [((0, 4, 5, 6, 7),), ((0, 3, 4, 5, 7),), ((0, 2, 3, 5, 7),), ((0, 2, 3, 4, 6),), ((0, 2, 4, 5, 7),)], 'q2': [((1, 2),), ((1, 5),), ((1, 6),), ((3, 7),)], 'q3': [((3, 4),), ((0, 3),), ((5, 6),), ((0, 4),), ((2, 5),)]}
+p_num = config["p_num"]
+sub_num = config["sub_num"]
 
 
-correct_num = generate_random_list(2 + 1, 'int', [0, student_num], [f"lambda l: sum(l) == {student_num}"])
-correct_num_desc = ', '.join([f'有{v}人说对了{k}句话' for k, v in enumerate(correct_num)])
-students = generate_letters(student_num)
-stones = generate_letters(stone_num)
+names = generate_letters(p_num)
+name_desc = '、'.join(names)
 
 
-stones_s = []
-for _stones in stones:
-	_sym = Bool(_stones)
-	stones_s.append(_sym)
-	store_sym_config(_sym, {"p": {"stones": _stones}, "desc": f"矿石是{_stones}"})
+events = []
+for _names in names:
+	_sym = Bool(_names)
+	events.append(_sym)
+	store_sym_config(_sym, {"p": {"names": _names}, "desc": f"{_names}被选派参加了"})
 
 
-
-_domain = student_num
-_pool_indices = config["speech_s1"]["pool"]
-_pool_sources = [stones_s, [True, False], ['eq']]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-speech_s1 = []
-_desc = []
-for _index, _sym in enumerate(_pool_vals):
-    _sym = [item[0] for item in _sym]
-    set_local_context(locals())
-    _s, _d = generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '{students[_index]}说："这{"是" if _sym[1] else "不是"}{get_p(_sym[0], "stones")}"'})
-    speech_s1.append(_s)
-    _desc.append(_d)
-for _index, _sym in enumerate(speech_s1):
-    store_sym_config(_sym, {"desc": _desc[_index]})
-
-_domain = student_num
-_pool_indices = config["speech_s2"]["pool"]
-_pool_sources = [stones_s, [True, False], ['eq']]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-speech_s2 = []
-_desc = []
-for _index, _sym in enumerate(_pool_vals):
-    _sym = [item[0] for item in _sym]
-    set_local_context(locals())
-    _s, _d = generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '{students[_index]}说："这{"是" if _sym[1] else "不是"}{get_p(_sym[0], "stones")}"'})
-    speech_s2.append(_s)
-    _desc.append(_d)
-for _index, _sym in enumerate(speech_s2):
-    store_sym_config(_sym, {"desc": _desc[_index]})
 
 
 _base_conditions = []
-base = f"矿石必须是金属之一"
-_base_conditions.append(gen_event_count_condition(stones_s, 'equal', 1))
-_solver.add(gen_event_count_condition(stones_s, 'equal', 1))
-teacher_condition = f"{student_num}人判断满足：{correct_num_desc}"
-_base_conditions.append(gen_multi_event_count_condition(zip(speech_s1, speech_s2), 'wc', correct_num))
-_solver.add(gen_multi_event_count_condition(zip(speech_s1, speech_s2), 'wc', correct_num))
+base = f"将选派{sub_num}个人参加毕业典礼"
+_base_conditions.append(gen_event_count_condition(events, 'equal', sub_num))
+_solver.add(gen_event_count_condition(events, 'equal', sub_num))
 
 
+_num = config["extra1"]["domain"]
+extra1 = ''
+_pool_indices = config["extra1"]["pool"]
+_pool_sources = [events]
+_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
+for _index, _sym in enumerate(_pool_vals):
+
+    
+    _solver.add(gen_event_count_condition(_sym[0], 'equal', 1))
+    extra1 += f"{get_p(_sym[0][0], 'names')}和{get_p(_sym[0][1], 'names')}至少选派一个，但不能都选派。"
+_num = config["extra2"]["domain"]
+extra2 = ''
+_pool_indices = config["extra2"]["pool"]
+_pool_sources = [events]
+_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
+for _index, _sym in enumerate(_pool_vals):
+
+    
+    _solver.add(Implies(_sym[0][1], _sym[0][0]))
+    extra2 += f"除非选派{get_p(_sym[0][0], 'names')}，否则不能选派{get_p(_sym[0][1], 'names')}。"
 
 
 _solver_size = len(_solver.assertions())
@@ -79,14 +64,59 @@ while _solver.check() == sat:
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
 
 query = ''
-q1 = f"根据以上条件，你知道这矿石是什么吗？" + '\n'
+q1 = f"以下哪项可以是符合条件的人选？" + '\n'
 
-query += q1
-_ans = get_p(get_TF_events_for_each_solution(stones_s, _solutions, True), 'stones')
-assert(len(_ans) == 1)
-_ans = _ans[0]
-print(f"{_ans}")
+_init = [events]
+_amount = [sub_num]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = 'equal', cond = 'any', event_num = _amount, true_num = sub_num)
+
+_config_opts = config["q1"]
+res = ""
+for _index, _opt in enumerate(_config_opts):
+	if _opt in _satisfied_configs:
+		res += chr(_index + 65)
+print(res)
+_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
+for _index, _opt in enumerate(_opts):
+	q1 += chr(_index + 65) + '. ' + f"{'、'.join(get_p(_opt[0], 'names'))}" + '\n'
+query += "1. " + q1
+q2 = f"被选派的人中一定包括：" + '\n'
+
+_init = [events]
+_amount = [2]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = 'least', cond = 'all', event_num = _amount, true_num = 1)
+
+_config_opts = config["q2"]
+res = ""
+for _index, _opt in enumerate(_config_opts):
+	if _opt in _satisfied_configs:
+		res += chr(_index + 65)
+print(res)
+_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
+for _index, _opt in enumerate(_opts):
+	q2 += chr(_index + 65) + '. ' + f"{get_p(_opt[0][0], 'names')}或{get_p(_opt[0][1], 'names')}或二者都被选派。" + '\n'
+query += "2. " + q2
+q3 = f"以下哪两个人不可能被同时选派？" + '\n'
+
+_init = [events]
+_amount = [2]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = 'most', cond = 'all', event_num = _amount, true_num = 1)
+
+_config_opts = config["q3"]
+res = ""
+for _index, _opt in enumerate(_config_opts):
+	if _opt in _satisfied_configs:
+		res += chr(_index + 65)
+print(res)
+_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
+for _index, _opt in enumerate(_opts):
+	q3 += chr(_index + 65) + '. ' + f"{get_p(_opt[0][0], 'names')}和{get_p(_opt[0][1], 'names')}" + '\n'
+query += "3. " + q3
 
 
-problem = f"""地理课上，老师拿出一块矿石要同学辨认。{'，'.join(get_desc(speech_s1))}，{'，'.join(get_desc(speech_s2))}。老师最后说："你们{teacher_condition}。"{q1}"""
+problem = f"""在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：
+{extra1}
+{extra2}
+{query}
+"""
 print(problem)

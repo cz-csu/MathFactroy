@@ -40,7 +40,10 @@ def process_defined_vars(Dict: dict):
     codeval = ""
     for var in Dict:
         # val = resolve_rand(Dict[var]["domain"], Dict[var]["type"] == "int")
-        codegen += f"{var} = randint({Dict[var]['domain'][1:-1]})\n"
+        if Dict[var]["formula"]:
+            codegen += f"{var} = {Dict[var]['formula']}\n"
+        else:
+            codegen += f"{var} = randint({Dict[var]['domain'][1:-1]})\n"
         codegen += f"config[\"{var}\"] = {var}\n"
         codeval += f"{var} = config[\"{var}\"]\n"
     return codegen + '\n\n', codeval + '\n\n'
@@ -95,6 +98,10 @@ def process_derived_symbols(Dict: dict):
         # 随机化参数
         codegen += f"""
 _domain = {Dict[sym]['domain']}
+_domain_cond = {Dict[sym]['domain_cond']}
+_dim = {Dict[sym]['dim']}
+_dim_cond = {Dict[sym]['dim_cond']}
+_custom_cond = {Dict[sym]['custom_cond']}
 _pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[sym]['init'])}]
 """
         if Dict[sym]['amount']:
@@ -102,22 +109,26 @@ _pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[sym]['init'])}]
         else:
             codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
         codegen += f"""
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain)
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond)
 config[\"{sym}\"] = {{"pool": _pool_indices_str}}
 _pool_sources = [{', '.join(Dict[sym]['init'])}]
-_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 {sym} = []
 _desc = []
+"""
+        if Dict[sym]['dim'] == 1:
+            codegen += f"""
+_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 for _index, _sym in enumerate(_pool_vals):
     {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
     set_local_context(locals())
     _s, _d = {Dict[sym]['formula']}
     {sym}.append(_s)
     _desc.append(_d)
+store_sym_config({sym}, {{\"desc\": _desc}})
 for _index, _sym in enumerate({sym}):
     store_sym_config(_sym, {{\"desc\": _desc[_index]}})
 """
-        codeval += f"""
+            codeval += f"""
 _domain = {Dict[sym]['domain']}
 _pool_indices = config[\"{sym}\"][\"pool\"]
 _pool_sources = [{', '.join(Dict[sym]['init'])}]
@@ -130,9 +141,53 @@ for _index, _sym in enumerate(_pool_vals):
     _s, _d = {Dict[sym]['formula']}
     {sym}.append(_s)
     _desc.append(_d)
+store_sym_config({sym}, {{\"desc\": _desc}})
 for _index, _sym in enumerate({sym}):
     store_sym_config(_sym, {{\"desc\": _desc[_index]}})
 """
+        else:
+            codegen+= f"""
+_pool_vals = [[[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, _idx_dim) ] for _idx_dim in _idx_domain] for _idx_domain in _pool_indices ]
+for  _index, _pool_vals_domain in enumerate(_pool_vals):
+    _ss = []
+    _dd = []
+    for _sym in _pool_vals_domain:
+        {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
+        set_local_context(locals())
+        _s, _d = {Dict[sym]['formula']}
+        _ss.append(_s)
+        _dd.append(_d)
+    {sym}.append(_ss)
+    _desc.append(_dd)
+store_sym_config({sym}, {{\"desc\": _desc}})
+for _idx_domain, _sym_d in enumerate({sym}):
+    for _idx_dim, _sym in enumerate(_sym_d):
+        store_sym_config(_sym, {{\"desc\": _desc[_idx_domain][_idx_dim]}})
+"""
+            codeval += f"""
+_domain = {Dict[sym]['domain']}
+_pool_indices = config[\"{sym}\"][\"pool\"]
+_pool_sources = [{', '.join(Dict[sym]['init'])}]
+{sym} = []
+_desc = []
+_pool_vals = [[[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, _idx_dim) ] for _idx_dim in _idx_domain ] for _idx_domain in _pool_indices ]
+for  _index, _pool_vals_domain in enumerate(_pool_vals):
+    _ss = []
+    _dd = []
+    for _sym in _pool_vals_domain:
+        {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
+        set_local_context(locals())
+        _s, _d = {Dict[sym]['formula']}
+        _ss.append(_s)
+        _dd.append(_d)
+    {sym}.append(_ss)
+    _desc.append(_dd)
+store_sym_config({sym}, {{\"desc\": _desc}})
+for _idx_domain, _sym_d in enumerate({sym}):
+    for _idx_dim, _sym in enumerate(_sym_d):
+        store_sym_config(_sym, {{\"desc\": _desc[_idx_domain][_idx_dim]}})
+"""
+
     
     return codegen + '\n\n', codeval + '\n\n'
 
@@ -394,7 +449,7 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
                 output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
                 break
             except Exception as e:
-                # raise e
+                raise e
                 # break
                 continue
     return True 
@@ -402,6 +457,6 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
 
 if __name__ == "__main__":
     
-    puzzle_spec_path = r'cases\stone\spec.json'
+    puzzle_spec_path = r'cases\sat1\spec.json'
     new_puzzles_num = 1
     repeat_process(puzzle_spec_path, new_puzzles_num)

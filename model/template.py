@@ -1,10 +1,21 @@
 from typing import List, Dict, Union, Callable, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator, ValidationError
 
 # 定义变量结构
 class DefinedVar(BaseModel):
-    type: str  # 变量类型，如 int、bool等
-    domain: str  # 变量的取值范围
+    type: Optional[str] = None  # 变量类型，如 int、bool等
+    domain: Optional[str] = None  # 变量的取值范围
+    formula: Optional[str] = None # 部分变量需要用自定义算子随机初始化
+    @model_validator(mode='after')
+    def validate_exclusive_fields(self):
+        # 确保要么只填 type + domain，要么只填 formula
+        if self.formula:
+            if self.type is not None or self.domain is not None:
+                raise ValueError("Cannot have 'formula' along with 'type' or 'domain'")
+        else:
+            if self.type is None or self.domain is None:
+                raise ValueError("Must provide both 'type' and 'domain' when 'formula' is not present")
+        return self
 
 # 符号定义
 class DefinedSymbol(BaseModel):
@@ -17,6 +28,10 @@ class DerivedSymbol(BaseModel):
     init: list # 每一维的source
     amount: Optional[list] = None # 每一维的大小
     domain: str # 符号的个数
+    domain_cond: bool = True # domain层上的约束；True表示domain层上元素不能一致，False无限制
+    dim: int = 1 # 符号的维数（用于要生成多个相同的符号）
+    dim_cond: Optional[list] = [] # dim层上的约束
+    custom_cond: Optional[list] = [] # 自定义约束，需声明scope（作用层）、fields（涉及到的fields在init中的下标）、constraint（自定义函数字符串，用于表示约束）
     formula: Optional[str] # 衍生符号
 
 # 基础约束条件

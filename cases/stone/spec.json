@@ -6,11 +6,13 @@
         },
         "stone_num": {
             "type": "int",
-            "domain": "[3, 5]"
+            "domain": "[student_num, 7]"
+        },
+        "correct_num": {
+            "formula": "generate_random_list(2 + 1, 'int', [0, student_num], [f\"lambda l: sum(l) == {student_num}\"])"
         }
     },
     "derived_vars": {
-        "correct_num": "generate_random_list(2 + 1, 'int', [0, student_num], [f\"lambda l: sum(l) == {student_num}\"])",
         "correct_num_desc": "', '.join([f'有{v}人说对了{k}句话' for k, v in enumerate(correct_num)])",
         "students": "generate_letters(student_num)",
         "stones": "generate_letters(stone_num)"
@@ -23,14 +25,13 @@
         }
     },
     "derived_symbols": {
-        "speech_s1": {
-            "init": ["stones_s", "[True, False]", "['eq']"],
+        "speech_s": {
+            "init": ["stones_s", "[False, True]", "['eq']"],
             "domain": "student_num",
-            "formula": "generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '{students[_index]}说：\"这{\"是\" if _sym[1] else \"不是\"}{get_p(_sym[0], \"stones\")}\"'})"
-        },
-        "speech_s2": {
-            "init": ["stones_s", "[True, False]", "['eq']"],
-            "domain": "student_num",
+            "domain_cond": true,
+            "dim": 2,
+            "dim_cond": [[0]],
+            "custom_cond": [{"scope": "dim", "fields": [1], "constraint": "lambda l: sum(subl[0] for subl in l) <= 1"}],
             "formula": "generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '{students[_index]}说：\"这{\"是\" if _sym[1] else \"不是\"}{get_p(_sym[0], \"stones\")}\"'})"
         }
     },
@@ -40,7 +41,7 @@
             "desc": "矿石必须是金属之一"
         },
         "teacher_condition": {
-            "formula": "gen_multi_event_count_condition(zip(speech_s1, speech_s2), 'wc', correct_num)",
+            "formula": "gen_multi_event_count_condition(speech_s, 'wc', correct_num)",
             "desc": "{student_num}人判断满足：{correct_num_desc}"
         }
     },
@@ -54,5 +55,5 @@
             "ans_text": "_ans"
         }
     },
-    "desc": "地理课上，老师拿出一块矿石要同学辨认。{'，'.join(get_desc(speech_s1))}，{'，'.join(get_desc(speech_s2))}。老师最后说：\"你们{teacher_condition}。\"{q1}"
+    "desc": "地理课上，老师拿出一块矿石要同学辨认。{', '.join(', '.join(inner_list) for inner_list in get_desc(speech_s))}。老师最后说：\"你们{teacher_condition}。\"{q1}"
 }

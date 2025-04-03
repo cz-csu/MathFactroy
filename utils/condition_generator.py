@@ -35,12 +35,14 @@ def gen_event_count_condition(events, fact, num):
 
 def gen_multi_event_count_condition(events, op, target):
     """
-    根据2维事件数组生成条件。
+    根据多维事件数组生成条件。
 
-    :param events: 事件数组，每个元素是一个事件
+    :param events: 事件数组，每个元素是一个symbol
     :param op: 算子，如wc (word count)
     :param target: 条件的目标值
     """
+    # events = zip(*events)
+    # print(events)
     if op == "wc":
         constraints = []
         group_counts = []

@@ -3,10 +3,6 @@
         "p_num": {
             "type": "int",
             "domain": "[3, 6]"
-        },
-        "speech_num": {
-            "type": "int",
-            "domain": "[2, p_num]"
         }
     },
     "derived_vars": {
@@ -23,28 +19,30 @@
     "derived_symbols": {
         "speeches_s": {
             "init": ["names_s", "[True, False]", "['eq']"],
-            "domain": "speech_num",
-            "formula": "generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '有人说：\"{get_p(_sym[0], \"names\")}{\"打碎了\" if _sym[1] else \"没有打碎\"}花瓶\"'})"
+            "domain": "p_num",
+            "domain_cond": false,
+            "formula": "generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '{names[_index]}说：\"{get_p(_sym[0], \"names\")}{\"打碎了\" if _sym[1] else \"没有打碎\"}花瓶\"'})"
         }
     },
     "base_conditions": {
         "extra1": {
             "formula": "gen_event_count_condition(names_s, 'equal', 1)",
             "desc": "你们{p_num}个人中有1个人打碎了花瓶"
-        }
-    },
-    "extra_conditions": {
+        },
         "extra2": {
-            "formula": "[Implies(names_s[i], Not(speeches_s[i])) for i in range(student_num)]",
+            "formula": "[Implies(names_s[i], Not(speeches_s[i])) for i in range(p_num)]",
             "desc": "妈妈知道，打破花瓶那个孩子一定在撒谎"
         }
     },
+    "extra_conditions": {
+        
+    },
     "query": {
         "q1": {
-            "desc": "请问，他们中到底谁做对了？",
+            "desc": "请问，他们中到底谁打碎了花瓶？",
             "ans_formula": "get_p(get_TF_events_for_each_solution(names_s, _solutions, True), 'names')",
             "ans_text": "','.join(_ans)"
         }
     },
-    "desc": "{name_desc}{p_num}个人在一起做作业，有一道数学题比较难，当他们{p_num}个人都把自己的解法说出来以后，{'，'.join(get_desc(speeches_s))}。在一旁的老师看到他们的答案并听了她们的意见后说：“{extra1},{extra2}。”{query}\n"
+    "desc": "在家里有{name_desc}四个孩子，其中有个孩子把花瓶打碎了，妈妈回来后问怎么回事：{'，'.join(get_desc(speeches_s))}。{extra2}, {extra1}。{query}\n"
 }
