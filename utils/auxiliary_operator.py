@@ -204,7 +204,7 @@ def generate_letters(n):
     返回 n 个按字母表顺序的序列（A, B, C, ...）
     '''
     global cnt
-    base = string.ascii_uppercase[cnt]
+    base = string.ascii_uppercase[cnt % 26]
     cnt += 1
     return [base + str(i + 1) for i in range(n)]
 
