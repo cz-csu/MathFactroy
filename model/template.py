@@ -76,7 +76,7 @@ class QuerySelection(BaseModel):
     opt_num: Optional[int] = 4  # 选项数量（可选）
     fact: str = 'equal' # 自定义算子
     cond: str = 'any' # 可取"any"或"all"，表示对所有解成立，还是存在一组解成立
-    filter_criteria: str = "lambda e: e == True" # 按照何种标准筛选解，默认为"lambda e: e == True"
+    filter_criteria: str = "lambda e: _model[e] == True" # 按照何种标准筛选解，默认为"lambda e: _model[e] == True"
     true_num: str # filter后有多少个为真
     opt_text: str  # 选项文本格式
     

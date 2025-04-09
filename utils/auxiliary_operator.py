@@ -79,8 +79,7 @@ class CustomSym(dict):
                 }
                 for i, cat in enumerate(self._categories[1:], start=1)
             })
-        
-        store_sym_config(var_name, config)
+        store_sym_config(self[key][attr] if attr is not None else self[key], config)
 
     def _get_var_desc(self, key, attr: Optional[str]) -> Optional[str]:
         """仅获取描述模板（不计算具体值）"""
@@ -194,7 +193,7 @@ class CustomSym(dict):
         return len(self._keys)
 
     def __iter__(self):
-        return iter(self._get_key_variants())
+        return iter(self.to_list())
 
     def get(self, attr: str) -> List[Any]:
         """
@@ -225,6 +224,22 @@ class CustomSym(dict):
         if isinstance(key, tuple):
             return super().__getitem__(key)
         raise KeyError(f"For {self._dimension}-dimensional init, key must be a tuple")
+
+    def to_list(self) -> Union[List[Any], List[List[Any]]]:
+        """
+        将CustomDict转换为列表
+        - 单维无attr：返回包含所有值的一维列表 [v1, v2, ...]
+        - 多维有attr：返回二维列表，每行对应一个attr [[attr1_values], [attr2_values], ...]
+        """
+        if self._attr is None:
+            # 单维情况：直接返回所有值的一维列表
+            return list(self.values())
+        else:
+            # 多维情况：返回二维列表，每行对应一个attr
+            return [
+                [v[attr] for v in self.values()]  # 获取当前attr的所有值
+                for attr in self._attr
+            ]
 
         
 _sym_config = {} # 储存所有symbol的相关信息，包括其依赖的变量p、描述方式等
@@ -260,6 +275,7 @@ def get_p(sym, p):
     # if isinstance(sym, (list, tuple)):
     #     return type(sym)(get_p(item, p) for item in sym)
     key = _convert_to_hashable(sym)
+    # print(key, _sym_config)
     if key in _sym_config:
         return _sym_config.get(key)["p"][p]
     elif isinstance(sym, (list, tuple)):

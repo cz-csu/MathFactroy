@@ -462,6 +462,6 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
 
 if __name__ == "__main__":
     
-    puzzle_spec_path = r'cases\student\spec.json'
+    puzzle_spec_path = r'cases\sat2\spec.json'
     new_puzzles_num = 1
     repeat_process(puzzle_spec_path, new_puzzles_num)

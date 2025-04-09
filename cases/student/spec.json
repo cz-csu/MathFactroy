@@ -2,7 +2,7 @@
     "defined_vars": {
         "student_num": {
             "type": "int",
-            "domain": "[3, 6]"
+            "domain": "[3, 5]"
         },
         "country_num": {
             "type": "int",

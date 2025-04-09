@@ -6,6 +6,7 @@
 import itertools
 from z3 import *
 from random import choice, sample
+from utils.auxiliary_operator import CustomSym
 
 def get_TF_events_for_each_solution(events, solutions, require=True):
     """
@@ -84,7 +85,7 @@ def find_always_TF_events(events, solutions, require=True):
     
     return satisfied_res, unsatisfied_res
 
-def find_required_event_groups(events, solutions, fact = "equal", cond = "all", event_num = [2], true_num = 1, filter_criteria = "lambda e: e == True", env = {}):
+def find_required_event_groups(events, solutions, fact = "equal", cond = "all", event_num = [2], true_num = 1, filter_criteria = "lambda e: _model[e] == True", env = {}):
     """
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
@@ -100,6 +101,11 @@ def find_required_event_groups(events, solutions, fact = "equal", cond = "all", 
     for i in range(len(events)):
         if len(events[i]) < event_num[i]:
             return [], []
+        if type(events[i]) != list:
+            if isinstance(events[i], CustomSym):
+                events[i] = events[i].to_list()
+            else:
+                events[i] = list(events[i])
 
     satisfied_indices = []
     unsatisfied_indices = []
@@ -114,7 +120,7 @@ def find_required_event_groups(events, solutions, fact = "equal", cond = "all", 
         itertools.combinations(range(len(events[0])), event_num[0]),
     )
     if len(events) == 1:
-        indices = combs
+        indices = itertools.product(*combs)
     else:
         perms = (
             itertools.permutations(range(len(group)), num)
@@ -123,15 +129,17 @@ def find_required_event_groups(events, solutions, fact = "equal", cond = "all", 
         indices = itertools.product(*combs, *perms)
 
     check = all if cond == 'all' else any
-
     # 遍历所有组合
-    for indices_comb in list(indices):
+    for indices_comb in indices:
         # 将索引转换为对应事件
-        transposed_indices_comb = list(zip(*indices_comb))
         event_comb = []
-        for sub_indices in transposed_indices_comb:
-            event_comb.append([events[i][idx] for i, idx in enumerate(sub_indices)])
-                
+        for i, sub_indices in enumerate(indices_comb):
+            event_comb.append([events[i][idx] for idx in sub_indices])
+        # indices_comb = list(zip(*indices_comb))
+        event_comb = list(zip(*event_comb))
+        # 特判：当events长度=1时，取消最内层元组包围
+        if len(events) == 1:
+            event_comb = [e[0] for e in event_comb]
 
         if fact == "most":
             if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) <= true_num for _model in solutions):

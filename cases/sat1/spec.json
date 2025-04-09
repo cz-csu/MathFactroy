@@ -15,7 +15,7 @@
     },
     "defined_symbols": {
         "events": {
-            "init": "[names]",
+            "init": ["names"],
             "type": "Bool",
             "desc": "{_names}被选派参加了"
         }
@@ -51,7 +51,9 @@
             "opt_num": 5,
             "init": ["events"],
             "amount": ["sub_num"],
-            "opt_formula": "find_required_event_groups(_init, _solutions, fact = 'equal', cond = 'any', event_num = _amount, true_num = sub_num)",
+            "fact": "equal",
+            "cond": "any",
+            "true_num": "sub_num",
             "opt_text": "{'、'.join(get_p(_opt[0], 'names'))}"
         },
         "q2": {
@@ -59,7 +61,9 @@
             "opt_num": 4,
             "init": ["events"],
             "amount": ["2"],
-            "opt_formula": "find_required_event_groups(_init, _solutions, fact = 'least', cond = 'all', event_num = _amount, true_num = 1)",
+            "fact": "least",
+            "cond": "all",
+            "true_num": "1",
             "opt_text": "{get_p(_opt[0][0], 'names')}或{get_p(_opt[0][1], 'names')}或二者都被选派。"
         },
         "q3": {
@@ -67,7 +71,9 @@
             "opt_num": 5,
             "init": ["events"],
             "amount": ["2"],
-            "opt_formula": "find_required_event_groups(_init, _solutions, fact = 'most', cond = 'all', event_num = _amount, true_num = 1)",
+            "fact": "most",
+            "cond": "all",
+            "true_num": "1",
             "opt_text": "{get_p(_opt[0][0], 'names')}和{get_p(_opt[0][1], 'names')}"
         }
     },

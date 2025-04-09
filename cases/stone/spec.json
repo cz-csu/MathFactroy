@@ -19,7 +19,7 @@
     },
     "defined_symbols": {
         "stones_s": {
-            "init": "[stones]",
+            "init": ["stones"],
             "type": "Bool",
             "desc": "矿石是{_stones}"
         }

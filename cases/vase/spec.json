@@ -11,7 +11,7 @@
     },
     "defined_symbols": {
         "names_s": {
-            "init": "[names]",
+            "init": ["names"],
             "type": "Bool",
             "desc": "{_names}打破了花瓶"
         }
@@ -30,7 +30,7 @@
             "desc": "你们{p_num}个人中有1个人打碎了花瓶"
         },
         "extra2": {
-            "formula": "[Implies(names_s[i], Not(speeches_s[i])) for i in range(p_num)]",
+            "formula": "[Implies(names_s[names[i]], Not(speeches_s[i])) for i in range(p_num)]",
             "desc": "妈妈知道，打破花瓶那个孩子一定在撒谎"
         }
     },

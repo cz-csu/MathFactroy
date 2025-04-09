@@ -15,7 +15,7 @@
     },
     "defined_symbols": {
         "names_s": {
-            "init": "[names]",
+            "init": ["names"],
             "type": "Bool",
             "desc": "{_names}做对了"
         }
