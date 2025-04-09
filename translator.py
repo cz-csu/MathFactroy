@@ -2,6 +2,7 @@ from itertools import product
 from random import randint, uniform
 from model.template import Query, QuerySelection, PuzzleTemplate
 import json, os
+import argparse
 
 symlist = {}
 def init_program():
@@ -253,7 +254,7 @@ def process_query(Dict: dict):
                 codegen += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = "{Dict[q]['fact']}", cond = "{Dict[q]['cond']}", event_num = _amount, true_num = {Dict[q]['true_num']}, filter_criteria = "{Dict[q]['filter_criteria']}", env = globals())\n
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = "{Dict[q]['fact']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, true_num = {Dict[q]['true_num']}, filter_criteria = "{Dict[q]['filter_criteria']}", env = globals())\n
 _satisfied_index = sample(list(range(len(_satisfied))), 1)[0]
 _unsatisfied_index = sample(list(range(len(_unsatisfied))), opt_num - 1)
 _satisfied = _satisfied[_satisfied_index]
@@ -268,7 +269,7 @@ config["{q}"] = _configs
                 codeval += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = "{Dict[q]['fact']}", cond = "{Dict[q]['cond']}", event_num = _amount, true_num = {Dict[q]['true_num']}, filter_criteria = "{Dict[q]['filter_criteria']}", env = globals())\n
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = "{Dict[q]['fact']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, true_num = {Dict[q]['true_num']}, filter_criteria = "{Dict[q]['filter_criteria']}", env = globals())\n
 _config_opts = config[\"{q}\"]
 res = ""
 for _index, _opt in enumerate(_config_opts):
@@ -430,7 +431,7 @@ def process(puzzle_template):
     }
 
 
-def repeat_process(puzzle_spec_path, new_puzzles_num=100):
+def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.jsonl"):
     
     puzzle_template = None
     try:
@@ -445,7 +446,7 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
     if not puzzle_template:
         return False
 
-    output_path = os.path.join(os.path.dirname(puzzle_spec_path), "output.jsonl")
+    output_path = os.path.join(os.path.dirname(puzzle_spec_path), file_name)
     with open(output_path, "w", encoding="utf-8") as output_file:
         for i in range(new_puzzles_num):
           while True:
@@ -454,14 +455,28 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100):
                 output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
                 break
             except Exception as e:
-                raise e
+                # raise e
                 # break
                 continue
     return True 
     
 
 if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('-d', '--deploy', 
+                        action='store_true',
+                        help="Enable deploy mode")
+    args = parser.parse_args()
+    puzzle_spec_path = r'cases\age\spec.json'
+    # 根据参数选择模式
+    if args.deploy:
+        # Mode 2
+        new_puzzles_num = 1000
+        output_file = "output_1k.jsonl"
+    else:
+        # Mode 1
+        new_puzzles_num = 1
+        output_file = "output.jsonl"
     
-    puzzle_spec_path = r'cases\sat2\spec.json'
-    new_puzzles_num = 1
-    repeat_process(puzzle_spec_path, new_puzzles_num)
+    repeat_process(puzzle_spec_path, new_puzzles_num, output_file)

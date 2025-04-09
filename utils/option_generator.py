@@ -85,7 +85,7 @@ def find_always_TF_events(events, solutions, require=True):
     
     return satisfied_res, unsatisfied_res
 
-def find_required_event_groups(events, solutions, fact = "equal", cond = "all", event_num = [2], true_num = 1, filter_criteria = "lambda e: _model[e] == True", env = {}):
+def find_required_event_groups(events, solutions, fact = "equal", cond = "all", event_num = [2], init_cond = None, true_num = 1, filter_criteria = "lambda e: _model[e] == True", env = {}):
     """
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
@@ -98,9 +98,12 @@ def find_required_event_groups(events, solutions, fact = "equal", cond = "all", 
     :param true_num: 事件为真的数量，默认为1个
     :return: 返回满足条件的事件对列表satisfied及其下标列表satisfied_indices，以及不满足条件的组合unsatisfied及其下标列表unsatisfied_indices
     """
+    if init_cond is None:
+        init_cond = [False for i in range(len(events))]
+
     for i in range(len(events)):
-        if len(events[i]) < event_num[i]:
-            return [], []
+        if len(events[i]) < event_num[i] and init_cond[i] == False:
+            raise Exception(f"Cannot select {event_num[i]} distinct items from {events[i]}")
         if type(events[i]) != list:
             if isinstance(events[i], CustomSym):
                 events[i] = events[i].to_list()
@@ -118,13 +121,15 @@ def find_required_event_groups(events, solutions, fact = "equal", cond = "all", 
     # 第1维用combinations，其他维用permutations
     combs = (
         itertools.combinations(range(len(events[0])), event_num[0]),
+    ) if init_cond[0] == False else (
+        itertools.combinations_with_replacement(range(len(events[0])), event_num[0]),
     )
     if len(events) == 1:
         indices = itertools.product(*combs)
     else:
         perms = (
-            itertools.permutations(range(len(group)), num)
-            for group, num in zip(events[1:], event_num[1:])
+            itertools.permutations(range(len(group)), num) if replacement_allowed == False else itertools.product(range(len(group)), repeat=num)
+            for group, num, replacement_allowed in zip(events[1:], event_num[1:], init_cond[1:])
         )
         indices = itertools.product(*combs, *perms)
 

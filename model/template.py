@@ -73,6 +73,7 @@ class QuerySelection(BaseModel):
     desc: str  # 问题描述
     init: list # 选项来源
     amount: list # 每个来源中选择的个数
+    init_cond: Optional[List[bool]] = None # init层选取时的约束，bool型数组，每个元素表示init中的每个source选取时是否可重复。默认为全false
     opt_num: Optional[int] = 4  # 选项数量（可选）
     fact: str = 'equal' # 自定义算子
     cond: str = 'any' # 可取"any"或"all"，表示对所有解成立，还是存在一组解成立

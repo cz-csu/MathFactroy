@@ -19,46 +19,39 @@
     "derived_symbols": {
     },
     "base_conditions": {
-        "age_rank_scope": {
-            "formula": "And([And(x >= 0, x < child_num) for x in get_attr(child_s, 'age_rank')])",
-            "desc": "孩子的年龄排行在0-{child_num-1}之间"
-        },
-        "age_distinct": {
-            "formula": "gen_event_count_condition(get_attr(child_s, 'age_rank'), 'distinct')",
-            "desc": "孩子的年龄各不相同"
-        },
         "age_rank_value": {
-            "formula": "And([x == idx for idx, x in enumerate(get_attr(child_s, 'age_rank'))])",
+            "formula": "And([x == idx for idx, x in enumerate(child_s.get('age_rank'))])",
             "desc": "从大到小是{names}"
         }
     },
     "extra_conditions": {
         "e1": {
             "init": ["names", "range(1, child_num)", "[False, True]"],
-            "domain":"[0, student_num // 2]",
-            "formula": "[Sum(If(get_attr(child_s[cname], 'gender') == _sym[2] and get_attr(child_s[cname], 'age_rank') > get_attr(child_s[_sym[0]], 'age_rank'), 1, 0)) == _sym[1] for cname in names]",
-            "desc": "{_sym[0]}有{_sym[1]}个{\"妹妹\" if _sym[2] else \"弟弟\"}"
+            "domain":"[1, child_num // 2]",
+            "formula": "Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') > child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1]",
+            "desc": "{_sym[0]}有{_sym[1]}个{'弟弟' if _sym[2] else '妹妹'}；"
         },
         "e2": {
             "init": ["names", "range(1, child_num)", "[False, True]"],
-            "domain":"[0, student_num // 2]",
-            "formula": "[Sum(If(get_attr(child_s[cname], 'gender') == _sym[2] and get_attr(child_s[cname], 'age_rank') < get_attr(child_s[_sym[0]], 'age_rank'), 1, 0)) == _sym[1] for cname in names]",
-            "desc": "{_sym[0]}有{_sym[1]}个{\"姐姐\" if _sym[2] else \"哥哥\"}"
-        },
-        "e3": {
-            "init": ["names", "range(0, child_num)"],
-            "domain":"[0, 2]",
-            "formula": "get_attr(child_s[_sym[0]], 'age_rank') == _sym[1]",
-            "desc": "{_sym[0]}是老{\"大\" if _sym[1] == 0 else str(_sym[1])}"
+            "domain":"[1, child_num // 2]",
+            "formula": "Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') < child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1]",
+            "desc": "{_sym[0]}有{_sym[1]}个{'哥哥' if _sym[2] else '姐姐'}；"
         }
     },
     "pick_one_solution": true,
     "query": {
         "q1": {
             "desc": "从以上情况可以得出，这{child_num}个孩子的性别分别是什么？",
-            "ans_formula": "get_attr(child_s, 'gender')",
-            "ans_text": "''.join(_ans)"
+            "opt_num": 4,
+            "init": ["names","[False, True]"],
+            "amount": ["child_num", "child_num"],
+            "init_cond": [false, true],
+            "fact": "equal",
+            "cond": "any",
+            "true_num": "child_num",
+            "filter_criteria": "lambda e: _model[child_s[e[0]].get('gender').decl()] == e[1]",
+            "opt_text": "{','.join(['男' if _opt[1][i] else '女' for i in range(child_num)])}"
         }
     },
-    "desc": "有一个大家庭，父母共养有{child_num}个子女，从大到小分别是{names}，这{child_num}个孩子的情况是这样的：{e1}，{e2}，{e3}。{query}"
+    "desc": "有一个大家庭，父母共养有{child_num}个子女，从大到小分别是{','.join(names)}，这{child_num}个孩子的情况是这样的：{e1}{e2}。{query}"
 }

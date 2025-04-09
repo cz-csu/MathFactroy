@@ -5,64 +5,48 @@ from utils import *
 import re
 _solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
-config = {'p_num': 3, 'speech_num': 2, 'speeches_s': {'pool': [[['__2__'], ['__0__'], ['__0__']], [['__0__'], ['__1__'], ['__0__']]]}, 'extra1': {'domain': 1, 'pool': [[['__1__']]]}, 'extra2': {'domain': 1, 'pool': [[['__0__']]]}}
-p_num = config["p_num"]
-speech_num = config["speech_num"]
+config = {'child_num': 9, 'e1': {'domain': 1, 'pool': [[['__2__'], ['__3__'], ['__0__']]]}, 'e2': {'domain': 1, 'pool': [[['__7__'], ['__6__'], ['__0__']]]}, 'q1': [((0, 1, 2, 3, 4, 5, 6, 7, 8), (1, 1, 0, 1, 1, 0, 0, 1, 0)), ((0, 1, 2, 3, 4, 5, 6, 7, 8), (1, 1, 1, 0, 0, 0, 0, 0, 1)), ((0, 1, 2, 3, 4, 5, 6, 7, 8), (0, 0, 0, 0, 0, 0, 0, 1, 1)), ((0, 1, 2, 3, 4, 5, 6, 7, 8), (0, 1, 0, 1, 0, 0, 1, 1, 1))]}
+child_num = config["child_num"]
 
 
-names = generate_letters(p_num)
-name_desc = '、'.join(names)
+names = generate_letters(child_num)
 
 
-names_s = CustomSym("names_s", {"names": names}, None, "Bool", "{_names}做对了")
+child_s = CustomSym("child_s", {"names": names}, ["gender", "age_rank"], ["bool", "int"], ["{_sym[0]}的性别是{'男' if _value else '女'}", "{_sym[0]}的年龄排行是{_value}"])
 
 
-
-_domain = speech_num
-_pool_indices = config["speeches_s"]["pool"]
-_pool_sources = [names_s, [True, False], ['eq']]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-speeches_s = []
-_desc = []
-for _index, _sym in enumerate(_pool_vals):
-    _sym = [item[0] for item in _sym]
-    set_local_context(locals())
-    _s, _d = generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '有人说："{get_p(_sym[0], "names")}做{"对" if _sym[1] else "错"}了"'})
-    speeches_s.append(_s)
-    _desc.append(_d)
-store_sym_config(speeches_s, {"desc": _desc})
-for _index, _sym in enumerate(speeches_s):
-    store_sym_config(_sym, {"desc": _desc[_index]})
 
 
 _base_conditions = []
+age_rank_value = f"从大到小是{names}"
+_base_conditions.append(And([x == idx for idx, x in enumerate(child_s.get('age_rank'))]))
 
 
 _extra_conditions = []
-_num = config["extra1"]["domain"]
-extra1 = ''
-_pool_indices = config["extra1"]["pool"]
-_pool_sources = [range(1, p_num)]
+_num = config["e1"]["domain"]
+e1 = ''
+_pool_indices = config["e1"]["pool"]
+_pool_sources = [names, range(1, child_num), [False, True]]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 for _index, _sym in enumerate(_pool_vals):
 
     _sym = [item[0] for item in _sym]
     _ind = [item[0] for item in _pool_indices[_index]]
     _ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]
-    _extra_conditions.append(gen_event_count_condition(names_s, 'equal', _sym[0]))
-    extra1 += f"你们{p_num}个人中有{_sym[0]}个人做对了"
-_num = config["extra2"]["domain"]
-extra2 = ''
-_pool_indices = config["extra2"]["pool"]
-_pool_sources = [range(1, speech_num)]
+    _extra_conditions.append(Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') > child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1])
+    e1 += f"{_sym[0]}有{_sym[1]}个{'弟弟' if _sym[2] else '妹妹'}；"
+_num = config["e2"]["domain"]
+e2 = ''
+_pool_indices = config["e2"]["pool"]
+_pool_sources = [names, range(1, child_num), [False, True]]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 for _index, _sym in enumerate(_pool_vals):
 
     _sym = [item[0] for item in _sym]
     _ind = [item[0] for item in _pool_indices[_index]]
     _ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]
-    _extra_conditions.append(gen_event_count_condition(speeches_s, 'equal', _sym[0]))
-    extra2 += f"有{_sym[0]}个人说对了"
+    _extra_conditions.append(Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') < child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1])
+    e2 += f"{_sym[0]}有{_sym[1]}个{'哥哥' if _sym[2] else '姐姐'}；"
 
 
 for cond in _base_conditions:
@@ -82,15 +66,23 @@ while _solver.check() == sat:
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
 
 query = ''
-q1 = f"请问，他们中到底谁做对了？" + '\n'
+q1 = f"从以上情况可以得出，这{child_num}个孩子的性别分别是什么？" + '\n'
 
-query += q1
-_ans = get_p(get_TF_events_for_each_solution(names_s, _solutions, True), 'names')
-assert(len(_ans) == 1)
-_ans = _ans[0]
-print(f"{','.join(_ans)}")
+_init = [names, [False, True]]
+_amount = [child_num, child_num]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = "equal", cond = "any", event_num = _amount, init_cond = [False, True], true_num = child_num, filter_criteria = "lambda e: _model[child_s[e[0]].get('gender').decl()] == e[1]", env = globals())
+
+_config_opts = config["q1"]
+res = ""
+for _index, _opt in enumerate(_config_opts):
+	if _opt in _satisfied_configs:
+		res += chr(_index + 65)
+print(res)
+_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
+for _index, _opt in enumerate(_opts):
+	q1 += chr(_index + 65) + '. ' + f"{','.join(['男' if _opt[1][i] else '女' for i in range(child_num)])}" + '\n'
+query += "1. " + q1
 
 
-problem = f"""{name_desc}{p_num}个人在一起做作业，有一道数学题比较难，当他们{p_num}个人都把自己的解法说出来以后，{'，'.join(get_desc(speeches_s))}。在一旁的老师看到他们的答案并听了她们的意见后说：“{extra1},{extra2}。”{query}
-"""
+problem = f"""有一个大家庭，父母共养有{child_num}个子女，从大到小分别是{','.join(names)}，这{child_num}个孩子的情况是这样的：{e1}{e2}。{query}"""
 print(problem)
