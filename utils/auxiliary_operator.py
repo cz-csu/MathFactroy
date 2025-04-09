@@ -10,7 +10,223 @@ import re
 import numpy as np
 import ast
 import contextvars
+from typing import Optional, List, Union, Any, Dict
+from itertools import product
 
+class CustomSym(dict):
+    def __init__(
+        self,
+        name: str,
+        init: Dict[str, List[str]],
+        attr: Optional[List[str]] = None,
+        type: Union[str, List[str]] = "Int",
+        desc: Optional[Union[str, List[str]]] = None,
+    ):
+        super().__init__()
+        self._name = name
+        self._init = init
+        self._attr = attr
+        self._type = type
+        self._desc = desc
+        self._dimension = len(init)
+        self._categories = list(init.keys())
+        
+        # 生成笛卡尔积作为keys
+        self._keys = list(product(*init.values()))
+        
+        # 初始化Z3变量
+        if attr is None:
+            # 单属性模式
+            for key in self._get_key_variants():
+                var_name = f"{name}_{self._key_to_str(key)}"
+                if isinstance(type, str):
+                    self[key] = self._create_z3_var(var_name, type)
+                    # 为每个变量存储配置
+                    self._store_var_config(var_name, key, None)
+                else:
+                    raise ValueError("When attr is None, type must be str")
+        else:
+            # 多属性模式
+            if not isinstance(type, list) or len(type) != len(attr):
+                raise ValueError("type list length must match attr list length")
+            
+            for key in self._get_key_variants():
+                key_str = self._key_to_str(key)
+                self[key] = {}
+                for a, t in zip(attr, type):
+                    var_name = f"{name}_{key_str}_{a}"
+                    self[key][a] = self._create_z3_var(var_name, t)
+                    # 为每个变量存储配置
+                    self._store_var_config(var_name, key, a)
+
+    def _store_var_config(self, var_name: str, key, attr: Optional[str]):
+        """为单个Z3变量存储配置（只存储模板，不计算具体值）"""
+        config = {
+            "p": {
+                self._categories[i]: (key if isinstance(key, str) else key[i]) for i in range(len(self._categories))
+            },
+            "type": self._type if attr is None else self._type[self._attr.index(attr)],
+            "desc": self._get_var_desc(key, attr)  # 只存储模板
+        }
+        
+        # 添加多维信息
+        if isinstance(key, tuple) and len(key) > 1:
+            config["p"].update({
+                f"dim_{i}": {
+                    "category": cat,
+                    "value": key[i],
+                    "init_values": self._init[cat]
+                }
+                for i, cat in enumerate(self._categories[1:], start=1)
+            })
+        
+        store_sym_config(var_name, config)
+
+    def _get_var_desc(self, key, attr: Optional[str]) -> Optional[str]:
+        """仅获取描述模板（不计算具体值）"""
+        if self._desc is None:
+            return None
+            
+        if attr is None:
+            return self._desc if isinstance(self._desc, str) else None
+        else:
+            if not isinstance(self._desc, list):
+                return None
+            attr_index = self._attr.index(attr)
+            return self._desc[attr_index] if attr_index < len(self._desc) else None
+
+    # def get_desc(self, key, attr: Optional[str] = None) -> str:
+    #     """获取计算后的描述字符串（动态计算）"""
+    #     template = self._get_var_desc(key, attr)
+    #     if template is None:
+    #         return ""
+        
+    #     # 获取当前值
+    #     if attr is None:
+    #         value = self[key]
+    #     else:
+    #         value = self[key][attr]
+        
+    #     # 动态计算描述
+    #     return self._eval_desc(template, key, value)
+        
+    def _store_config(self):
+        """存储符号配置"""
+        if self._attr is None:
+            config = {
+                "p": {k: v for k, v in self._init.items()},
+                "desc": self._desc
+            }
+            store_sym_config(self._name, config)
+        
+
+    def _key_to_str(self, key) -> str:
+        """将key转换为字符串形式"""
+        if isinstance(key, tuple):
+            return "_".join(key)
+        return str(key)
+
+    def _get_key_variants(self):
+        """获取所有key变体（1维时返回字符串，多维返回元组）"""
+        if self._dimension == 1:
+            return [k[0] for k in self._keys]
+        return self._keys
+
+    def _create_z3_var(self, name: str, type_str: str) -> Any:
+        """创建Z3变量"""
+        type_str = type_str.lower()
+        if type_str == "int":
+            return Int(name)
+        elif type_str == "bool":
+            return Bool(name)
+        elif type_str == "real":
+            return Real(name)
+        elif type_str == "bitvec" or type_str.startswith("bv"):
+            if type_str == "bitvec":
+                return BitVec(name, 8)  # 默认8位
+            else:
+                # 处理类似"bv16"的格式
+                try:
+                    bits = int(type_str[2:])
+                    return BitVec(name, bits)
+                except:
+                    return BitVec(name, 8)
+        else:
+            raise ValueError(f"Unsupported Z3 type: {type_str}")
+
+    # def _eval_desc(self, desc: str, key, value=None) -> str:
+    #     """解析desc模板，支持eval计算表达式"""
+    #     if not desc:
+    #         return ""
+        
+    #     # 准备环境变量
+    #     env = {
+    #         '_sym': key,
+    #         '_value': value,
+    #         'countries': {},  # 示例全局变量
+    #         'majors': {},     # 示例全局变量
+    #         **(globals())     # 包含所有全局变量
+    #     }
+        
+    #     # 添加多维key的引用
+    #     # if isinstance(key, tuple):
+    #     #     for i, k in enumerate(key[1:], start=1):
+    #     #         env[f'_sym[{i}]'] = k
+        
+    #     try:
+    #         # 使用eval计算表达式
+    #         # 首先处理所有{...}内的表达式
+    #         pattern = r'\{([^}]+)\}'
+    #         def replace_match(match):
+    #             expr = match.group(1)
+    #             try:
+    #                 return str(eval(expr, env))
+    #             except:
+    #                 return match.group(0)  # 计算失败时返回原内容
+            
+    #         result = re.sub(pattern, replace_match, desc)
+    #         return result
+    #     except Exception as e:
+    #         print(f"Error evaluating description: {e}")
+    #         return desc
+
+    def __len__(self):
+        return len(self._keys)
+
+    def __iter__(self):
+        return iter(self._get_key_variants())
+
+    def get(self, attr: str) -> List[Any]:
+        """
+        获取所有记录的指定属性
+        - a.get('age') -> 返回所有age值
+        - 获取特定key的属性请使用 a[key].get('age')
+        """
+        if self._attr is None:
+            raise ValueError("Single-attribute dict should use values() directly")
+        
+        if attr not in self._attr:
+            raise ValueError(f"Attribute '{attr}' does not exist")
+        
+        return [v[attr] for v in self.values()]
+
+    # 使字典值也能调用get
+    class DictValue(dict):
+        def get(self, attr: str, default=None) -> Any:
+            return super().get(attr, default) if default is not None else self[attr]
+
+    def __getitem__(self, key):
+        # 处理1维情况
+        if self._dimension == 1:
+            if isinstance(key, tuple):
+                return super().__getitem__(key[0])
+            return super().__getitem__(key)
+        # 多维情况必须使用tuple
+        if isinstance(key, tuple):
+            return super().__getitem__(key)
+        raise KeyError(f"For {self._dimension}-dimensional init, key must be a tuple")
+
+        
 _sym_config = {} # 储存所有symbol的相关信息，包括其依赖的变量p、描述方式等
 _user_context_global = {}
 _user_context_local = {}
@@ -321,96 +537,6 @@ def choose(candidates, group_size, group_num):
 #         return res
 #     return work(satisfied_solutions), work(unsatisfied_solutions)
 
-
-# def generate_events(event_num, config):
-#     '''
-#     生成随机【简单】逻辑事件，保证逻辑互不等价
-#     注：简单逻辑不包含与、或等逻辑运算符的逻辑表达式，如a>1, b!=2等。与之相对的是复合逻辑，由若干个简单逻辑复合而成，如a=1 and b=2
-#     参数解释：
-#     event_num: int类型，生成的逻辑个数
-#     config：dict类型，描述每个逻辑表达式的可选范围
-#     - operand_l: 表示左算子的值域，list类型（可以是具体的值域表达式，也可以引用init中的变量）
-#     - operand_r：表示右算子的值域，list类型
-#     - operator：list类型，可选字段，表示算子的类型，包含["eq", "lt", "gt", "lte", "gte", "neq"]，默认为以上全部
-#     返回值：
-#     一个list包含event_num个z3逻辑表达式
-#     '''
-#     op_map = {
-#         'eq': lambda l, r: l == r,
-#         'neq': lambda l, r: l != r,
-#         'lt': lambda l, r: l < r,
-#         'gt': lambda l, r: l > r,
-#         'lte': lambda l, r: l <= r,
-#         'gte': lambda l, r: l >= r,
-#     }
-#     operators = config.get('operator', ["eq", "lt", "gt", "lte", "gte", "neq"])
-#     seen = set()
-#     events = []
-    
-#     def generate_operand(domain_config):
-#         # 处理离散集合（列表、range、NumPy数组等）
-#         if isinstance(domain_config, (list, range, np.ndarray)):
-#             if isinstance(domain_config, np.ndarray):
-#                 return np.random.choice(domain_config)
-#             else:
-#                 return random.choice(list(domain_config))
-#         elif isinstance(domain_config, dict):
-#             return generate_events(domain_config.values())
-#         # 处理连续区间（通过元组表示范围，如(0,1)）
-#         elif isinstance(domain_config, tuple) and len(domain_config) == 2:
-#             return random.uniform(domain_config[0], domain_config[1])
-#         else:
-#             return domain_config
-    
-#     def reverse_op(op):
-#         reversed_ops = {
-#             'lt': 'gt', 'gt': 'lt',
-#             'lte': 'gte', 'gte': 'lte',
-#             'eq': 'eq', 'neq': 'neq'
-#         }
-#         return reversed_ops.get(op, op)
-    
-#     def standardize(left, op, right):
-#         is_left_var = isinstance(left, ArithRef)
-#         is_right_var = isinstance(right, ArithRef)
-        
-#         # Swap if left is constant and right is variable
-#         if not is_left_var and is_right_var:
-#             return standardize(right, reverse_op(op), left)
-        
-#         # If both are variables, order by name
-#         if is_left_var and is_right_var:
-#             left_str = str(left)
-#             right_str = str(right)
-#             if left_str > right_str:
-#                 return (right, reverse_op(op), left)
-        
-#         return (left, op, right)
-    
-#     while len(events) < event_num:
-#         try:
-#             left = generate_operand(config['operand_l'])
-#             right = generate_operand(config['operand_r'])
-#         except KeyError as e:
-#             raise ValueError(f"Invalid domain configuration: {e}")
-        
-#         # Ensure at least one operand is a variable
-#         # if not (isinstance(left, ArithRef) or isinstance(right, ArithRef)):
-#         #     continue
-        
-#         if type(operators) == list:
-#             op = random.choice(operators)
-#         else:
-#             op = operators
-#         std_left, std_op, std_right = standardize(left, op, right)
-#         expr = op_map[std_op](std_left, std_right)
-#         expr_str = repr(expr)
-        
-#         if expr_str not in seen:
-#             seen.add(expr_str)
-#             events.append(expr)
-    
-#     return events
 
 class SafeTemplate:
     def __init__(self, template):

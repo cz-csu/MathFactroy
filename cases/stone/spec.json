@@ -2,11 +2,11 @@
     "defined_vars": {
         "student_num": {
             "type": "int",
-            "domain": "[3, 7]"
+            "domain": "[3, 9]"
         },
         "stone_num": {
             "type": "int",
-            "domain": "[student_num, 7]"
+            "domain": "[student_num, 9]"
         },
         "correct_num": {
             "formula": "generate_random_list(2 + 1, 'int', [0, student_num], [f\"lambda l: sum(l) == {student_num}\"])"

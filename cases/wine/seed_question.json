@@ -1,0 +1,8 @@
+{
+    "question": "一个酒商有6桶葡萄酒和啤酒，容量分别为：30加仑、32加仑、36加仑、38加仑、40加仑、62加仑。有5个桶里装着葡萄酒，1个桶里装着啤酒。第一位顾客买了2桶葡萄酒，第二位顾客购买的葡萄酒是第一位顾客的两倍。哪一个桶里装的是啤酒？（整桶卖）\nA. 30\nB. 40\nC. 42\nD. 62",
+    "answer": "B",
+    "is_sat": "是",
+    "is_smt": "是",
+    "reason": "该问题可以通过定义变量表示每个桶的状态（是否为啤酒），并通过逻辑公式表示题目中的条件，因此可以转化为SAT或SMT问题。",
+    "code": "from z3 import *\n\n# 定义变量\nbuckets = [Bool('b{}'.format(i)) for i in range(6)]\n\n# 容量列表\nvolumes = [30, 32, 36, 38, 40, 62]\n\n# 创建求解器\ns = Solver()\n\n# 5个桶装葡萄酒，1个桶装啤酒\ns.add(Sum([If(b, 1, 0) for b in buckets]) == 1)\n\n# 第一位顾客买了2桶葡萄酒\nfirst_customer = [Int('first_{}'.format(i)) for i in range(2)]\ns.add(Distinct(first_customer))\ns.add(And([first_customer[i] >= 0 and first_customer[i] < 6 for i in range(2)]))\ns.add(And([Not(buckets[first_customer[i]]) for i in range(2)]))\n\n# 第二位顾客购买的葡萄酒是第一位顾客的两倍\nsecond_customer = [Int('second_{}'.format(i)) for i in range(4)]\ns.add(Distinct(second_customer))\ns.add(And([second_customer[i] >= 0 and second_customer[i] < 6 for i in range(4)]))\ns.add(And([Not(buckets[second_customer[i]]) for i in range(4)]))\ns.add(And([Not(Or([second_customer[i] == first_customer[j] for j in range(2)])) for i in range(4)]))\n\n# 检查是否有解\nif s.check() == sat:\n    m = s.model()\n    for i in range(6):\n        if m.eval(buckets[i]):\n            print('啤酒桶的容量是: {} 加仑'.format(volumes[i]))\nelse:\n    print('无解')"
+}

@@ -84,8 +84,7 @@ def find_always_TF_events(events, solutions, require=True):
     
     return satisfied_res, unsatisfied_res
 
-
-def find_required_event_groups(events, solutions, fact = "most", cond = "all", event_num = [2], true_num = 1):
+def find_required_event_groups(events, solutions, fact = "equal", cond = "all", event_num = [2], true_num = 1, filter_criteria = "lambda e: e == True", env = {}):
     """
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
@@ -105,31 +104,47 @@ def find_required_event_groups(events, solutions, fact = "most", cond = "all", e
     satisfied_indices = []
     unsatisfied_indices = []
 
-    indices = itertools.product(*[
-        itertools.combinations(range(len(group)), num)
-        for group, num in zip(events, event_num)
-    ])
+    # indices = list(itertools.product(*[
+    #     list(itertools.permutations(list(range(len(group))), num))
+    #     for group, num in zip(events, event_num)
+    # ]))
+
+    # 第1维用combinations，其他维用permutations
+    combs = (
+        itertools.combinations(range(len(events[0])), event_num[0]),
+    )
+    if len(events) == 1:
+        indices = combs
+    else:
+        perms = (
+            itertools.permutations(range(len(group)), num)
+            for group, num in zip(events[1:], event_num[1:])
+        )
+        indices = itertools.product(*combs, *perms)
+
     check = all if cond == 'all' else any
 
     # 遍历所有组合
     for indices_comb in list(indices):
         # 将索引转换为对应事件
+        transposed_indices_comb = list(zip(*indices_comb))
         event_comb = []
-        for i, sub_indices in enumerate(indices_comb):
-            event_comb.extend(events[i][idx] for idx in sub_indices)
+        for sub_indices in transposed_indices_comb:
+            event_comb.append([events[i][idx] for i, idx in enumerate(sub_indices)])
                 
+
         if fact == "most":
-            if check(len(list(filter(lambda e: model[e] == True, event_comb))) <= true_num for model in solutions):
+            if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) <= true_num for _model in solutions):
                 satisfied_indices.append(indices_comb)
             else:
                 unsatisfied_indices.append(indices_comb)
         elif fact == "least":
-            if check(len(list(filter(lambda e: model[e] == True, event_comb))) >= true_num for model in solutions):
+            if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) >= true_num for _model in solutions):
                 satisfied_indices.append(indices_comb)
             else:
                 unsatisfied_indices.append(indices_comb)
         elif fact == "equal":
-            if check(len(list(filter(lambda e: model[e] == True, event_comb))) == true_num for model in solutions):
+            if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) == true_num for _model in solutions):
                 satisfied_indices.append(indices_comb)
             else:
                 unsatisfied_indices.append(indices_comb)

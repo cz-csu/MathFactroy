@@ -6,7 +6,7 @@
 from z3 import *
 
 
-def gen_event_count_condition(events, fact, num):
+def gen_event_count_condition(events, fact, num=0):
     """
     返回事件数组中最多/最少/恰好有num个事件为真的条件。
 
@@ -31,7 +31,11 @@ def gen_event_count_condition(events, fact, num):
     if fact == "least":
         return [Sum([If(v, 1, 0) for v in events]) >= num]
 
-    return [Sum([If(v, 1, 0) for v in events]) == num]
+    if fact == "equal":
+        return [Sum([If(v, 1, 0) for v in events]) == num]
+
+    if fact == "distinct":
+        return [Distinct(*events)]
 
 def gen_multi_event_count_condition(events, op, target):
     """

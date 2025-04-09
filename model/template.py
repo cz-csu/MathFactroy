@@ -19,9 +19,31 @@ class DefinedVar(BaseModel):
 
 # 符号定义
 class DefinedSymbol(BaseModel):
-    init: Optional[str] # 符号的初始化表达式
-    type: str  # 符号类型，如 Bool
-    desc: Optional[str] = None # 自定义符号描述模板，缺省时会使用默认模板
+    init: List[str]  # 符号的初始化表达式，字符串数组，作为主键
+    attr: Optional[List[str]] = None  # 符号的属性，字符串数组，如["name"]
+    type: Union[str, List[str]]  # 符号类型，如 Bool
+    desc: Optional[Union[str, List[str]]] = None  # 自定义符号描述模板，缺省时会使用默认模板
+
+    @model_validator(mode='before')
+    def validate_type_desc_based_on_attr(cls, values):
+        attr = values.get('attr')
+        type_val = values.get('type')
+        desc_val = values.get('desc')
+
+        if attr is None:
+            # 当 attr 为 None 时，type 应该是 str，desc 应该是 Optional[str]
+            if isinstance(type_val, list):
+                raise ValueError("When attr is None, type must be str")
+            if desc_val is not None and isinstance(desc_val, list):
+                raise ValueError("When attr is None, desc must be str or None")
+        else:
+            # 当 attr 是 list 时，type 和 desc 也应该是 list
+            if not isinstance(type_val, list):
+                raise ValueError("When attr is list, type must be list")
+            if desc_val is not None and not isinstance(desc_val, list):
+                raise ValueError("When attr is list, desc must be list or None")
+
+        return values
 
 # 衍生符号定义
 class DerivedSymbol(BaseModel):
@@ -52,7 +74,10 @@ class QuerySelection(BaseModel):
     init: list # 选项来源
     amount: list # 每个来源中选择的个数
     opt_num: Optional[int] = 4  # 选项数量（可选）
-    opt_formula: str  # 选项生成公式
+    fact: str = 'equal' # 自定义算子
+    cond: str = 'any' # 可取"any"或"all"，表示对所有解成立，还是存在一组解成立
+    filter_criteria: str = "lambda e: e == True" # 按照何种标准筛选解，默认为"lambda e: e == True"
+    true_num: str # filter后有多少个为真
     opt_text: str  # 选项文本格式
     
 class Query(BaseModel):
@@ -69,6 +94,7 @@ class PuzzleTemplate(BaseModel):
     derived_symbols: Optional[Dict[str, DerivedSymbol]] = None  # 符号定义
     base_conditions: Dict[str, BaseCondition]  # 基础约束
     extra_conditions: Dict[str, ExtraCondition]  # 额外约束
+    pick_one_solution: bool = False # 是否需要挑选一个解来组织问题
     query: Dict[str, Union[QuerySelection, Query]]  # 查询问题
     desc: str  # 文字描述
 
