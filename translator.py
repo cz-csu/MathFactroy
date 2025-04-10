@@ -13,6 +13,7 @@ def init_program():
 from random import randint, uniform, sample
 from itertools import product
 from utils import *
+from collections.abc import Iterable
 import re
 _solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
@@ -350,7 +351,68 @@ def translator(spec: dict):
         codegen += res[0]
         codeval += res[1]
 
-    codesol = """for cond in _base_conditions:
+    if "post_gen_conditions" in spec and isinstance(spec["post_gen_conditions"], dict):
+        # 随机选取一个解，作为生成问题的基准
+        codesol = """for cond in _base_conditions:
+    _solver.add(cond)
+for cond in _extra_conditions:
+    _solver.add(cond)
+_solver_size = len(_solver.assertions())
+_solutions = []
+cnt = 0 
+while _solver.check() == sat and cnt < 10: # 只取前10组解
+    model = _solver.model()  # 获取当前解
+    _solutions.append(model)  # 保存解
+    cnt += 1
+    
+    # 添加排除条件：排除当前解的所有变量赋值
+    block = []
+    for var in model:
+        block.append(var() != model[var])  # 对每个变量添加反向约束
+    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+"""
+        codegen += codesol + """_sol_id = randint(0, len(_solutions) - 1)
+config["_sol_id"] = _sol_id
+_sol = _solutions[_sol_id] 
+"""
+        codeval += codesol + """_sol_id = config["_sol_id"]
+_sol = _solutions[_sol_id]
+"""
+        # 对于post_gen_conditions中的每个符号，代入目标解中的值作为约束，并重新计算新问题的解
+        codesol2 = "_post_gen_conditions = []\n"
+        for sym, val in spec["post_gen_conditions"].items():
+            codesol2 += f"""
+{sym} = {val}
+if isinstance({sym}, Iterable) and not isinstance({sym}, (str, bytes)):
+    _post_gen_conditions.extend({sym})
+else:
+    _post_gen_conditions.append({sym})
+{sym} = get_value(_sol, {sym})
+"""
+        codesol2 += """
+_post_gen_conditions = [_sym == get_value(_sol, _sym) for _sym in _post_gen_conditions]
+for cond in _base_conditions:
+    _solver.add(cond)
+for cond in _extra_conditions:
+    _solver.add(cond)
+for cond in _post_gen_conditions:
+    _solver.add(cond)
+_solver_size = len(_solver.assertions())
+_solutions = []
+while _solver.check() == sat:
+    model = _solver.model()  # 获取当前解
+    _solutions.append(model)  # 保存解
+    
+    # 添加排除条件：排除当前解的所有变量赋值
+    block = []
+    for var in model:
+        block.append(var() != model[var])  # 对每个变量添加反向约束
+    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+"""
+        codegen += codesol2
+        codeval += codesol2
+    else:
+        codesol = """for cond in _base_conditions:
     _solver.add(cond)
 for cond in _extra_conditions:
     _solver.add(cond)
@@ -365,10 +427,9 @@ while _solver.check() == sat:
     for var in model:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
-
 """
-    codegen += codesol
-    codeval += codesol
+        codegen += codesol
+        codeval += codesol
 
     # process query
     if 'defined_vars' in spec:
@@ -390,23 +451,25 @@ while _solver.check() == sat:
     return codegen, codeval
 
 
-def process(puzzle_template):
+def process(puzzle_template, mode):
     codegen, codeval = translator(puzzle_template)
     #   print(code)
 
     # for debug
-    with open("output.py", "w", encoding="utf-8") as output_file:
-        output_file.write(codegen)
+    if mode == '-t':
+        with open("output.py", "w", encoding="utf-8") as output_file:
+            output_file.write(codegen)
 
     symlist_code = {}
     #   print(config)
     exec(codegen, symlist_code)
     config = symlist_code['config']
     codeval = codeval.replace("__config__", str(config))
-    with open("output_val.py", "w", encoding="utf-8") as output_file:
-        output_file.write(codeval)
-    with open("config.json", "w", encoding="utf-8") as output_file:
-        output_file.write(json.dumps(config, ensure_ascii=False))
+    if mode == '-t':
+        with open("output_val.py", "w", encoding="utf-8") as output_file:
+            output_file.write(codeval)
+        with open("config.json", "w", encoding="utf-8") as output_file:
+            output_file.write(json.dumps(config, ensure_ascii=False))
     problem = symlist_code["problem"]
     answer = symlist_code["ans"]
     sym_num = 0
@@ -431,7 +494,7 @@ def process(puzzle_template):
     }
 
 
-def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.jsonl"):
+def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.jsonl", mode = "-t"):
     
     puzzle_template = None
     try:
@@ -451,11 +514,12 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.js
         for i in range(new_puzzles_num):
           while True:
             try:
-                sample = process(puzzle_template)
+                sample = process(puzzle_template, mode)
                 output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
                 break
             except Exception as e:
-                # raise e
+                if mode == '-t':
+                    raise e
                 # break
                 continue
     return True 
@@ -465,18 +529,25 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument('-d', '--deploy', 
-                        action='store_true',
+                        help="Enable deploy mode")
+    parser.add_argument('-t', '--test', 
                         help="Enable deploy mode")
     args = parser.parse_args()
-    puzzle_spec_path = r'cases\age\spec.json'
+    
     # 根据参数选择模式
-    if args.deploy:
+    if not args.deploy and not args.test:
+        raise Exception("Either -d or -t should be specified.")
+    elif args.deploy:
         # Mode 2
+        puzzle_spec_path = f'cases\{args.deploy}\spec.json'
         new_puzzles_num = 1000
-        output_file = "output_1k.jsonl"
+        output_file = f"{args.deploy}_1k.jsonl"
+        mode = "-d"
     else:
         # Mode 1
+        puzzle_spec_path = f'cases\{args.test}\spec.json'
         new_puzzles_num = 1
         output_file = "output.jsonl"
+        mode = "-t"
     
-    repeat_process(puzzle_spec_path, new_puzzles_num, output_file)
+    repeat_process(puzzle_spec_path, new_puzzles_num, output_file, mode)

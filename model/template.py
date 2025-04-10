@@ -95,7 +95,7 @@ class PuzzleTemplate(BaseModel):
     derived_symbols: Optional[Dict[str, DerivedSymbol]] = None  # 符号定义
     base_conditions: Dict[str, BaseCondition]  # 基础约束
     extra_conditions: Dict[str, ExtraCondition]  # 额外约束
-    pick_one_solution: bool = False # 是否需要挑选一个解来组织问题
+    post_gen_conditions: Dict[str, str] = None # 是否需要挑选一个解来组织问题; 值为None时表示不需要；非None时，为一dict，表示目标问题中的未知量，这些未知量将被带入solution中计算出的对应值
     query: Dict[str, Union[QuerySelection, Query]]  # 查询问题
     desc: str  # 文字描述
 

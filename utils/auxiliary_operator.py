@@ -298,6 +298,15 @@ def get_desc(sym):
         return type(sym)(get_desc(item) for item in sym)
     else:
         raise Exception(f"Cannot find the description of {sym}")
+    
+def get_value(sol, vars):
+    '''
+    返回vars在z3-solver的解sol中的值
+    '''
+    if isinstance(vars, (list, tuple)):
+        return [get_value(sol, item) for item in vars]
+    else:
+        return sol[vars.decl()]
 
 def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[]):
     assert(len(choose) == len(amount)) 
