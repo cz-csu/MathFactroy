@@ -89,6 +89,8 @@ def process_defined_symbols(Dict: dict):
 def process_derived_symbols(Dict: dict):
     codegen = ""
     codeval = ""
+    if Dict is None:
+        return codegen, codeval
     for sym in Dict:
         # 随机化参数
         codegen += f"""
