@@ -206,7 +206,7 @@ def process_extra_conditions(Dict: dict):
             codegen += f"""{item} = CustomCond(desc = f\"{Dict[item]['desc']}\")
 _extra_conditions.append({Dict[item]['formula']})
 """
-            codeval += f"""{item} = CustomCond(f\"{Dict[item]['desc']}\")
+            codeval += f"""{item} = CustomCond(desc = f\"{Dict[item]['desc']}\")
 _extra_conditions.append({Dict[item]['formula']})
 """
             continue
@@ -266,7 +266,7 @@ def process_query(Dict: dict):
                 codegen += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = "{Dict[q]['fact']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, true_num = {Dict[q]['true_num']}, filter_criteria = "{Dict[q]['filter_criteria']}", env = globals())\n
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
 _satisfied_index = sample(list(range(len(_satisfied))), 1)[0]
 _unsatisfied_index = sample(list(range(len(_unsatisfied))), opt_num - 1)
 _satisfied = _satisfied[_satisfied_index]
@@ -281,7 +281,7 @@ config["{q}"] = _configs
                 codeval += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, fact = "{Dict[q]['fact']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, true_num = {Dict[q]['true_num']}, filter_criteria = "{Dict[q]['filter_criteria']}", env = globals())\n
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
 _config_opts = config[\"{q}\"]
 res = ""
 for _index, _opt in enumerate(_config_opts):
@@ -529,8 +529,8 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.js
                 output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
                 break
             except Exception as e:
-                if mode == '-t':
-                    raise e
+                # if mode == '-t':
+                #     raise e
                 # break
                 continue
     return True 

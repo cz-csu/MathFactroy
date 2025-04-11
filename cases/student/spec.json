@@ -69,11 +69,9 @@
             "desc": "以上条件成立，以下哪项为真？",
             "opt_num": 4,
             "init": ["students","range(major_num)"],
-            "amount": ["student_num", "major_num"],
-            "fact": "equal",
+            "amount": ["student_num", "student_num"],
             "cond": "any",
-            "true_num": "student_num",
-            "filter_criteria": "lambda e: _model[stu_s[e[0]].get('major').decl()] == e[1]",
+            "opt_formula": "sum([get_value(_model, stu_s[_opt[0][i]].get('major')) == _opt[1][i] for i in range(student_num)]) == student_num",
             "opt_text": "{','.join([_opt[0][i] + '学' + majors[_opt[1][i]] for i in range(student_num)])}"
         }
     },

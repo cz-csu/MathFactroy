@@ -85,7 +85,7 @@ def find_always_TF_events(events, solutions, require=True):
     
     return satisfied_res, unsatisfied_res
 
-def find_required_event_groups(events, solutions, fact = "equal", cond = "all", event_num = [2], init_cond = None, true_num = 1, filter_criteria = "lambda e: _model[e] == True", env = {}):
+def find_required_event_groups(events, solutions, formula, cond = "all", event_num = [2], init_cond = None, env = {}):
     """
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
@@ -140,27 +140,27 @@ def find_required_event_groups(events, solutions, fact = "equal", cond = "all", 
         event_comb = []
         for i, sub_indices in enumerate(indices_comb):
             event_comb.append([events[i][idx] for idx in sub_indices])
-        # indices_comb = list(zip(*indices_comb))
-        event_comb = list(zip(*event_comb))
-        # 特判：当events长度=1时，取消最内层元组包围
-        if len(events) == 1:
-            event_comb = [e[0] for e in event_comb]
-        # print(event_comb, type(event_comb[0]), type(event_comb[0].decl()))
-        if fact == "most":
-            if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) <= true_num for _model in solutions):
-                satisfied_indices.append(indices_comb)
-            else:
-                unsatisfied_indices.append(indices_comb)
-        elif fact == "least":
-            if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) >= true_num for _model in solutions):
-                satisfied_indices.append(indices_comb)
-            else:
-                unsatisfied_indices.append(indices_comb)
-        elif fact == "equal":
-            if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) == true_num for _model in solutions):
-                satisfied_indices.append(indices_comb)
-            else:
-                unsatisfied_indices.append(indices_comb)
+        # print(event_comb)
+        if check(eval(formula, {**env, **globals(), "_model": _model, "_opt": event_comb}) for _model in solutions):
+            satisfied_indices.append(indices_comb)
+        else:
+            unsatisfied_indices.append(indices_comb)
+
+        # if fact == "most":
+        #     if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) <= true_num for _model in solutions):
+        #         satisfied_indices.append(indices_comb)
+        #     else:
+        #         unsatisfied_indices.append(indices_comb)
+        # elif fact == "least":
+        #     if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) >= true_num for _model in solutions):
+        #         satisfied_indices.append(indices_comb)
+        #     else:
+        #         unsatisfied_indices.append(indices_comb)
+        # elif fact == "equal":
+        #     if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) == true_num for _model in solutions):
+        #         satisfied_indices.append(indices_comb)
+        #     else:
+        #         unsatisfied_indices.append(indices_comb)
 
     # 转换为事件对象列表
     satisfied = [

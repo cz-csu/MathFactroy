@@ -64,10 +64,8 @@
             "opt_num": 4,
             "init": ["wine_s.get(\"belonging\")"],
             "amount": ["beer_num"],
-            "fact": "equal",
             "cond": "all",
-            "true_num": "beer_num",
-            "filter_criteria": "lambda e: _model[e] == 0",
+            "opt_formula": "sum([get_value(_model, _opt[0][i]) == 0 for i in range(beer_num)]) == beer_num",
             "opt_text": "{','.join([str(get_value(_sol, wine_s[get_p(_opt[0][i], 'wines')].get('volume'))) for i in range(beer_num)])}加仑"
         }
     },

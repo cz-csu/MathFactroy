@@ -243,14 +243,19 @@ class CustomSym(dict):
 
 class CustomCond(str):
     """继承str类型并添加desc属性实现双向兼容"""
-    def __new__(cls, domain: int = 0, desc: str = "", data: list = []):
+    def __new__(cls, domain: int = 0, desc: str = "", data: list = None):
         # 创建str实例时使用desc作为基础值
         instance = super().__new__(cls, desc)
         # 初始化附加属性
         instance.domain = domain
         instance._desc = desc
-        instance.data = data
+        instance.data = data if data is not None else []
         return instance
+    
+    def __init__(self, domain: int = 0, desc: str = "", data: list = None):
+        # 由于str是不可变类型，大部分工作已在__new__中完成
+        # 这里可以留空或用于其他初始化
+        super().__init__()
 
     @property
     def desc(self):
@@ -341,7 +346,13 @@ def get_value(sol, vars):
     if isinstance(vars, (list, tuple)):
         return [get_value(sol, item) for item in vars]
     else:
-        return sol[vars.decl()]
+        res = sol[vars.decl()]
+        if isinstance(res, BoolRef):
+            return is_true(res)  # 确保布尔值正确转换
+        elif isinstance(res, IntNumRef):
+            return res.as_long()  # 将Z3整数转为Python int
+        else:
+            return res
 
 def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[]):
     assert(len(choose) == len(amount)) 

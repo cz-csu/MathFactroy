@@ -66,6 +66,13 @@
     },
     "query": {
         "q1": {
+            "attempt": {
+                "defined_vars": {
+                    "query_student": {"students"},
+                    "query_day": {"days"}
+                },
+                "condition": "all([_sol[day_s[query_student].get('day')] == query_day for _sol in _solutions])"
+            },
             "desc": "则以下哪个学生的课一定安排在第{query_day_value + 1}天？",
             "opt_num": 4,
             "init": ["day_s"],

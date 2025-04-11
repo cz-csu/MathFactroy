@@ -46,10 +46,8 @@
             "init": ["names","[False, True]"],
             "amount": ["child_num", "child_num"],
             "init_cond": [false, true],
-            "fact": "equal",
             "cond": "any",
-            "true_num": "child_num",
-            "filter_criteria": "lambda e: _model[child_s[e[0]].get('gender').decl()] == e[1]",
+            "opt_formula": "sum([get_value(_model, child_s[_opt[0][i]].get('gender')) == _opt[1][i] for i in range(child_num)]) == child_num",
             "opt_text": "{','.join(['男' if _opt[1][i] else '女' for i in range(child_num)])}"
         }
     },

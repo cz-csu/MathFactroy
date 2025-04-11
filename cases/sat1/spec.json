@@ -51,9 +51,8 @@
             "opt_num": 5,
             "init": ["events"],
             "amount": ["sub_num"],
-            "fact": "equal",
             "cond": "any",
-            "true_num": "sub_num",
+            "opt_formula": "sum([get_value(_model, _opt[0][i]) for i in range(sub_num)]) == sub_num",
             "opt_text": "{'、'.join(get_p(_opt[0], 'names'))}"
         },
         "q2": {
@@ -61,9 +60,8 @@
             "opt_num": 4,
             "init": ["events"],
             "amount": ["2"],
-            "fact": "least",
             "cond": "all",
-            "true_num": "1",
+            "opt_formula": "sum([get_value(_model, _opt[0][i]) for i in range(2)]) >= 1",
             "opt_text": "{get_p(_opt[0][0], 'names')}或{get_p(_opt[0][1], 'names')}或二者都被选派。"
         },
         "q3": {
@@ -71,9 +69,8 @@
             "opt_num": 5,
             "init": ["events"],
             "amount": ["2"],
-            "fact": "most",
             "cond": "all",
-            "true_num": "1",
+            "opt_formula": "sum([get_value(_model, _opt[0][i]) for i in range(2)]) <= 1",
             "opt_text": "{get_p(_opt[0][0], 'names')}和{get_p(_opt[0][1], 'names')}"
         }
     },
