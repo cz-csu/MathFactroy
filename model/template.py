@@ -63,7 +63,7 @@ class BaseCondition(BaseModel):
 
 # 额外约束条件
 class ExtraCondition(BaseCondition):
-    init: list # 每一维的source
+    init: Optional[list] = None # 每一维的source
     amount: Optional[list] = None # 每一维的大小
     domain: Optional[str] = None  # 控制随机数量
     assertion: Optional[str] = None # 控制随机数生成的条件        

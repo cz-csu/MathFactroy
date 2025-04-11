@@ -241,7 +241,42 @@ class CustomSym(dict):
                 for attr in self._attr
             ]
 
-        
+class CustomCond(str):
+    """继承str类型并添加desc属性实现双向兼容"""
+    def __new__(cls, domain: int = 0, desc: str = "", data: list = []):
+        # 创建str实例时使用desc作为基础值
+        instance = super().__new__(cls, desc)
+        # 初始化附加属性
+        instance.domain = domain
+        instance._desc = desc
+        instance.data = data
+        return instance
+
+    @property
+    def desc(self):
+        """desc属性代理到字符串值"""
+        return str(self)
+
+    @desc.setter
+    def desc(self, value):
+        """修改desc时会同步修改底层字符串值"""
+        # 由于str是不可变类型，这里需要重新创建实例
+        self.__dict__.update(_desc=value, data=self.data)
+
+    # 核心字符串协议实现
+    def __str__(self):
+        return self._desc
+    
+    def __add__(self, other):
+        return CustomCond(self._desc + str(other), self.data.copy())
+    
+    def __iadd__(self, other):
+        self._desc += str(other)
+        return self
+    
+    def __radd__(self, other):
+        return CustomCond(str(other) + self._desc, self.data.copy())
+
 _sym_config = {} # 储存所有symbol的相关信息，包括其依赖的变量p、描述方式等
 _user_context_global = {}
 _user_context_local = {}

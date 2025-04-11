@@ -1,0 +1,81 @@
+{
+    "defined_vars": {
+        "student_num": {
+            "type": "int",
+            "domain": "[6, 10]"
+        }
+    },
+    "derived_vars": {
+        "names": "generate_letters(student_num)"
+    },
+    "defined_symbols": {
+        "day_s": {
+            "init": ["names"],
+            "type": "int",
+            "desc": "{_sym[0]}上课的日期"
+        }
+    },
+    "derived_symbols": {
+    },
+    "base_conditions": {
+        "days_domain": {
+            "formula": "And([And(x >= 0, x < student_num) for x in day_s])"
+        },
+        "days_distinct": {
+            "formula": "gen_event_count_condition(day_s, 'distinct')"
+        }
+    },
+    "extra_conditions": {
+        "e1": {
+            "init": ["day_s", "[False, True]"],
+            "amount": ["2", "1"],
+            "domain":"[0, 2]",
+            "formula": "_sym[0][0] > _sym[0][1] if _sym[1][0] else _sym[0][0] < _sym[0][1]",
+            "desc": "{get_p(_sym[0][0], 'names')}的课{'晚' if _sym[1][0] else '早'}于{get_p(_sym[0][1], 'names')}；"
+        },
+        "e2": {
+            "init": ["day_s", "list(range(student_num))", "[False, True]"],
+            "domain":"[0, 2]",
+            "formula": "_sym[0] > _sym[1] if _sym[2] else _sym[0] < _sym[1]",
+            "desc": "{get_p(_sym[0], 'names')}的课{'晚' if _sym[2] else '早'}于{_sym[1] + 1}；"
+        },
+        "e3": {
+            "init": ["day_s", "list(range(1, student_num))"],
+            "amount": ["2", "1"],
+            "domain":"[0, 2]",
+            "formula": "_sym[0][1] - _sym[0][0] == _sym[1][0]",
+            "desc": "{get_p(_sym[0][1], 'names')}的课恰好在{get_p(_sym[0][0], 'names')}的课的{_sym[1][0]}天之后；"
+        },
+        "e4": {
+            "init": ["day_s", "list(range(student_num))"],
+            "amount": ["1", "2"],
+            "domain":"[0, 2]",
+            "formula": "Or(_sym[0][0] == _sym[1][0], _sym[0][0] == _sym[1][1])",
+            "desc": "{get_p(_sym[0][0], 'names')}的课或者是第{_sym[1][0] + 1}天，或者是第{_sym[1][1] + 1}天；"
+        },
+        "e5": {
+            "init": ["day_s", "list(range(student_num))"],
+            "amount": ["1", "1"],
+            "domain":"[1, 1]",
+            "formula": "_sym[0][0] == _sym[1][0]",
+            "desc": "如果{get_p(_sym[0][0], 'names')}的课安排在第{_sym[1][0] + 1}天；"
+        }
+    },
+    "post_gen_conditions": {
+        "query_day_value": "query_day"
+    },
+    "query": {
+        "q1": {
+            "desc": "则以下哪个学生的课一定安排在第{query_day_value + 1}天？",
+            "opt_num": 4,
+            "init": ["day_s"],
+            "amount": ["1"],
+            "fact": "equal",
+            "cond": "all",
+            "true_num": "student_num",
+            "filter_criteria": "lambda e: _model[e.decl()] == query_day",
+            "opt_text": "{get_p(e, 'names')}"
+        }
+    },
+    "desc": "一个钢琴教师有{student_num}个学生：{','.join(names)}。在连续的{student_num}天中，这个钢琴教师每天上并且只上一次课；每次课给并且只给一个学生上。课程安排必须满足以下条件：{e1.desc} {e2.desc} {e3.desc} {e4.desc} {e5.desc} {q1.desc}"
+}

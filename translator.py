@@ -202,6 +202,15 @@ def process_extra_conditions(Dict: dict):
     codegen += "_extra_conditions = []\n"
     codeval += "_extra_conditions = []\n"
     for item in Dict:
+        if Dict[item]['init'] is None:
+            codegen += f"""{item} = CustomCond(desc = f\"{Dict[item]['desc']}\")
+_extra_conditions.append({Dict[item]['formula']})
+"""
+            codeval += f"""{item} = CustomCond(f\"{Dict[item]['desc']}\")
+_extra_conditions.append({Dict[item]['formula']})
+"""
+            continue
+
         # 生成随机domain
         if Dict[item]['domain']:
             codegen += f"_num = randint({Dict[item]['domain'][1:-1]})\n"
@@ -209,8 +218,6 @@ def process_extra_conditions(Dict: dict):
             codegen += f"_num = 1\n"
         codegen += f"config[\"{item}\"] = {{\"domain\": _num}}\n"
         codeval += f"_num = config[\"{item}\"][\"domain\"]\n"
-        codegen += f"{item} = ''\n"
-        codeval += f"{item} = ''\n"
         # 生成随机下标
         codegen += f"_pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[item]['init'])}]\n"
         if Dict[item]['amount']:
@@ -224,19 +231,21 @@ def process_extra_conditions(Dict: dict):
         codeval += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
         codegen += "_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
         codeval += "_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
+        codegen += f"{item} = CustomCond(domain=_num, data=_pool_vals)\n"
+        codeval += f"{item} = CustomCond(domain=_num, data=_pool_vals)\n"
 
         codegen += f"""for _index, _sym in enumerate(_pool_vals):\n
     {'_sym = [item[0] for item in _sym]' if Dict[item]['amount'] is None else ''}
     {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
     _extra_conditions.append({Dict[item]['formula']})
-    {item} += f\"{Dict[item]['desc']}\"
+    {item}.desc += f\"{Dict[item]['desc']}\"
 """
         codeval += f"""for _index, _sym in enumerate(_pool_vals):\n
     {'_sym = [item[0] for item in _sym]' if Dict[item]['amount'] is None else ''}
     {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
     {'_ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]' if Dict[item]['amount'] is None else ''}
     _extra_conditions.append({Dict[item]['formula']})
-    {item} += f\"{Dict[item]['desc']}\"
+    {item}.desc += f\"{Dict[item]['desc']}\"
 """
     return codegen + '\n\n', codeval + '\n\n'
 
@@ -249,8 +258,8 @@ def process_query(Dict: dict):
     cnt = 0
     for q in Dict:
         cnt += 1
-        codegen += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
-        codeval += f"{q} = f\"{Dict[q]['desc']}\" + '\\n'\n"
+        codegen += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
+        codeval += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
         if "opt_num" in Dict[q]:
             codegen += f"opt_num = {Dict[q]['opt_num']}\n"
             if 'ans_formula' not in Dict[q]:
@@ -283,22 +292,22 @@ _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate
 """
                 if 'opt_text' in Dict[q]:
                     codegen += f"for _index, _opt in enumerate(_opts):\n\t"
-                    codegen += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
+                    codegen += f"{q}.desc += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
                     codeval += f"for _index, _opt in enumerate(_opts):\n\t"
-                    codeval += f"{q} += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
+                    codeval += f"{q}.desc += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
                 codegen += f"ans += chr(_ans_index + 65) + '\\n' \n"
-            codegen += f"query += \"{cnt}. \" + {q}\n"
-            codeval += f"query += \"{cnt}. \" + {q}\n"
+            codegen += f"query += \"{cnt}. \" + {q}.desc\n"
+            codeval += f"query += \"{cnt}. \" + {q}.desc\n"
         else:
             codegen += f"""
-query += {q}
+query += {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert(len(_ans) == 1)
 _ans = _ans[0]
 ans += f\"{{{Dict[q]['ans_text']}}}\"
 """
             codeval += f"""
-query += {q}
+query += {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert(len(_ans) == 1)
 _ans = _ans[0]

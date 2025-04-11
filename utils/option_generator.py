@@ -145,7 +145,7 @@ def find_required_event_groups(events, solutions, fact = "equal", cond = "all", 
         # 特判：当events长度=1时，取消最内层元组包围
         if len(events) == 1:
             event_comb = [e[0] for e in event_comb]
-
+        # print(event_comb, type(event_comb[0]), type(event_comb[0].decl()))
         if fact == "most":
             if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) <= true_num for _model in solutions):
                 satisfied_indices.append(indices_comb)

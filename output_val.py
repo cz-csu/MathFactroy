@@ -6,7 +6,7 @@ from collections.abc import Iterable
 import re
 _solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
-config = {'wine_num': 8, 'beer_num': 1, 'bought_wine_of_first_customer': 4, 'vol_times': 3, '_sol_id': 8, 'q1': [((5,),), ((7,),), ((0,),), ((1,),)]}
+config = {'wine_num': 7, 'beer_num': 2, 'bought_wine_of_first_customer': 1, 'vol_times': 3, '_sol_id': 8, 'q1': [((3, 6),), ((0, 3),), ((0, 5),), ((3, 5),)]}
 wine_num = config["wine_num"]
 beer_num = config["beer_num"]
 bought_wine_of_first_customer = config["bought_wine_of_first_customer"]
@@ -86,7 +86,7 @@ while _solver.check() == sat:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
 query = ''
-q1 = f"哪一个桶里装的是啤酒？（整桶卖）" + '\n'
+q1 = CustomCond(desc=f"哪一个桶里装的是啤酒？（整桶卖）" + '\n')
 
 _init = [wine_s.get("belonging")]
 _amount = [beer_num]
@@ -100,10 +100,10 @@ for _index, _opt in enumerate(_config_opts):
 print(res)
 _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
 for _index, _opt in enumerate(_opts):
-	q1 += chr(_index + 65) + '. ' + f"{','.join([str(get_value(_sol, wine_s[get_p(_opt[0][i], 'wines')].get('volume'))) for i in range(beer_num)])}加仑" + '\n'
-query += "1. " + q1
+	q1.desc += chr(_index + 65) + '. ' + f"{','.join([str(get_value(_sol, wine_s[get_p(_opt[0][i], 'wines')].get('volume'))) for i in range(beer_num)])}加仑" + '\n'
+query += "1. " + q1.desc
 
 
-problem = f"""一个酒商有{wine_num}桶葡萄酒和啤酒，容量分别为：{','.join([str(get_value(_sol, wine_s[wine].get('volume'))) + '加仑' for wine in wines])}。有{wine_num - beer_num}个桶里装着葡萄酒，{wine_0}，{wine_1}，{wine_times}。
+problem = f"""一个酒商有{wine_num}桶葡萄酒和啤酒，容量分别为：{','.join([str(get_value(_sol, wine_s[wine].get('volume'))) + '加仑' for wine in wines])}。有{wine_num - beer_num}个桶里装着葡萄酒，{wine_0}，{wine_1}，{wine_times}。没有葡萄酒剩余。
 {query}"""
 print(problem)
