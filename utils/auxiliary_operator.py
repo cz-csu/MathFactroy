@@ -501,7 +501,7 @@ def generate_random_list(size, ele_type, ele_domain, cond):
     size: 数组长度
     ele_type: 数组中元素的类型，如'int', 'bool'
     ele_domain: 数组中元素的取值范围，如[3, 5]
-    cond: 数组中元素需要满足的条件，为一数组，其中每个元素为一个函数字符串，如"lambda r: sum(l) == 5"
+    cond: 数组中元素需要满足的条件，为一数组，其中每个元素为一个函数字符串，如"lambda l: sum(l) == 5"
     '''
     # 参数有效性检查
     if not isinstance(size, int) or size <= 0:
@@ -650,96 +650,124 @@ class SafeTemplate:
         except Exception as e:
             raise e
             return self.template
-def generate_events(config):
-    """
-    生成带自然语言描述的逻辑表达式
-    返回: tuple (z3_expr, description)
-    """
-    op_translation = {
-        'eq': ('==', '等于'),
-        'neq': ('!=', '不等于'),
-        'lt': ('<', '小于'),
-        'gt': ('>', '大于'),
-        'lte': ('<=', '小于等于'),
-        'gte': ('>=', '大于等于'),
-        'and': (And, '并且'),
-        'or': (Or, '或者'),
-        'implies': (Implies, '则')
+# def generate_events(config):
+#     """
+#     生成带自然语言描述的逻辑表达式
+#     返回: tuple (z3_expr, description)
+#     """
+#     op_translation = {
+#         'eq': ('==', '等于'),
+#         'neq': ('!=', '不等于'),
+#         'lt': ('<', '小于'),
+#         'gt': ('>', '大于'),
+#         'lte': ('<=', '小于等于'),
+#         'gte': ('>=', '大于等于'),
+#         'and': (And, '并且'),
+#         'or': (Or, '或者'),
+#         'implies': (Implies, '则')
+#     }
+
+#     def generate_operand(domain_config):
+#         # 处理离散集合（列表、range、NumPy数组等）
+#         if isinstance(domain_config, (list, range, np.ndarray)):
+#             if isinstance(domain_config, np.ndarray):
+#                 return np.random.choice(domain_config)
+#             else:
+#                 return random.choice(list(domain_config))
+#         # 处理连续区间（通过元组表示范围，如(0,1)）
+#         elif isinstance(domain_config, tuple) and len(domain_config) == 2:
+#             return random.uniform(domain_config[0], domain_config[1])
+#         else:
+#             return domain_config
+
+#     def build_expr(config_node):
+#         """递归构建表达式与描述"""
+#         if not isinstance(config_node, dict):  # 叶子节点（变量/常量）
+#             val = generate_operand(config_node)
+#             display_val = val.decl().name() if isinstance(val, z3.ExprRef) else val
+#             if isinstance(display_val, bool):
+#                 display_val = '真' if display_val else '假'
+#             return val, display_val
+
+#         # 解析当前节点配置
+#         candidates_operators = list(op_translation.keys()) if (not isinstance(config_node["operand_l"], dict) and not isinstance(config_node["operand_r"], dict)) else ["and", "or", "implies"]
+#         operators = config.get('operator', candidates_operators)
+#         if type(operators) != list:
+#             operators = [operators]
+#         op_type = random.choice(operators)
+#         op_symbol, op_desc = op_translation[op_type]
+#         left_expr, left_desc = build_expr(config_node['operand_l'])
+#         right_expr, right_desc = build_expr(config_node['operand_r'])
+
+#         # 构建Z3表达式
+#         z3_op, _ = op_translation[op_type]
+#         if callable(z3_op):
+#             z3_expr = z3_op(left_expr, right_expr)
+#         else:
+#             z3_expr = eval(f"left_expr {z3_op} right_expr")
+
+#         # 准备模板变量
+#         template_vars = {
+#             '_operator': op_symbol,
+#             '_operand_l': left_expr,
+#             '_operand_r': right_expr,
+#             **(_user_context_global or {}),
+#             **(_user_context_local or {}),
+#             **(globals())
+#         }
+#         # print(template_vars["students"], template_vars["_index"])
+#         # print(_user_context_local)
+
+#         # 渲染描述模板
+#         # desc_template = config_node.get('desc', 
+#         #     f"{left_desc} {op_desc} {right_desc}"
+#         # )
+
+#         template = SafeTemplate(config_node.get('desc', f"{left_desc} {op_desc} {right_desc}"))
+#         description = template.render(template_vars)
+
+#         # description = eval(f"f'{desc_template}'", None, template_vars)
+
+#         return z3_expr, description
+
+#     return build_expr(config)
+
+def make_expr(op: str, *operands):
+    # 运算符映射表（支持 "eq" 和 "==" 两种形式）
+    op_to_z3_func = {
+        # 比较运算符
+        "eq": lambda x, y: x == y,   "==": lambda x, y: x == y,
+        "ne": lambda x, y: x != y,   "!=": lambda x, y: x != y,
+        "gt": lambda x, y: x > y,    ">": lambda x, y: x > y,
+        "ge": lambda x, y: x >= y,   ">=": lambda x, y: x >= y,
+        "lt": lambda x, y: x < y,    "<": lambda x, y: x < y,
+        "le": lambda x, y: x <= y,   "<=": lambda x, y: x <= y,
+        # 逻辑运算符
+        "and": And,     "&&": And,
+        "or": Or,       "||": Or,
+        "not": Not,     "!": Not,
+        "implies": Implies, "=>": Implies,
+        # 算术运算符
+        "add": Sum,     "+": lambda *args: Sum(*args),
+        "sub": lambda x, y: x - y, "-": lambda x, y: x - y,
+        "mul": lambda x, y: x * y, "*": lambda x, y: x * y,
+        "div": lambda x, y: x / y, "/": lambda x, y: x / y,
     }
 
-    # seen = set()
-    # results = []
-    # results_desc = []
+    # 检查运算符是否支持
+    if op not in op_to_z3_func:
+        raise ValueError(f"Unsupported operator: '{op}'")
 
-    def generate_operand(domain_config):
-        # 处理离散集合（列表、range、NumPy数组等）
-        if isinstance(domain_config, (list, range, np.ndarray)):
-            if isinstance(domain_config, np.ndarray):
-                return np.random.choice(domain_config)
-            else:
-                return random.choice(list(domain_config))
-        # 处理连续区间（通过元组表示范围，如(0,1)）
-        elif isinstance(domain_config, tuple) and len(domain_config) == 2:
-            return random.uniform(domain_config[0], domain_config[1])
-        else:
-            return domain_config
+    # 获取对应的 Z3 函数
+    z3_func = op_to_z3_func[op]
 
-    def build_expr(config_node):
-        """递归构建表达式与描述"""
-        if not isinstance(config_node, dict):  # 叶子节点（变量/常量）
-            val = generate_operand(config_node)
-            display_val = val.decl().name() if isinstance(val, z3.ExprRef) else val
-            if isinstance(display_val, bool):
-                display_val = '真' if display_val else '假'
-            return val, display_val
+    # 检查算子数量是否合法
+    if op in ("not", "!") and len(operands) != 1:
+        raise ValueError(f"Operator '{op}' requires exactly 1 operand")
+    elif op in ("eq", "ne", "gt", "ge", "lt", "le", "==", "!=", ">", ">=", "<", "<=", "+", "-", "*", "/"):
+        if len(operands) != 2:
+            raise ValueError(f"Operator '{op}' requires exactly 2 operands")
+    # 对于可变参数的运算符（如 And/Or），不检查数量
 
-        # 解析当前节点配置
-        candidates_operators = list(op_translation.keys()) if (not isinstance(config_node["operand_l"], dict) and not isinstance(config_node["operand_r"], dict)) else ["and", "or", "implies"]
-        operators = config.get('operator', candidates_operators)
-        if type(operators) != list:
-            operators = [operators]
-        op_type = random.choice(operators)
-        op_symbol, op_desc = op_translation[op_type]
-        left_expr, left_desc = build_expr(config_node['operand_l'])
-        right_expr, right_desc = build_expr(config_node['operand_r'])
-
-        # 构建Z3表达式
-        z3_op, _ = op_translation[op_type]
-        if callable(z3_op):
-            z3_expr = z3_op(left_expr, right_expr)
-        else:
-            z3_expr = eval(f"left_expr {z3_op} right_expr")
-
-        # 准备模板变量
-        template_vars = {
-            '_operator': op_symbol,
-            '_operand_l': left_expr,
-            '_operand_r': right_expr,
-            **(_user_context_global or {}),
-            **(_user_context_local or {}),
-            **(globals())
-        }
-        # print(template_vars["students"], template_vars["_index"])
-        # print(_user_context_local)
-
-        # 渲染描述模板
-        # desc_template = config_node.get('desc', 
-        #     f"{left_desc} {op_desc} {right_desc}"
-        # )
-
-        template = SafeTemplate(config_node.get('desc', f"{left_desc} {op_desc} {right_desc}"))
-        description = template.render(template_vars)
-
-        # description = eval(f"f'{desc_template}'", None, template_vars)
-
-        return z3_expr, description
-
-    return build_expr(config)
-    # expr_hash = repr(expr)
-    
-    # if expr_hash not in seen:
-    #     seen.add(expr_hash)
-    #     results.append(expr)
-    #     results_desc.append(desc)
-
-    # return results, results_desc
+    # 动态调用 Z3 函数
+    return z3_func(*operands)

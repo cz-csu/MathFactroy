@@ -21,7 +21,8 @@
             "init": ["names_s", "[True, False]", "['eq']"],
             "domain": "p_num",
             "domain_cond": false,
-            "formula": "generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '{names[_index]}说：\"{get_p(_sym[0], \"names\")}{\"打碎了\" if _sym[1] else \"没有打碎\"}花瓶\"'})"
+            "formula": "make_expr(_sym[2], _sym[0], _sym[1])",
+            "desc": "{names[_index]}说：\"{get_p(_sym[0], \"names\")}{\"打碎了\" if _sym[1] else \"没有打碎\"}花瓶\""
         }
     },
     "base_conditions": {

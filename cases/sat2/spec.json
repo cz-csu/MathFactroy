@@ -24,7 +24,8 @@
         "speeches_s": {
             "init": ["names_s", "[True, False]", "['eq']"],
             "domain": "speech_num",
-            "formula": "generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '有人说：\"{get_p(_sym[0], \"names\")}做{\"对\" if _sym[1] else \"错\"}了\"'})"
+            "formula": "make_expr(_sym[2], _sym[0], _sym[1])",
+            "desc": "有人说：\"{get_p(_sym[0], \"names\")}做{\"对\" if _sym[1] else \"错\"}了\"；"
         }
     },
     "base_conditions": {
@@ -48,5 +49,5 @@
             "ans_text": "','.join(_ans)"
         }
     },
-    "desc": "{name_desc}{p_num}个人在一起做作业，有一道数学题比较难，当他们{p_num}个人都把自己的解法说出来以后，{'，'.join(get_desc(speeches_s))}。在一旁的老师看到他们的答案并听了她们的意见后说：“{extra1},{extra2}。”{query}\n"
+    "desc": "{name_desc} {p_num}个人在一起做作业，有一道数学题比较难，当他们{p_num}个人都把自己的解法说出来以后，{'，'.join(get_desc(speeches_s))}。在一旁的老师看到他们的答案并听了她们的意见后说：“{extra1},{extra2}。”{query}\n"
 }

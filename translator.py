@@ -4,6 +4,12 @@ from model.template import Query, QuerySelection, PuzzleTemplate
 import json, os
 import argparse
 
+def ext(s):
+    """
+    在s前后加空格以适应f" " "环境
+    """
+    return ('\"' if s[0] == '\"' else '') + s + ('\"' if s[-1] == '\"' else '')
+
 symlist = {}
 def init_program():
     global symlist 
@@ -92,66 +98,194 @@ def process_derived_symbols(Dict: dict):
     if Dict is None:
         return codegen, codeval
     for sym in Dict:
-        # 随机化参数
-        codegen += f"""
-_domain = {Dict[sym]['domain']}
-_domain_cond = {Dict[sym]['domain_cond']}
-_dim = {Dict[sym]['dim']}
-_dim_cond = {Dict[sym]['dim_cond']}
-_custom_cond = {Dict[sym]['custom_cond']}
-_pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[sym]['init'])}]
-"""
-        if Dict[sym]['amount']:
-            codegen += f"_pool_amount = [{', '.join(str(i) for i in Dict[sym]['amount'])}]\n"
+        if "total" in Dict[sym] and "templates" in Dict[sym]:
+            tmp_code = process_multiple_derived_symbols(sym, Dict[sym])
         else:
-            codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
-        codegen += f"""
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond)
-config[\"{sym}\"] = {{"pool": _pool_indices_str}}
-_pool_sources = [{', '.join(Dict[sym]['init'])}]
+            tmp_code = process_single_derived_symbols(sym, Dict[sym])
+        codegen += tmp_code[0]
+        codeval += tmp_code[1]
+    return codegen, codeval
+
+def process_multiple_derived_symbols(sym: str, templates: str):
+    codegen = ""
+    codeval = ""
+    if templates is None:
+        return codegen, codeval
+    codegen += f"""
+_total = {templates["total"]}
+_num_of_templates = {len(templates["templates"])}
+_pool_domain = generate_random_list(_num_of_templates, "int", [0, _total], [f"lambda l: sum(l) == {{_total}}"])
+config["{sym}"] = {{"pool_domain": _pool_domain, "pool": []}}
+_index = 0
 {sym} = []
 _desc = []
 """
-        if Dict[sym]['dim'] == 1:
+    codeval += f"""
+_pool_domain = config["{sym}"]["pool_domain"]
+_index = 0
+{sym} = []
+_desc = []
+"""
+    for i, template in enumerate(templates["templates"]):
+        codegen += f"""
+# Generate Symbols for Template #{i}
+_domain = _pool_domain[{i}]
+_domain_cond = {template['domain_cond']}
+_dim = {template['dim']}
+_dim_cond = {template['dim_cond']}
+_custom_cond = {template['custom_cond']}
+_pool_len = [{', '.join('len(' + str(i) + ')' for i in template['init'])}]
+_pool_amount = [{', '.join(str(i) for i in template['amount']) if template["amount"] else "1 for _ in range(len(_pool_len))"}]
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond)
+config["{sym}"]["pool"].append(_pool_indices_str)
+_pool_sources = [{', '.join(template['init'])}]
+"""
+        if template['dim'] == 1:
             codegen += f"""
 _pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-for _index, _sym in enumerate(_pool_vals):
-    {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
+for _sym in _pool_vals:
+    {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
     set_local_context(locals())
-    _s, _d = {Dict[sym]['formula']}
+    _s = {template['formula']}
+    _d = f\"\"\"{ext(template['desc'])}\"\"\"
+    {sym}.append(_s)
+    _desc.append(_d)
+    _index += 1
+    store_sym_config(_s, {{"desc": _d}})
+"""
+            codeval += f"""
+# Generate Symbols for Template #{i}
+_domain = _pool_domain[{i}]
+_pool_indices = config["{sym}"]["pool"][{i}]
+_pool_sources = [{', '.join(template['init'])}]
+_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
+for _sym in _pool_vals:
+    {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
+    set_local_context(locals())
+    _s = {template['formula']}
+    _d = f\"\"\"{ext(template['desc'])}\"\"\"
+    {sym}.append(_s)
+    _desc.append(_d)
+    _index += 1
+    store_sym_config(_s, {{"desc": _d}})
+"""
+        else:
+            codegen += f"""
+_pool_vals = [[[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, _idx_dim) ] for _idx_dim in _idx_domain] for _idx_domain in _pool_indices ]
+for _pool_vals_domain in _pool_vals:
+    _ss = []
+    _dd = []
+    for _sym in _pool_vals_domain:
+        {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
+        set_local_context(locals())
+        _s = {template['formula']}
+        _d = f\"\"\"{ext(template['desc'])}\"\"\"
+        _ss.append(_s)
+        _dd.append(_d)
+        store_sym_config(_s, {{"desc": _d}})
+    {sym}.append(_ss)
+    _desc.append(_dd)
+    _index += 1
+"""
+            codeval += f"""
+# Generate Symbols for Template #{i}
+_domain = _pool_domain[{i}]
+_pool_indices = config["{sym}"]["pool"]["{i}"]
+_pool_sources = [{', '.join(template['init'])}]
+_pool_vals = [[[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, _idx_dim) ] for _idx_dim in _idx_domain ] for _idx_domain in _pool_indices ]
+for  _index, _pool_vals_domain in enumerate(_pool_vals):
+    _ss = []
+    _dd = []
+    for _sym in _pool_vals_domain:
+        {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
+        set_local_context(locals())
+        _s = {template['formula']}
+        _d = f\"\"\"{ext(template['desc'])}\"\"\"
+        _ss.append(_s)
+        _dd.append(_d)
+        store_sym_config(_s, {{"desc": _d}})
+    {sym}.append(_ss)
+    _desc.append(_dd)
+    _index += 1
+"""
+
+    codegen += f"""
+store_sym_config({sym}, {{"desc": _desc}})
+"""
+    codeval += f"""
+store_sym_config({sym}, {{"desc": _desc}})
+"""
+    return codegen, codeval
+
+def process_single_derived_symbols(sym: str, template: str):
+    codegen = ""
+    codeval = ""
+    if template is None:
+        return codegen, codeval
+
+    # 随机化参数
+    codegen += f"""
+_domain = {template['domain']}
+_domain_cond = {template['domain_cond']}
+_dim = {template['dim']}
+_dim_cond = {template['dim_cond']}
+_custom_cond = {template['custom_cond']}
+_pool_len = [{', '.join('len(' + str(i) + ')' for i in template['init'])}]
+"""
+    if template['amount']:
+        codegen += f"_pool_amount = [{', '.join(str(i) for i in template['amount'])}]\n"
+    else:
+        codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
+    codegen += f"""
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond)
+config["{sym}"] = {{"pool": _pool_indices_str}}
+_pool_sources = [{', '.join(template['init'])}]
+{sym} = []
+_desc = []
+"""
+    if template['dim'] == 1:
+        codegen += f"""
+_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
+for _index, _sym in enumerate(_pool_vals):
+    {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
+    set_local_context(locals())
+    _s = {template['formula']}
+    _d = f\"\"\"{ext(template['desc'])}\"\"\"
     {sym}.append(_s)
     _desc.append(_d)
 store_sym_config({sym}, {{\"desc\": _desc}})
 for _index, _sym in enumerate({sym}):
     store_sym_config(_sym, {{\"desc\": _desc[_index]}})
 """
-            codeval += f"""
-_domain = {Dict[sym]['domain']}
+        codeval += f"""
+_domain = {template['domain']}
 _pool_indices = config[\"{sym}\"][\"pool\"]
-_pool_sources = [{', '.join(Dict[sym]['init'])}]
+_pool_sources = [{', '.join(template['init'])}]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 {sym} = []
 _desc = []
 for _index, _sym in enumerate(_pool_vals):
-    {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
+    {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
     set_local_context(locals())
-    _s, _d = {Dict[sym]['formula']}
+    _s = {template['formula']}
+    _d = f\"\"\"{ext(template['desc'])}\"\"\"
     {sym}.append(_s)
     _desc.append(_d)
 store_sym_config({sym}, {{\"desc\": _desc}})
 for _index, _sym in enumerate({sym}):
     store_sym_config(_sym, {{\"desc\": _desc[_index]}})
 """
-        else:
-            codegen+= f"""
+    else:
+        codegen += f"""
 _pool_vals = [[[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, _idx_dim) ] for _idx_dim in _idx_domain] for _idx_domain in _pool_indices ]
 for  _index, _pool_vals_domain in enumerate(_pool_vals):
     _ss = []
     _dd = []
     for _sym in _pool_vals_domain:
-        {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
+        {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
         set_local_context(locals())
-        _s, _d = {Dict[sym]['formula']}
+        _s = {template['formula']}
+        _d = f\"\"\"{ext(template['desc'])}\"\"\"
         _ss.append(_s)
         _dd.append(_d)
     {sym}.append(_ss)
@@ -161,10 +295,10 @@ for _idx_domain, _sym_d in enumerate({sym}):
     for _idx_dim, _sym in enumerate(_sym_d):
         store_sym_config(_sym, {{\"desc\": _desc[_idx_domain][_idx_dim]}})
 """
-            codeval += f"""
-_domain = {Dict[sym]['domain']}
+        codeval += f"""
+_domain = {template['domain']}
 _pool_indices = config[\"{sym}\"][\"pool\"]
-_pool_sources = [{', '.join(Dict[sym]['init'])}]
+_pool_sources = [{', '.join(template['init'])}]
 {sym} = []
 _desc = []
 _pool_vals = [[[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, _idx_dim) ] for _idx_dim in _idx_domain ] for _idx_domain in _pool_indices ]
@@ -172,9 +306,10 @@ for  _index, _pool_vals_domain in enumerate(_pool_vals):
     _ss = []
     _dd = []
     for _sym in _pool_vals_domain:
-        {'_sym = [item[0] for item in _sym]' if not Dict[sym]['amount'] else ''}
+        {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
         set_local_context(locals())
-        _s, _d = {Dict[sym]['formula']}
+        _s = {template['formula']}
+        _d = f\"\"\"{ext(template['desc'])}\"\"\"
         _ss.append(_s)
         _dd.append(_d)
     {sym}.append(_ss)
@@ -265,12 +400,12 @@ def process_query(Dict: dict):
             if 'ans_formula' not in Dict[q]:
                 codegen += f"""
 _init = [{', '.join(Dict[q]['init'])}]
-_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
+_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
 _satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
 """
                 codeval += f"""
 _init = [{', '.join(Dict[q]['init'])}]
-_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
+_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
 _satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
 _config_opts = config[\"{q}\"]
 """

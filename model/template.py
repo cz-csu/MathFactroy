@@ -49,12 +49,18 @@ class DefinedSymbol(BaseModel):
 class DerivedSymbol(BaseModel):
     init: list # 每一维的source
     amount: Optional[list] = None # 每一维的大小
-    domain: str # 符号的个数
+    domain: str = None # 符号的个数
     domain_cond: bool = True # domain层上的约束；True表示domain层上元素不能一致，False无限制
     dim: int = 1 # 符号的维数（用于要生成多个相同的符号）
     dim_cond: Optional[list] = [] # dim层上的约束
     custom_cond: Optional[list] = [] # 自定义约束，需声明scope（作用层）、fields（涉及到的fields在init中的下标）、constraint（自定义函数字符串，用于表示约束）
     formula: Optional[str] # 衍生符号
+    desc: str = "" # 符号描述
+
+# 定义多个符号模板，每种符号的个数随机
+class DerivedSymbols(BaseModel):
+    total: str # 总符号数
+    templates: List[DerivedSymbol] # 每个符号的模板
 
 # 基础约束条件
 class BaseCondition(BaseModel):
@@ -72,7 +78,7 @@ class ExtraCondition(BaseCondition):
 class QuerySelection(BaseModel):
     desc: str  # 问题描述
     init: list # 选项来源
-    amount: Optional[list] = None # 每个来源中选择的个数
+    amount: Optional[list]  # 每个来源中选择的个数
     init_cond: Optional[List[bool]] = None # init层选取时的约束，bool型数组，每个元素表示init中的每个source选取时是否可重复。默认为全false
     opt_num: Optional[int] = 4  # 选项数量（可选）
     cond: str = 'any' # 可取"any"或"all"，表示对所有解成立，还是存在一组解成立
@@ -91,7 +97,7 @@ class PuzzleTemplate(BaseModel):
     derived_vars: Optional[Dict[str, str]] = None  # 计算衍生变量
     custom_operator: Optional[Dict[str, str]] = None  # 自定义算子（函数名）
     defined_symbols: Dict[str, DefinedSymbol]  # 符号定义
-    derived_symbols: Optional[Dict[str, DerivedSymbol]] = None  # 符号定义
+    derived_symbols: Optional[Dict[str, Union[DerivedSymbol, DerivedSymbols]]] = None  # 符号定义
     base_conditions: Dict[str, BaseCondition]  # 基础约束
     extra_conditions: Dict[str, ExtraCondition]  # 额外约束
     post_gen_conditions: Dict[str, str] = None # 是否需要挑选一个解来组织问题; 值为None时表示不需要；非None时，为一dict，表示目标问题中的未知量，这些未知量将被带入solution中计算出的对应值
