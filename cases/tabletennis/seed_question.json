@@ -1,0 +1,8 @@
+{
+    "question": "刘健、马明、张益三个男同学各有一个妹妹，这天，六个人一起打\n\n乒乓球，举行的是男女混合双打，并且规定，兄妹两人不搭伴。\n　　第一盘对局情况是：刘健和小萍对张益和小英。\n第二盘对局情况是：张益和小红对刘健和马明的妹妹。\n请根据题干的条件，确定以下哪项为真？\n(A)刘健和小红、马明和小英、张益和小萍各是兄妹。\n(B)刘健和小英、马明和小萍、张益和小红各是兄妹。\n(C)刘健和小萍、马明和小英、张益和小红各是兄妹。\n(D)刘健和小红、马明和小萍、张益和小英各是兄妹。",
+    "answer": "A",
+    "is_sat": "是",
+    "is_smt": "否",
+    "reason": "该问题可以通过定义变量和约束条件，转化为一个SAT问题。每个兄妹关系可以表示为一个布尔变量，通过给定的对局情况和兄妹不搭伴的规则，可以构建出相应的逻辑公式，从而使用SAT求解器来求解。",
+    "code": "from z3 import *\n\n# 定义变量\nLJ_XP, LJ_XY, LJ_XH, MM_XP, MM_XY, MM_XH, ZY_XP, ZY_XY, ZY_XH = Bools('LJ_XP LJ_XY LJ_XH MM_XP MM_XY MM_XH ZY_XP ZY_XY ZY_XH')\n\n# 创建求解器\ns = Solver()\n\n# 每个人只能有一个妹妹\ns.add(Or(LJ_XP, LJ_XY, LJ_XH), Or(MM_XP, MM_XY, MM_XH), Or(ZY_XP, ZY_XY, ZY_XH))\ns.add(Not(And(LJ_XP, LJ_XY)), Not(And(LJ_XP, LJ_XH)), Not(And(LJ_XY, LJ_XH)))\ns.add(Not(And(MM_XP, MM_XY)), Not(And(MM_XP, MM_XH)), Not(And(MM_XY, MM_XH)))\ns.add(Not(And(ZY_XP, ZY_XY)), Not(And(ZY_XP, ZY_XH)), Not(And(ZY_XY, ZY_XH)))\n\n# 第一盘对局情况\ns.add(Not(LJ_XP), Not(ZY_XY))\n\n# 第二盘对局情况\ns.add(Not(ZY_XH), Not(LJ_XH))\n\n# 每个妹妹只能有一个哥哥\ns.add(Or(LJ_XP, MM_XP, ZY_XP), Or(LJ_XY, MM_XY, ZY_XY), Or(LJ_XH, MM_XH, ZY_XH))\ns.add(Not(And(LJ_XP, MM_XP)), Not(And(LJ_XP, ZY_XP)), Not(And(MM_XP, ZY_XP)))\ns.add(Not(And(LJ_XY, MM_XY)), Not(And(LJ_XY, ZY_XY)), Not(And(MM_XY, ZY_XY)))\ns.add(Not(And(LJ_XH, MM_XH)), Not(And(LJ_XH, ZY_XH)), Not(And(MM_XH, ZY_XH)))\n\n# 求解\nif s.check() == sat:\n    m = s.model()\n    print('刘健和小红:', m[LJ_XH])\n    print('刘健和小英:', m[LJ_XY])\n    print('刘健和小萍:', m[LJ_XP])\n    print('马明和小红:', m[MM_XH])\n    print('马明和小英:', m[MM_XY])\n    print('马明和小萍:', m[MM_XP])\n    print('张益和小红:', m[ZY_XH])\n    print('张益和小英:', m[ZY_XY])\n    print('张益和小萍:', m[ZY_XP])\nelse:\n    print('无解')"
+}
