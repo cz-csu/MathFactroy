@@ -6,7 +6,7 @@ from collections.abc import Iterable
 import re
 _solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
-config = {'flower_num': 4, 'max_selected_num': 6, 'added_flower_index': 3, 'e1': {'domain': 1, 'pool': [[['__3__', '__0__']]]}, 'e2': {'domain': 1, 'pool': [[['__1__', '__3__']]]}, 'e3': {'domain': 1, 'pool': [[['__0__', '__3__'], ['__0__']]]}, 'e4': {'domain': 1, 'pool': [[['__1__']]]}, 'q1': [((1, 5, 6, 6),), ((0, 0, 4, 4),), ((3, 3, 5, 6),), ((3, 3, 6, 6),), ((4, 4, 4, 4),)]}
+config = {'flower_num': 4, 'max_selected_num': 6, 'added_flower_index': 3, 'e1': {'domain': 1, 'pool': [[['__0__', '__3__']]]}, 'e2': {'domain': 1, 'pool': [[['__0__', '__2__']]]}, 'e3': {'domain': 1, 'pool': [[['__1__', '__3__'], ['__1__']]]}, 'e4': {'domain': 1, 'pool': [[['__3__']]]}, 'q1': [((3, 3, 3, 6),), ((1, 1, 2, 4),), ((5, 5, 5, 5),), ((0, 0, 5, 5),)], 'q2': [((0, 1),), ((1, 3),), ((2, 3),), ((1, 2),)]}
 flower_num = config["flower_num"]
 max_selected_num = config["max_selected_num"]
 added_flower_index = config["added_flower_index"]
@@ -114,6 +114,23 @@ _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate
 for _index, _opt in enumerate(_opts):
 	q1.desc += chr(_index + 65) + '. ' + f"{'，'.join([(str(_opt[0][i]) + '枝' + flowers[i]) for i in range(flower_num) if _opt[0][i] > 0])}" + '\n'
 query += "1. " + q1.desc
+q2 = CustomCond(desc=f"以下各项所列的两种花都可以搭配在一起组成一件合格的插花，除了：" + '\n')
+
+_init = [flowers]
+_amount = [2]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "get_value(_model, flower_s[_opt[0][0]]) > 0 and get_value(_model, flower_s[_opt[0][1]]) > 0", cond = "any", event_num = _amount, init_cond = None, env = globals())
+
+_config_opts = config["q2"]
+
+res = ""
+for _index, _opt in enumerate(_config_opts):
+	if _opt in _unsatisfied_configs:
+		res += chr(_index + 65)
+print(res)
+_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
+for _index, _opt in enumerate(_opts):
+	q2.desc += chr(_index + 65) + '. ' + f"{_opt[0][0]}和{_opt[0][1]}" + '\n'
+query += "2. " + q2.desc
 
 
 problem = f"""一个花匠正在配制插花。可供配制的花共有{flowers_desc} {flower_num}个品种。一件合格的插花须有两种以上花组成，同时须满足以下条件：{e1} {e2} {e3} {e4}。{query}"""

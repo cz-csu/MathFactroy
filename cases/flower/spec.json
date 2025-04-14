@@ -68,13 +68,23 @@
     "query": {
         "q1": {
             "desc": "以下哪个配制，只须加上一枝{flowers[added_flower_index]}，就可成为一件合格的插花？",
-            "opt_num": 5,
+            "opt_num": 4,
             "init": ["range(max_selected_num + 1)"],
             "amount": ["flower_num"],
             "init_cond": ["true"],
             "cond": "any",
             "opt_formula": "all([get_value(_model, flower_s[flowers[i]]) == _opt[0][i] + (1 if i == added_flower_index else 0) for i in range(flower_num)])",
             "opt_text": "{'，'.join([(str(_opt[0][i]) + '枝' + flowers[i]) for i in range(flower_num) if _opt[0][i] > 0])}"
+        },
+        "q2": {
+            "desc": "以下各项所列的两种花都可以搭配在一起组成一件合格的插花，除了：",
+            "opt_num": 4,
+            "init": ["flowers"],
+            "amount": ["2"],
+            "cond": "any",
+            "query_type": false,
+            "opt_formula": "get_value(_model, flower_s[_opt[0][0]]) > 0 and get_value(_model, flower_s[_opt[0][1]]) > 0",
+            "opt_text": "{_opt[0][0]}和{_opt[0][1]}"
         }
     },
     "desc": "一个花匠正在配制插花。可供配制的花共有{flowers_desc} {flower_num}个品种。一件合格的插花须有两种以上花组成，同时须满足以下条件：{e1} {e2} {e3} {e4}。{query}"
