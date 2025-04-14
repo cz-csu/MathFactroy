@@ -77,6 +77,7 @@ class QuerySelection(BaseModel):
     opt_num: Optional[int] = 4  # 选项数量（可选）
     cond: str = 'any' # 可取"any"或"all"，表示对所有解成立，还是存在一组解成立
     opt_formula: str # 判断选项是否正确的条件表达式
+    query_type: bool = True # 问题问的是需要选出正确的一项还是错误的一项
     opt_text: str  # 选项文本格式
     
 class Query(BaseModel):

@@ -267,6 +267,15 @@ def process_query(Dict: dict):
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
 _satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
+"""
+                codeval += f"""
+_init = [{', '.join(Dict[q]['init'])}]
+_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
+_config_opts = config[\"{q}\"]
+"""
+                if 'query_type' not in Dict[q] or Dict[q]['query_type'] == True: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
+                    codegen += f"""
 _satisfied_index = sample(list(range(len(_satisfied))), 1)[0]
 _unsatisfied_index = sample(list(range(len(_unsatisfied))), opt_num - 1)
 _satisfied = _satisfied[_satisfied_index]
@@ -278,11 +287,7 @@ _opts = _unsatisfied[:_ans_index] + [_satisfied] + _unsatisfied[_ans_index:]
 _configs = _unsatisfied_configs[:_ans_index] + [_satisfied_configs] + _unsatisfied_configs[_ans_index:]
 config["{q}"] = _configs
 """
-                codeval += f"""
-_init = [{', '.join(Dict[q]['init'])}]
-_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in len(Dict[q]['init'])])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
-_config_opts = config[\"{q}\"]
+                    codeval += f"""
 res = ""
 for _index, _opt in enumerate(_config_opts):
 	if _opt in _satisfied_configs:
@@ -290,6 +295,28 @@ for _index, _opt in enumerate(_config_opts):
 print(res)
 _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
 """
+                else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
+                    codegen += f"""
+_satisfied_index = sample(list(range(len(_satisfied))), opt_num - 1)
+_unsatisfied_index = sample(list(range(len(_unsatisfied))), 1)[0]
+_satisfied = [_satisfied[i] for i in _satisfied_index]
+_unsatisfied = _unsatisfied[_unsatisfied_index] 
+_satisfied_configs = [_satisfied_configs[i] for i in _satisfied_index]
+_unsatisfied_configs = _unsatisfied_configs[_unsatisfied_index]
+_ans_index = randint(0, opt_num - 1)
+_opts = _satisfied[:_ans_index] + [_unsatisfied] + _satisfied[_ans_index:]
+_configs = _satisfied_configs[:_ans_index] + [_unsatisfied_configs] + _satisfied_configs[_ans_index:]
+config["{q}"] = _configs
+"""
+                    codeval += f"""
+res = ""
+for _index, _opt in enumerate(_config_opts):
+	if _opt in _unsatisfied_configs:
+		res += chr(_index + 65)
+print(res)
+_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
+"""
+
                 if 'opt_text' in Dict[q]:
                     codegen += f"for _index, _opt in enumerate(_opts):\n\t"
                     codegen += f"{q}.desc += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
@@ -529,8 +556,8 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.js
                 output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
                 break
             except Exception as e:
-                # if mode == '-t':
-                #     raise e
+                if mode == '-t':
+                    raise e
                 # break
                 continue
     return True 

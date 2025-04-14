@@ -69,7 +69,6 @@
             "init": ["patients","range(doctor_num)"],
             "amount": ["1", "1"],
             "cond": "all",
-            "filter_criteria": "lambda e: _model[patient_s[e[0]].get('doctor').decl()] == e[1]",
             "opt_formula": "get_value(_model, patient_s[_opt[0][0]].get('doctor')) == _opt[1][0]",
             "opt_text": "{_opt[0][0]}由{doctors[_opt[1][0]]}负责治疗"
         },
