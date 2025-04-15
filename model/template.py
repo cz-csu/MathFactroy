@@ -72,7 +72,8 @@ class ExtraCondition(BaseCondition):
     init: Optional[list] = None # 每一维的source
     amount: Optional[list] = None # 每一维的大小
     domain: Optional[str] = None  # 控制随机数量
-    assertion: Optional[str] = None # 控制随机数生成的条件        
+    domain_cond: bool = True # domain层上的约束；True表示domain层上元素不能一致，False无限制
+    custom_cond: Optional[list] = [] # 自定义约束，需声明scope（作用层）、fields（涉及到的fields在init中的下标）、constraint（自定义函数字符串，用于表示约束）     
 
 # 查询问题
 class QuerySelection(BaseModel):
@@ -100,6 +101,7 @@ class PuzzleTemplate(BaseModel):
     derived_symbols: Optional[Dict[str, Union[DerivedSymbol, DerivedSymbols]]] = None  # 符号定义
     base_conditions: Dict[str, BaseCondition]  # 基础约束
     extra_conditions: Dict[str, ExtraCondition]  # 额外约束
+    assert_one_solution: bool = False # 是否需要保证只有一个解
     post_gen_conditions: Dict[str, str] = None # 是否需要挑选一个解来组织问题; 值为None时表示不需要；非None时，为一dict，表示目标问题中的未知量，这些未知量将被带入solution中计算出的对应值
     query: Dict[str, Union[QuerySelection, Query]]  # 查询问题
     desc: str  # 文字描述

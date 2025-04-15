@@ -359,7 +359,7 @@ _extra_conditions.append({Dict[item]['formula']})
             codegen += f"_pool_amount = [{', '.join(str(i) for i in Dict[item]['amount'])}]\n"
         else:
             codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
-        codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _num)\n"
+        codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _num, domain_cond={Dict[item]['domain_cond']}, custom_cond={Dict[item]['custom_cond']})\n"
         codegen += f"config[\"{item}\"][\"pool\"] = _pool_indices_str\n"
         codeval += f"_pool_indices = config[\"{item}\"][\"pool\"]\n"
         codegen += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
@@ -600,9 +600,14 @@ while _solver.check() == sat:
     for var in model:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+assert(len(_solutions) > 0)
+print(len(_solutions))
 """
         codegen += codesol
         codeval += codesol
+        if spec["assert_one_solution"]:
+            codegen += "assert(len(_solutions) == 1)\n"
+            codeval += "assert(len(_solutions) == 1)\n"
 
     # process query
     if 'defined_vars' in spec:

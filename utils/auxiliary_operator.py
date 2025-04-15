@@ -400,6 +400,7 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
 
     # 第二步处理custom conditions
     custom_dim_cond = list(filter(lambda item: item['scope'] == 'dim', custom_cond))
+    custom_domain_cond = list(filter(lambda item: item['scope'] == 'domain', custom_cond))
     def init_filter(candidate_comb): # 先对已经能判断的dim类custom condition进行一遍预过滤
         ok = True
         for cond in custom_dim_cond:
@@ -458,15 +459,54 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
         combs_new = list(filter(init_filter, combs_new)) # 4维 product_num' * dim * subdim * amount
 
     # 第三步：随机选取domain组，并将剩余未随机的部分随机化
-    if len(combs_new) < domain:
+    def is_valid(combs, conds):
+        # 判断选出的部分是否满足custom domain condition
+        for cond in conds:
+            l = []
+            if 'fields' in cond:
+                l = [  [ [comb_dim[i] for i in cond['fields']] for comb_dim in comb ] for comb in combs]
+            else:
+                l = copy.deepcopy(combs)
+            func = eval(cond['constraint']) if 'constraint' in cond else lambda l: len(l) == len(set(l))
+            if func(to_hashable(l)) == False:
+                return False
+        return True
+    
+    max_attempts = 100  # 设定最大尝试次数
+
+    # 原有条件检查（确保domain_cond为True时有足够元素）
+    if domain_cond and len(combs_new) < domain:
         raise Exception("Fail to generate sufficient random indices to fulfill all conditions")
-    res_combs = random.sample(combs_new, domain) if domain_cond else random.choices(combs_new, k=domain) # 4维 domain * dim * subdim * amount
-    for comb in res_combs:
-        for comb_dim in comb:
-            assert(len(comb_dim) == subdim)
-            for i in range(subdim):
-                if comb_dim[i] is None:
-                    comb_dim[i] = list(random.sample(ran[i], amount[i]))
+
+    valid = False
+    res_combs = None
+
+    for _ in range(max_attempts):
+        # 生成候选组合
+        if domain_cond:
+            current_candidates = random.sample(combs_new, domain)
+        else:
+            current_candidates = random.choices(combs_new, k=domain)
+        
+        # 深拷贝避免污染原始数据
+        temp_candidates = copy.deepcopy(current_candidates)
+        
+        # 处理None值（随机填充）
+        for comb in temp_candidates:
+            for comb_dim in comb:
+                assert len(comb_dim) == subdim
+                for i in range(subdim):
+                    if comb_dim[i] is None:
+                        comb_dim[i] = list(random.sample(ran[i], amount[i]))
+        
+        # 有效性检查
+        if is_valid(temp_candidates, custom_domain_cond):
+            res_combs = temp_candidates
+            valid = True
+            break
+
+    if not valid:
+        raise Exception(f"Failed to generate valid combs after {max_attempts} attempts")
 
     # 当dim为1时，简化该维
     if dim == 1:
@@ -737,7 +777,7 @@ def make_expr(op: str, *operands):
     op_to_z3_func = {
         # 比较运算符
         "eq": lambda x, y: x == y,   "==": lambda x, y: x == y,
-        "ne": lambda x, y: x != y,   "!=": lambda x, y: x != y,
+        "neq": lambda x, y: x != y,   "!=": lambda x, y: x != y,
         "gt": lambda x, y: x > y,    ">": lambda x, y: x > y,
         "ge": lambda x, y: x >= y,   ">=": lambda x, y: x >= y,
         "lt": lambda x, y: x < y,    "<": lambda x, y: x < y,
@@ -771,3 +811,10 @@ def make_expr(op: str, *operands):
 
     # 动态调用 Z3 函数
     return z3_func(*operands)
+
+
+def to_hashable(element):
+    # 将任意类型的数组转换为可哈希的类型
+    if isinstance(element, list):
+        return tuple(to_hashable(e) for e in element)
+    return element

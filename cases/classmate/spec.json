@@ -1,0 +1,58 @@
+{
+    "defined_vars": {
+        "stu_num": {
+            "type": "int",
+            "domain": "[3, 8]"
+        }
+    },
+    "derived_vars": {
+        "names": "generate_letters(stu_num)",
+        "names_desc": "'、'.join(names)",
+        "places": "generate_letters(stu_num)",
+        "places_desc": "'，'.join([('一个是' + p + '人') for p in places])"
+    },
+    "defined_symbols": {
+        "stu_s": {
+            "init": ["names"],
+            "attr": ["home", "age_rank"],
+            "type": ["int", "int"]
+        }
+    },
+    "derived_symbols": {
+    },
+    "base_conditions": {
+        "age_rank_domain": {
+            "formula": "And([And(stu_s[p].get('age_rank') >= 0, stu_s[p].get('age_rank') < stu_num) for p in names])"
+        },
+        "home_domain": {
+            "formula": "And([And(stu_s[p].get('home') >= 0, stu_s[p].get('home') < stu_num) for p in names])"
+        },
+        "age_rank_distinct": {
+            "formula": "gen_event_count_condition(stu_s.get('age_rank'), 'distinct')"
+        },
+        "home_distinct": {
+            "formula": "gen_event_count_condition(stu_s.get('home'), 'distinct')"
+        }
+    },
+    "extra_conditions": {
+        "e1": {
+            "init": ["names", "range(stu_num)", "['neq', 'gt', 'lt']"],
+            "domain":"[stu_num * 2, stu_num * 3]",
+            "custom_cond": [{"scope": "domain", "fields": [0, 1]}],
+            "formula": "And(stu_s[_sym[0]].get('home') != _sym[1], And([Implies(stu_s[p].get('home') == _sym[1], make_expr(_sym[2], stu_s[_sym[0]].get('age_rank'), stu_s[p].get('age_rank'))) for p in names])) ",
+            "desc": "{_sym[0]}{'和' if _sym[2] == 'neq' else '比'}{places[_sym[1]]}人{'不同岁' if _sym[2] == 'neq' else '小' if _sym[2] == 'gt' else '大'}；"
+        }
+    },
+    "query": {
+        "q1": {
+            "desc": "根据题干所述, 以下哪项是关于他们{stu_num}人的年龄次序(由大到小)的正确表述？",
+            "opt_num": 4,
+            "init": ["names", "names"],
+            "amount": ["stu_num", "stu_num"],
+            "cond": "all",
+            "opt_formula": "sum([get_value(_model, stu_s[_opt[1][i]].get('age_rank')) == i for i in range(stu_num)]) == stu_num",
+            "opt_text": "{'、'.join(_opt[1])}"
+        }
+    },
+    "desc": "{names_desc}是同班同学，住在同一宿舍。其中，{places_desc}。{e1} {query}"
+}
