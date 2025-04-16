@@ -463,7 +463,7 @@ _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate
                     codegen += f"_opts = _unsatisfied\n"
                     codeval += f"_opts = _unsatisfied\n"
                 if "max_answer_num" in Dict[q]:
-                    codegen += f"assert(len(_opts) <= {Dict[q]['max_answer_num']})"
+                    codegen += f"assert(len(_opts) <= {Dict[q]['max_answer_num']})\n"
 
             # 生成选项文本
             if Dict[q]["query_type"] != "answer": # 如果是选择题
@@ -499,24 +499,22 @@ for _index, _opt in enumerate(_opts):
                 codegen += f"ans += chr(_ans_index + 65) + '\\n'\n"
                 codeval += f"ans += chr(_ans_index + 65) + '\\n'\n"
             else: # 如果是问答题
-                codegen += f"ans += f\"{Dict[q]['ans_text']}\"\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
-                codeval += f"ans += f\"{Dict[q]['ans_text']}\"\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
+                codegen += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
+                codeval += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
 
     
         else:
             codegen += f"""
 query += {q}.desc
 _ans = {Dict[q]['ans_formula']}
-assert(len(_ans) == 1)
-_ans = _ans[0]
-ans += f\"{{{Dict[q]['ans_text']}}}\"
+assert({Dict[q]['ans_assertion']})
+ans += str({Dict[q]['ans_text']})
 """
             codeval += f"""
 query += {q}.desc
 _ans = {Dict[q]['ans_formula']}
-assert(len(_ans) == 1)
-_ans = _ans[0]
-ans += f\"{{{Dict[q]['ans_text']}}}\"
+assert({Dict[q]['ans_assertion']})
+ans += str({Dict[q]['ans_text']})
 """
     codeval += f"print(ans)\n"
     return codegen + '\n\n', codeval + '\n\n'
@@ -645,10 +643,10 @@ while _solver.check() == sat:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
 assert(len(_solutions) > 0)
-print(len(_solutions)) 
 """
         codegen += codesol
         codeval += codesol
+        codegen += "print(len(_solutions)) \n"
         # if spec["assert_one_solution"]:
         #     codegen += "assert(len(_solutions) == 1)\n"
         #     codeval += "assert(len(_solutions) == 1)\n"
@@ -754,6 +752,8 @@ if __name__ == "__main__":
                         help="Enable deploy mode")
     parser.add_argument('-t', '--test', 
                         help="Enable test mode")
+    parser.add_argument('-n', '--num', 
+                        help="Enable test mode")
     parser.add_argument('-c','--continuous',
                         action='store_true',
                         help="Enable continuous search")
@@ -772,14 +772,14 @@ if __name__ == "__main__":
     elif args.deploy:
         # Mode 2
         puzzle_spec_path = args.deploy
-        new_puzzles_num = 1000
+        new_puzzles_num = int(args.num) if args.num else 1000
         output_file = args.output
         mode.append("-d")
         mode.append("-c")
     else:
         # Mode 1
         puzzle_spec_path = args.test
-        new_puzzles_num = 1
+        new_puzzles_num = int(args.num) if args.num else 1
         output_file = "output.jsonl"
         mode.append("-t")
     

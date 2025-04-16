@@ -53,7 +53,7 @@
         "q1": {
             "desc": "根据以上条件，你知道这矿石是什么吗？",
             "ans_formula": "get_p(get_TF_events_for_each_solution(stones_s, _solutions, True), 'stones')",
-            "ans_text": "_ans"
+            "ans_text": "_ans[0]"
         }
     },
     "desc": "地理课上，老师拿出一块矿石要同学辨认。{', '.join(', '.join(inner_list) for inner_list in get_desc(speech_s))}。老师最后说：\"你们{teacher_condition}。\"{q1}"

@@ -94,6 +94,7 @@ class Query(BaseModel):
     desc: str  # 问题描述
     ans_formula: str  # 答案生成公式
     ans_text: str  # 答案文本格式
+    ans_assertion: Optional[str] = "len(_solutions) == 1" # 对答案的断言
 
 # 主模板结构
 class PuzzleTemplate(BaseModel):

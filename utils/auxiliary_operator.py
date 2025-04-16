@@ -818,3 +818,16 @@ def to_hashable(element):
     if isinstance(element, list):
         return tuple(to_hashable(e) for e in element)
     return element
+
+def to_unique(l):
+    # 去除数组里的重复元素
+    if not isinstance(l, list):
+        return l
+    res = []
+    s = set()
+    for item in l:
+        item_hash = to_hashable(item)
+        if item_hash not in s:
+            s.add(item_hash)
+            res.append(item)
+    return res

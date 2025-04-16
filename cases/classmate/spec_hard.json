@@ -51,7 +51,7 @@
             "amount": ["stu_num", "stu_num"],
             "cond": "any",
             "opt_formula": "sum([get_value(_model, stu_s[_opt[1][i]].get('age_rank')) == i for i in range(stu_num)]) == stu_num",
-            "ans_text": "{len(_opts)}",
+            "ans_text": "len(_opts)",
             "max_answer_num": "10" 
         }
     },
