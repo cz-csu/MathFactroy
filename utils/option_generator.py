@@ -7,6 +7,7 @@ import itertools
 from z3 import *
 from random import choice, sample
 from utils.auxiliary_operator import CustomSym
+import time
 
 def get_TF_events_for_each_solution(events, solutions, require=True):
     """
@@ -134,14 +135,15 @@ def find_required_event_groups(events, solutions, formula, cond = "all", event_n
         indices = itertools.product(*combs, *perms)
 
     check = all if cond == 'all' else any
-    # 遍历所有组合
-    for indices_comb in indices:
+    compiled_formula = compile(formula, "<string>", "eval")
+    base_env = {**env, **globals()}
+    for indices_comb in list(indices):
         # 将索引转换为对应事件
         event_comb = []
         for i, sub_indices in enumerate(indices_comb):
             event_comb.append([events[i][idx] for idx in sub_indices])
         # print(event_comb)
-        if check(eval(formula, {**env, **globals(), "_model": _model, "_opt": event_comb}) for _model in solutions):
+        if check(eval(compiled_formula, {**base_env, "_model": _model, "_opt": event_comb}) for _model in solutions):
             satisfied_indices.append(indices_comb)
         else:
             unsatisfied_indices.append(indices_comb)

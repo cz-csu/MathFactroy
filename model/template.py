@@ -77,6 +77,7 @@ class ExtraCondition(BaseCondition):
 
 # 查询问题
 class QuerySelection(BaseModel):
+    query_type: str = "single_choice" # 问题类型，单选题single_choice、问答题answer
     desc: str  # 问题描述
     init: list # 选项来源
     amount: Optional[list]  # 每个来源中选择的个数
@@ -84,8 +85,10 @@ class QuerySelection(BaseModel):
     opt_num: Optional[int] = 4  # 选项数量（可选）
     cond: str = 'any' # 可取"any"或"all"，表示对所有解成立，还是存在一组解成立
     opt_formula: str # 判断选项是否正确的条件表达式
-    query_type: bool = True # 问题问的是需要选出正确的一项还是错误的一项
-    opt_text: str  # 选项文本格式
+    select_type: bool = True # 问题问的是需要选出正确的一项还是错误的一项
+    opt_text: Optional[str] = None  # 选项文本格式
+    ans_text: Optional[str] = None # 答案文本格式
+    max_answer_num: Optional[str] = None # 断言，最大选项个数 
     
 class Query(BaseModel):
     desc: str  # 问题描述
@@ -101,7 +104,7 @@ class PuzzleTemplate(BaseModel):
     derived_symbols: Optional[Dict[str, Union[DerivedSymbol, DerivedSymbols]]] = None  # 符号定义
     base_conditions: Dict[str, BaseCondition]  # 基础约束
     extra_conditions: Dict[str, ExtraCondition]  # 额外约束
-    assert_one_solution: bool = False # 是否需要保证只有一个解
+    #  assert_one_solution: bool = False # 是否需要保证只有一个解
     post_gen_conditions: Dict[str, str] = None # 是否需要挑选一个解来组织问题; 值为None时表示不需要；非None时，为一dict，表示目标问题中的未知量，这些未知量将被带入solution中计算出的对应值
     query: Dict[str, Union[QuerySelection, Query]]  # 查询问题
     desc: str  # 文字描述

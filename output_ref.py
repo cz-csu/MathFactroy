@@ -6,64 +6,43 @@ from collections.abc import Iterable
 import re
 _solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
-config = {'p_num': 4, 'speech_num': 4, 'speeches_s': {'pool': [[['__2__'], ['__0__'], ['__0__']], [['__1__'], ['__0__'], ['__0__']], [['__0__'], ['__1__'], ['__0__']], [['__2__'], ['__1__'], ['__0__']]]}, 'extra1': {'domain': 1, 'pool': [[['__2__']]]}, 'extra2': {'domain': 1, 'pool': [[['__2__']]]}}
-p_num = config["p_num"]
-speech_num = config["speech_num"]
+config = {'stu_num': 7, 'e1': {'domain': 19, 'pool': [[['__1__'], ['__0__'], ['__0__']], [['__5__'], ['__3__'], ['__2__']], [['__2__'], ['__0__'], ['__2__']], [['__5__'], ['__2__'], ['__0__']], [['__1__'], ['__3__'], ['__2__']], [['__3__'], ['__2__'], ['__0__']], [['__2__'], ['__3__'], ['__1__']], [['__4__'], ['__5__'], ['__0__']], [['__5__'], ['__4__'], ['__0__']], [['__6__'], ['__1__'], ['__0__']], [['__1__'], ['__1__'], ['__0__']], [['__2__'], ['__5__'], ['__0__']], [['__0__'], ['__1__'], ['__1__']], [['__6__'], ['__5__'], ['__2__']], [['__5__'], ['__0__'], ['__2__']], [['__2__'], ['__2__'], ['__0__']], [['__0__'], ['__5__'], ['__2__']], [['__3__'], ['__0__'], ['__1__']], [['__2__'], ['__1__'], ['__2__']]]}}
+stu_num = config["stu_num"]
 
 
-names = generate_letters(p_num)
-name_desc = '、'.join(names)
+names = generate_letters(stu_num)
+names_desc = '、'.join(names)
+places = generate_letters(stu_num)
+places_desc = '，'.join([('一个是' + p + '人') for p in places])
 
 
-names_s = CustomSym("names_s", {"names": names}, None, "Bool", "{_names}做对了")
-
-
-
-_domain = speech_num
-_pool_indices = config["speeches_s"]["pool"]
-_pool_sources = [names_s, [True, False], ['eq']]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-speeches_s = []
-_desc = []
-for _index, _sym in enumerate(_pool_vals):
-    _sym = [item[0] for item in _sym]
-    set_local_context(locals())
-    _s, _d = generate_events({'operand_l': _sym[0], 'operand_r': _sym[1], 'operator': _sym[2], 'desc': '有人说："{get_p(_sym[0], "names")}做{"对" if _sym[1] else "错"}了"'})
-    speeches_s.append(_s)
-    _desc.append(_d)
-store_sym_config(speeches_s, {"desc": _desc})
-for _index, _sym in enumerate(speeches_s):
-    store_sym_config(_sym, {"desc": _desc[_index]})
+stu_s = CustomSym("stu_s", {"names": names}, ["home", "age_rank"], ["int", "int"], "None")
 
 
 _base_conditions = []
+age_rank_domain = f"None"
+_base_conditions.append(And([And(stu_s[p].get('age_rank') >= 0, stu_s[p].get('age_rank') < stu_num) for p in names]))
+home_domain = f"None"
+_base_conditions.append(And([And(stu_s[p].get('home') >= 0, stu_s[p].get('home') < stu_num) for p in names]))
+age_rank_distinct = f"None"
+_base_conditions.append(gen_event_count_condition(stu_s.get('age_rank'), 'distinct'))
+home_distinct = f"None"
+_base_conditions.append(gen_event_count_condition(stu_s.get('home'), 'distinct'))
 
 
 _extra_conditions = []
-_num = config["extra1"]["domain"]
-_pool_indices = config["extra1"]["pool"]
-_pool_sources = [range(1, p_num)]
+_num = config["e1"]["domain"]
+_pool_indices = config["e1"]["pool"]
+_pool_sources = [names, range(stu_num), ['neq', 'gt', 'lt']]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-extra1 = CustomCond(domain=_num, data=_pool_vals)
+e1 = CustomCond(domain=_num, data=_pool_vals)
 for _index, _sym in enumerate(_pool_vals):
 
     _sym = [item[0] for item in _sym]
     _ind = [item[0] for item in _pool_indices[_index]]
     _ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]
-    _extra_conditions.append(gen_event_count_condition(names_s, 'equal', _sym[0]))
-    extra1.desc += f"你们{p_num}个人中有{_sym[0]}个人做对了"
-_num = config["extra2"]["domain"]
-_pool_indices = config["extra2"]["pool"]
-_pool_sources = [range(1, speech_num)]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-extra2 = CustomCond(domain=_num, data=_pool_vals)
-for _index, _sym in enumerate(_pool_vals):
-
-    _sym = [item[0] for item in _sym]
-    _ind = [item[0] for item in _pool_indices[_index]]
-    _ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]
-    _extra_conditions.append(gen_event_count_condition(speeches_s, 'equal', _sym[0]))
-    extra2.desc += f"有{_sym[0]}个人说对了"
+    _extra_conditions.append(And(stu_s[_sym[0]].get('home') != _sym[1], And([Implies(stu_s[p].get('home') == _sym[1], make_expr(_sym[2], stu_s[_sym[0]].get('age_rank'), stu_s[p].get('age_rank'))) for p in names])) )
+    e1.desc += f"{_sym[0]}{'和' if _sym[2] == 'neq' else '比'}{places[_sym[1]]}人{'不同岁' if _sym[2] == 'neq' else '小' if _sym[2] == 'gt' else '大'}；"
 
 
 for cond in _base_conditions:
@@ -81,16 +60,26 @@ while _solver.check() == sat:
     for var in model:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+assert(len(_solutions) > 0)
+# print(len(_solutions))
 query = ''
-q1 = CustomCond(desc=f"请问，他们中到底谁做对了？" + '\n')
+ans = ''
+q1 = CustomCond(desc=f"根据题干所述, 他们{stu_num}人的年龄次序(由大到小)有多少种可能？" + '\n')
 
-query += q1.desc
-_ans = get_p(get_TF_events_for_each_solution(names_s, _solutions, True), 'names')
-assert(len(_ans) == 1)
-_ans = _ans[0]
-print(f"{','.join(_ans)}")
+_init = [names, names]
+_amount = [stu_num, stu_num]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "sum([get_value(_model, stu_s[_opt[1][i]].get('age_rank')) == i for i in range(stu_num)]) == stu_num", cond = "any", event_num = _amount, init_cond = None, env = globals())
+
+_opts = _satisfied
+
+_opt_text = []
+for _index, _opt in enumerate(_opts):
+    _opt_text.append(f"None")
+query += "1. " + q1.desc
+ans += f"{len(_opts)}"
+print([item[1] for item in _opts])
+print(ans)
 
 
-problem = f"""{name_desc}{p_num}个人在一起做作业，有一道数学题比较难，当他们{p_num}个人都把自己的解法说出来以后，{'，'.join(get_desc(speeches_s))}。在一旁的老师看到他们的答案并听了她们的意见后说：“{extra1},{extra2}。”{query}
-"""
+problem = f"""{names_desc}是同班同学，住在同一宿舍。其中，{places_desc}。{e1} {query}"""
 print(problem)

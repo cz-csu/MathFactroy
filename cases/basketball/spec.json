@@ -51,7 +51,7 @@
             "amount": ["2"],
             "cond": "all",
             "opt_formula": "get_value(_model, height_s[_opt[0][0]]) < get_value(_model, height_s[_opt[0][1]])",
-            "query_type": false,
+            "select_type": false,
             "opt_text": "{_opt[0][0]}的身高不如{_opt[0][1]}。"
         }
     },

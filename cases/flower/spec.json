@@ -82,7 +82,7 @@
             "init": ["flowers"],
             "amount": ["2"],
             "cond": "any",
-            "query_type": false,
+            "select_type": false,
             "opt_formula": "get_value(_model, flower_s[_opt[0][0]]) > 0 and get_value(_model, flower_s[_opt[0][1]]) > 0",
             "opt_text": "{_opt[0][0]}和{_opt[0][1]}"
         }

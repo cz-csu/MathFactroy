@@ -1,6 +1,6 @@
 from itertools import product
 from random import randint, uniform
-from model.template import Query, QuerySelection, PuzzleTemplate
+from model.template import PuzzleTemplate
 import json, os
 import argparse
 
@@ -390,27 +390,30 @@ def process_query(Dict: dict):
     codegen += "query = ''\n"
     codeval += "query = ''\n"
     codegen += "ans = ''\n"
+    codeval += "ans = ''\n"
     cnt = 0
     for q in Dict:
         cnt += 1
         codegen += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
         codeval += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
-        if "opt_num" in Dict[q]:
-            codegen += f"opt_num = {Dict[q]['opt_num']}\n"
-            if 'ans_formula' not in Dict[q]:
-                codegen += f"""
+        
+        if "init" in Dict[q]:
+            # 生成随机数池
+            codegen += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
 _satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
 """
-                codeval += f"""
+            codeval += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
 _satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
-_config_opts = config[\"{q}\"]
 """
-                if 'query_type' not in Dict[q] or Dict[q]['query_type'] == True: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
+            # 生成选项
+            if Dict[q]["query_type"] != "answer": # 如果是选择题
+                if Dict[q]['select_type'] == True: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
                     codegen += f"""
+opt_num = {Dict[q]['opt_num']}
 _satisfied_index = sample(list(range(len(_satisfied))), 1)[0]
 _unsatisfied_index = sample(list(range(len(_unsatisfied))), opt_num - 1)
 _satisfied = _satisfied[_satisfied_index]
@@ -423,15 +426,16 @@ _configs = _unsatisfied_configs[:_ans_index] + [_satisfied_configs] + _unsatisfi
 config["{q}"] = _configs
 """
                     codeval += f"""
+_config_opts = config[\"{q}\"]
 res = ""
 for _index, _opt in enumerate(_config_opts):
-	if _opt in _satisfied_configs:
-		res += chr(_index + 65)
-print(res)
+    if _opt in _satisfied_configs:
+        res += chr(_index + 65)
 _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
 """
                 else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
                     codegen += f"""
+opt_num = {Dict[q]['opt_num']}
 _satisfied_index = sample(list(range(len(_satisfied))), opt_num - 1)
 _unsatisfied_index = sample(list(range(len(_unsatisfied))), 1)[0]
 _satisfied = [_satisfied[i] for i in _satisfied_index]
@@ -444,22 +448,61 @@ _configs = _satisfied_configs[:_ans_index] + [_unsatisfied_configs] + _satisfied
 config["{q}"] = _configs
 """
                     codeval += f"""
+_config_opts = config[\"{q}\"]
 res = ""
 for _index, _opt in enumerate(_config_opts):
-	if _opt in _unsatisfied_configs:
-		res += chr(_index + 65)
-print(res)
+    if _opt in _unsatisfied_configs:
+        res += chr(_index + 65)
 _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
 """
+            else: # 如果是问答题
+                if Dict[q]['select_type'] == True: # 问的是正确选项
+                    codegen += f"_opts = _satisfied\n"
+                    codeval += f"_opts = _satisfied\n"
+                else: # 问的是错误选项
+                    codegen += f"_opts = _unsatisfied\n"
+                    codeval += f"_opts = _unsatisfied\n"
+                if "max_answer_num" in Dict[q]:
+                    codegen += f"assert(len(_opts) <= {Dict[q]['max_answer_num']})"
 
-                if 'opt_text' in Dict[q]:
-                    codegen += f"for _index, _opt in enumerate(_opts):\n\t"
-                    codegen += f"{q}.desc += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
-                    codeval += f"for _index, _opt in enumerate(_opts):\n\t"
-                    codeval += f"{q}.desc += chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\" + '\\n'\n"
-                codegen += f"ans += chr(_ans_index + 65) + '\\n' \n"
+            # 生成选项文本
+            if Dict[q]["query_type"] != "answer": # 如果是选择题
+                codegen += f"""
+_opt_text = []
+for _index, _opt in enumerate(_opts):
+    _opt_text.append(chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\")
+{q}.desc += '\\n'.join(_opt_text)
+"""
+                codeval += f"""
+_opt_text = []
+for _index, _opt in enumerate(_opts):
+    _opt_text.append(chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\")
+{q}.desc += '\\n'.join(_opt_text)
+"""
+            else: # 如果是问答题
+                codegen += f"""
+_opt_text = []
+for _index, _opt in enumerate(_opts):
+    _opt_text.append(f\"{Dict[q]['opt_text']}\")
+"""
+                codeval += f"""
+_opt_text = []
+for _index, _opt in enumerate(_opts):
+    _opt_text.append(f\"{Dict[q]['opt_text']}\")
+"""
+
             codegen += f"query += \"{cnt}. \" + {q}.desc\n"
             codeval += f"query += \"{cnt}. \" + {q}.desc\n"
+
+            # 生成答案
+            if Dict[q]["query_type"] != "answer": # 如果是选择题
+                codegen += f"ans += chr(_ans_index + 65) + '\\n'\n"
+                codeval += f"ans += chr(_ans_index + 65) + '\\n'\n"
+            else: # 如果是问答题
+                codegen += f"ans += f\"{Dict[q]['ans_text']}\"\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
+                codeval += f"ans += f\"{Dict[q]['ans_text']}\"\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
+
+    
         else:
             codegen += f"""
 query += {q}.desc
@@ -473,8 +516,9 @@ query += {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert(len(_ans) == 1)
 _ans = _ans[0]
-print(f\"{{{Dict[q]['ans_text']}}}\")
+ans += f\"{{{Dict[q]['ans_text']}}}\"
 """
+    codeval += f"print(ans)\n"
     return codegen + '\n\n', codeval + '\n\n'
 
 
@@ -601,13 +645,13 @@ while _solver.check() == sat:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
 assert(len(_solutions) > 0)
-print(len(_solutions))
+print(len(_solutions)) 
 """
         codegen += codesol
         codeval += codesol
-        if spec["assert_one_solution"]:
-            codegen += "assert(len(_solutions) == 1)\n"
-            codeval += "assert(len(_solutions) == 1)\n"
+        # if spec["assert_one_solution"]:
+        #     codegen += "assert(len(_solutions) == 1)\n"
+        #     codeval += "assert(len(_solutions) == 1)\n"
 
     # process query
     if 'defined_vars' in spec:
@@ -634,7 +678,7 @@ def process(puzzle_template, mode):
     #   print(code)
 
     # for debug
-    if mode == '-t':
+    if '-t' in mode:
         with open("output.py", "w", encoding="utf-8") as output_file:
             output_file.write(codegen)
 
@@ -643,7 +687,7 @@ def process(puzzle_template, mode):
     exec(codegen, symlist_code)
     config = symlist_code['config']
     codeval = codeval.replace("__config__", str(config))
-    if mode == '-t':
+    if '-t' in mode:
         with open("output_val.py", "w", encoding="utf-8") as output_file:
             output_file.write(codeval)
         with open("config.json", "w", encoding="utf-8") as output_file:
@@ -696,7 +740,7 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.js
                 output_file.write(json.dumps(sample, ensure_ascii=False) + '\n')
                 break
             except Exception as e:
-                if mode == '-t':
+                if '-c' not in mode:
                     raise e
                 # break
                 continue
@@ -709,23 +753,34 @@ if __name__ == "__main__":
     parser.add_argument('-d', '--deploy', 
                         help="Enable deploy mode")
     parser.add_argument('-t', '--test', 
-                        help="Enable deploy mode")
+                        help="Enable test mode")
+    parser.add_argument('-c','--continuous',
+                        action='store_true',
+                        help="Enable continuous search")
+    parser.add_argument('-o', '--output', 
+                        default="output_1k.jsonl",
+                        help="Specify output file name")
     args = parser.parse_args()
+
+    mode =  []
+    if args.continuous:
+        mode.append("-c")
     
     # 根据参数选择模式
     if not args.deploy and not args.test:
         raise Exception("Either -d or -t should be specified.")
     elif args.deploy:
         # Mode 2
-        puzzle_spec_path = f'cases\{args.deploy}\spec.json'
+        puzzle_spec_path = args.deploy
         new_puzzles_num = 1000
-        output_file = f"{args.deploy}_1k.jsonl"
-        mode = "-d"
+        output_file = args.output
+        mode.append("-d")
+        mode.append("-c")
     else:
         # Mode 1
-        puzzle_spec_path = f'cases\{args.test}\spec.json'
+        puzzle_spec_path = args.test
         new_puzzles_num = 1
         output_file = "output.jsonl"
-        mode = "-t"
+        mode.append("-t")
     
     repeat_process(puzzle_spec_path, new_puzzles_num, output_file, mode)
