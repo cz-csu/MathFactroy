@@ -2,7 +2,7 @@
     "defined_vars": {
         "p_num": {
             "type": "int",
-            "domain": "[3, 9]"
+            "domain": "[7, 12]"
         },
         "correct_num": {
             "type": "int",
@@ -61,14 +61,10 @@
     },
     "query": {
         "q1": {
-            "query_type": "answer",
             "desc": "请问鹿是谁射中的？",
-            "opt_num": 4,
-            "init": ["hunt_s"],
-            "amount": ["1"],
-            "cond": "all",
-            "opt_formula": "get_value(_model, _opt[0][0])",
-            "opt_text": "{get_p(_opt[0][0], 'names')}"
+            "ans_formula": "to_unique([[p for p in names if get_value(_model, hunt_s[p])] for _model in _solutions])",
+            "ans_text": "','.join(_ans[0])",
+            "ans_assertion": "len(_ans) <= 1"
         }
     },
     "desc": "古代一位国王和他的{name_desc}五位将军一同出外打猎，各人的箭上都刻有自己的姓氏。打猎中， 一只鹿中箭倒下，但不知是何人所射。{'，'.join(get_desc(speeches_s))} {e2} {query}\n"

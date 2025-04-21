@@ -6,51 +6,74 @@ from collections.abc import Iterable
 import re
 _solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
-config = {'child_num': 7, 'e1': {'domain': 2, 'pool': [[['__2__'], ['__0__'], ['__0__']], [['__4__'], ['__1__'], ['__1__']]]}, 'e2': {'domain': 2, 'pool': [[['__4__'], ['__2__'], ['__0__']], [['__2__'], ['__1__'], ['__0__']]]}}
-child_num = config["child_num"]
+config = {'wine_num': 6, 'beer_num': 1, 'bought_wine_of_first_customer': 2, 'vol_times': 5, '_sol_id': 0, 'vol': [1, 2, 3, 4, 5, 23], 'q1': [((0,),), ((3,),), ((1,),), ((2,),)]}
+wine_num = config["wine_num"]
+beer_num = config["beer_num"]
+bought_wine_of_first_customer = config["bought_wine_of_first_customer"]
+vol_times = config["vol_times"]
 
 
-names = generate_letters(child_num)
+wines = generate_letters(wine_num)
 
 
-child_s = CustomSym("child_s", {"names": names}, ["gender", "age_rank"], ["bool", "int"], ["{_sym[0]}的性别是{'男' if _value else '女'}", "{_sym[0]}的年龄排行是{_value}"])
+wine_s = CustomSym("wine_s", {"wines": wines}, ["volume", "belonging"], ["int", "int"], "None")
 
 
 _base_conditions = []
-age_rank_value = f"从大到小是{names}"
-_base_conditions.append(And([x == idx for idx, x in enumerate(child_s.get('age_rank'))]))
+wine_belonging = f"None"
+_base_conditions.append(And([Or(x == 0, x == 1, x == 2) for x in wine_s.get('belonging')]))
+wine_0 = f"{beer_num}个桶里装着啤酒"
+_base_conditions.append(Sum([If(x == 0, 1, 0) for x in wine_s.get('belonging')]) == beer_num)
+wine_1 = f"第一位顾客买了{bought_wine_of_first_customer}桶葡萄酒"
+_base_conditions.append(Sum([If(x == 1, 1, 0) for x in wine_s.get('belonging')]) == bought_wine_of_first_customer)
+wine_times = f"第二位顾客购买的葡萄酒是第一位顾客的{vol_times}倍"
+_base_conditions.append(Sum([If(x1 == 2, x2, 0) for x1, x2 in zip(wine_s.get('belonging'), wine_s.get('volume'))]) == vol_times * Sum([If(x1 == 1, x2, 0) for x1, x2 in zip(wine_s.get('belonging'), wine_s.get('volume'))]))
+wine_volume_domain = f"None"
+_base_conditions.append(And([And(x > 0, x <= 50) for x in wine_s.get('volume')]))
+wine_volume_distinct = f"None"
+_base_conditions.append(gen_event_count_condition(wine_s.get('volume'), 'distinct'))
 
 
+extra_conditions = ""
 _extra_conditions = []
-_num = config["e1"]["domain"]
-_pool_indices = config["e1"]["pool"]
-_pool_sources = [names, range(1, child_num), [False, True]]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-e1 = CustomCond(domain=_num, data=_pool_vals)
-for _index, _sym in enumerate(_pool_vals):
-
-    _sym = [item[0] for item in _sym]
-    _ind = [item[0] for item in _pool_indices[_index]]
-    _ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]
-    _extra_conditions.append(Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') > child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1])
-    e1.desc += f"{_sym[0]}有{_sym[1]}个{'弟弟' if _sym[2] else '妹妹'}；"
-_num = config["e2"]["domain"]
-_pool_indices = config["e2"]["pool"]
-_pool_sources = [names, range(1, child_num), [False, True]]
-_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-e2 = CustomCond(domain=_num, data=_pool_vals)
-for _index, _sym in enumerate(_pool_vals):
-
-    _sym = [item[0] for item in _sym]
-    _ind = [item[0] for item in _pool_indices[_index]]
-    _ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]
-    _extra_conditions.append(Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') < child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1])
-    e2.desc += f"{_sym[0]}有{_sym[1]}个{'哥哥' if _sym[2] else '姐姐'}；"
 
 
 for cond in _base_conditions:
     _solver.add(cond)
 for cond in _extra_conditions:
+    _solver.add(cond)
+_solver_size = len(_solver.assertions())
+_solutions = []
+_solver.set('random_seed', 50)
+cnt = 0 
+while _solver.check() == sat and cnt < 10: # 只取前10组解
+    model = _solver.model()  # 获取当前解
+    _solutions.append(model)  # 保存解
+    cnt += 1
+    
+    # 添加排除条件：排除当前解的所有变量赋值
+    block = []
+    for var in model:
+        block.append(var() != model[var])  # 对每个变量添加反向约束
+    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+sort_solutions(_solutions)
+_sol_id = config["_sol_id"]
+_sol = _solutions[_sol_id]
+_post_gen_conditions = []
+post_gen_conditions = ""
+
+vol = config["vol"]
+
+e1 = f"None"
+_post_gen_conditions.append(And([wine_s[w].get('volume') == vol[i] for i, w in enumerate(wines)]))
+post_gen_conditions += e1 + ';'
+
+_solver.reset()
+for cond in _base_conditions:
+    _solver.add(cond)
+for cond in _extra_conditions:
+    _solver.add(cond)
+for cond in _post_gen_conditions:
     _solver.add(cond)
 _solver_size = len(_solver.assertions())
 _solutions = []
@@ -63,17 +86,31 @@ while _solver.check() == sat:
     for var in model:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
-assert(len(_solutions) > 0)
 query = ''
 ans = ''
-q1 = CustomCond(desc=f"从以上情况可以得出，这{child_num}个孩子的性别分别是什么？" + '\n')
+q1 = CustomCond(desc=f"哪一个桶里装的是啤酒？（整桶卖）" + '\n')
 
-query += q1.desc
-_ans = to_unique([[get_value(_model, child_s[p].get('gender')) for p in names ] for _model in _solutions])
-assert(len(_ans) <= 5)
-ans += str('\n'.join([','.join(['男' if i else '女' if i == False else '未知' for i in item]) for item in _ans]))
+_init = [range(0, wine_num)]
+_amount = [beer_num]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "sum([get_value(_model, wine_s[wines[_opt[0][i]]].get('belonging')) == 0 for i in range(beer_num)]) == beer_num", cond = "all", event_num = _amount, order = None, init_cond = None, custom_cond = [], env = globals())
+
+
+_config_opts = config["q1"]
+_ans_index = ""
+for _index, _opt in enumerate(_config_opts):
+    if _opt in _satisfied_configs:
+        _ans_index = chr(_index + 65)
+_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
+
+_opt_text = []
+for _index, _opt in enumerate(_opts):
+    _opt_text.append(chr(_index + 65) + '. ' + f"{','.join([str(vol[_opt[0][i]]) for i in range(beer_num)])}加仑")
+q1.desc += '\n'.join(_opt_text) + '\n'
+query += "1. " + q1.desc + '\n'
+ans += _ans_index + '\n'
 print(ans)
 
 
-problem = f"""有一个大家庭，父母共养有{child_num}个子女，从大到小分别是{','.join(names)}，这{child_num}个孩子的情况是这样的：{e1}{e2}。{query}"""
+problem = f"""一个酒商有{wine_num}桶葡萄酒和啤酒，容量分别为：{','.join([str(v) + '加仑' for v in vol])}。有{wine_num - beer_num}个桶里装着葡萄酒，{wine_0}，{wine_1}，{wine_times}。没有葡萄酒剩余。
+{query}"""
 print(problem)

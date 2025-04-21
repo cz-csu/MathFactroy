@@ -334,15 +334,19 @@ def process_base_conditions(Dict: dict):
 def process_extra_conditions(Dict: dict):
     codegen = ""
     codeval = ""
+    codegen += "extra_conditions = \"\"\n"
+    codeval += "extra_conditions = \"\"\n"
     codegen += "_extra_conditions = []\n"
     codeval += "_extra_conditions = []\n"
     for item in Dict:
         if Dict[item]['init'] is None:
             codegen += f"""{item} = CustomCond(desc = f\"{Dict[item]['desc']}\")
 _extra_conditions.append({Dict[item]['formula']})
+extra_conditions += ({item}.desc if {item}.desc else '')
 """
             codeval += f"""{item} = CustomCond(desc = f\"{Dict[item]['desc']}\")
 _extra_conditions.append({Dict[item]['formula']})
+extra_conditions += ({item}.desc if {item}.desc else '')
 """
             continue
 
@@ -374,6 +378,7 @@ _extra_conditions.append({Dict[item]['formula']})
     {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
     _extra_conditions.append({Dict[item]['formula']})
     {item}.desc += f\"{Dict[item]['desc']}\"
+extra_conditions += ({item}.desc if {item}.desc else '') + '; '
 """
         codeval += f"""for _index, _sym in enumerate(_pool_vals):\n
     {'_sym = [item[0] for item in _sym]' if Dict[item]['amount'] is None else ''}
@@ -381,8 +386,90 @@ _extra_conditions.append({Dict[item]['formula']})
     {'_ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]' if Dict[item]['amount'] is None else ''}
     _extra_conditions.append({Dict[item]['formula']})
     {item}.desc += f\"{Dict[item]['desc']}\"
+extra_conditions += ({item}.desc if {item}.desc else '') + '; '
 """
     return codegen + '\n\n', codeval + '\n\n'
+
+def process_post_generation(Dict: dict):
+    codegen = ""
+    codeval = ""
+    # 随机选取一个解，作为生成问题的基准
+    codesol = """for cond in _base_conditions:
+    _solver.add(cond)
+for cond in _extra_conditions:
+    _solver.add(cond)
+_solver_size = len(_solver.assertions())
+_solutions = []
+_solver.set('random_seed', 50)
+cnt = 0 
+while _solver.check() == sat and cnt < 10: # 只取前10组解
+    model = _solver.model()  # 获取当前解
+    _solutions.append(model)  # 保存解
+    cnt += 1
+    
+    # 添加排除条件：排除当前解的所有变量赋值
+    block = []
+    for var in model:
+        block.append(var() != model[var])  # 对每个变量添加反向约束
+    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+sort_solutions(_solutions)
+"""
+    codegen += codesol + """_sol_id = 0
+config["_sol_id"] = _sol_id
+_sol = _solutions[_sol_id] 
+"""
+    codeval += codesol + """_sol_id = config["_sol_id"]
+_sol = _solutions[_sol_id]
+"""
+    # 对于post_gen_vars中的每个符号，代入目标解中的值
+    codegen += "_post_gen_conditions = []\n"
+    codeval += "_post_gen_conditions = []\n"
+    codegen += "post_gen_conditions = \"\"\n"
+    codeval += "post_gen_conditions = \"\"\n"
+    if Dict["post_gen_vars"]:
+        for sym, val in Dict["post_gen_vars"].items():
+            codegen += f"""
+{sym} = {val}
+config["{sym}"] = {sym}
+"""
+            codeval += f"""
+{sym} = config["{sym}"]
+"""
+    # 对于post_gen_condition中的每个条件，代入新问题
+    if Dict["post_gen_conditions"]:
+        codesol2 = ""
+        for item in Dict["post_gen_conditions"]:
+            codesol2 += f"""
+{item} = f\"{Dict["post_gen_conditions"][item]['desc']}\"
+_post_gen_conditions.append({Dict["post_gen_conditions"][item]['formula']})
+post_gen_conditions += {item} + ';'
+"""
+        codegen += codesol2
+        codeval += codesol2
+            
+    codesol3 = """
+_solver.reset()
+for cond in _base_conditions:
+    _solver.add(cond)
+for cond in _extra_conditions:
+    _solver.add(cond)
+for cond in _post_gen_conditions:
+    _solver.add(cond)
+_solver_size = len(_solver.assertions())
+_solutions = []
+while _solver.check() == sat:
+    model = _solver.model()  # 获取当前解
+    _solutions.append(model)  # 保存解
+    
+    # 添加排除条件：排除当前解的所有变量赋值
+    block = []
+    for var in model:
+        block.append(var() != model[var])  # 对每个变量添加反向约束
+    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+"""
+    codegen += codesol3
+    codeval += codesol3
+    return codegen, codeval
 
 def process_query(Dict: dict):
     codegen = ""
@@ -402,12 +489,12 @@ def process_query(Dict: dict):
             codegen += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, order = {Dict[q]['order']}, init_cond = {Dict[q]['init_cond']}, custom_cond = {Dict[q]['custom_cond']}, env = globals())\n
 """
             codeval += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, init_cond = {Dict[q]['init_cond']}, env = globals())\n
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, order = {Dict[q]['order']}, init_cond = {Dict[q]['init_cond']}, custom_cond = {Dict[q]['custom_cond']}, env = globals())\n
 """
             # 生成选项
             if Dict[q]["query_type"] != "answer": # 如果是选择题
@@ -427,10 +514,10 @@ config["{q}"] = _configs
 """
                     codeval += f"""
 _config_opts = config[\"{q}\"]
-res = ""
+_ans_index = ""
 for _index, _opt in enumerate(_config_opts):
     if _opt in _satisfied_configs:
-        res += chr(_index + 65)
+        _ans_index = chr(_index + 65)
 _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
 """
                 else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
@@ -449,20 +536,24 @@ config["{q}"] = _configs
 """
                     codeval += f"""
 _config_opts = config[\"{q}\"]
-res = ""
+_ans_index = ""
 for _index, _opt in enumerate(_config_opts):
     if _opt in _unsatisfied_configs:
-        res += chr(_index + 65)
+        _ans_index = chr(_index + 65)
 _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
 """
             else: # 如果是问答题
                 if Dict[q]['select_type'] == True: # 问的是正确选项
                     codegen += f"_opts = _satisfied\n"
                     codeval += f"_opts = _satisfied\n"
+                    codegen += f"assert(len(_satisfied) > 0)\n"
+                    codeval += f"assert(len(_satisfied) > 0)\n"
                 else: # 问的是错误选项
                     codegen += f"_opts = _unsatisfied\n"
                     codeval += f"_opts = _unsatisfied\n"
-                if "max_answer_num" in Dict[q]:
+                    codegen += f"assert(len(_unsatisfied) > 0)\n"
+                    codeval += f"assert(len(_unsatisfied) > 0)\n"
+                if "max_answer_num" in Dict[q] and Dict[q]["max_answer_num"] is not None:
                     codegen += f"assert(len(_opts) <= {Dict[q]['max_answer_num']})\n"
 
             # 生成选项文本
@@ -471,13 +562,13 @@ _opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate
 _opt_text = []
 for _index, _opt in enumerate(_opts):
     _opt_text.append(chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\")
-{q}.desc += '\\n'.join(_opt_text)
+{q}.desc += '\\n'.join(_opt_text) + '\\n'
 """
                 codeval += f"""
 _opt_text = []
 for _index, _opt in enumerate(_opts):
     _opt_text.append(chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\")
-{q}.desc += '\\n'.join(_opt_text)
+{q}.desc += '\\n'.join(_opt_text) + '\\n'
 """
             else: # 如果是问答题
                 codegen += f"""
@@ -491,13 +582,13 @@ for _index, _opt in enumerate(_opts):
     _opt_text.append(f\"{Dict[q]['opt_text']}\")
 """
 
-            codegen += f"query += \"{cnt}. \" + {q}.desc\n"
-            codeval += f"query += \"{cnt}. \" + {q}.desc\n"
+            codegen += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
+            codeval += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
 
             # 生成答案
             if Dict[q]["query_type"] != "answer": # 如果是选择题
                 codegen += f"ans += chr(_ans_index + 65) + '\\n'\n"
-                codeval += f"ans += chr(_ans_index + 65) + '\\n'\n"
+                codeval += f"ans += _ans_index + '\\n'\n"
             else: # 如果是问答题
                 codegen += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
                 codeval += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
@@ -566,66 +657,10 @@ def translator(spec: dict):
         codegen += res[0]
         codeval += res[1]
 
-    if "post_gen_conditions" in spec and isinstance(spec["post_gen_conditions"], dict):
-        # 随机选取一个解，作为生成问题的基准
-        codesol = """for cond in _base_conditions:
-    _solver.add(cond)
-for cond in _extra_conditions:
-    _solver.add(cond)
-_solver_size = len(_solver.assertions())
-_solutions = []
-cnt = 0 
-while _solver.check() == sat and cnt < 10: # 只取前10组解
-    model = _solver.model()  # 获取当前解
-    _solutions.append(model)  # 保存解
-    cnt += 1
-    
-    # 添加排除条件：排除当前解的所有变量赋值
-    block = []
-    for var in model:
-        block.append(var() != model[var])  # 对每个变量添加反向约束
-    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
-"""
-        codegen += codesol + """_sol_id = randint(0, len(_solutions) - 1)
-config["_sol_id"] = _sol_id
-_sol = _solutions[_sol_id] 
-"""
-        codeval += codesol + """_sol_id = config["_sol_id"]
-_sol = _solutions[_sol_id]
-"""
-        # 对于post_gen_conditions中的每个符号，代入目标解中的值作为约束，并重新计算新问题的解
-        codesol2 = "_post_gen_conditions = []\n"
-        for sym, val in spec["post_gen_conditions"].items():
-            codesol2 += f"""
-{sym} = {val}
-if isinstance({sym}, Iterable) and not isinstance({sym}, (str, bytes)):
-    _post_gen_conditions.extend({sym})
-else:
-    _post_gen_conditions.append({sym})
-{sym} = get_value(_sol, {sym})
-"""
-        codesol2 += """
-_post_gen_conditions = [_sym == get_value(_sol, _sym) for _sym in _post_gen_conditions]
-for cond in _base_conditions:
-    _solver.add(cond)
-for cond in _extra_conditions:
-    _solver.add(cond)
-for cond in _post_gen_conditions:
-    _solver.add(cond)
-_solver_size = len(_solver.assertions())
-_solutions = []
-while _solver.check() == sat:
-    model = _solver.model()  # 获取当前解
-    _solutions.append(model)  # 保存解
-    
-    # 添加排除条件：排除当前解的所有变量赋值
-    block = []
-    for var in model:
-        block.append(var() != model[var])  # 对每个变量添加反向约束
-    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
-"""
-        codegen += codesol2
-        codeval += codesol2
+    if spec['post_generation']:
+        res = process_post_generation(spec['post_generation'])
+        codegen += res[0]
+        codeval += res[1]
     else:
         codesol = """for cond in _base_conditions:
     _solver.add(cond)
@@ -636,6 +671,9 @@ _solutions = []
 while _solver.check() == sat:
     model = _solver.model()  # 获取当前解
     _solutions.append(model)  # 保存解
+    if(len(_solutions) > 500):
+        print("Too many solutions")
+        raise Exception("too many solutions")
     
     # 添加排除条件：排除当前解的所有变量赋值
     block = []
@@ -758,7 +796,6 @@ if __name__ == "__main__":
                         action='store_true',
                         help="Enable continuous search")
     parser.add_argument('-o', '--output', 
-                        default="output_1k.jsonl",
                         help="Specify output file name")
     args = parser.parse_args()
 
@@ -773,14 +810,14 @@ if __name__ == "__main__":
         # Mode 2
         puzzle_spec_path = args.deploy
         new_puzzles_num = int(args.num) if args.num else 1000
-        output_file = args.output
+        output_file = args.output if args.output else "output_1k.jsonl"
         mode.append("-d")
         mode.append("-c")
     else:
         # Mode 1
         puzzle_spec_path = args.test
         new_puzzles_num = int(args.num) if args.num else 1
-        output_file = "output.jsonl"
+        output_file = args.output if args.output else "output.jsonl"
         mode.append("-t")
     
     repeat_process(puzzle_spec_path, new_puzzles_num, output_file, mode)

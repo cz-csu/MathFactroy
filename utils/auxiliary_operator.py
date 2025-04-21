@@ -17,7 +17,7 @@ class CustomSym(dict):
     def __init__(
         self,
         name: str,
-        init: Dict[str, List[str]],
+        init: Dict[str, List[Union[str, int]]],
         attr: Optional[List[str]] = None,
         type: Union[str, List[str]] = "Int",
         desc: Optional[Union[str, List[str]]] = None,
@@ -61,10 +61,15 @@ class CustomSym(dict):
 
     def _store_var_config(self, var_name: str, key, attr: Optional[str]):
         """为单个Z3变量存储配置（只存储模板，不计算具体值）"""
+        if isinstance(key, (tuple, list)):
+            p_values = {
+                self._categories[i]: key[i] for i in range(len(self._categories))
+            }
+        else:
+            p_values = {self._categories[0]: key}
+
         config = {
-            "p": {
-                self._categories[i]: (key if isinstance(key, str) else key[i]) for i in range(len(self._categories))
-            },
+            "p": p_values,
             "type": self._type if attr is None else self._type[self._attr.index(attr)],
             "desc": self._get_var_desc(key, attr)  # 只存储模板
         }
@@ -535,30 +540,36 @@ def generate_letters(n):
     cnt += 1
     return [base + str(i + 1) for i in range(n)]
 
-def generate_random_list(size, ele_type, ele_domain, cond):
+import random
+
+def generate_random_list(size, ele_type, ele_domain, cond = []):
     '''
     返回一个随机数组
     size: 数组长度
-    ele_type: 数组中元素的类型，如'int', 'bool'
-    ele_domain: 数组中元素的取值范围，如[3, 5]
+    ele_type: 数组中元素的类型，如'int', 'bool', 'enum'
+    ele_domain: 元素的取值范围：
+                - int/float: 取值范围 [min, max]
+                - bool: 允许的值列表（如[True, False]）
+                - enum: 允许的值列表（如['red', 'blue', 'green']）
     cond: 数组中元素需要满足的条件，为一数组，其中每个元素为一个函数字符串，如"lambda l: sum(l) == 5"
     '''
     # 参数有效性检查
     if not isinstance(size, int) or size <= 0:
         raise ValueError("size must be a positive integer")
     
-    supported_types = ['int', 'bool', 'float']
+    supported_types = ['int', 'bool', 'float', 'enum']
     if ele_type not in supported_types:
         raise ValueError(f"Unsupported element type: {ele_type}")
     
+    # 根据类型验证ele_domain
     if ele_type in ['int', 'float']:
         if len(ele_domain) < 2:
-            raise ValueError("ele_domain must have at least two elements for int or float types")
+            raise ValueError("ele_domain must have at least two elements for int/float types")
         if ele_domain[0] > ele_domain[1]:
-            raise ValueError("ele_domain[0] must be <= ele_domain[1] for int or float types")
-    elif ele_type == 'bool':
+            raise ValueError("ele_domain[0] must be <= ele_domain[1] for int/float types")
+    elif ele_type in ['bool', 'enum']:
         if not isinstance(ele_domain, list) or len(ele_domain) == 0:
-            raise ValueError("ele_domain must be a non-empty list for bool type")
+            raise ValueError(f"ele_domain must be a non-empty list for {ele_type} type")
     
     # 转换条件字符串为函数
     conditions = []
@@ -579,6 +590,8 @@ def generate_random_list(size, ele_type, ele_domain, cond):
                 element = random.choice(ele_domain)
             elif ele_type == 'float':
                 element = random.uniform(ele_domain[0], ele_domain[1])
+            elif ele_type == 'enum':
+                element = random.choice(ele_domain)
             else:
                 raise ValueError("Unsupported element type")
             lst.append(element)
@@ -595,6 +608,7 @@ def generate_random_list(size, ele_type, ele_domain, cond):
                 break
         if satisfied:
             return lst
+
 def choose(candidates, group_size, group_num):
     '''
     从若干个符号/事件（candidates）中选取group_num个长度为group_size的tuple
@@ -831,3 +845,38 @@ def to_unique(l):
             s.add(item_hash)
             res.append(item)
     return res
+
+def sort_solutions(solutions, key_func=None):
+    """
+    对Z3求解器得到的解列表进行排序。
+    
+    参数:
+    solutions (list): 要排序的解列表，每个元素是一个Z3模型。
+    key_func (callable, optional): 用于生成排序键的函数，接收一个模型并返回可排序的值。
+                                   默认为按变量名排序后的值元组。
+    """
+    if not solutions:
+        return  # 无解，无需排序
+    
+    if key_func is None:
+        # 提取所有变量并按名称排序
+        vars = sorted(solutions[0], key=lambda v: v.name())
+        
+        def default_key(model):
+            key = []
+            for var in vars:
+                val = model[var]
+                if isinstance(val, IntNumRef):
+                    key.append(val.as_long())
+                elif isinstance(val, BoolRef):
+                    key.append(is_true(val))
+                elif isinstance(val, BitVecNumRef):
+                    key.append(val.as_signed_long())
+                else:
+                    key.append(str(val))  # 其他类型转为字符串
+            return tuple(key)
+        
+        key_func = default_key
+    
+    # 原地排序
+    solutions.sort(key=key_func)

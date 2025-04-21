@@ -81,6 +81,7 @@ class QuerySelection(BaseModel):
     desc: str  # 问题描述
     init: list # 选项来源
     amount: Optional[list]  # 每个来源中选择的个数
+    order: Optional[List[bool]] = None # 每次选择是选排列(true)还是组合(false)，默认第一维用false，其他维用true
     init_cond: Optional[List[bool]] = None # init层选取时的约束，bool型数组，每个元素表示init中的每个source选取时是否可重复。默认为全false
     opt_num: Optional[int] = 4  # 选项数量（可选）
     cond: str = 'any' # 可取"any"或"all"，表示对所有解成立，还是存在一组解成立
@@ -89,6 +90,11 @@ class QuerySelection(BaseModel):
     opt_text: Optional[str] = None  # 选项文本格式
     ans_text: Optional[str] = None # 答案文本格式
     max_answer_num: Optional[str] = None # 断言，最大选项个数 
+    custom_cond: Optional[list] = [] # 自定义约束，需声明scope（作用层）、fields（涉及到的fields在init中的下标）、constraint（自定义函数字符串，用于表示约束）     
+
+class PostGen(BaseModel):
+    post_gen_vars: Dict[str, str] = None # 从_sol（挑选的解）中选取值以定义新变量
+    post_gen_conditions: Dict[str, BaseCondition] = None # 定义新约束
     
 class Query(BaseModel):
     desc: str  # 问题描述
@@ -106,7 +112,7 @@ class PuzzleTemplate(BaseModel):
     base_conditions: Dict[str, BaseCondition]  # 基础约束
     extra_conditions: Dict[str, ExtraCondition]  # 额外约束
     #  assert_one_solution: bool = False # 是否需要保证只有一个解
-    post_gen_conditions: Dict[str, str] = None # 是否需要挑选一个解来组织问题; 值为None时表示不需要；非None时，为一dict，表示目标问题中的未知量，这些未知量将被带入solution中计算出的对应值
+    post_generation: Optional[PostGen] = None # 是否需要挑选一个解来组织问题; 值为None时表示不需要；
     query: Dict[str, Union[QuerySelection, Query]]  # 查询问题
     desc: str  # 文字描述
 

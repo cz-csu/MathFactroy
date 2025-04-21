@@ -86,7 +86,7 @@ def find_always_TF_events(events, solutions, require=True):
     
     return satisfied_res, unsatisfied_res
 
-def find_required_event_groups(events, solutions, formula, cond = "all", event_num = [2], init_cond = None, env = {}):
+def find_required_event_groups(events, solutions, formula, cond = "all", event_num = [2], order = None, init_cond = None, custom_cond = [], env = {}):
     """
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
@@ -101,6 +101,9 @@ def find_required_event_groups(events, solutions, formula, cond = "all", event_n
     """
     if init_cond is None:
         init_cond = [False for i in range(len(events))]
+    
+    if order is None:
+        order = [False if i == 0 else True for i in range(len(events))]
 
     for i in range(len(events)):
         if len(events[i]) < event_num[i] and init_cond[i] == False:
@@ -114,25 +117,40 @@ def find_required_event_groups(events, solutions, formula, cond = "all", event_n
     satisfied_indices = []
     unsatisfied_indices = []
 
-    # indices = list(itertools.product(*[
-    #     list(itertools.permutations(list(range(len(group))), num))
-    #     for group, num in zip(events, event_num)
-    # ]))
+    # # 第1维用combinations，其他维用permutations
+    # combs = (
+    #     itertools.combinations(range(len(events[0])), event_num[0]),
+    # ) if init_cond[0] == False else (
+    #     itertools.combinations_with_replacement(range(len(events[0])), event_num[0]),
+    # )
+    # if len(events) == 1:
+    #     indices = itertools.product(*combs)
+    # else:
+    #     perms = (
+    #         itertools.permutations(range(len(group)), num) if replacement_allowed == False else itertools.product(range(len(group)), repeat=num)
+    #         for group, num, replacement_allowed in zip(events[1:], event_num[1:], init_cond[1:])
+    #     )
+    #     indices = itertools.product(*combs, *perms)
 
-    # 第1维用combinations，其他维用permutations
-    combs = (
-        itertools.combinations(range(len(events[0])), event_num[0]),
-    ) if init_cond[0] == False else (
-        itertools.combinations_with_replacement(range(len(events[0])), event_num[0]),
-    )
-    if len(events) == 1:
-        indices = itertools.product(*combs)
-    else:
-        perms = (
-            itertools.permutations(range(len(group)), num) if replacement_allowed == False else itertools.product(range(len(group)), repeat=num)
-            for group, num, replacement_allowed in zip(events[1:], event_num[1:], init_cond[1:])
-        )
-        indices = itertools.product(*combs, *perms)
+    # 根据order和init_cond生成各维度的迭代器
+    generators = []
+    for group, num, replacement_allowed, is_perm in zip(events, event_num, init_cond, order):
+        if is_perm:
+            # 处理排列维度
+            if replacement_allowed:
+                gen = itertools.product(range(len(group)), repeat=num)
+            else:
+                gen = itertools.permutations(range(len(group)), num)
+        else:
+            # 处理组合维度
+            if replacement_allowed:
+                gen = itertools.combinations_with_replacement(range(len(group)), num)
+            else:
+                gen = itertools.combinations(range(len(group)), num)
+        generators.append(gen)
+
+    # 生成所有维度的笛卡尔积
+    indices = itertools.product(*generators)
 
     check = all if cond == 'all' else any
     compiled_formula = compile(formula, "<string>", "eval")
@@ -143,26 +161,18 @@ def find_required_event_groups(events, solutions, formula, cond = "all", event_n
         for i, sub_indices in enumerate(indices_comb):
             event_comb.append([events[i][idx] for idx in sub_indices])
         # print(event_comb)
+        # 判断当前索引是否满足custom_cond
+        ok = True
+        for cond in custom_cond:
+            if not eval(cond["constraint"], {**base_env, "_opt": event_comb}):
+                ok = False
+        if not ok:
+            continue
+
         if check(eval(compiled_formula, {**base_env, "_model": _model, "_opt": event_comb}) for _model in solutions):
             satisfied_indices.append(indices_comb)
         else:
             unsatisfied_indices.append(indices_comb)
-
-        # if fact == "most":
-        #     if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) <= true_num for _model in solutions):
-        #         satisfied_indices.append(indices_comb)
-        #     else:
-        #         unsatisfied_indices.append(indices_comb)
-        # elif fact == "least":
-        #     if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) >= true_num for _model in solutions):
-        #         satisfied_indices.append(indices_comb)
-        #     else:
-        #         unsatisfied_indices.append(indices_comb)
-        # elif fact == "equal":
-        #     if check(len(list(filter(eval(filter_criteria, {**env, **globals(), "_model": _model}), event_comb))) == true_num for _model in solutions):
-        #         satisfied_indices.append(indices_comb)
-        #     else:
-        #         unsatisfied_indices.append(indices_comb)
 
     # 转换为事件对象列表
     satisfied = [

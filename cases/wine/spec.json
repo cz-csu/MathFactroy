@@ -22,13 +22,20 @@
     },
     "defined_symbols": {
         "wine_s": {
-            "init": ["wines"],
-            "attr": ["volume", "belonging"],
-            "type": ["int", "int"]
+            "init": [
+                "wines"
+            ],
+            "attr": [
+                "volume",
+                "belonging"
+            ],
+            "type": [
+                "int",
+                "int"
+            ]
         }
     },
-    "derived_symbols": {
-    },
+    "derived_symbols": {},
     "base_conditions": {
         "wine_belonging": {
             "formula": "And([Or(x == 0, x == 1, x == 2) for x in wine_s.get('belonging')])"
@@ -52,22 +59,31 @@
             "formula": "gen_event_count_condition(wine_s.get('volume'), 'distinct')"
         }
     },
-    "extra_conditions": {
-
-    },
-    "post_gen_conditions": {
-        "vol": "wine_s.get('volume')"
+    "extra_conditions": {},
+    "post_generation": {
+        "post_gen_vars": {
+            "vol": "get_value(_sol, wine_s.get('volume'))"
+        },
+        "post_gen_conditions": {
+            "e1": {
+                "formula": "And([wine_s[w].get('volume') == vol[i] for i, w in enumerate(wines)])"
+            }
+        }
     },
     "query": {
         "q1": {
             "desc": "哪一个桶里装的是啤酒？（整桶卖）",
             "opt_num": 4,
-            "init": ["wine_s.get(\"belonging\")"],
-            "amount": ["beer_num"],
+            "init": [
+                "range(0, wine_num)"
+            ],
+            "amount": [
+                "beer_num"
+            ],
             "cond": "all",
-            "opt_formula": "sum([get_value(_model, _opt[0][i]) == 0 for i in range(beer_num)]) == beer_num",
-            "opt_text": "{','.join([str(get_value(_sol, wine_s[get_p(_opt[0][i], 'wines')].get('volume'))) for i in range(beer_num)])}加仑"
+            "opt_formula": "sum([get_value(_model, wine_s[wines[_opt[0][i]]].get('belonging')) == 0 for i in range(beer_num)]) == beer_num",
+            "opt_text": "{','.join([str(vol[_opt[0][i]]) for i in range(beer_num)])}加仑"
         }
     },
-    "desc": "一个酒商有{wine_num}桶葡萄酒和啤酒，容量分别为：{','.join([str(get_value(_sol, wine_s[wine].get('volume'))) + '加仑' for wine in wines])}。有{wine_num - beer_num}个桶里装着葡萄酒，{wine_0}，{wine_1}，{wine_times}。没有葡萄酒剩余。\n{query}"
+    "desc": "一个酒商有{wine_num}桶葡萄酒和啤酒，容量分别为：{','.join([str(v) + '加仑' for v in vol])}。有{wine_num - beer_num}个桶里装着葡萄酒，{wine_0}，{wine_1}，{wine_times}。没有葡萄酒剩余。\n{query}"
 }
