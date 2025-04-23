@@ -359,7 +359,7 @@ def get_value(sol, vars):
         else:
             return res
 
-def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[]):
+def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[], env={}):
     assert(len(choose) == len(amount)) 
 
     ran = [list(range(0, item)) for item in choose]
@@ -472,7 +472,13 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
                 l = [  [ [comb_dim[i] for i in cond['fields']] for comb_dim in comb ] for comb in combs]
             else:
                 l = copy.deepcopy(combs)
-            func = eval(cond['constraint']) if 'constraint' in cond else lambda l: len(l) == len(set(l))
+            if 'constraint' in cond:
+                if isinstance(env, dict):
+                    func = eval(cond['constraint'], {**env, **globals()})
+                else:  
+                    func = eval(cond['constraint'])  
+            else:
+                func = lambda l: len(l) == len(set(l))
             if func(to_hashable(l)) == False:
                 return False
         return True

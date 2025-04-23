@@ -71,6 +71,7 @@ class BaseCondition(BaseModel):
 class ExtraCondition(BaseCondition):
     init: Optional[list] = None # 每一维的source
     amount: Optional[list] = None # 每一维的大小
+    order: Optional[List[bool]] = None # 每次选择是选排列(true)还是组合(false)，默认全部为false
     domain: Optional[str] = None  # 控制随机数量
     domain_cond: bool = True # domain层上的约束；True表示domain层上元素不能一致，False无限制
     custom_cond: Optional[list] = [] # 自定义约束，需声明scope（作用层）、fields（涉及到的fields在init中的下标）、constraint（自定义函数字符串，用于表示约束）     

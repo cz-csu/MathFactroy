@@ -136,7 +136,7 @@ _dim_cond = {template['dim_cond']}
 _custom_cond = {template['custom_cond']}
 _pool_len = [{', '.join('len(' + str(i) + ')' for i in template['init'])}]
 _pool_amount = [{', '.join(str(i) for i in template['amount']) if template["amount"] else "1 for _ in range(len(_pool_len))"}]
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond)
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond, globals())
 config["{sym}"]["pool"].append(_pool_indices_str)
 _pool_sources = [{', '.join(template['init'])}]
 """
@@ -237,7 +237,7 @@ _pool_len = [{', '.join('len(' + str(i) + ')' for i in template['init'])}]
     else:
         codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
     codegen += f"""
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond)
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond, globals())
 config["{sym}"] = {{"pool": _pool_indices_str}}
 _pool_sources = [{', '.join(template['init'])}]
 {sym} = []
@@ -326,8 +326,10 @@ for _idx_domain, _sym_d in enumerate({sym}):
 def process_base_conditions(Dict: dict):
     res = ""
     res += "_base_conditions = []\n"
+    res += "base_conditions = \"\"\n"
     for item in Dict:
         res += f"{item} = f\"{Dict[item]['desc']}\"\n"
+        res += f"base_conditions += {item}\n"
         res += f"_base_conditions.append({Dict[item]['formula']})\n"
     return res + '\n\n', res + '\n\n'
 
@@ -363,7 +365,7 @@ extra_conditions += ({item}.desc if {item}.desc else '')
             codegen += f"_pool_amount = [{', '.join(str(i) for i in Dict[item]['amount'])}]\n"
         else:
             codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
-        codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _num, domain_cond={Dict[item]['domain_cond']}, custom_cond={Dict[item]['custom_cond']})\n"
+        codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _num, domain_cond={Dict[item]['domain_cond']}, custom_cond={Dict[item]['custom_cond']}, env=globals())\n"
         codegen += f"config[\"{item}\"][\"pool\"] = _pool_indices_str\n"
         codeval += f"_pool_indices = config[\"{item}\"][\"pool\"]\n"
         codegen += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
@@ -383,7 +385,7 @@ extra_conditions += ({item}.desc if {item}.desc else '') + '; '
         codeval += f"""for _index, _sym in enumerate(_pool_vals):\n
     {'_sym = [item[0] for item in _sym]' if Dict[item]['amount'] is None else ''}
     {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
-    {'_ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]' if Dict[item]['amount'] is None else ''}
+    {'_ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]' if Dict[item]['amount'] is None else '_ind = [[int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx  for idx in item] for item in _ind]'}
     _extra_conditions.append({Dict[item]['formula']})
     {item}.desc += f\"{Dict[item]['desc']}\"
 extra_conditions += ({item}.desc if {item}.desc else '') + '; '
