@@ -1,6 +1,4 @@
 __pycache__
-output.py
-test.py
-output_val.py
-output.json
-config.json
+output*
+test*
+config*

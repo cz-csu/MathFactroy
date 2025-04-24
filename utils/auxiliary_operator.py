@@ -571,14 +571,18 @@ import random
 
 def generate_random_list(size, ele_type, ele_domain, cond = []):
     '''
-    返回一个随机数组
-    size: 数组长度
-    ele_type: 数组中元素的类型，如'int', 'bool', 'enum'
-    ele_domain: 元素的取值范围：
-                - int/float: 取值范围 [min, max]
-                - bool: 允许的值列表（如[True, False]）
-                - enum: 允许的值列表（如['red', 'blue', 'green']）
-    cond: 数组中元素需要满足的条件，为一数组，其中每个元素为一个函数字符串，如"lambda l: sum(l) == 5"
+    返回一个随机数组。
+
+    参数:
+        size (int): 数组长度。
+        ele_type (str): 数组中元素的类型，如 'int', 'bool', 'enum'。
+        ele_domain (list or tuple): 元素的取值范围。例如：
+
+            - int/float: 取值范围 [min, max]
+            - bool: 允许的值列表，如 [True, False]
+            - enum: 允许的值列表，如 ['red', 'blue', 'green']
+
+        cond (list): 元素需满足的条件列表，每个为一个函数字符串，如 "lambda l: sum(l) == 5"。
     '''
     # 参数有效性检查
     if not isinstance(size, int) or size <= 0:
@@ -879,8 +883,7 @@ def sort_solutions(solutions, key_func=None):
     
     参数:
     solutions (list): 要排序的解列表，每个元素是一个Z3模型。
-    key_func (callable, optional): 用于生成排序键的函数，接收一个模型并返回可排序的值。
-                                   默认为按变量名排序后的值元组。
+    key_func (callable, optional): 用于生成排序键的函数，接收一个模型并返回可排序的值。默认为按变量名排序后的值元组。
     """
     if not solutions:
         return  # 无解，无需排序
