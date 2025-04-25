@@ -1,6 +1,11 @@
-'''
-该模块用来存放辅助算子
-'''
+"""
+辅助算子核心模块
+
+本模块提供符号系统构建和条件表达处理的扩展功能，包含：
+1. 多维符号变量生成器 (CustomSym)
+2. 智能条件表达式包装器 (CustomCond)
+及若干系统提供的算子。
+"""
 
 import string
 import itertools
@@ -14,6 +19,34 @@ from typing import Optional, List, Union, Any, Dict
 from itertools import product
 
 class CustomSym(dict):
+    """
+    多维符号变量生成器，支持结构化符号建模与Z3变量集成
+
+    Attributes:
+        name (str): 符号系统名称，用于变量前缀
+        init (Dict[str, List[Union[str, int]]]): 维度定义字典 
+            Example: {"年级": [1,2,3], "科目": ["数学", "语文"]}
+        attr (Optional[List[str]]): 符号属性列表，如["成绩", "难度"]
+        type (Union[str, List[str]]): 变量类型定义，支持：
+            - 'Int' (默认)/'Bool'/'Real'/'BitVec'
+            - 类型列表（当attr存在时需等长）
+        desc (Optional[Union[str, List[str]]]): 描述模板系统
+            - 单属性模式: "年级变量描述"
+            - 多属性模式: ["成绩描述", "难度描述"]
+
+    Methods:
+        to_list: 符号变量列表化输出
+        get: 批量获取指定属性值
+
+    Examples:
+        >>> grade_system = CustomSym(
+        ...     name="Grade",
+        ...     init={"Level": ["A", "B"]},
+        ...     attr=["Score"],
+        ...     type="Int"
+        ... )
+        >>> grade_system[("A")]["Score"]  # 返回Int('Grade_A_Score')
+    """
     def __init__(
         self,
         name: str,
@@ -31,12 +64,13 @@ class CustomSym(dict):
         self._dimension = len(init)
         self._categories = list(init.keys())
         
-        # 生成笛卡尔积作为keys
+        #------ 初始化处理流程 ------
+        # 生成笛卡尔积作为复合键
         self._keys = list(product(*init.values()))
         
-        # 初始化Z3变量
+        # Z3变量创建逻辑
         if attr is None:
-            # 单属性模式
+            #-- 单属性模式 --
             for key in self._get_key_variants():
                 var_name = f"{name}_{self._key_to_str(key)}"
                 if isinstance(type, str):
@@ -46,35 +80,68 @@ class CustomSym(dict):
                 else:
                     raise ValueError("When attr is None, type must be str")
         else:
-            # 多属性模式
+            #-- 多属性模式 --
+            # 校验类型列表长度匹配
             if not isinstance(type, list) or len(type) != len(attr):
-                raise ValueError("type list length must match attr list length")
+                raise ValueError("属性类型列表长度需与属性列表一致")
             
+            # 构建复合属性字典
             for key in self._get_key_variants():
                 key_str = self._key_to_str(key)
                 self[key] = {}
                 for a, t in zip(attr, type):
                     var_name = f"{name}_{key_str}_{a}"
                     self[key][a] = self._create_z3_var(var_name, t)
-                    # 为每个变量存储配置
+                    # 分属性存储元数据
                     self._store_var_config(var_name, key, a)
 
     def _store_var_config(self, var_name: str, key, attr: Optional[str]):
-        """为单个Z3变量存储配置（只存储模板，不计算具体值）"""
+        """
+        存储变量配置元数据
+
+        Parameters:
+            var_name: Z3变量名（如Grade_A_Math_Score）
+            key: 多维键（如('A', 'Math')）
+            attr: 当前处理的属性名（如'Score'）
+
+        Storage Format:
+            {
+                "p": {  # 维度参数
+                    "年级": "A",
+                    "dim_1": {
+                        "category": "科目",
+                        "value": "数学",
+                        "init_values": ["数学", "语文"]
+                    }
+                },
+                "type": "int",  # 变量类型
+                "desc": "成绩变量描述"  # 原始模板
+            }
+        """
+        # 维度值字典构建
         if isinstance(key, (tuple, list)):
             p_values = {
-                self._categories[i]: key[i] for i in range(len(self._categories))
+                self._categories[i]: key[i] 
+                for i in range(len(self._categories))
             }
         else:
             p_values = {self._categories[0]: key}
 
+        # 类型与描述获取
+        current_type = (
+            self._type if attr is None 
+            else self._type[self._attr.index(attr)]
+        )
+        desc_template = self._get_var_desc(key, attr)
+
+        # 元数据组装
         config = {
             "p": p_values,
-            "type": self._type if attr is None else self._type[self._attr.index(attr)],
-            "desc": self._get_var_desc(key, attr)  # 只存储模板
+            "type": current_type,
+            "desc": desc_template
         }
         
-        # 添加多维信息
+        # 多维度附加信息
         if isinstance(key, tuple) and len(key) > 1:
             config["p"].update({
                 f"dim_{i}": {
@@ -84,9 +151,24 @@ class CustomSym(dict):
                 }
                 for i, cat in enumerate(self._categories[1:], start=1)
             })
-        store_sym_config(self[key][attr] if attr is not None else self[key], config)
+        
+        # 调用全局存储方法
+        store_sym_config(
+            self[key][attr] if attr is not None else self[key], 
+            config
+        )
 
     def _get_var_desc(self, key, attr: Optional[str]) -> Optional[str]:
+        """
+        提取变量描述模板
+        
+        Returns:
+            str/None: 原始描述模板，保留占位符不进行渲染
+
+        Example:
+            输入key=('A', 'Math'), attr='Score'
+            返回可能模板："{{dim_0}}年级{{dim_1}}科的分数"
+        """
         """仅获取描述模板（不计算具体值）"""
         if self._desc is None:
             return None
@@ -99,45 +181,50 @@ class CustomSym(dict):
             attr_index = self._attr.index(attr)
             return self._desc[attr_index] if attr_index < len(self._desc) else None
 
-    # def get_desc(self, key, attr: Optional[str] = None) -> str:
-    #     """获取计算后的描述字符串（动态计算）"""
-    #     template = self._get_var_desc(key, attr)
-    #     if template is None:
-    #         return ""
-        
-    #     # 获取当前值
-    #     if attr is None:
-    #         value = self[key]
-    #     else:
-    #         value = self[key][attr]
-        
-    #     # 动态计算描述
-    #     return self._eval_desc(template, key, value)
-        
-    def _store_config(self):
-        """存储符号配置"""
-        if self._attr is None:
-            config = {
-                "p": {k: v for k, v in self._init.items()},
-                "desc": self._desc
-            }
-            store_sym_config(self._name, config)
-        
-
     def _key_to_str(self, key) -> str:
-        """将key转换为字符串形式"""
+        """
+        键值序列化方法
+        
+        Rules:
+            - 单维键: 直接字符串化 ("A")
+            - 多维键: 下划线连接 ("A_Math")
+        
+        Returns:
+            标准化的键字符串表示
+        """
         if isinstance(key, tuple):
             return "_".join(key)
         return str(key)
 
     def _get_key_variants(self):
-        """获取所有key变体（1维时返回字符串，多维返回元组）"""
+        """
+        获取规范化的键值表示
+
+        Adapt:
+            - 单维情况返回一级键列表 ["A", "B"]
+            - 多维情况返回元组键列表 [("A", "Math"), ...]
+        """
         if self._dimension == 1:
             return [k[0] for k in self._keys]
         return self._keys
 
     def _create_z3_var(self, name: str, type_str: str) -> Any:
-        """创建Z3变量"""
+        """
+        Z3变量工厂方法
+
+        Parameters:
+            type_str: 类型标识符（不区分大小写）
+                - 'int' → z3.Int
+                - 'bool' → z3.Bool
+                - 'real' → z3.Real
+                - 'bv*' → 位向量（如bv16 → 16位）
+
+        Returns:
+            对应的Z3变量实例
+
+        Raises:
+            ValueError: 遇到不支持的类型标识
+        """
         type_str = type_str.lower()
         if type_str == "int":
             return Int(name)
@@ -158,118 +245,109 @@ class CustomSym(dict):
         else:
             raise ValueError(f"Unsupported Z3 type: {type_str}")
 
-    # def _eval_desc(self, desc: str, key, value=None) -> str:
-    #     """解析desc模板，支持eval计算表达式"""
-    #     if not desc:
-    #         return ""
-        
-    #     # 准备环境变量
-    #     env = {
-    #         '_sym': key,
-    #         '_value': value,
-    #         'countries': {},  # 示例全局变量
-    #         'majors': {},     # 示例全局变量
-    #         **(globals())     # 包含所有全局变量
-    #     }
-        
-    #     # 添加多维key的引用
-    #     # if isinstance(key, tuple):
-    #     #     for i, k in enumerate(key[1:], start=1):
-    #     #         env[f'_sym[{i}]'] = k
-        
-    #     try:
-    #         # 使用eval计算表达式
-    #         # 首先处理所有{...}内的表达式
-    #         pattern = r'\{([^}]+)\}'
-    #         def replace_match(match):
-    #             expr = match.group(1)
-    #             try:
-    #                 return str(eval(expr, env))
-    #             except:
-    #                 return match.group(0)  # 计算失败时返回原内容
-            
-    #         result = re.sub(pattern, replace_match, desc)
-    #         return result
-    #     except Exception as e:
-    #         print(f"Error evaluating description: {e}")
-    #         return desc
-
-    def __len__(self):
-        return len(self._keys)
-
-    def __iter__(self):
-        return iter(self.to_list())
-
     def get(self, attr: str) -> List[Any]:
         """
-        获取所有记录的指定属性
-        - a.get('age') -> 返回所有age值
-        - 获取特定key的属性请使用 a[key].get('age')
+        批量获取指定属性的所有变量实例
+
+        Parameters:
+            attr: 目标属性名称
+
+        Returns:
+            按初始化顺序排列的属性变量/变量列表
+
+        Raises:
+            ValueError: 当attr不存在或当前为单属性模式
         """
         if self._attr is None:
-            raise ValueError("Single-attribute dict should use values() directly")
+            raise ValueError("单属性模式请直接使用values()遍历")
         
         if attr not in self._attr:
-            raise ValueError(f"Attribute '{attr}' does not exist")
+            raise ValueError(f"不存在的属性 '{attr}'")
         
         return [v[attr] for v in self.values()]
 
-    # 使字典值也能调用get
-    class DictValue(dict):
-        def get(self, attr: str, default=None) -> Any:
-            return super().get(attr, default) if default is not None else self[attr]
-
-    def __getitem__(self, key):
-        # 处理1维情况
-        if self._dimension == 1:
-            if isinstance(key, tuple):
-                return super().__getitem__(key[0])
-            return super().__getitem__(key)
-        # 多维情况必须使用tuple
-        if isinstance(key, tuple):
-            return super().__getitem__(key)
-        raise KeyError(f"For {self._dimension}-dimensional init, key must be a tuple")
-
     def to_list(self) -> Union[List[Any], List[List[Any]]]:
         """
-        将CustomDict转换为列表
-        - 单维无attr：返回包含所有值的一维列表 [v1, v2, ...]
-        - 多维有attr：返回二维列表，每行对应一个attr [[attr1_values], [attr2_values], ...]
+        结构化输出方法
+        
+        Returns:
+            - 单属性无维度: [Var1, Var2, ...]
+            - 多属性: [[属性1变量列表], [属性2变量列表], ...]
+
+        Example:
+            # 多属性多维示例
+            [
+                [Grade_A_Math_Score, Grade_A_Chinese_Score, ...],  # 成绩属性
+                [Grade_A_Math_Diff, Grade_A_Chinese_Diff, ...]    # 难度属性
+            ]
         """
         if self._attr is None:
-            # 单维情况：直接返回所有值的一维列表
             return list(self.values())
-        else:
-            # 多维情况：返回二维列表，每行对应一个attr
-            return [
-                [v[attr] for v in self.values()]  # 获取当前attr的所有值
-                for attr in self._attr
-            ]
+        return [
+            [v[attr] for v in self.values()] 
+            for attr in self._attr
+        ]
+
+    def __getitem__(self, key):
+        """
+        增强型键值访问方法
+        
+        Features:
+            - 自动处理单维键包装
+            - 强制多维键使用tuple形式访问
+
+        Raises:
+            KeyError: 多维访问未使用tuple
+        """
+        if self._dimension == 1:
+            # 自动化解包单维元组
+            return super().__getitem__(
+                key[0] if isinstance(key, tuple) else key
+            )
+        
+        if not isinstance(key, tuple):
+            raise KeyError("多维键必须使用tuple形式访问")
+        
+        return super().__getitem__(key)
 
 class CustomCond(str):
-    """继承str类型并添加desc属性实现双向兼容"""
+    """
+    增强型条件表达式类
+
+    在标准字符串基础上扩展元数据支持，实现：
+    - 条件表达式与描述文本绑定
+    - 领域标识分类
+    - 附加数据载荷
+
+    Attributes:
+        domain (int): 表达式个数
+        desc (str): 自然语言描述
+        data (list): 附加数据载荷
+
+    Inherits:
+        所有str原生功能与方法
+
+    Example:
+        >>> cond = CustomCond(domain=1, desc="成绩应大于60", data=[[...], [...]])
+        >>> print(cond)  # "成绩应大于60"
+        >>> cond.domain  # 1
+    """
     def __new__(cls, domain: int = 0, desc: str = "", data: list = None):
-        # 创建str实例时使用desc作为基础值
+        # 确保字符串实例化正确
         instance = super().__new__(cls, desc)
-        # 初始化附加属性
         instance.domain = domain
         instance._desc = desc
         instance.data = data if data is not None else []
         return instance
     
-    def __init__(self, domain: int = 0, desc: str = "", data: list = None):
-        # 由于str是不可变类型，大部分工作已在__new__中完成
-        # 这里可以留空或用于其他初始化
-        super().__init__()
-
     @property
     def desc(self):
-        """desc属性代理到字符串值"""
+        """动态绑定描述文本"""
         return str(self)
-
+    
     @desc.setter
     def desc(self, value):
-        """修改desc时会同步修改底层字符串值"""
+        """通过更新私有属性实现字符串内容变更"""
         # 由于str是不可变类型，这里需要重新创建实例
         self.__dict__.update(_desc=value, data=self.data)
 
@@ -313,10 +391,7 @@ def _convert_to_hashable(obj):
     else:
         return obj
 def get_p(sym, p):
-    '''
-    返回符号sym的名为p的依赖变量值
-    当sym为列表时，对每个元素如此做
-    '''
+    """返回符号sym的名为p的依赖变量值; 当sym为列表时，对每个元素如此做"""
     # if isinstance(sym, (list, tuple)):
     #     return type(sym)(get_p(item, p) for item in sym)
     key = _convert_to_hashable(sym)
@@ -329,10 +404,7 @@ def get_p(sym, p):
         raise Exception(f"Cannot find the p of {sym}")
 
 def get_desc(sym):
-    '''
-    返回符号sym的描述
-    当sym为列表时，对每个元素如此做
-    '''
+    """返回符号sym的描述; 当sym为列表时，对每个元素如此做"""
     # if isinstance(sym, (list, tuple)):
     #     return type(sym)(get_desc(item) for item in sym)
     key = _convert_to_hashable(sym)
@@ -360,6 +432,47 @@ def get_value(sol, vars):
             return res
 
 def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[], order=[], init_cond=[], env={}):
+    """
+    生成满足多维约束的随机索引组合
+
+    Parameters:
+        choose (List[int]): 各维度可选元素总数，格式同DSL中init
+        amount (List[int]): 各维度需要选择的元素数量，格式同DSL中amount，下同
+            Example: ["2","1"] 表示第一维选2个，第二维选1个
+        domain (int): 需要生成的组合总数
+        domain_cond (bool): 同DSL中domain_cond
+        dim (int): 生成符号的维度数量
+            Example: 2 表示生成二维符号矩阵
+        dim_cond (List[List[int]]): 维度分组约束
+            Example: [[0,1],[2]]
+        custom_cond (List[Dict]): 自定义约束列表，每个字典包含：
+            - scope: 作用层级（'dim'/'domain'）
+            - fields: 涉及的字段索引列表
+            - constraint: 约束逻辑表达式（可调用对象）
+        order (List[bool]): 各维度排列方式配置
+            - True: 排列（考虑顺序）
+            - False: 组合（不考虑顺序）
+        init_cond (List[bool]): 初始化重复规则
+            - True: 允许重复选择
+            - False: 禁止重复
+        env (Dict): 用于引入translator生成的代码中的环境变量，以用于evaluate在custom_cond中的一些条件表达式
+
+    Returns:
+        tuple: (实际索引组合, 字符串格式化组合)
+            Example: ([[[1,2],[3]], [[4,5],[6]]], ["__1__, __2__","__3__"])
+
+    Raises:
+        AssertionError: 参数长度不匹配时抛出
+        Exception: 无法生成满足条件的组合时抛出
+
+    实现流程:
+        1. 参数校验与初始化
+        2. 维度约束处理（生成基础组合池）
+        3. 自定义维度条件过滤
+        4. 未处理字段补充生成
+        5. 领域层随机选择与有效性验证
+        6. 结果格式优化
+    """
     assert(len(choose) == len(amount)) 
 
     if order is None or order == []:
@@ -559,9 +672,9 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
     
 
 def generate_letters(n):
-    '''
+    """
     返回 n 个按字母表顺序的序列（A, B, C, ...）
-    '''
+    """
     global cnt
     base = string.ascii_uppercase[cnt % 26]
     cnt += 1
@@ -570,7 +683,7 @@ def generate_letters(n):
 import random
 
 def generate_random_list(size, ele_type, ele_domain, cond = []):
-    '''
+    """
     返回一个随机数组。
 
     参数:
@@ -583,7 +696,7 @@ def generate_random_list(size, ele_type, ele_domain, cond = []):
             - enum: 允许的值列表，如 ['red', 'blue', 'green']
 
         cond (list): 元素需满足的条件列表，每个为一个函数字符串，如 "lambda l: sum(l) == 5"。
-    '''
+    """
     # 参数有效性检查
     if not isinstance(size, int) or size <= 0:
         raise ValueError("size must be a positive integer")
@@ -818,6 +931,39 @@ class SafeTemplate:
 #     return build_expr(config)
 
 def make_expr(op: str, *operands):
+    """
+    构建Z3表达式抽象语法树（AST）
+
+    Parameters:
+        op (str): 运算符标识符，支持以下形式：
+            - 比较运算符：
+              "eq"/"==", "neq"/"!=", "gt"/">", "ge"/">=", "lt"/"<", "le"/"<="
+            - 逻辑运算符：
+              "and"/"&&", "or"/"||", "not"/"!", "implies"/"=>"
+            - 算术运算符：
+              "add"/"+", "sub"/"-", "mul"/"*", "div"/"/"
+        *operands (z3.ExprRef): Z3表达式操作数，数量由运算符决定：
+            - 一元运算符：1个操作数（如 not）
+            - 二元运算符：2个操作数（如 +, ==）
+            - 多元运算符：任意数量（如 And, Or）
+
+    Returns:
+        z3.ExprRef: 生成的Z3表达式对象
+
+    Raises:
+        ValueError: 
+            - 当使用不支持的运算符时
+            - 当操作数数量不符合运算符要求时
+
+    Examples:
+        >>> x, y = Ints('x y')
+        >>> make_expr(">=", x, 5)     # 创建 x >= 5
+        >>> make_expr("&&", x > 0, y < 10)  # 创建 And(x > 0, y < 10)
+
+    Notes:
+        - 逻辑运算符 And/Or 支持任意数量操作数
+        - 算术运算符 + 实际调用Sum函数（如 a + b + c 转换为 Sum(a,b,c)）
+    """
     # 运算符映射表（支持 "eq" 和 "==" 两种形式）
     op_to_z3_func = {
         # 比较运算符
@@ -859,13 +1005,41 @@ def make_expr(op: str, *operands):
 
 
 def to_hashable(element):
-    # 将任意类型的数组转换为可哈希的类型
+    """
+    递归转换嵌套结构为可哈希类型
+
+    Parameters:
+        element (Any): 输入元素，支持嵌套列表/元组
+
+    Returns:
+        可哈希对象：将列表转换为元组，保持嵌套结构
+
+    Examples:
+        >>> to_hashable([1, [2, 3]])  # 返回 (1, (2, 3))
+        >>> to_hashable({1, 2})       # 返回原集合（因集合不可哈希）
+
+    Notes:
+        - 主要用于将嵌套结构作为字典键或集合元素使用
+        - 仅处理列表类型，其他容器类型（如dict）需自行处理
+    """
     if isinstance(element, list):
         return tuple(to_hashable(e) for e in element)
     return element
 
 def to_unique(l):
-    # 去除数组里的重复元素
+    """
+    列表去重（保留顺序）
+
+    Parameters:
+        l (Union[list, Any]): 输入列表或任意类型
+
+    Returns:
+        去重后的列表（保持元素顺序），非列表输入直接返回
+
+    Examples:
+        >>> to_unique([1, 2, 1, 3])  # 返回 [1, 2, 3]
+        >>> to_unique("abcaba")      # 返回 ["a", "b", "c"]
+    """
     if not isinstance(l, list):
         return l
     res = []

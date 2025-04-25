@@ -1,7 +1,7 @@
 
 
 <!DOCTYPE html>
-<html class="writer-html5" lang="en" data-content_root="../../">
+<html class="writer-html5" lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,9 +12,9 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=2fea6348"></script>
-      <script src="../../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script data-url_root="../../" id="documentation_options" src="../../_static/documentation_options.js?v=57cfd03c"></script>
+      <script src="../../_static/doctools.js?v=888ff710"></script>
+      <script src="../../_static/sphinx_highlight.js?v=4825356b"></script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" /> 
@@ -80,9 +80,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">utils.auxiliary_operator</span><span class="w"> </span><span class="kn">import</span> <span class="n">CustomSym</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
-<div class="viewcode-block" id="get_TF_events_for_each_solution">
-<a class="viewcode-back" href="../../utils.html#utils.option_generator.get_TF_events_for_each_solution">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_TF_events_for_each_solution</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">solutions</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<div class="viewcode-block" id="get_TF_events_for_each_solution"><a class="viewcode-back" href="../../utils.html#utils.option_generator.get_TF_events_for_each_solution">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">get_TF_events_for_each_solution</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">solutions</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    返回solutions中每一个可行解中值为真/假的事件。</span>
 
@@ -92,13 +90,10 @@
 <span class="sd">    &quot;&quot;&quot;</span>
     
     <span class="k">return</span> <span class="p">[[</span><span class="n">var</span> <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">events</span> <span class="k">if</span> <span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="n">var</span><span class="p">]</span> <span class="o">==</span> <span class="n">require</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="n">var</span><span class="p">]</span> <span class="o">==</span> <span class="kc">None</span><span class="p">)</span> <span class="p">]</span> <span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">solutions</span><span class="p">]</span></div>
-
     
 
 
-<div class="viewcode-block" id="get_required_non_solutions">
-<a class="viewcode-back" href="../../utils.html#utils.option_generator.get_required_non_solutions">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_required_non_solutions</span><span class="p">(</span><span class="n">solutions</span><span class="p">,</span> <span class="n">conditions</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">num</span> <span class="o">=</span> <span class="mi">5</span><span class="p">):</span>
+<div class="viewcode-block" id="get_required_non_solutions"><a class="viewcode-back" href="../../utils.html#utils.option_generator.get_required_non_solutions">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">get_required_non_solutions</span><span class="p">(</span><span class="n">solutions</span><span class="p">,</span> <span class="n">conditions</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">num</span> <span class="o">=</span> <span class="mi">5</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    找出满足条件（conditions）的num个不为solutions的 非可行解，用于做非正确选项。</span>
 <span class="sd">    </span>
@@ -140,10 +135,7 @@
             <span class="n">_ans</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">_res</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">_ans</span>
     <span class="k">return</span> <span class="n">work</span><span class="p">(</span><span class="n">satisfied_res</span><span class="p">),</span> <span class="n">work</span><span class="p">(</span><span class="n">unsatisfied_res</span><span class="p">)</span></div>
-
-<div class="viewcode-block" id="find_always_TF_events">
-<a class="viewcode-back" href="../../utils.html#utils.option_generator.find_always_TF_events">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">find_always_TF_events</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">solutions</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<div class="viewcode-block" id="find_always_TF_events"><a class="viewcode-back" href="../../utils.html#utils.option_generator.find_always_TF_events">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">find_always_TF_events</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">solutions</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    找出在所有可行解 (solutions) 中始终为 True/False 的事件 (events)。</span>
 <span class="sd">    </span>
@@ -165,20 +157,20 @@
     
     <span class="k">return</span> <span class="n">satisfied_res</span><span class="p">,</span> <span class="n">unsatisfied_res</span></div>
 
-
-<div class="viewcode-block" id="find_required_event_groups">
-<a class="viewcode-back" href="../../utils.html#utils.option_generator.find_required_event_groups">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">find_required_event_groups</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">solutions</span><span class="p">,</span> <span class="n">formula</span><span class="p">,</span> <span class="n">cond</span> <span class="o">=</span> <span class="s2">&quot;all&quot;</span><span class="p">,</span> <span class="n">event_num</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">order</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">init_cond</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">custom_cond</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">env</span> <span class="o">=</span> <span class="p">{}):</span>
+<div class="viewcode-block" id="find_required_event_groups"><a class="viewcode-back" href="../../utils.html#utils.option_generator.find_required_event_groups">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">find_required_event_groups</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">solutions</span><span class="p">,</span> <span class="n">formula</span><span class="p">,</span> <span class="n">cond</span> <span class="o">=</span> <span class="s2">&quot;all&quot;</span><span class="p">,</span> <span class="n">event_num</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">order</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">init_cond</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">custom_cond</span> <span class="o">=</span> <span class="p">[],</span> <span class="n">env</span> <span class="o">=</span> <span class="p">{}):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    找到在所有可行解中满足条件的event_num个事件。</span>
 <span class="sd">    默认为找出所有最多只有1个为真的2个事件</span>
 
-<span class="sd">    :param events: 事件数组（Z3 布尔变量数组）</span>
+<span class="sd">    :param events: 事件数组，同DSL中init</span>
 <span class="sd">    :param solutions: 可行解数组（Z3 模型数组）</span>
-<span class="sd">    :param fact: 条件（&quot;most&quot;（最多）、&quot;least&quot;（最少）或 &quot;equal&quot;（恰好））</span>
-<span class="sd">    :param cond: 对所有解都满足（&quot;all&quot;）还是存在一个满足的解（&quot;any&quot;)即可</span>
-<span class="sd">    :param event_num: 数组，每个子事件的数量</span>
-<span class="sd">    :param true_num: 事件为真的数量，默认为1个</span>
+<span class="sd">    :param formula: 同DSL中formula</span>
+<span class="sd">    :param cond: 对所有解都满足（&quot;all&quot;）还是存在一个满足的解（&quot;any&quot;)即可，同DSL中cond</span>
+<span class="sd">    :param event_num: 数组，每个子事件的数量，同DSL中amount</span>
+<span class="sd">    :param order: 同DSL中order</span>
+<span class="sd">    :param init_cond: 同DSL中init_cond</span>
+<span class="sd">    :param custom_cond: 同DSL中custom_cond</span>
+<span class="sd">    :param env: 导入translator生成的程序中的环境变量</span>
 <span class="sd">    :return: 返回满足条件的事件对列表satisfied及其下标列表satisfied_indices，以及不满足条件的组合unsatisfied及其下标列表unsatisfied_indices</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">init_cond</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -246,7 +238,7 @@
         <span class="c1"># 判断当前索引是否满足custom_cond</span>
         <span class="n">ok</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">for</span> <span class="n">cond</span> <span class="ow">in</span> <span class="n">custom_cond</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="nb">eval</span><span class="p">(</span><span class="n">cond</span><span class="p">[</span><span class="s2">&quot;constraint&quot;</span><span class="p">],</span> <span class="p">{</span><span class="o">**</span><span class="n">base_env</span><span class="p">,</span> <span class="s2">&quot;_opt&quot;</span><span class="p">:</span> <span class="n">event_comb</span><span class="p">}):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">eval</span><span class="p">(</span><span class="n">cond</span><span class="p">[</span><span class="s2">&quot;constraint&quot;</span><span class="p">],</span> <span class="p">{</span><span class="o">**</span><span class="n">base_env</span><span class="p">,</span> <span class="s2">&quot;_opt&quot;</span><span class="p">:</span> <span class="n">event_comb</span><span class="p">,</span> <span class="s2">&quot;_solutions&quot;</span><span class="p">:</span> <span class="n">solutions</span><span class="p">}):</span>
                 <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">ok</span><span class="p">:</span>
             <span class="k">continue</span>
@@ -269,10 +261,7 @@
     <span class="k">return</span> <span class="n">satisfied_indices</span><span class="p">,</span> <span class="n">unsatisfied_indices</span><span class="p">,</span> <span class="n">satisfied</span><span class="p">,</span> <span class="n">unsatisfied</span></div>
 
 
-
-<div class="viewcode-block" id="find_always_TF_combined_events">
-<a class="viewcode-back" href="../../utils.html#utils.option_generator.find_always_TF_combined_events">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">find_always_TF_combined_events</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">solutions</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">num</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+<div class="viewcode-block" id="find_always_TF_combined_events"><a class="viewcode-back" href="../../utils.html#utils.option_generator.find_always_TF_combined_events">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">find_always_TF_combined_events</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">solutions</span><span class="p">,</span> <span class="n">require</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">num</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    分析 events 在 solutions 中，哪 num 个 events 的组合一定同时为真或假。</span>
 <span class="sd">    </span>
@@ -288,13 +277,12 @@
     <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
     
     <span class="c1"># 遍历所有 num 个 events 的组合</span>
-    <span class="k">for</span> <span class="n">event_comb</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">num</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">event_comb</span> <span class="ow">in</span> <span class="n">itertools</span><span class="o">.</span><span class="n">combinations</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">num</span><span class="p">):</span>
         <span class="c1"># 检查该组合是否在所有解中同时满足 require 条件</span>
         <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="nb">all</span><span class="p">(</span><span class="n">model</span><span class="p">[</span><span class="n">event</span><span class="p">]</span> <span class="o">==</span> <span class="n">require</span> <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">event_comb</span><span class="p">)</span> <span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">solutions</span><span class="p">):</span>
             <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">event_comb</span><span class="p">)</span>
     
     <span class="k">return</span> <span class="n">result</span></div>
-
 
 
 

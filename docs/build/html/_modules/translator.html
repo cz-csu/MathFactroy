@@ -1,7 +1,7 @@
 
 
 <!DOCTYPE html>
-<html class="writer-html5" lang="en" data-content_root="../">
+<html class="writer-html5" lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,9 +12,9 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=2fea6348"></script>
-      <script src="../_static/doctools.js?v=9bcbadda"></script>
-      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js?v=57cfd03c"></script>
+      <script src="../_static/doctools.js?v=888ff710"></script>
+      <script src="../_static/sphinx_highlight.js?v=4825356b"></script>
     <script src="../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" /> 
@@ -75,19 +75,14 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">argparse</span>
 
-<div class="viewcode-block" id="ext">
-<a class="viewcode-back" href="../translator.html#translator.ext">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">ext</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+<div class="viewcode-block" id="ext"><a class="viewcode-back" href="../translator.html#translator.ext">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">ext</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    在s前后加空格以适应f&quot; &quot; &quot;环境</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="p">(</span><span class="s1">&#39;</span><span class="se">\&quot;</span><span class="s1">&#39;</span> <span class="k">if</span> <span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;</span><span class="se">\&quot;</span><span class="s1">&#39;</span> <span class="k">else</span> <span class="s1">&#39;&#39;</span><span class="p">)</span> <span class="o">+</span> <span class="n">s</span> <span class="o">+</span> <span class="p">(</span><span class="s1">&#39;</span><span class="se">\&quot;</span><span class="s1">&#39;</span> <span class="k">if</span> <span class="n">s</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;</span><span class="se">\&quot;</span><span class="s1">&#39;</span> <span class="k">else</span> <span class="s1">&#39;&#39;</span><span class="p">)</span></div>
 
-
 <span class="n">symlist</span> <span class="o">=</span> <span class="p">{}</span>
-<div class="viewcode-block" id="init_program">
-<a class="viewcode-back" href="../translator.html#translator.init_program">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">init_program</span><span class="p">():</span>
+<div class="viewcode-block" id="init_program"><a class="viewcode-back" href="../translator.html#translator.init_program">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">init_program</span><span class="p">():</span>
     <span class="k">global</span> <span class="n">symlist</span> 
     <span class="n">symlist</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">exec</span><span class="p">(</span><span class="s2">&quot;from random import randint, uniform</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">symlist</span><span class="p">)</span>
@@ -102,10 +97,7 @@
 <span class="s2">&quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">p</span> <span class="o">+</span> <span class="s2">&quot;config = </span><span class="si">{}</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">p</span> <span class="o">+</span> <span class="s2">&quot;config = __config__</span><span class="se">\n</span><span class="s2">&quot;</span></div>
 
-
-<div class="viewcode-block" id="resolve_rand">
-<a class="viewcode-back" href="../translator.html#translator.resolve_rand">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">resolve_rand</span><span class="p">(</span><span class="n">domain_str</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">isint</span><span class="p">:</span> <span class="nb">bool</span><span class="p">):</span>
+<div class="viewcode-block" id="resolve_rand"><a class="viewcode-back" href="../translator.html#translator.resolve_rand">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">resolve_rand</span><span class="p">(</span><span class="n">domain_str</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">isint</span><span class="p">:</span> <span class="nb">bool</span><span class="p">):</span>
     <span class="n">domain_data</span> <span class="o">=</span> <span class="n">domain_str</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;,&#39;</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">isint</span><span class="p">:</span>
         <span class="n">exec</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a = randint(int(</span><span class="si">{</span><span class="nb">eval</span><span class="p">(</span><span class="n">domain_data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">symlist</span><span class="p">)</span><span class="si">}</span><span class="s2">), int(</span><span class="si">{</span><span class="nb">eval</span><span class="p">(</span><span class="n">domain_data</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">symlist</span><span class="p">)</span><span class="si">}</span><span class="s2">))&quot;</span><span class="p">,</span> <span class="n">symlist</span><span class="p">)</span>
@@ -113,19 +105,8 @@
     <span class="k">else</span><span class="p">:</span>
         <span class="n">exec</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;a = uniform(</span><span class="si">{</span><span class="nb">eval</span><span class="p">(</span><span class="n">domain_data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">symlist</span><span class="p">)</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="nb">eval</span><span class="p">(</span><span class="n">domain_data</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">symlist</span><span class="p">)</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span> <span class="n">symlist</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">symlist</span><span class="p">[</span><span class="s2">&quot;a&quot;</span><span class="p">]</span></div>
-
      
-<span class="c1"># def generate_random_indices(choose, domain):</span>
-<span class="c1">#     dims = []</span>
-<span class="c1">#     for i in choose:</span>
-<span class="c1">#         dims.append(eval(str(i), symlist))</span>
-    
-<span class="c1">#     chosen_res = [[f&quot;__{randint(0, len - 1)}__&quot; for len in dims] for i in range(domain)]</span>
-<span class="c1">#     return chosen_res</span>
-
-<div class="viewcode-block" id="process_defined_vars">
-<a class="viewcode-back" href="../translator.html#translator.process_defined_vars">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_defined_vars</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="process_defined_vars"><a class="viewcode-back" href="../translator.html#translator.process_defined_vars">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_defined_vars</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">codegen</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codeval</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">Dict</span><span class="p">:</span>
@@ -140,10 +121,7 @@
 
 
 
-
-<div class="viewcode-block" id="process_custom_operator">
-<a class="viewcode-back" href="../translator.html#translator.process_custom_operator">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_custom_operator</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="process_custom_operator"><a class="viewcode-back" href="../translator.html#translator.process_custom_operator">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_custom_operator</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="c1"># res = &quot;&quot;</span>
     <span class="c1"># for func in Dict:</span>
     <span class="c1">#     res += f&quot;def {func}:\n&quot;</span>
@@ -151,22 +129,22 @@
     <span class="c1">#     for line in lines:</span>
     <span class="c1">#         res += &#39;\t&#39; + line</span>
     <span class="c1"># return res + &#39;\n\n&#39;</span>
-    <span class="k">return</span> <span class="n">process_derived_vars</span><span class="p">(</span><span class="n">Dict</span><span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="process_derived_vars">
-<a class="viewcode-back" href="../translator.html#translator.process_derived_vars">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_derived_vars</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">res</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">Dict</span><span class="p">:</span>
         <span class="n">res</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">Dict</span><span class="p">[</span><span class="n">var</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
     <span class="k">return</span> <span class="n">res</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">res</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span></div>
 
+<div class="viewcode-block" id="process_derived_vars"><a class="viewcode-back" href="../translator.html#translator.process_derived_vars">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_derived_vars</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+    <span class="n">codegen</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="n">codeval</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+    <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">Dict</span><span class="p">:</span>
+        <span class="n">codegen</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">Dict</span><span class="p">[</span><span class="n">var</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
+        <span class="n">codegen</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;config[</span><span class="se">\&quot;</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="se">\&quot;</span><span class="s2">] = </span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
+        <span class="n">codeval</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2"> = config[</span><span class="se">\&quot;</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="se">\&quot;</span><span class="s2">]</span><span class="se">\n</span><span class="s2">&quot;</span>
+    <span class="k">return</span> <span class="n">codegen</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">codeval</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span></div>
 
 
-<div class="viewcode-block" id="process_defined_symbols">
-<a class="viewcode-back" href="../translator.html#translator.process_defined_symbols">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_defined_symbols</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="process_defined_symbols"><a class="viewcode-back" href="../translator.html#translator.process_defined_symbols">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_defined_symbols</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">res</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="k">for</span> <span class="n">sym</span> <span class="ow">in</span> <span class="n">Dict</span><span class="p">:</span>
         <span class="n">types</span> <span class="o">=</span> <span class="n">Dict</span><span class="p">[</span><span class="n">sym</span><span class="p">][</span><span class="s2">&quot;type&quot;</span><span class="p">]</span>
@@ -183,10 +161,7 @@
 
     <span class="k">return</span> <span class="n">res</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">res</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span></div>
 
-
-<div class="viewcode-block" id="process_derived_symbols">
-<a class="viewcode-back" href="../translator.html#translator.process_derived_symbols">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_derived_symbols</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="process_derived_symbols"><a class="viewcode-back" href="../translator.html#translator.process_derived_symbols">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_derived_symbols</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">codegen</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codeval</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="k">if</span> <span class="n">Dict</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -200,10 +175,7 @@
         <span class="n">codeval</span> <span class="o">+=</span> <span class="n">tmp_code</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">codegen</span><span class="p">,</span> <span class="n">codeval</span></div>
 
-
-<div class="viewcode-block" id="process_multiple_derived_symbols">
-<a class="viewcode-back" href="../translator.html#translator.process_multiple_derived_symbols">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_multiple_derived_symbols</span><span class="p">(</span><span class="n">sym</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">templates</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<div class="viewcode-block" id="process_multiple_derived_symbols"><a class="viewcode-back" href="../translator.html#translator.process_multiple_derived_symbols">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_multiple_derived_symbols</span><span class="p">(</span><span class="n">sym</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">templates</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
     <span class="n">codegen</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codeval</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="k">if</span> <span class="n">templates</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -233,7 +205,7 @@
 <span class="s2">_custom_cond = </span><span class="si">{</span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;custom_cond&#39;</span><span class="p">]</span><span class="si">}</span>
 <span class="s2">_pool_len = [</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s1">&#39;len(&#39;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">&#39;)&#39;</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;init&#39;</span><span class="p">])</span><span class="si">}</span><span class="s2">]</span>
 <span class="s2">_pool_amount = [</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;amount&#39;</span><span class="p">])</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">template</span><span class="p">[</span><span class="s2">&quot;amount&quot;</span><span class="p">]</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">&quot;1 for _ in range(len(_pool_len))&quot;</span><span class="si">}</span><span class="s2">]</span>
-<span class="s2">_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond, globals())</span>
+<span class="s2">_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, domain_cond=_domain_cond, dim=_dim, dim_cond=_dim_cond, custom_cond=_custom_cond, order=</span><span class="si">{</span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;order&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">, init_cond=</span><span class="si">{</span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;init_cond&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">, env=globals())</span>
 <span class="s2">config[&quot;</span><span class="si">{</span><span class="n">sym</span><span class="si">}</span><span class="s2">&quot;][&quot;pool&quot;].append(_pool_indices_str)</span>
 <span class="s2">_pool_sources = [</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;init&#39;</span><span class="p">])</span><span class="si">}</span><span class="s2">]</span>
 <span class="s2">&quot;&quot;&quot;</span>
@@ -314,10 +286,7 @@
 <span class="s2">&quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">codegen</span><span class="p">,</span> <span class="n">codeval</span></div>
 
-
-<div class="viewcode-block" id="process_single_derived_symbols">
-<a class="viewcode-back" href="../translator.html#translator.process_single_derived_symbols">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_single_derived_symbols</span><span class="p">(</span><span class="n">sym</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">template</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<div class="viewcode-block" id="process_single_derived_symbols"><a class="viewcode-back" href="../translator.html#translator.process_single_derived_symbols">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_single_derived_symbols</span><span class="p">(</span><span class="n">sym</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">template</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
     <span class="n">codegen</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codeval</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="k">if</span> <span class="n">template</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -337,7 +306,7 @@
     <span class="k">else</span><span class="p">:</span>
         <span class="n">codegen</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;_pool_amount = [1 for _ in range(len(_pool_len))]</span><span class="se">\n</span><span class="s2">&quot;</span>
     <span class="n">codegen</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond, globals())</span>
+<span class="s2">_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, domain_cond=_domain_cond, dim=_dim, dim_cond=_dim_cond, custom_cond=_custom_cond, order=</span><span class="si">{</span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;order&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">, init_cond=</span><span class="si">{</span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;init_cond&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">, env=globals())</span>
 <span class="s2">config[&quot;</span><span class="si">{</span><span class="n">sym</span><span class="si">}</span><span class="s2">&quot;] = </span><span class="se">{{</span><span class="s2">&quot;pool&quot;: _pool_indices_str</span><span class="se">}}</span>
 <span class="s2">_pool_sources = [</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">template</span><span class="p">[</span><span class="s1">&#39;init&#39;</span><span class="p">])</span><span class="si">}</span><span class="s2">]</span>
 <span class="si">{</span><span class="n">sym</span><span class="si">}</span><span class="s2"> = []</span>
@@ -423,10 +392,7 @@
     
     <span class="k">return</span> <span class="n">codegen</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">codeval</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span></div>
 
-
-<div class="viewcode-block" id="process_base_conditions">
-<a class="viewcode-back" href="../translator.html#translator.process_base_conditions">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_base_conditions</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="process_base_conditions"><a class="viewcode-back" href="../translator.html#translator.process_base_conditions">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_base_conditions</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">res</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">res</span> <span class="o">+=</span> <span class="s2">&quot;_base_conditions = []</span><span class="se">\n</span><span class="s2">&quot;</span>
     <span class="n">res</span> <span class="o">+=</span> <span class="s2">&quot;base_conditions = </span><span class="se">\&quot;\&quot;\n</span><span class="s2">&quot;</span>
@@ -436,10 +402,7 @@
         <span class="n">res</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;_base_conditions.append(</span><span class="si">{</span><span class="n">Dict</span><span class="p">[</span><span class="n">item</span><span class="p">][</span><span class="s1">&#39;formula&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">)</span><span class="se">\n</span><span class="s2">&quot;</span>
     <span class="k">return</span> <span class="n">res</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">res</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span></div>
 
-
-<div class="viewcode-block" id="process_extra_conditions">
-<a class="viewcode-back" href="../translator.html#translator.process_extra_conditions">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_extra_conditions</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="process_extra_conditions"><a class="viewcode-back" href="../translator.html#translator.process_extra_conditions">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_extra_conditions</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">codegen</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codeval</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codegen</span> <span class="o">+=</span> <span class="s2">&quot;extra_conditions = </span><span class="se">\&quot;\&quot;\n</span><span class="s2">&quot;</span>
@@ -498,10 +461,7 @@
 <span class="s2">&quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">codegen</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">codeval</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span></div>
 
-
-<div class="viewcode-block" id="process_post_generation">
-<a class="viewcode-back" href="../translator.html#translator.process_post_generation">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_post_generation</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="process_post_generation"><a class="viewcode-back" href="../translator.html#translator.process_post_generation">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_post_generation</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">codegen</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codeval</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="c1"># 随机选取一个解，作为生成问题的基准</span>
@@ -582,10 +542,7 @@
     <span class="n">codeval</span> <span class="o">+=</span> <span class="n">codesol3</span>
     <span class="k">return</span> <span class="n">codegen</span><span class="p">,</span> <span class="n">codeval</span></div>
 
-
-<div class="viewcode-block" id="process_query">
-<a class="viewcode-back" href="../translator.html#translator.process_query">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process_query</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="process_query"><a class="viewcode-back" href="../translator.html#translator.process_query">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process_query</span><span class="p">(</span><span class="n">Dict</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">codegen</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codeval</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
     <span class="n">codegen</span> <span class="o">+=</span> <span class="s2">&quot;query = &#39;&#39;</span><span class="se">\n</span><span class="s2">&quot;</span>
@@ -725,10 +682,7 @@
     <span class="k">return</span> <span class="n">codegen</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">codeval</span> <span class="o">+</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span></div>
 
 
-
-<div class="viewcode-block" id="translator">
-<a class="viewcode-back" href="../translator.html#translator.translator">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">translator</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<div class="viewcode-block" id="translator"><a class="viewcode-back" href="../translator.html#translator.translator">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">translator</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
     <span class="n">codegen</span><span class="p">,</span> <span class="n">codeval</span> <span class="o">=</span> <span class="n">init_program</span><span class="p">()</span> <span class="c1"># the result program</span>
     
     <span class="c1"># process defined_vars</span>
@@ -788,7 +742,7 @@
 <span class="s2">while _solver.check() == sat:</span>
 <span class="s2">    model = _solver.model()  # 获取当前解</span>
 <span class="s2">    _solutions.append(model)  # 保存解</span>
-<span class="s2">    if(len(_solutions) &gt; 500):</span>
+<span class="s2">    if(len(_solutions) &gt; 2000):</span>
 <span class="s2">        print(&quot;Too many solutions&quot;)</span>
 <span class="s2">        raise Exception(&quot;too many solutions&quot;)</span>
 <span class="s2">    </span>
@@ -826,10 +780,7 @@
     <span class="k">return</span> <span class="n">codegen</span><span class="p">,</span> <span class="n">codeval</span></div>
 
 
-
-<div class="viewcode-block" id="process">
-<a class="viewcode-back" href="../translator.html#translator.process">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="n">puzzle_template</span><span class="p">,</span> <span class="n">mode</span><span class="p">):</span>
+<div class="viewcode-block" id="process"><a class="viewcode-back" href="../translator.html#translator.process">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="n">puzzle_template</span><span class="p">,</span> <span class="n">mode</span><span class="p">):</span>
     <span class="n">codegen</span><span class="p">,</span> <span class="n">codeval</span> <span class="o">=</span> <span class="n">translator</span><span class="p">(</span><span class="n">puzzle_template</span><span class="p">)</span>
     <span class="c1">#   print(code)</span>
 
@@ -872,10 +823,7 @@
     <span class="p">}</span></div>
 
 
-
-<div class="viewcode-block" id="repeat_process">
-<a class="viewcode-back" href="../translator.html#translator.repeat_process">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">repeat_process</span><span class="p">(</span><span class="n">puzzle_spec_path</span><span class="p">,</span> <span class="n">new_puzzles_num</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">file_name</span> <span class="o">=</span> <span class="s2">&quot;output.jsonl&quot;</span><span class="p">,</span> <span class="n">mode</span> <span class="o">=</span> <span class="s2">&quot;-t&quot;</span><span class="p">):</span>
+<div class="viewcode-block" id="repeat_process"><a class="viewcode-back" href="../translator.html#translator.repeat_process">[docs]</a><span class="k">def</span><span class="w"> </span><span class="nf">repeat_process</span><span class="p">(</span><span class="n">puzzle_spec_path</span><span class="p">,</span> <span class="n">new_puzzles_num</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">file_name</span> <span class="o">=</span> <span class="s2">&quot;output.jsonl&quot;</span><span class="p">,</span> <span class="n">mode</span> <span class="o">=</span> <span class="s2">&quot;-t&quot;</span><span class="p">):</span>
     
     <span class="n">puzzle_template</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">try</span><span class="p">:</span>
@@ -904,7 +852,6 @@
                 <span class="c1"># break</span>
                 <span class="k">continue</span>
     <span class="k">return</span> <span class="kc">True</span> </div>
-
     
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>

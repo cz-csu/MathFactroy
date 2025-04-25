@@ -1,7 +1,7 @@
 
 
 <!DOCTYPE html>
-<html class="writer-html5" lang="en" data-content_root="./">
+<html class="writer-html5" lang="en">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
@@ -13,14 +13,14 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=2fea6348"></script>
-      <script src="_static/doctools.js?v=9bcbadda"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=57cfd03c"></script>
+      <script src="_static/doctools.js?v=888ff710"></script>
+      <script src="_static/sphinx_highlight.js?v=4825356b"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="utils package" href="utils.html" />
-    <link rel="prev" title="smt-master" href="modules.html" /> 
+    <link rel="prev" title="model package" href="model.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -45,6 +45,7 @@
               <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="modules.html">smt-master</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="model.html">model package</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">translator module</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#translator.ext"><code class="docutils literal notranslate"><span class="pre">ext()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#translator.init_program"><code class="docutils literal notranslate"><span class="pre">init_program()</span></code></a></li>
@@ -96,91 +97,91 @@
            <div itemprop="articleBody">
              
   <section id="module-translator">
-<span id="translator-module"></span><h1>translator module<a class="headerlink" href="#module-translator" title="Link to this heading"></a></h1>
+<span id="translator-module"></span><h1>translator module<a class="headerlink" href="#module-translator" title="Permalink to this heading"></a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.ext">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">ext</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#ext"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.ext" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">ext</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#ext"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.ext" title="Permalink to this definition"></a></dt>
 <dd><p>在s前后加空格以适应f” “ “环境</p>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.init_program">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">init_program</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#init_program"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.init_program" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">init_program</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#init_program"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.init_program" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">puzzle_template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">puzzle_template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_base_conditions">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_base_conditions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_base_conditions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_base_conditions" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_base_conditions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_base_conditions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_base_conditions" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_custom_operator">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_custom_operator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_custom_operator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_custom_operator" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_custom_operator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_custom_operator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_custom_operator" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_defined_symbols">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_defined_symbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_defined_symbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_defined_symbols" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_defined_symbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_defined_symbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_defined_symbols" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_defined_vars">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_defined_vars</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_defined_vars"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_defined_vars" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_defined_vars</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_defined_vars"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_defined_vars" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_derived_symbols">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_derived_symbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_derived_symbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_derived_symbols" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_derived_symbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_derived_symbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_derived_symbols" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_derived_vars">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_derived_vars</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_derived_vars"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_derived_vars" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_derived_vars</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_derived_vars"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_derived_vars" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_extra_conditions">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_extra_conditions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_extra_conditions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_extra_conditions" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_extra_conditions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_extra_conditions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_extra_conditions" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_multiple_derived_symbols">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_multiple_derived_symbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">templates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_multiple_derived_symbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_multiple_derived_symbols" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_multiple_derived_symbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">templates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_multiple_derived_symbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_multiple_derived_symbols" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_post_generation">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_post_generation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_post_generation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_post_generation" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_post_generation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_post_generation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_post_generation" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_query">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_query"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_query" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">Dict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_query"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_query" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.process_single_derived_symbols">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_single_derived_symbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">template</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_single_derived_symbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_single_derived_symbols" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">process_single_derived_symbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">template</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#process_single_derived_symbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.process_single_derived_symbols" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.repeat_process">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">repeat_process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">puzzle_spec_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new_puzzles_num</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'output.jsonl'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'-t'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#repeat_process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.repeat_process" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">repeat_process</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">puzzle_spec_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new_puzzles_num</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'output.jsonl'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'-t'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#repeat_process"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.repeat_process" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.resolve_rand">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">resolve_rand</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">domain_str</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">isint</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#resolve_rand"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.resolve_rand" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">resolve_rand</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">domain_str</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">isint</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#resolve_rand"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.resolve_rand" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="translator.translator">
-<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">translator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#translator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.translator" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">translator.</span></span><span class="sig-name descname"><span class="pre">translator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/translator.html#translator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#translator.translator" title="Permalink to this definition"></a></dt>
 <dd></dd></dl>
 
 </section>
@@ -189,7 +190,7 @@
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="modules.html" class="btn btn-neutral float-left" title="smt-master" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="model.html" class="btn btn-neutral float-left" title="model package" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="utils.html" class="btn btn-neutral float-right" title="utils package" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

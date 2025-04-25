@@ -91,12 +91,15 @@ def find_required_event_groups(events, solutions, formula, cond = "all", event_n
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
 
-    :param events: 事件数组（Z3 布尔变量数组）
+    :param events: 事件数组，同DSL中init
     :param solutions: 可行解数组（Z3 模型数组）
-    :param fact: 条件（"most"（最多）、"least"（最少）或 "equal"（恰好））
-    :param cond: 对所有解都满足（"all"）还是存在一个满足的解（"any")即可
-    :param event_num: 数组，每个子事件的数量
-    :param true_num: 事件为真的数量，默认为1个
+    :param formula: 同DSL中formula
+    :param cond: 对所有解都满足（"all"）还是存在一个满足的解（"any")即可，同DSL中cond
+    :param event_num: 数组，每个子事件的数量，同DSL中amount
+    :param order: 同DSL中order
+    :param init_cond: 同DSL中init_cond
+    :param custom_cond: 同DSL中custom_cond
+    :param env: 导入translator生成的程序中的环境变量
     :return: 返回满足条件的事件对列表satisfied及其下标列表satisfied_indices，以及不满足条件的组合unsatisfied及其下标列表unsatisfied_indices
     """
     if init_cond is None:

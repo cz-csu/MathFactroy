@@ -1,7 +1,7 @@
 
 
 <!DOCTYPE html>
-<html class="writer-html5" lang="en" data-content_root="./">
+<html class="writer-html5" lang="en">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
@@ -13,13 +13,13 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=2fea6348"></script>
-      <script src="_static/doctools.js?v=9bcbadda"></script>
-      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script data-url_root="./" id="documentation_options" src="_static/documentation_options.js?v=57cfd03c"></script>
+      <script src="_static/doctools.js?v=888ff710"></script>
+      <script src="_static/sphinx_highlight.js?v=4825356b"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="translator module" href="translator.html" />
+    <link rel="next" title="model package" href="model.html" />
     <link rel="prev" title="PuzzleClone documentation" href="index.html" /> 
 </head>
 
@@ -45,6 +45,7 @@
               <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">smt-master</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="model.html">model package</a></li>
 <li class="toctree-l2"><a class="reference internal" href="translator.html">translator module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="utils.html">utils package</a></li>
 </ul>
@@ -76,9 +77,149 @@
            <div itemprop="articleBody">
              
   <section id="smt-master">
-<h1>smt-master<a class="headerlink" href="#smt-master" title="Link to this heading"></a></h1>
+<h1>smt-master<a class="headerlink" href="#smt-master" title="Permalink to this heading"></a></h1>
 <div class="toctree-wrapper compound">
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="model.html">model package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="model.html#submodules">Submodules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="model.html#module-model.template">model.template module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="model.html#model.template.BaseCondition"><code class="docutils literal notranslate"><span class="pre">BaseCondition</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.BaseCondition.formula"><code class="docutils literal notranslate"><span class="pre">BaseCondition.formula</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.BaseCondition.desc"><code class="docutils literal notranslate"><span class="pre">BaseCondition.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id0"><code class="docutils literal notranslate"><span class="pre">BaseCondition.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id1"><code class="docutils literal notranslate"><span class="pre">BaseCondition.formula</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.BaseCondition.model_config"><code class="docutils literal notranslate"><span class="pre">BaseCondition.model_config</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="model.html#model.template.DefinedSymbol"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedSymbol.init"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedSymbol.attr"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.attr</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedSymbol.type"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedSymbol.desc"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id2"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.attr</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id3"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id4"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedSymbol.model_config"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.model_config</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id5"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedSymbol.validate_type_desc_based_on_attr"><code class="docutils literal notranslate"><span class="pre">DefinedSymbol.validate_type_desc_based_on_attr()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="model.html#model.template.DefinedVar"><code class="docutils literal notranslate"><span class="pre">DefinedVar</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedVar.type"><code class="docutils literal notranslate"><span class="pre">DefinedVar.type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedVar.domain"><code class="docutils literal notranslate"><span class="pre">DefinedVar.domain</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedVar.formula"><code class="docutils literal notranslate"><span class="pre">DefinedVar.formula</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id6"><code class="docutils literal notranslate"><span class="pre">DefinedVar.domain</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id7"><code class="docutils literal notranslate"><span class="pre">DefinedVar.formula</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedVar.model_config"><code class="docutils literal notranslate"><span class="pre">DefinedVar.model_config</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id8"><code class="docutils literal notranslate"><span class="pre">DefinedVar.type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DefinedVar.validate_exclusive_fields"><code class="docutils literal notranslate"><span class="pre">DefinedVar.validate_exclusive_fields()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="model.html#model.template.DerivedSymbol"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.init"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.amount"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.amount</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.order"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.order</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.init_cond"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.init_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.domain"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.domain</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.domain_cond"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.domain_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.dim"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.dim</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.dim_cond"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.dim_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.custom_cond"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.custom_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.formula"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.formula</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.desc"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id9"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.amount</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id10"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.custom_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id11"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id12"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.dim</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id13"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.dim_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id14"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.domain</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id15"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.domain_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id16"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.formula</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id17"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id18"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.init_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.DerivedSymbol.model_config"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.model_config</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id19"><code class="docutils literal notranslate"><span class="pre">DerivedSymbol.order</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="model.html#model.template.ExtraCondition"><code class="docutils literal notranslate"><span class="pre">ExtraCondition</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.ExtraCondition.init"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.ExtraCondition.amount"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.amount</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.ExtraCondition.order"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.order</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.ExtraCondition.init_cond"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.init_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.ExtraCondition.domain"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.domain</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.ExtraCondition.domain_cond"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.domain_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.ExtraCondition.custom_cond"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.custom_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id20"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.amount</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id21"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.custom_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id22"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.domain</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id23"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.domain_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id24"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id25"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.init_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.ExtraCondition.model_config"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.model_config</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id26"><code class="docutils literal notranslate"><span class="pre">ExtraCondition.order</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="model.html#model.template.PuzzleTemplate"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.defined_vars"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.defined_vars</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.derived_vars"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.derived_vars</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.custom_operator"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.custom_operator</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.defined_symbols"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.defined_symbols</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.derived_symbols"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.derived_symbols</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.base_conditions"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.base_conditions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.extra_conditions"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.extra_conditions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.post_generation"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.post_generation</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.query"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.query</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.desc"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id27"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.base_conditions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id28"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.custom_operator</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id29"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.defined_symbols</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id30"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.defined_vars</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id31"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.derived_symbols</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id32"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.derived_vars</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id33"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id34"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.extra_conditions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.PuzzleTemplate.model_config"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.model_config</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id35"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.post_generation</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id36"><code class="docutils literal notranslate"><span class="pre">PuzzleTemplate.query</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="model.html#model.template.QuerySelection"><code class="docutils literal notranslate"><span class="pre">QuerySelection</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.query_type"><code class="docutils literal notranslate"><span class="pre">QuerySelection.query_type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.desc"><code class="docutils literal notranslate"><span class="pre">QuerySelection.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.init"><code class="docutils literal notranslate"><span class="pre">QuerySelection.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.amount"><code class="docutils literal notranslate"><span class="pre">QuerySelection.amount</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.order"><code class="docutils literal notranslate"><span class="pre">QuerySelection.order</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.init_cond"><code class="docutils literal notranslate"><span class="pre">QuerySelection.init_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.opt_num"><code class="docutils literal notranslate"><span class="pre">QuerySelection.opt_num</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.cond"><code class="docutils literal notranslate"><span class="pre">QuerySelection.cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.opt_formula"><code class="docutils literal notranslate"><span class="pre">QuerySelection.opt_formula</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.select_type"><code class="docutils literal notranslate"><span class="pre">QuerySelection.select_type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.opt_text"><code class="docutils literal notranslate"><span class="pre">QuerySelection.opt_text</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.ans_text"><code class="docutils literal notranslate"><span class="pre">QuerySelection.ans_text</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.max_answer_num"><code class="docutils literal notranslate"><span class="pre">QuerySelection.max_answer_num</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.custom_cond"><code class="docutils literal notranslate"><span class="pre">QuerySelection.custom_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id37"><code class="docutils literal notranslate"><span class="pre">QuerySelection.amount</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id38"><code class="docutils literal notranslate"><span class="pre">QuerySelection.ans_text</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id39"><code class="docutils literal notranslate"><span class="pre">QuerySelection.cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id40"><code class="docutils literal notranslate"><span class="pre">QuerySelection.custom_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id41"><code class="docutils literal notranslate"><span class="pre">QuerySelection.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id42"><code class="docutils literal notranslate"><span class="pre">QuerySelection.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id43"><code class="docutils literal notranslate"><span class="pre">QuerySelection.init_cond</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id44"><code class="docutils literal notranslate"><span class="pre">QuerySelection.max_answer_num</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#model.template.QuerySelection.model_config"><code class="docutils literal notranslate"><span class="pre">QuerySelection.model_config</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id45"><code class="docutils literal notranslate"><span class="pre">QuerySelection.opt_formula</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id46"><code class="docutils literal notranslate"><span class="pre">QuerySelection.opt_num</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id47"><code class="docutils literal notranslate"><span class="pre">QuerySelection.opt_text</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id48"><code class="docutils literal notranslate"><span class="pre">QuerySelection.order</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id49"><code class="docutils literal notranslate"><span class="pre">QuerySelection.query_type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="model.html#id50"><code class="docutils literal notranslate"><span class="pre">QuerySelection.select_type</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="model.html#module-model">Module contents</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="translator.html">translator module</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="translator.html#translator.ext"><code class="docutils literal notranslate"><span class="pre">ext()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="translator.html#translator.init_program"><code class="docutils literal notranslate"><span class="pre">init_program()</span></code></a></li>
@@ -103,13 +244,22 @@
 <li class="toctree-l2"><a class="reference internal" href="utils.html#submodules">Submodules</a></li>
 <li class="toctree-l2"><a class="reference internal" href="utils.html#module-utils.auxiliary_operator">utils.auxiliary_operator module</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomCond"><code class="docutils literal notranslate"><span class="pre">CustomCond</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomCond.domain"><code class="docutils literal notranslate"><span class="pre">CustomCond.domain</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomCond.desc"><code class="docutils literal notranslate"><span class="pre">CustomCond.desc</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomCond.data"><code class="docutils literal notranslate"><span class="pre">CustomCond.data</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#id0"><code class="docutils literal notranslate"><span class="pre">CustomCond.desc</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym"><code class="docutils literal notranslate"><span class="pre">CustomSym</span></code></a><ul>
-<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.DictValue"><code class="docutils literal notranslate"><span class="pre">CustomSym.DictValue</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.get"><code class="docutils literal notranslate"><span class="pre">CustomSym.get()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.name"><code class="docutils literal notranslate"><span class="pre">CustomSym.name</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.init"><code class="docutils literal notranslate"><span class="pre">CustomSym.init</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.attr"><code class="docutils literal notranslate"><span class="pre">CustomSym.attr</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.type"><code class="docutils literal notranslate"><span class="pre">CustomSym.type</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.desc"><code class="docutils literal notranslate"><span class="pre">CustomSym.desc</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.to_list"><code class="docutils literal notranslate"><span class="pre">CustomSym.to_list()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#utils.auxiliary_operator.CustomSym.get"><code class="docutils literal notranslate"><span class="pre">CustomSym.get()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#id1"><code class="docutils literal notranslate"><span class="pre">CustomSym.get()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="utils.html#id2"><code class="docutils literal notranslate"><span class="pre">CustomSym.to_list()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="utils.html#utils.auxiliary_operator.SafeTemplate"><code class="docutils literal notranslate"><span class="pre">SafeTemplate</span></code></a><ul>
@@ -161,7 +311,7 @@
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="index.html" class="btn btn-neutral float-left" title="PuzzleClone documentation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="translator.html" class="btn btn-neutral float-right" title="translator module" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="model.html" class="btn btn-neutral float-right" title="model package" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>
