@@ -124,6 +124,27 @@ answer: D, B, B
 - query: 声明提问方式，分为问答题（必须声明`ans_formula`和`ans_text`域）和选择题（不声明`ans_formula`和`ans_text`域）。其中，`desc`表示提问，`opt_num`表示选项个数（仅选择题使用，包含 1 个正确选项和若干个错误选项）；选择题的选项采用随机化方式生成，`init`表示随机事件来源，`amount`表示从每个事件来源随机的事件数量；`filter_criteria`描述对随机化后的事件组合的衡量准则，为一函数型字符串，缺省时默认为`"lambda e: _model[e] == True"`（`_model`为内置关键字，指代问题的解）；`cond`、`opt_formula`描述根据衡量结果如何判断选项是否正确，`cond`可为`any`或`all`，表示前面的判断结果须在原始问题的所有解中成立（`all`）还是仅在任意一组解中成立即可（`any`）；例如，`q2`的判断逻辑为：每个选项从`events`随机选取`2`个事件，若这些事件满足在所有解中，都至少有为`1`个事件为真，则该选项是正确项，否则为错误项。`opt_text`描述如何将随机选取的事件转换为字符串形式的选项描述，格式同 Python 中的`f"..."`字符串。
 - desc: 声明问题的文字模板。其中{base}、{extra1}、{extra2}、{query}分别会调用声明的"desc"进行拼接（{query}还会再拼接"opt_text"，如果有的话）。
 
+## 运行方法
+`python translator.py [-d DEPLOY] [-t TEST] [-n NUM] [-c] [-o OUTPUT]`
+
+参数解释：
+- `-d` 为生产模式，后接作为输入的DSL的路径
+- `-t` 为测试模式，后接作为输入的DSL的路径；此模式下将会在根目录下生成`output.py`（造题的源程序），`output_val.py`（造出的题目的验证程序），`config.json`（造出的题的配置文件）用于调试（注：必须声明`-d`和`-t`其中的一种）
+- `-n` 用于控制生成题目的数量，后接数字，默认`-d`模式下为1000，`-t`模式下为1
+- `-c` 用于控制遇到无解/运行错误时是否不进行退出，`-d`模式下默认启用（即不退出）
+- `-o` 后接输出文件名（默认在输入文件的目录下生成output.json）
+
+例如：
+测试时可以使用
+```
+python translator.py -t cases/sat1/spec.json
+```
+生产题目时可以使用
+```
+python translator.py -d cases/sat1/spec.json -o spec.jsonl
+```
+
+
 ## API 文档 自动生成
 
 `pip install sphinx sphinx-autobuild sphinx-rtd-theme`
