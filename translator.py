@@ -35,14 +35,6 @@ def resolve_rand(domain_str: str, isint: bool):
         exec(f"a = uniform({eval(domain_data[0], symlist)}, {eval(domain_data[1], symlist)})", symlist)
         return symlist["a"]
      
-# def generate_random_indices(choose, domain):
-#     dims = []
-#     for i in choose:
-#         dims.append(eval(str(i), symlist))
-    
-#     chosen_res = [[f"__{randint(0, len - 1)}__" for len in dims] for i in range(domain)]
-#     return chosen_res
-
 def process_defined_vars(Dict: dict):
     codegen = ""
     codeval = ""
@@ -66,13 +58,19 @@ def process_custom_operator(Dict: dict):
     #     for line in lines:
     #         res += '\t' + line
     # return res + '\n\n'
-    return process_derived_vars(Dict)
-
-def process_derived_vars(Dict: dict):
     res = ""
     for var in Dict:
         res += f"{var} = {Dict[var]}\n"
     return res + '\n\n', res + '\n\n'
+
+def process_derived_vars(Dict: dict):
+    codegen = ""
+    codeval = ""
+    for var in Dict:
+        codegen += f"{var} = {Dict[var]}\n"
+        codegen += f"config[\"{var}\"] = {var}\n"
+        codeval += f"{var} = config[\"{var}\"]\n"
+    return codegen + '\n\n', codeval + '\n\n'
 
 
 def process_defined_symbols(Dict: dict):
@@ -136,7 +134,7 @@ _dim_cond = {template['dim_cond']}
 _custom_cond = {template['custom_cond']}
 _pool_len = [{', '.join('len(' + str(i) + ')' for i in template['init'])}]
 _pool_amount = [{', '.join(str(i) for i in template['amount']) if template["amount"] else "1 for _ in range(len(_pool_len))"}]
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond, globals())
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, domain_cond=_domain_cond, dim=_dim, dim_cond=_dim_cond, custom_cond=_custom_cond, order={template['order']}, init_cond={template['init_cond']}, env=globals())
 config["{sym}"]["pool"].append(_pool_indices_str)
 _pool_sources = [{', '.join(template['init'])}]
 """
@@ -237,7 +235,7 @@ _pool_len = [{', '.join('len(' + str(i) + ')' for i in template['init'])}]
     else:
         codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
     codegen += f"""
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, _domain_cond, _dim, _dim_cond, _custom_cond, globals())
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, domain_cond=_domain_cond, dim=_dim, dim_cond=_dim_cond, custom_cond=_custom_cond, order={template['order']}, init_cond={template['init_cond']}, env=globals())
 config["{sym}"] = {{"pool": _pool_indices_str}}
 _pool_sources = [{', '.join(template['init'])}]
 {sym} = []
@@ -673,7 +671,7 @@ _solutions = []
 while _solver.check() == sat:
     model = _solver.model()  # 获取当前解
     _solutions.append(model)  # 保存解
-    if(len(_solutions) > 500):
+    if(len(_solutions) > 2000):
         print("Too many solutions")
         raise Exception("too many solutions")
     

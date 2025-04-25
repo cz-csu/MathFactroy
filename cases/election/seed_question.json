@@ -1,0 +1,16 @@
+[
+    {
+        "question": "基于以下题干\n八位侯选人竞选厂长。选举的过程满足以下条件：\n如果A的票数多于B，并且C的票数多于D，那么E当选。\n如果B的票多于A或者F的票数多于G，那么H当选。\n如果D的票数多于C，那么F当选。如果上述断定都是真的，并且事实上H当选，当么，以下哪项一定是真的？\nA的票数比B多。\nB的票数不比A多。\nF的票数比G多。\nD的票数不比C多。",
+        "answer": "C",
+        "is_smt": "是",
+        "code": "from z3 import *\n\n# 定义变量\nA, B, C, D, E, F, G, H = Ints('A B C D E F G H')\n\n# 定义约束条件\nconstraints = [\n    Implies(A > B & C > D, E == 1),\n    Implies(B > A | F > G, H == 1),\n    Implies(D > C, F == 1),\n    H == 1\n]\n\n# 创建求解器\nsolver = Solver()\nsolver.add(constraints)\n\n# 检查求解器是否可满足\nif solver.check() == sat:\n    m = solver.model()\n    print('A > B:', m.evaluate(A > B))\n    print('B > A:', m.evaluate(B > A))\n    print('F > G:', m.evaluate(F > G))\n    print('D > C:', m.evaluate(D > C))\nelse:\n    print('无解')",
+        "reason": "问题满足SMT问题特征：\na) 包含明确的逻辑约束条件，如A > B & C > D -> E == 1等。\nb) 涉及可量化的变量关系，如A, B, C, D, E, F, G, H的票数比较。\nc) 需要求解满足条件的解或证明无解，即在H当选的情况下，哪些条件一定为真。\n需要的理论支持：算术理论。"
+    },
+    {
+        "question": "基于以下题干\n八位侯选人竞选厂长。选举的过程满足以下条件：\n如果A的票数多于B，并且C的票数多于D，那么E当选。\n如果B的票多于A或者F的票数多于G，那么H当选。\n如果D的票数多于C，那么F当选。如果题干的断定都是真的，并且事实C的选票多于D，而E并没有当选，则以下哪项一定是真的？\n(A)F当选。\n(B)H当选。\n(C)F的票数多于G。\n(D)A的票数不比B多。",
+        "answer": "B",
+        "is_smt": "是",
+        "code": "from z3 import *\n\n# 定义变量\nA, B, C, D, E, F, G, H = Bools('A B C D E F G H')\n\n# 定义约束条件\nconstraints = [\n    Implies(And(A > B, C > D), E),\n    Implies(Or(B > A, F > G), H),\n    Implies(D > C, F),\n    C > D,\n    Not(E)\n]\n\n# 创建求解器\nsolver = Solver()\nsolver.add(constraints)\n\n# 检查每个选项\nresults = {}\nresults['A'] = solver.check(And(constraints, F))\nresults['B'] = solver.check(And(constraints, H))\nresults['C'] = solver.check(And(constraints, F > G))\nresults['D'] = solver.check(And(constraints, Not(A > B)))\n\n# 输出结果\nfor key, value in results.items():\n    if value == sat:\n        print(f'选项 {key} 一定是真的')",
+        "reason": "问题满足SMT问题的特征：\na) 包含明确的逻辑约束条件，如A的票数多于B，C的票数多于D等。\nb) 涉及可量化的变量关系，如票数的比较。\nc) 需要求解满足条件的解或证明无解，即在给定条件下，判断哪个选项一定为真。\n需要的理论支持：布尔逻辑和算术。"
+    }
+]

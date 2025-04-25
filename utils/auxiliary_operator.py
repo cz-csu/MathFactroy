@@ -359,11 +359,32 @@ def get_value(sol, vars):
         else:
             return res
 
-def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[], env={}):
+def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[], order=[], init_cond=[], env={}):
     assert(len(choose) == len(amount)) 
+
+    if order is None or order == []:
+        order = [True] * len(choose)
+    if init_cond is None or init_cond == []:
+        init_cond = [False] * len(choose)
+    assert len(order) == len(choose)
+    assert len(init_cond) == len(choose)
 
     ran = [list(range(0, item)) for item in choose]
     subdim = len(choose)
+
+    # 定义生成选项池的辅助函数
+    def generate_pool(j, amount_j):
+        if order[j]:
+            if init_cond[j]:
+                pool = itertools.product(ran[j], repeat=amount_j)
+            else:
+                pool = itertools.permutations(ran[j], amount_j)
+        else:
+            if init_cond[j]:
+                pool = itertools.combinations_with_replacement(ran[j], amount_j)
+            else:
+                pool = itertools.combinations(ran[j], amount_j)
+        return [list(p) for p in pool]
 
     # 第一步处理：先处理dim conditions
     if len(dim_cond) == 0:
@@ -372,7 +393,7 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
     assert(len(set(flat_dim_cond)) == len(flat_dim_cond)) # 验证dim_cond不能有重复元素
     combs = []
     for c in dim_cond:
-        pools_per_dim = [[list(p) for p in itertools.permutations(ran[j], amount[j])] for j in c] # 3维: len(c) * (permutation_num * amount)
+        pools_per_dim = [generate_pool(j, amount[j]) for j in c] # 3维: len(c) * (permutation_num * amount)
         pool = [[list(item) for item in prod_tuple] for prod_tuple in itertools.product(*pools_per_dim)] # 3维 product_num * len(c) * amount
         comb_dim = [[list(comb_item) for comb_item in comb] for comb in itertools.combinations(pool, dim)] # 4维 comb_num * dim * (len(c) * amount)
         combs.append(list(comb_dim)) # 5维 len(dim_cond) * comb_num * dim * (len(c) * amount)
@@ -432,7 +453,7 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
     field_idxs = list(field_idxs)
     # 对剩余dim类custom condition中未处理的fields进行随机，与之前的结果合并
     if len(field_idxs) > 0:
-        pools_per_dim = [[list(p) for p in itertools.permutations(ran[j], amount[j])] for j in field_idxs] # 3维: len(field_idxs) * (permutation_num * amount)
+        pools_per_dim = [generate_pool(j, amount[j]) for j in field_idxs] # 3维: len(field_idxs) * (permutation_num * amount)
         pool = [[list(item) for item in prod_tuple] for prod_tuple in itertools.product(*pools_per_dim)] # 3维 product_num * len(field_idxs) * amount
         combs = [[list(comb_item) for comb_item in comb] for comb in itertools.product(pool, repeat=dim)] # 4维 comb_num * dim * (len(field_idxs) * amount)
         for i in range(len(combs)):

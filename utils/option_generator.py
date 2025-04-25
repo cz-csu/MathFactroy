@@ -164,7 +164,7 @@ def find_required_event_groups(events, solutions, formula, cond = "all", event_n
         # 判断当前索引是否满足custom_cond
         ok = True
         for cond in custom_cond:
-            if not eval(cond["constraint"], {**base_env, "_opt": event_comb}):
+            if not eval(cond["constraint"], {**base_env, "_opt": event_comb, "_solutions": solutions}):
                 ok = False
         if not ok:
             continue
@@ -203,7 +203,7 @@ def find_always_TF_combined_events(events, solutions, require=True, num=2):
     result = []
     
     # 遍历所有 num 个 events 的组合
-    for event_comb in combinations(events, num):
+    for event_comb in itertools.combinations(events, num):
         # 检查该组合是否在所有解中同时满足 require 条件
         if all(all(model[event] == require for event in event_comb) for model in solutions):
             result.append(event_comb)

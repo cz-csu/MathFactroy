@@ -49,6 +49,8 @@ class DefinedSymbol(BaseModel):
 class DerivedSymbol(BaseModel):
     init: list # 每一维的source
     amount: Optional[list] = None # 每一维的大小
+    order: Optional[List[bool]] = None # 每次选择是选排列(true)还是组合(false)，默认全部为true
+    init_cond: Optional[List[bool]] = None # init层选取时的约束，bool型数组，每个元素表示init中的每个source选取时是否可重复。默认为全false
     domain: str = None # 符号的个数
     domain_cond: bool = True # domain层上的约束；True表示domain层上元素不能一致，False无限制
     dim: int = 1 # 符号的维数（用于要生成多个相同的符号）
@@ -71,7 +73,8 @@ class BaseCondition(BaseModel):
 class ExtraCondition(BaseCondition):
     init: Optional[list] = None # 每一维的source
     amount: Optional[list] = None # 每一维的大小
-    order: Optional[List[bool]] = None # 每次选择是选排列(true)还是组合(false)，默认全部为false
+    order: Optional[List[bool]] = None # 每次选择是选排列(true)还是组合(false)，默认全部为true
+    init_cond: Optional[List[bool]] = None # init层选取时的约束，bool型数组，每个元素表示init中的每个source选取时是否可重复。默认为全false
     domain: Optional[str] = None  # 控制随机数量
     domain_cond: bool = True # domain层上的约束；True表示domain层上元素不能一致，False无限制
     custom_cond: Optional[list] = [] # 自定义约束，需声明scope（作用层）、fields（涉及到的fields在init中的下标）、constraint（自定义函数字符串，用于表示约束）     
