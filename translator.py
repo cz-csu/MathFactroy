@@ -752,7 +752,7 @@ def process(puzzle_template, mode):
     }
 
 
-def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.jsonl", mode = "-t"):
+def repeat_process(puzzle_spec_path, output_path, new_puzzles_num=100, mode = "-t"):
     
     puzzle_template = None
     try:
@@ -767,7 +767,6 @@ def repeat_process(puzzle_spec_path, new_puzzles_num=100, file_name = "output.js
     if not puzzle_template:
         return False
 
-    output_path = os.path.join(os.path.dirname(puzzle_spec_path), file_name)
     with open(output_path, "w", encoding="utf-8") as output_file:
         for i in range(new_puzzles_num):
           while True:
@@ -810,14 +809,14 @@ if __name__ == "__main__":
         # Mode 2
         puzzle_spec_path = args.deploy
         new_puzzles_num = int(args.num) if args.num else 1000
-        output_file = args.output if args.output else "output_1k.jsonl"
+        output_path = args.output if args.output else os.path.join(os.path.dirname(puzzle_spec_path), "output_1k.jsonl")
         mode.append("-d")
         mode.append("-c")
     else:
         # Mode 1
         puzzle_spec_path = args.test
         new_puzzles_num = int(args.num) if args.num else 1
-        output_file = args.output if args.output else "output.jsonl"
+        output_path = args.output if args.output else os.path.join(os.path.dirname(puzzle_spec_path), "output.jsonl")
         mode.append("-t")
     
-    repeat_process(puzzle_spec_path, new_puzzles_num, output_file, mode)
+    repeat_process(puzzle_spec_path, output_path, new_puzzles_num, mode)
