@@ -14,7 +14,7 @@
         }
     },
     "derived_vars": {
-        "flowers": "generate_letters(flower_num)",
+        "flowers": "get_faker(flower_num, 'flower_name')",
         "flowers_desc": "'、'.join(flowers)"
     },
     "defined_symbols": {

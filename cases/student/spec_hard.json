@@ -2,7 +2,7 @@
     "defined_vars": {
         "student_num": {
             "type": "int",
-            "domain": "[5, 8]"
+            "domain": "[6, 8]"
         },
         "country_num": {
             "type": "int",
@@ -14,9 +14,9 @@
         }
     },
     "derived_vars": {
-        "students": "generate_letters(student_num)",
-        "countries": "generate_letters(country_num)",
-        "majors": "generate_letters(major_num)"
+        "students": "get_faker(student_num, 'name')",
+        "countries": "get_faker(country_num, 'country')",
+        "majors": "get_faker(major_num, 'major')"
     },
     "defined_symbols": {
         "stu_s": {

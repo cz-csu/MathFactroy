@@ -6,7 +6,7 @@
         }
     },
     "derived_vars": {
-        "names": "generate_letters(child_num)"
+        "names": "get_faker(child_num, 'name')"
     },
     "defined_symbols": {
         "child_s": {

@@ -2,11 +2,11 @@
     "defined_vars": {
         "p_num": {
             "type": "int",
-            "domain": "[3, 6]"
+            "domain": "[3, 9]"
         }
     },
     "derived_vars": {
-        "names": "generate_letters(p_num)",
+        "names": "get_faker(p_num, 'name')",
         "name_desc": "'、'.join(names)"
     },
     "defined_symbols": {
@@ -42,8 +42,9 @@
         "q1": {
             "desc": "请问，他们中到底谁打碎了花瓶？",
             "ans_formula": "get_p(get_TF_events_for_each_solution(names_s, _solutions, True), 'names')",
-            "ans_text": "','.join(_ans)"
+            "ans_text": "_ans[0][0]",
+            "ans_assertion": "len(_ans) == 1"
         }
     },
-    "desc": "在家里有{name_desc}四个孩子，其中有个孩子把花瓶打碎了，妈妈回来后问怎么回事：{'，'.join(get_desc(speeches_s))}。{extra2}, {extra1}。{query}\n"
+    "desc": "在家里有{name_desc} {p_num}个孩子，其中有个孩子把花瓶打碎了，妈妈回来后问怎么回事：{'，'.join(get_desc(speeches_s))}。{extra2}, {extra1}。{query}\n"
 }

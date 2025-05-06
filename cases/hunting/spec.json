@@ -10,7 +10,7 @@
         }
     },
     "derived_vars": {
-        "names": "generate_letters(p_num)",
+        "names": "get_faker(p_num, 'name_male')",
         "name_desc": "'、'.join(names)"
     },
     "defined_symbols": {

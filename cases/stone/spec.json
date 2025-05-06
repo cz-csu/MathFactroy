@@ -14,8 +14,8 @@
     },
     "derived_vars": {
         "correct_num_desc": "', '.join([f'有{v}人说对了{k}句话' for k, v in enumerate(correct_num)])",
-        "students": "generate_letters(student_num)",
-        "stones": "generate_letters(stone_num)"
+        "students": "get_faker(student_num, 'name')",
+        "stones": "get_faker(stone_num, 'metal_ore')"
     },
     "defined_symbols": {
         "stones_s": {
@@ -33,7 +33,7 @@
             "dim_cond": [[0]],
             "custom_cond": [{"scope": "dim", "fields": [1], "constraint": "lambda l: sum(subl[0] for subl in l) <= 1"}],
             "formula": "make_expr(_sym[2], _sym[0], _sym[1])",
-            "desc": "{students[_index]}说：\"这{\"是\" if _sym[1] else \"不是\"}{get_p(_sym[0], \"stones\")}\""
+            "desc": "{students[_index]}说：\"这{\"是\" if _sym[1] else \"不是\"}{get_p(_sym[0], \"stones\")}\";"
         }
     },
     "base_conditions": {
@@ -53,8 +53,9 @@
         "q1": {
             "desc": "根据以上条件，你知道这矿石是什么吗？",
             "ans_formula": "get_p(get_TF_events_for_each_solution(stones_s, _solutions, True), 'stones')",
-            "ans_text": "_ans[0]"
+            "ans_text": "_ans[0]",
+            "ans_assertion": "len(_ans) == 1"
         }
     },
-    "desc": "地理课上，老师拿出一块矿石要同学辨认。{', '.join(', '.join(inner_list) for inner_list in get_desc(speech_s))}。老师最后说：\"你们{teacher_condition}。\"{q1}"
+    "desc": "地理课上，老师拿出一块矿石要同学辨认，可能是{'、'.join(stones)}之一。{', '.join(', '.join(inner_list) for inner_list in get_desc(speech_s))}。老师最后说：\"你们{teacher_condition}。\"{q1}"
 }

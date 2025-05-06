@@ -157,6 +157,19 @@ class DerivedSymbol(BaseModel):
     formula: Optional[str] = None
     desc: str = ""
 
+# 定义多个符号模板，每种符号的个数随机
+class DerivedSymbols(BaseModel):
+    """
+    定义衍生符号生成规则，用于创建基于现有符号的复杂符号组合
+
+    Attributes:
+        total (str): 总的符号个数
+        templates (List[DerivedSymbol]): 每个符号的模板
+    """
+    total: str
+    templates: List[DerivedSymbol]
+
+
 class BaseCondition(BaseModel):
     """
     基础约束条件定义，用于描述谜题的基本限制规则
@@ -246,6 +259,32 @@ class QuerySelection(BaseModel):
     max_answer_num: Optional[str] = None
     custom_cond: Optional[list] = []
 
+class PostGen(BaseModel):
+    """
+    在第一次算出问题解之后进行的初始化（适用于实际问题中的参数需要使用z3计算的情景）
+
+    Attributes:
+        post_gen_vars (Dict[str, str]): 从_sol（挑选的解）中选取值以定义新变量
+        post_gen_conditions (Dict[str, BaseCondition]): 定义新约束
+    """
+    post_gen_vars: Dict[str, str] = None
+    post_gen_conditions: Dict[str, BaseCondition] = None
+
+class Query(BaseModel):
+    """
+    定义问答题
+
+    Attributes:
+        desc (str): 问题描述
+        ans_formula (str): 答案生成公式
+        ans_text (str): 答案文本格式
+        ans_assertion (Optional[str]): 对答案的断言
+    """
+    desc: str  # 问题描述
+    ans_formula: str  # 答案生成公式
+    ans_text: str  # 答案文本格式
+    ans_assertion: Optional[str] = "len(_solutions) == 1" # 对答案的断言
+
 class PuzzleTemplate(BaseModel):
     """
     谜题模板主结构，整合所有组件定义
@@ -278,9 +317,9 @@ class PuzzleTemplate(BaseModel):
     derived_vars: Optional[Dict[str, str]] = None
     custom_operator: Optional[Dict[str, str]] = None
     defined_symbols: Dict[str, DefinedSymbol]
-    derived_symbols: Optional[Dict[str, Union[DerivedSymbol, dict]]] = None
+    derived_symbols: Optional[Dict[str, Union[DerivedSymbol, DerivedSymbols]]] = None
     base_conditions: Dict[str, BaseCondition]
     extra_conditions: Dict[str, ExtraCondition]
-    post_generation: Optional[dict] = None
-    query: Dict[str, Union[QuerySelection, dict]]
+    post_generation: Optional[PostGen] = None
+    query: Dict[str, Union[QuerySelection, Query]]
     desc: str

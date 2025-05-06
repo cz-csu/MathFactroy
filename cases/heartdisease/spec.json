@@ -16,8 +16,9 @@
         }
     },
     "derived_vars": {
-        "patients": "generate_letters(patient_num)",
-        "doctors": "generate_letters(doctor_num)",
+        "names": "get_faker(patient_num + doctor_num, 'name')",
+        "patients": "names[:patient_num]",
+        "doctors": "names[patient_num:]",
         "males": "[a for a, b in zip(patients, genders) if not b]",
         "children": "[a for a, b in zip(patients, is_adult) if b]"
     },
