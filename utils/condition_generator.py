@@ -4,6 +4,7 @@
 
 
 from z3 import *
+from utils.auxiliary_operator import CustomSym
 
 
 def gen_event_count_condition(events, fact, num=0):
@@ -17,6 +18,9 @@ def gen_event_count_condition(events, fact, num=0):
 
     if type(events) == dict:
         events = events.values()
+    elif isinstance(events, CustomSym):
+        events = events.to_list()
+        
     n = len(events)
     
     # 检查 num 的范围

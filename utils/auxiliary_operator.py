@@ -245,6 +245,12 @@ class CustomSym(dict):
         else:
             raise ValueError(f"Unsupported Z3 type: {type_str}")
 
+    def __len__(self):
+        return len(self._keys)
+
+    def __iter__(self):
+        return iter(self.to_list())
+
     def get(self, attr: str) -> List[Any]:
         """
         批量获取指定属性的所有变量实例
