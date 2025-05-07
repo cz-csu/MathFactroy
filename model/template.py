@@ -190,7 +190,7 @@ class ExtraCondition(BaseCondition):
     Attributes:
         init (Optional[list]): 多维数据源定义，格式同DerivedSymbol
         amount (Optional[list]): 各维度选取数量
-        order (Optional[List[bool]]): 排列方式配置
+        order (Optional[List[bool]]): 排列方式配置，默认全部为true
         init_cond (Optional[List[bool]]): 重复规则配置
         domain (Optional[str]): 总数量约束表达式
         domain_cond (bool): 全局重复规则

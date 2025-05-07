@@ -6,9 +6,9 @@
         }
     },
     "derived_vars": {
-        "names": "generate_letters(stu_num)",
+        "names": "get_faker(stu_num, 'name')",
         "names_desc": "'、'.join(names)",
-        "places": "generate_letters(stu_num)",
+        "places": "get_faker(stu_num, 'city')",
         "places_desc": "'，'.join([('一个是' + p + '人') for p in places])"
     },
     "defined_symbols": {
