@@ -6,8 +6,8 @@
         }
     },
     "derived_vars": {
-        "boys": "generate_letters(pair_num)",
-        "girls": "generate_letters(pair_num)"
+        "boys": "get_faker(pair_num, 'name_male')",
+        "girls": "get_faker(pair_num, 'name_female')"
     },
     "defined_symbols": {
         "pair_s": {

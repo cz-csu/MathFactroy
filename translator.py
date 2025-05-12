@@ -17,7 +17,7 @@ def init_program():
     exec("from random import randint, uniform\n", symlist)
     p = """from z3 import *
 from random import randint, uniform, sample
-from itertools import product
+import itertools
 from utils import *
 from collections.abc import Iterable
 import re
@@ -671,7 +671,7 @@ _solutions = []
 while _solver.check() == sat:
     model = _solver.model()  # 获取当前解
     _solutions.append(model)  # 保存解
-    if(len(_solutions) > 2000):
+    if(len(_solutions) > 6000):
         print("Too many solutions")
         raise Exception("too many solutions")
     

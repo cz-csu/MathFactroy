@@ -10,7 +10,7 @@
         }
     },
     "derived_vars": {
-        "names": "generate_letters(p_num)",
+        "names": "get_faker(p_num, 'name_male')",
         "name_desc": "'、'.join(names)"
     },
     "defined_symbols": {
@@ -67,5 +67,5 @@
             "ans_assertion": "len(_ans) <= 1"
         }
     },
-    "desc": "古代一位国王和他的{name_desc}五位将军一同出外打猎，各人的箭上都刻有自己的姓氏。打猎中， 一只鹿中箭倒下，但不知是何人所射。{'，'.join(get_desc(speeches_s))} {e2} {query}\n"
+    "desc": "古代一位国王和他的{name_desc} {p_num}位将军一同出外打猎，各人的箭上都刻有自己的姓氏。打猎中， 一只鹿中箭倒下，但不知是何人所射。{'，'.join(get_desc(speeches_s))} {e2} {query}\n"
 }

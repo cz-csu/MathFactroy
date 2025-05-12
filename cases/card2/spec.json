@@ -1,0 +1,71 @@
+{
+    "defined_vars": {
+        "pair_num": {
+            "type": "int",
+            "domain": "[4, 8]"
+        }
+    },
+    "derived_vars": {
+        "names": "get_faker(pair_num, 'name_male') + get_faker(pair_num, 'name_female')"
+    },
+    "defined_symbols": {
+        "p_s": {
+            "init": ["names"],
+            "type": "int"
+        },
+        "m_s": {
+            "init": ["names"],
+            "type": "int"
+        }
+    },
+    "derived_symbols": {
+    },
+    "base_conditions": {
+        "pair_domain": {
+            "formula": "And([And(x >= 0, x < pair_num) for x in p_s])"
+        },
+        "pair_distinct_male": {
+            "formula": "gen_event_count_condition([ p_s[x] for x in names[:pair_num] ], 'distinct')"
+        },
+        "pair_distinct_female": {
+            "formula": "gen_event_count_condition([ p_s[x] for x in names[pair_num:] ], 'distinct')"
+        },
+        "married_pair_domain": {
+            "formula": "And([And(x >= 0, x < pair_num) for x in m_s])"
+        },
+        "married_pair_distinct_male": {
+            "formula": "gen_event_count_condition([ m_s[x] for x in names[:pair_num] ], 'distinct')"
+        },
+        "married_pair_distinct_female": {
+            "formula": "gen_event_count_condition([ m_s[x] for x in names[pair_num:] ], 'distinct')"
+        },
+        "pair_not_married": {
+            "formula": "And([Implies(p_s[x] == p_s[y], m_s[x] != m_s[y]) for x in names[:pair_num] for y in names[pair_num:] ])"
+        }
+    },
+    "extra_conditions": {
+        "e1": {
+            "init": ["names[:pair_num]", "names[pair_num:]"],
+            "domain":"[1, pair_num // 2]",
+            "formula": "p_s[_sym[0]] == p_s[_sym[1]]",
+            "desc": "{_sym[0]}和{_sym[1]}一组。"
+        },
+        "e2": {
+            "init": ["names"],
+            "amount": ["2"],
+            "domain":"[pair_num // 2, pair_num - 1]",
+            "formula": "And([Implies(And(p_s[p] == p_s[_sym[0][0]]), m_s[p] == m_s[_sym[0][1]]) for p in names if p != _sym[0][0] and p != _sym[0][1] ])",
+            "desc": "{_sym[0][0]}的队友是{_sym[0][1]}的{'妻子' if _ind[0][0] < pair_num else '丈夫'}。",
+            "custom_cond": [{"scope": "domain", "fields": [0], "constraint": "lambda l: all([(item[0][0][0] < pair_num and item[0][0][1] < pair_num) or (item[0][0][0] >= pair_num and item[0][0][1] >= pair_num) for item in l])"}]
+        }
+    },
+    "query": {
+        "q1": {
+            "desc": "那么{'、'.join(names[:pair_num])}的妻子分别为：",
+            "ans_formula": "to_unique([[([p2 for p2 in names[pair_num:] if get_value(_model, m_s[p2]) == get_value(_model, m_s[p1])])[0] for p1 in names[:pair_num] ] for _model in _solutions])",
+            "ans_text": "','.join(_ans[0])",
+            "ans_assertion": "len(_ans) == 1"
+        }
+    },
+    "desc": "{'、'.join(names[:pair_num])}和他们的妻子玩扑克。这种扑克游戏有一种规则，夫妇两个不能一组。{extra_conditions} {q1}"
+}
