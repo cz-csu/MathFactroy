@@ -434,6 +434,12 @@ def get_value(sol, vars):
             return is_true(res)  # 确保布尔值正确转换
         elif isinstance(res, IntNumRef):
             return res.as_long()  # 将Z3整数转为Python int
+        elif isinstance(res, RatNumRef):
+            # Z3 有理数 → Python float（例如 Real 类型的解）
+            return float(res.as_decimal(10))
+        elif isinstance(res, AlgebraicNumRef):
+            # 处理代数数（罕见情况，可能需要近似）
+            return float(res.approx(10).as_decimal(10)[:-1])  # 取 10 位小数
         else:
             return res
 
@@ -694,7 +700,7 @@ def generate_random_list(size, ele_type, ele_domain, cond = []):
 
     参数:
         size (int): 数组长度。
-        ele_type (str): 数组中元素的类型，如 'int', 'bool', 'enum'。
+        ele_type (str): 数组中元素的类型，如 'int', 'bool', 'enum', 'float'。
         ele_domain (list or tuple): 元素的取值范围。例如：
 
             - int/float: 取值范围 [min, max]
@@ -739,7 +745,7 @@ def generate_random_list(size, ele_type, ele_domain, cond = []):
             elif ele_type == 'bool':
                 element = random.choice(ele_domain)
             elif ele_type == 'float':
-                element = random.uniform(ele_domain[0], ele_domain[1])
+                element = round(random.uniform(ele_domain[0], ele_domain[1]), 2)
             elif ele_type == 'enum':
                 element = random.choice(ele_domain)
             else:

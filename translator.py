@@ -15,13 +15,13 @@ def init_program():
     global symlist 
     symlist = {}
     exec("from random import randint, uniform\n", symlist)
-    p = """from z3 import *
+    p = """# -*- coding: utf-8 -*-
+from z3 import *
 from random import randint, uniform, sample
 import itertools
 from utils import *
 from collections.abc import Iterable
 import re
-_solver = Solver()
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
 """
     return p + "config = {}\n", p + "config = __config__\n"
@@ -394,7 +394,8 @@ def process_post_generation(Dict: dict):
     codegen = ""
     codeval = ""
     # 随机选取一个解，作为生成问题的基准
-    codesol = """for cond in _base_conditions:
+    codesol = """_solver = Solver()
+for cond in _base_conditions:
     _solver.add(cond)
 for cond in _extra_conditions:
     _solver.add(cond)
@@ -471,6 +472,29 @@ while _solver.check() == sat:
     codeval += codesol3
     return codegen, codeval
 
+def process_optimize(Dict: dict):
+    codegen = ""
+    codeval = ""
+    optimize_type = Dict["type"]
+    optimize_formula = Dict["formula"]
+    codesol = f"""_solver = Optimize()
+for cond in _base_conditions:
+    _solver.add(cond)
+for cond in _extra_conditions:
+    _solver.add(cond)
+_solver.{optimize_type}({optimize_formula})
+_solver_size = len(_solver.assertions())
+_solutions = []
+if _solver.check() == sat:
+    model = _solver.model()  # 获取当前解
+    _solutions.append(model)  # 保存解
+assert(len(_solutions) == 1)
+_solutions = _solutions[0]
+"""
+    codegen += codesol
+    codeval += codesol
+    codegen += "print(len(_solutions)) \n"
+    return codegen, codeval
 def process_query(Dict: dict):
     codegen = ""
     codeval = ""
@@ -661,8 +685,13 @@ def translator(spec: dict):
         res = process_post_generation(spec['post_generation'])
         codegen += res[0]
         codeval += res[1]
+    elif spec['optimize']:
+        res = process_optimize(spec['optimize'])
+        codegen += res[0]
+        codeval += res[1]
     else:
-        codesol = """for cond in _base_conditions:
+        codesol = """_solver = Solver()
+for cond in _base_conditions:
     _solver.add(cond)
 for cond in _extra_conditions:
     _solver.add(cond)

@@ -270,6 +270,16 @@ class PostGen(BaseModel):
     post_gen_vars: Dict[str, str] = None
     post_gen_conditions: Dict[str, BaseCondition] = None
 
+class Optimize(BaseModel):
+    """
+    仅用于优化问题，描述需要优化的目标
+    Attributes:
+        type (str): 优化类型，如"minimize"
+        formula (str): 需要优化的公式
+    """
+    type: str
+    formula: str
+
 class Query(BaseModel):
     """
     定义问答题
@@ -310,6 +320,7 @@ class PuzzleTemplate(BaseModel):
         post_generation (Optional[dict]): 后处理配置字典，包含：
             - post_gen_vars: 从解中提取的新变量
             - post_gen_conditions: 新增约束条件
+        optimize (Optional[Optimize]): 仅用于优化问题，描述需要优化的目标
         query (Dict[str, Union[QuerySelection, dict]]): 问题定义字典
         desc (str): 模板整体描述文本，用于生成题目前言
     """
@@ -321,5 +332,6 @@ class PuzzleTemplate(BaseModel):
     base_conditions: Dict[str, BaseCondition]
     extra_conditions: Dict[str, ExtraCondition]
     post_generation: Optional[PostGen] = None
+    optimize: Optional[Optimize] = None
     query: Dict[str, Union[QuerySelection, Query]]
     desc: str
