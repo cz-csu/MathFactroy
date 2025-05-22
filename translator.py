@@ -17,11 +17,12 @@ def init_program():
     exec("from random import randint, uniform\n", symlist)
     p = """# -*- coding: utf-8 -*-
 from z3 import *
-from random import randint, uniform, sample
+from random import randint, uniform, sample, choice
 import itertools
 from utils import *
 from collections.abc import Iterable
 import re
+set_option(timeout=15000)
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
 """
     return p + "config = {}\n", p + "config = __config__\n"
@@ -482,14 +483,20 @@ for cond in _base_conditions:
     _solver.add(cond)
 for cond in _extra_conditions:
     _solver.add(cond)
-_solver.{optimize_type}({optimize_formula})
+_optimize_type = f\"{optimize_type}\"
+if _optimize_type == 'minimize':
+    _solver.minimize({optimize_formula})
+else:
+    _solver.maximize({optimize_formula})
 _solver_size = len(_solver.assertions())
 _solutions = []
+print(_solver)
 if _solver.check() == sat:
     model = _solver.model()  # 获取当前解
     _solutions.append(model)  # 保存解
 assert(len(_solutions) == 1)
 _solutions = _solutions[0]
+print(_solutions)
 """
     codegen += codesol
     codeval += codesol
@@ -689,7 +696,7 @@ def translator(spec: dict):
         res = process_optimize(spec['optimize'])
         codegen += res[0]
         codeval += res[1]
-    else:
+    elif spec['calc_solution']:
         codesol = """_solver = Solver()
 for cond in _base_conditions:
     _solver.add(cond)
@@ -717,6 +724,10 @@ assert(len(_solutions) > 0)
         # if spec["assert_one_solution"]:
         #     codegen += "assert(len(_solutions) == 1)\n"
         #     codeval += "assert(len(_solutions) == 1)\n"
+    else:
+        codesol = "_solver_size = 0\n"
+        codegen += codesol
+        codeval += codesol
 
     # process query
     if 'defined_vars' in spec:
@@ -726,11 +737,15 @@ assert(len(_solutions) > 0)
 
     codegen += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
 
-    codegen += f"print(problem)"
+    codegen += f"print(problem)\n"
+
+    codegen += f"print(ans)"
 
     codeval += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
 
-    codeval += f"print(problem)"
+    codeval += f"print(problem)\n"
+
+    codeval += f"print(ans)"
 
     # with open("output.py", "w", encoding='utf-8') as fp:
     #     fp.write(codegen)
@@ -775,7 +790,8 @@ def process(puzzle_template, mode):
         "parameters": {
             "cond_num": cond_num,
             "sym_num": sym_num,
-            "sym_type":  sym_type
+            "sym_type":  sym_type,
+            **({"opt_solution": str(symlist_code['_solutions'])} if puzzle_template["optimize"] is not None else {})
         },
         "config": config
     }

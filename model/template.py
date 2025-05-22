@@ -317,6 +317,7 @@ class PuzzleTemplate(BaseModel):
             支持直接定义或嵌套模板组（DerivedSymbols）
         base_conditions (Dict[str, BaseCondition]): 基础约束字典
         extra_conditions (Dict[str, ExtraCondition]): 扩展约束字典
+        calc_solution (bool): 是否需要计算解，默认为True
         post_generation (Optional[dict]): 后处理配置字典，包含：
             - post_gen_vars: 从解中提取的新变量
             - post_gen_conditions: 新增约束条件
@@ -331,6 +332,7 @@ class PuzzleTemplate(BaseModel):
     derived_symbols: Optional[Dict[str, Union[DerivedSymbol, DerivedSymbols]]] = None
     base_conditions: Dict[str, BaseCondition]
     extra_conditions: Dict[str, ExtraCondition]
+    calc_solution: bool = True
     post_generation: Optional[PostGen] = None
     optimize: Optional[Optimize] = None
     query: Dict[str, Union[QuerySelection, Query]]

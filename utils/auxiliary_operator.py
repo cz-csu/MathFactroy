@@ -436,13 +436,22 @@ def get_value(sol, vars):
             return res.as_long()  # 将Z3整数转为Python int
         elif isinstance(res, RatNumRef):
             # Z3 有理数 → Python float（例如 Real 类型的解）
-            return float(res.as_decimal(10))
+            decimal_str = res.as_decimal(10)
+            # 去除末尾的问号（如果存在）
+            if decimal_str.endswith('?'):
+                decimal_str = decimal_str[:-1]
+            return float(decimal_str)
         elif isinstance(res, AlgebraicNumRef):
             # 处理代数数（罕见情况，可能需要近似）
             return float(res.approx(10).as_decimal(10)[:-1])  # 取 10 位小数
         else:
             return res
 
+def get_var_name(z3_var):
+    """
+    返回z3变量的字符串形式变量名
+    """
+    return z3_var.decl().name()
 def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[], order=[], init_cond=[], env={}):
     """
     生成满足多维约束的随机索引组合
@@ -692,7 +701,16 @@ def generate_letters(n):
     cnt += 1
     return [base + str(i + 1) for i in range(n)]
 
-import random
+def generate_var_names(n):
+    """
+    返回长度为n的默认变量名数组。当n <= 3时， 命名顺序为x, y, z; 当4 <= n <= 11时， 命名顺序为p, q, r, ...; 当n > 11时，命名顺序为x1, x2, ...
+    """
+    if n <= 3:
+        return ['x', 'y', 'z'][:n]
+    elif 3 < n <= 11:
+        return ['p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'][:n]
+    else:
+        return [f"x{i}" for i in range(1, n+1)]
 
 def generate_random_list(size, ele_type, ele_domain, cond = []):
     """

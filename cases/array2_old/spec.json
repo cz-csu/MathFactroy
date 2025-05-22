@@ -1,0 +1,63 @@
+{
+    "custom_operator": {
+        "calc": "lambda a0, ind, params, max_dim: sum([params[i] * ((calc(a0, ind - 1, params, max_dim) if ind > 0 else a0) ** i) for i in range(max_dim)])"
+    },
+    "defined_vars": {
+        "formula_num": {
+            "type": "int",
+            "domain": "[3, 5]"
+        },
+        "num_vars": {
+            "type": "int",
+            "domain": "[2, 2]"
+        },
+        "cond_params": {
+            "formula": "[generate_random_list(num_vars + 1, 'int', [-3, 3]) + [choice(['eq', 'gt', 'lt', 'ge', 'le'])] for i in range(formula_num)]"
+        },
+        "target_dim": {
+            "type": "int",
+            "domain": "[2, 2]"
+        },
+        "target_params": {
+            "formula": "[generate_random_list(target_dim, 'int', [-3, 3]) for i in range(num_vars)]"
+        },
+        "target_optimize_type": {
+            "type": "int",
+            "domain": "[0, 1]"
+        }
+    },
+    "derived_vars": {
+        "var_id": "generate_letters(num_vars)",
+        "cond_formula_desc": []
+    },
+    "defined_symbols": {
+        "vars": {
+            "init": ["var_id"],
+            "type": "real"
+        }
+    },
+    "derived_symbols": {
+
+    },
+    "base_conditions": {
+        "conds": {
+            "formula": "And([make_expr(params[-1], Sum([vars[var_id[i]] * params[i] for i in range(num_vars)]) + params[-2], 0) for params in cond_params])"
+        }        
+    },
+    "extra_conditions": {
+       
+    },
+    "optimize": {
+        "type": "{'minimize' if target_optimize_type else 'maximize'}",
+        "formula": "Sum([Sum([(vars[var_id[i]] ** (j + 1)) * target_params[i][j] for j in range(target_dim)]) for i in range(num_vars)])"
+    },
+    "query": {
+        "q1": {
+            "desc": "空格中应填的数是什么？",
+            "ans_formula": "initial if blank_pos == 0 else calc(initial, blank_pos, params, max_dim)",
+            "ans_text": "_ans",
+            "ans_assertion": "True"
+        }
+    },
+    "desc": "给定数列：{', '.join(nums)}. {q1}"
+}

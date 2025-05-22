@@ -1,0 +1,47 @@
+{
+    "custom_operator": {
+        "calc": "lambda x, params, max_dim: sum([params[i] * (x ** i) for i in range(max_dim)])"
+    },
+    "defined_vars": {
+        "p_num": {
+            "type": "int",
+            "domain": "[8, 10]"
+        },
+        "blank_pos": {
+            "type": "int",
+            "domain": "[0, p_num - 1]"
+        },
+        "max_dim": {
+            "type": "int",
+            "domain": "[5, 5]"
+        },
+        "params": {
+            "formula": "generate_random_list(max_dim, 'int', [-5, 5])"
+        }
+    },
+    "derived_vars": {
+        "nums": "[str(calc(i, params, max_dim)) if i != blank_pos else '___' for i in range(p_num)]"
+    },
+    "defined_symbols": {
+        
+    },
+    "derived_symbols": {
+
+    },
+    "base_conditions": {
+        
+    },
+    "extra_conditions": {
+       
+    },
+    "calc_solution": false,
+    "query": {
+        "q1": {
+            "desc": "空格中应填的数是什么？",
+            "ans_formula": "calc(blank_pos, params, max_dim)",
+            "ans_text": "_ans",
+            "ans_assertion": "True"
+        }
+    },
+    "desc": "给定数列：{', '.join(nums)}. {q1}"
+}
