@@ -281,8 +281,11 @@ class FormulaConfig:
                 raise ValueError(f"Unsupported node type: {node_type}")
 
         try:
+            # print("s: ", s)
             tokens = tokenize(s)
+            # print("tokens: ", tokens)
             parsed = parse(tokens)
+            # print("parsed: ", parsed)
             root = build_node(parsed)
             return cls(root, vars_num)
         except Exception as e:
@@ -290,7 +293,28 @@ class FormulaConfig:
 
 def generate_expr(vars_num, depth=0, max_depth=5, allow_const=True, 
                  force_var=False, parent_op=None, allow_power=True, max_const=10):
-    """生成表达式树"""
+    """
+    生成表达式树
+
+    参数:
+        vars_num (int): 变量个数，决定生成的变量索引范围（0到vars_num-1）
+        depth (int): 当前递归深度，用于控制表达式复杂度，默认为0
+        max_depth (int): 最大递归深度，控制表达式最大复杂度，默认为5
+        allow_const (bool): 是否允许生成常数项，默认为True
+        force_var (bool): 是否强制生成变量（当allow_const为False时自动生效），默认为False
+        parent_op (str): 父节点操作类型，用于某些操作的特殊处理，默认为None
+        allow_power (bool): 是否允许生成幂运算（x²或x³），默认为True
+        max_const (int): 生成常数的最大值，默认为10
+
+    返回:
+        Expression: 生成的表达式树对象（可能是Variable, Constant, Add, Subtract, Multiply或Power）
+        
+    注意:
+        1. 当depth >= max_depth时，会强制生成叶子节点（变量或常数）
+        2. 乘法运算会特殊处理，确保不会生成两个常数相乘的情况
+        3. 幂运算只允许x²或x³的形式
+        4. 加减法会防止生成两个常数相加/减的情况
+    """
     if depth >= max_depth:
         if force_var or not allow_const:
             return Variable(random.randint(0, vars_num - 1))
@@ -368,7 +392,22 @@ def generate_expr(vars_num, depth=0, max_depth=5, allow_const=True,
         return Add(left, right) if op_type == 'Add' else Subtract(left, right)
 
 def generate_formula(vars_num, is_cond=False, allow_power=True, max_depth=5):
-    """生成单个公式"""
+    """
+    生成单个数学公式表达式
+    
+    参数:
+        vars_num (int): 变量个数，决定生成的变量索引范围（0到vars_num-1）
+        is_cond (bool): 是否生成比较条件表达式（如x > 0），默认为False
+        allow_power (bool): 是否允许生成幂运算（x²或x³），默认为True
+        max_depth (int): 表达式树的最大深度，控制表达式复杂度，默认为5
+        
+    返回:
+        str: 序列化后的公式配置字符串
+        
+    注意:
+        1. 当is_cond为True时，会生成与0比较的条件表达式
+        2. 比较运算符从['<=', '>=', '==', '<', '>']中随机选择
+    """
     expr = generate_expr(vars_num, max_depth=max_depth, allow_power=allow_power)
     if is_cond:
         op = random.choice(['<=', '>=', '==', '<', '>'])
@@ -378,13 +417,26 @@ def generate_formula(vars_num, is_cond=False, allow_power=True, max_depth=5):
         return FormulaConfig(expr, vars_num).serialize()
 
 def generate_formulas(formula_num, vars_num, is_cond=False, allow_power=True, max_depth=5):
-    """生成指定数量的合法公式
+    """
+    生成指定数量的合法公式
     
-    Args:
-        formula_num: 需要生成的公式数量
-        vars_num: 变量数量
-        is_cond: 是否生成比较表达式（如x > 0）
-        allow_power: 是否允许使用幂运算（x²,x³等）
+    参数:
+        formula_num (int): 需要生成的公式数量
+        vars_num (int): 变量数量
+        is_cond (bool): 是否生成比较表达式（如x > 0），默认为False
+        allow_power (bool): 是否允许使用幂运算（x²,x³等），默认为True
+        max_depth (int): 表达式树的最大深度，控制表达式复杂度，默认为5
+        
+    返回:
+        list[str]: 包含所有有效公式的列表，每个元素是序列化后的公式配置字符串
+        
+    异常:
+        ValueError: 当无法生成任何有效公式时抛出
+        
+    注意:
+        1. 会进行多次尝试直到生成足够数量的有效公式或达到最大尝试次数
+        2. 每个生成的公式都会经过有效性验证
+        3. 确保不会生成重复的公式
     """
     def is_valid(formula, allow_power):
         try:
@@ -462,6 +514,25 @@ def generate_formulas(formula_num, vars_num, is_cond=False, allow_power=True, ma
     return valid_formulas
 
 def build_system(configs, vars, var_names=None):
+    """
+    构建方程系统，生成Z3表达式和LaTeX格式字符串
+    
+    参数:
+        configs (list[str]): 序列化后的公式配置列表
+        vars (list): Z3变量列表
+        var_names (list[str], optional): 变量名称列表，用于LaTeX输出
+        
+    返回:
+        dict: 包含以下键的字典:
+            - 'z3_expr': 所有公式的Z3表达式列表
+            - 'z3_constraint': 所有约束条件的列表
+            - 'latex_str': 系统的LaTeX格式字符串表示
+            
+    注意:
+        1. 当只有一个公式时，返回单个LaTeX表达式
+        2. 多个公式时会用cases环境包裹
+        3. 自动添加幂运算的正指数约束
+    """
     vars = list(vars)
     vars_num = len(vars)
     configs = [FormulaConfig.deserialize(config, vars_num=vars_num) for config in configs]
@@ -493,6 +564,20 @@ def build_system(configs, vars, var_names=None):
     }
 
 def get_formula_value(config, values): 
+    """
+    计算给定变量值时公式的值
+    
+    参数:
+        config (str): 序列化后的公式配置
+        values (list): 变量值列表，顺序对应变量索引
+        
+    返回:
+        float: 公式计算结果
+        
+    注意:
+        1. 变量值列表长度必须与公式中变量数量匹配
+        2. 会处理所有支持的运算类型（加减乘除、幂运算等）
+    """
     return FormulaConfig.deserialize(config, vars_num=len(values)).get_value(values)
 
 if __name__ == "__main__":
