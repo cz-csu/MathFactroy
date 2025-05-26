@@ -22,6 +22,8 @@ import itertools
 from utils import *
 from collections.abc import Iterable
 import re
+import os
+import sys
 set_option(timeout=15000)
 INDEX_PATTERN = re.compile(r'^__(\d+)__$')
 """
@@ -59,8 +61,23 @@ def process_custom_operator(Dict: dict):
     #     for line in lines:
     #         res += '\t' + line
     # return res + '\n\n'
+    def is_valid_path(path_str):
+        try:
+            _ = os.path.normpath(path_str)
+            return True
+        except (TypeError, AttributeError):
+            return False
+    
     res = ""
     for var in Dict:
+        if is_valid_path(Dict[var]):
+            if os.path.exists(Dict[var]):
+                _dirname = os.path.dirname(Dict[var])
+                _basename = os.path.basename(Dict[var]).split('.')[0]
+                res += f"sys.path.append(\"{_dirname}\")\nfrom {_basename} import {var}\n"
+                continue
+            else:
+                print(f"Warning: Path '{Dict[var]}' does not exist and will be parsed as a function.")
         res += f"{var} = {Dict[var]}\n"
     return res + '\n\n', res + '\n\n'
 
@@ -697,7 +714,7 @@ def translator(spec: dict):
         codegen += res[0]
         codeval += res[1]
     elif spec['calc_solution']:
-        codesol = """_solver = Solver()
+        codesol = f"""_solver = Solver()
 for cond in _base_conditions:
     _solver.add(cond)
 for cond in _extra_conditions:
@@ -707,7 +724,7 @@ _solutions = []
 while _solver.check() == sat:
     model = _solver.model()  # 获取当前解
     _solutions.append(model)  # 保存解
-    if(len(_solutions) > 6000):
+    if(len(_solutions) > {spec['max_solution']}):
         print("Too many solutions")
         raise Exception("too many solutions")
     

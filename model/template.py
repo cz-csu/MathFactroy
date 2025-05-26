@@ -308,9 +308,10 @@ class PuzzleTemplate(BaseModel):
             Value: 计算公式
         custom_operator (Optional[Dict[str, str]]): 自定义算子函数字典
             Key: 函数名
-            Value: 函数实现代码
+            Value: 函数实现代码或路径
             Example: {
-                "double": "lambda x: x * 2"
+                "double": "lambda x: x * 2",
+                "reformat": "utils/mathexpr_generator.py"
             }
         defined_symbols (Dict[str, DefinedSymbol]): 基础符号定义字典
         derived_symbols (Optional[Dict[str, Union[DerivedSymbol, dict]]]): 衍生符号规则字典
@@ -318,6 +319,7 @@ class PuzzleTemplate(BaseModel):
         base_conditions (Dict[str, BaseCondition]): 基础约束字典
         extra_conditions (Dict[str, ExtraCondition]): 扩展约束字典
         calc_solution (bool): 是否需要计算解，默认为True
+        max_solution (int): 解的最大个数
         post_generation (Optional[dict]): 后处理配置字典，包含：
             - post_gen_vars: 从解中提取的新变量
             - post_gen_conditions: 新增约束条件
@@ -333,6 +335,7 @@ class PuzzleTemplate(BaseModel):
     base_conditions: Dict[str, BaseCondition]
     extra_conditions: Dict[str, ExtraCondition]
     calc_solution: bool = True
+    max_solution: int = 6000
     post_generation: Optional[PostGen] = None
     optimize: Optional[Optimize] = None
     query: Dict[str, Union[QuerySelection, Query]]
