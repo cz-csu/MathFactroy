@@ -76,8 +76,8 @@ def process_custom_operator(Dict: dict):
                 _basename = os.path.basename(Dict[var]).split('.')[0]
                 res += f"sys.path.append(\"{_dirname}\")\nfrom {_basename} import {var}\n"
                 continue
-            else:
-                print(f"Warning: Path '{Dict[var]}' does not exist and will be parsed as a function.")
+            # else:
+            #     print(f"Warning: Path '{Dict[var]}' does not exist and will be parsed as a function.")
         res += f"{var} = {Dict[var]}\n"
     return res + '\n\n', res + '\n\n'
 
@@ -85,6 +85,9 @@ def process_derived_vars(Dict: dict):
     codegen = ""
     codeval = ""
     for var in Dict:
+        if 'generate_random_list' in Dict[var]:
+            codegen += "set_local_context(locals())\n"
+            codeval += "set_local_context(locals())\n"
         codegen += f"{var} = {Dict[var]}\n"
         codegen += f"config[\"{var}\"] = {var}\n"
         codeval += f"{var} = config[\"{var}\"]\n"
@@ -344,7 +347,10 @@ def process_base_conditions(Dict: dict):
     res += "_base_conditions = []\n"
     res += "base_conditions = \"\"\n"
     for item in Dict:
-        res += f"{item} = f\"{Dict[item]['desc']}\"\n"
+        if Dict[item]['desc']:
+            res += f"{item} = f\"{Dict[item]['desc']}\"\n"
+        else:
+            res += f"{item} = ''\n"
         res += f"base_conditions += {item}\n"
         res += f"_base_conditions.append({Dict[item]['formula']})\n"
     return res + '\n\n', res + '\n\n'

@@ -749,7 +749,7 @@ def generate_random_list(size, ele_type, ele_domain, cond = []):
     conditions = []
     for c in cond:
         try:
-            conditions.append(eval(c))
+            conditions.append(eval(c, {**(_user_context_global or {}),**(_user_context_local or {}),**globals()}))
         except:
             raise ValueError(f"Invalid condition string: {c}")
     
