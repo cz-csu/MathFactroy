@@ -53,7 +53,7 @@
             "desc": "({_index+1}) 是一位姓{names[_sym[0]]}的{ages[_sym[1]]}{genders[_sym[2]]}老师，教{subjects[_sym[3]]}课；"
         }
     },
-    "max_solutions": 1,
+    "max_solution": 1,
     "query": {
         "q1": {
             "desc": "由此可知，该老师是姓___的___年___老师，教___课。",
