@@ -16,7 +16,7 @@
             "domain": "[5, 5]"
         },
         "params": {
-            "formula": "_list(max_dim, 'int', [-5, 5])"
+            "formula": "generate_random_list(max_dim, 'int', [-5, 5])"
         }
     },
     "derived_vars": {
