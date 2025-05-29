@@ -426,8 +426,8 @@ def get_value(sol, vars):
     '''
     返回vars在z3-solver的解sol中的值
     '''
-    if isinstance(vars, (list, tuple)):
-        return [get_value(sol, item) for item in vars]
+    if isinstance(vars, (list, tuple, dict)):
+        return [get_value(sol, item) for item in list(vars)]
     else:
         res = sol[vars.decl()]
         if isinstance(res, BoolRef):
