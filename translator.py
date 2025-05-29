@@ -507,19 +507,22 @@ for cond in _base_conditions:
 for cond in _extra_conditions:
     _solver.add(cond)
 _optimize_type = f\"{optimize_type}\"
+_optimize_formula = {optimize_formula}
 if _optimize_type == 'minimize':
-    _solver.minimize({optimize_formula})
+    _solver.minimize(_optimize_formula)
 else:
-    _solver.maximize({optimize_formula})
+    _solver.maximize(_optimize_formula)
 _solver_size = len(_solver.assertions())
 _solutions = []
-print(_solver)
+_value = None
+# print(_solver)
 if _solver.check() == sat:
     model = _solver.model()  # 获取当前解
     _solutions.append(model)  # 保存解
+    _value = model.evaluate(_optimize_formula)
 assert(len(_solutions) == 1)
 _solutions = _solutions[0]
-print(_solutions)
+print(_solutions, _value)
 """
     codegen += codesol
     codeval += codesol
@@ -653,13 +656,13 @@ for _index, _opt in enumerate(_opts):
 query += {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert({Dict[q]['ans_assertion']})
-ans += str({Dict[q]['ans_text']})
+ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
             codeval += f"""
 query += {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert({Dict[q]['ans_assertion']})
-ans += str({Dict[q]['ans_text']})
+ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
     codeval += f"print(ans)\n"
     return codegen + '\n\n', codeval + '\n\n'
