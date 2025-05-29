@@ -31,7 +31,7 @@
             "domain_cond": true,
             "dim": 2,
             "dim_cond": [[0]],
-            "custom_cond": [{"scope": "dim", "fields": [1], "constraint": "lambda l: sum(subl[0] for subl in l) <= 1"}],
+            "custom_cond": [{"scope": "dim", "fields": [1], "constraint": "lambda l: sum(subl[0][0] for subl in l) <= 1"}],
             "formula": "make_expr(_sym[2], _sym[0], _sym[1])",
             "desc": "{students[_index]}说：\"这{\"是\" if _sym[1] else \"不是\"}{get_p(_sym[0], \"stones\")}\";"
         }

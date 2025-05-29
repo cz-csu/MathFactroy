@@ -17,6 +17,7 @@ import ast
 import contextvars
 from typing import Optional, List, Union, Any, Dict
 from itertools import product
+import copy
 
 class CustomSym(dict):
     """
@@ -421,7 +422,19 @@ def get_desc(sym):
         return type(sym)(get_desc(item) for item in sym)
     else:
         raise Exception(f"Cannot find the description of {sym}")
-    
+
+def get_data(sym):
+    """返回符号sym绑定的随机数据; 当sym为列表时，对每个元素如此做"""
+    # if isinstance(sym, (list, tuple)):
+    #     return type(sym)(get_desc(item) for item in sym)
+    key = _convert_to_hashable(sym)
+    # print(key, _sym_config)
+    if key in _sym_config:
+        return _sym_config[key]["data"]
+    elif isinstance(sym, (list, tuple)):
+        return type(sym)(get_data(item) for item in sym)
+    else:
+        raise Exception(f"Cannot find the binded data of {sym}") 
 def get_value(sol, vars):
     '''
     返回vars在z3-solver的解sol中的值
@@ -532,7 +545,7 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
         comb_dim = [[list(comb_item) for comb_item in comb] for comb in itertools.combinations(pool, dim)] # 4维 comb_num * dim * (len(c) * amount)
         combs.append(list(comb_dim)) # 5维 len(dim_cond) * comb_num * dim * (len(c) * amount)
     combs = list(itertools.product(*combs)) # 5维 product_num' * len(dim_cond) * dim * (len(c) * amount)
-    # combs = np.array(combs).tolist()
+    combs = np.array(combs).tolist()
     combs_new = [[[None for _l in range(subdim)] for _k in range(dim)] for i in range(len(combs))]
     for i in range(len(combs)):
         assert(len(combs[i]) == len(dim_cond))
@@ -542,11 +555,16 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
                 # 先合并倒数第二维
                 record_per_dim = combs[i][j][k]
                 new_record_per_dim = [None for _ in range(subdim)]
+                # print(i, j, k, record_per_dim, len(dim_cond[j]), len(record_per_dim))
                 assert(len(dim_cond[j]) == len(record_per_dim))
                 for l in range(len(dim_cond[j])):
                     field_idx = dim_cond[j][l]
-                    new_record_per_dim[field_idx] = record_per_dim[l]
-                combs[i][j][k] = new_record_per_dim # 5维 product_num' * len(dim_cond) * dim * subdim * amount
+                    new_record_per_dim[field_idx] = copy.deepcopy(record_per_dim[l])
+                # print(combs[i][j][k], new_record_per_dim, combs[1][0][0])
+                combs[i][j][k] = copy.deepcopy(new_record_per_dim) # 5维 product_num' * len(dim_cond) * dim * subdim * amount
+                # print(combs[i][j][k], new_record_per_dim, combs[1][0][0])
+    for i in range(len(combs)):
+        assert(len(combs[i]) == len(dim_cond))
         # 再对dim_cond进行合并
         for k in range(dim):
             merged = [None for _ in range(subdim)]
@@ -563,13 +581,12 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
     custom_domain_cond = list(filter(lambda item: item['scope'] == 'domain', custom_cond))
     def init_filter(candidate_comb): # 先对已经能判断的dim类custom condition进行一遍预过滤
         ok = True
+        # print(candidate_comb)
         for cond in custom_dim_cond:
             if set(cond["fields"]).issubset(set(flat_dim_cond)): # 如果当前cond涉及到的fields全部已经随机过，执行过滤
                 l = []
                 for row in candidate_comb:
-                    for idx, item in enumerate(row):
-                        if idx in cond["fields"]:
-                            l.append(item)
+                    l.append([item for idx, item in enumerate(row) if idx in cond["fields"]])
                 func = eval(cond["constraint"])
                 # print(l, func(l))
                 if not func(l):
@@ -599,7 +616,7 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
                 assert(len(field_idxs) == len(record_per_dim))
                 for l in range(len(field_idxs)):
                     field_idx = field_idxs[l]
-                    new_record_per_dim[field_idx] = record_per_dim[l]
+                    new_record_per_dim[field_idx] = copy.deepcopy(record_per_dim[l])
                 combs[i][j] = new_record_per_dim # 4维 comb_num * dim * subdim * amount
         
         combs = list(itertools.product(combs_new, combs)) # 5维 product_num' * 2 * dim * subdim * amount

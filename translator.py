@@ -170,7 +170,7 @@ for _sym in _pool_vals:
     {sym}.append(_s)
     _desc.append(_d)
     _index += 1
-    store_sym_config(_s, {{"desc": _d}})
+    store_sym_config(_s, {{"desc": _d, "data": _sym}})
 """
             codeval += f"""
 # Generate Symbols for Template #{i}
@@ -186,7 +186,7 @@ for _sym in _pool_vals:
     {sym}.append(_s)
     _desc.append(_d)
     _index += 1
-    store_sym_config(_s, {{"desc": _d}})
+    store_sym_config(_s, {{"desc": _d, "data": _sym}})
 """
         else:
             codegen += f"""
@@ -201,7 +201,7 @@ for _pool_vals_domain in _pool_vals:
         _d = f\"\"\"{ext(template['desc'])}\"\"\"
         _ss.append(_s)
         _dd.append(_d)
-        store_sym_config(_s, {{"desc": _d}})
+        store_sym_config(_s, {{"desc": _d, "data": _sym}})
     {sym}.append(_ss)
     _desc.append(_dd)
     _index += 1
@@ -222,17 +222,17 @@ for  _index, _pool_vals_domain in enumerate(_pool_vals):
         _d = f\"\"\"{ext(template['desc'])}\"\"\"
         _ss.append(_s)
         _dd.append(_d)
-        store_sym_config(_s, {{"desc": _d}})
+        store_sym_config(_s, {{"desc": _d, "data": _sym}})
     {sym}.append(_ss)
     _desc.append(_dd)
     _index += 1
 """
 
     codegen += f"""
-store_sym_config({sym}, {{"desc": _desc}})
+store_sym_config({sym}, {{"desc": _desc, "data": _pool_vals}})
 """
     codeval += f"""
-store_sym_config({sym}, {{"desc": _desc}})
+store_sym_config({sym}, {{"desc": _desc, "data": _pool_vals}})
 """
     return codegen, codeval
 
@@ -272,9 +272,9 @@ for _index, _sym in enumerate(_pool_vals):
     _d = f\"\"\"{ext(template['desc'])}\"\"\"
     {sym}.append(_s)
     _desc.append(_d)
-store_sym_config({sym}, {{\"desc\": _desc}})
+store_sym_config({sym}, {{\"desc\": _desc, \"data\": _pool_vals}})
 for _index, _sym in enumerate({sym}):
-    store_sym_config(_sym, {{\"desc\": _desc[_index]}})
+    store_sym_config(_sym, {{\"desc\": _desc[_index], \"data\": _pool_vals[_index]}})
 """
         codeval += f"""
 _domain = {template['domain']}
@@ -290,9 +290,9 @@ for _index, _sym in enumerate(_pool_vals):
     _d = f\"\"\"{ext(template['desc'])}\"\"\"
     {sym}.append(_s)
     _desc.append(_d)
-store_sym_config({sym}, {{\"desc\": _desc}})
+store_sym_config({sym}, {{\"desc\": _desc, \"data\": _pool_vals}})
 for _index, _sym in enumerate({sym}):
-    store_sym_config(_sym, {{\"desc\": _desc[_index]}})
+    store_sym_config(_sym, {{\"desc\": _desc[_index], \"data\": _pool_vals[_index]}})
 """
     else:
         codegen += f"""
@@ -309,10 +309,10 @@ for  _index, _pool_vals_domain in enumerate(_pool_vals):
         _dd.append(_d)
     {sym}.append(_ss)
     _desc.append(_dd)
-store_sym_config({sym}, {{\"desc\": _desc}})
+store_sym_config({sym}, {{\"desc\": _desc, \"data\": _pool_vals}})
 for _idx_domain, _sym_d in enumerate({sym}):
     for _idx_dim, _sym in enumerate(_sym_d):
-        store_sym_config(_sym, {{\"desc\": _desc[_idx_domain][_idx_dim]}})
+        store_sym_config(_sym, {{\"desc\": _desc[_idx_domain][_idx_dim], \"data\": _pool_vals[_idx_domain][_idx_dim]}})
 """
         codeval += f"""
 _domain = {template['domain']}
@@ -333,10 +333,10 @@ for  _index, _pool_vals_domain in enumerate(_pool_vals):
         _dd.append(_d)
     {sym}.append(_ss)
     _desc.append(_dd)
-store_sym_config({sym}, {{\"desc\": _desc}})
+store_sym_config({sym}, {{\"desc\": _desc, \"data\": _pool_vals}})
 for _idx_domain, _sym_d in enumerate({sym}):
     for _idx_dim, _sym in enumerate(_sym_d):
-        store_sym_config(_sym, {{\"desc\": _desc[_idx_domain][_idx_dim]}})
+        store_sym_config(_sym, {{\"desc\": _desc[_idx_domain][_idx_dim], \"data\": _pool_vals[_idx_domain][_idx_dim]}})
 """
 
     

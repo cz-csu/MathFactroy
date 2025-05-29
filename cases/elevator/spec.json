@@ -2,11 +2,11 @@
     "defined_vars": {
         "f_num": {
             "type": "int",
-            "domain": "[10, 30]"
+            "domain": "[10, 50]"
         },
         "p_num": {
             "type": "int",
-            "domain": "[10, 20]"
+            "domain": "[10, 40]"
         },
         "down_penalty": {
             "type": "int",
