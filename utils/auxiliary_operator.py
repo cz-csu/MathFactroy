@@ -655,7 +655,7 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
                 return False
         return True
     
-    max_attempts = 100  # 设定最大尝试次数
+    max_attempts = 1000  # 设定最大尝试次数
 
     # 原有条件检查（确保domain_cond为True时有足够元素）
     if domain_cond and len(combs_new) < domain:
