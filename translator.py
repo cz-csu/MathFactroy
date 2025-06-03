@@ -99,17 +99,29 @@ def process_derived_vars(Dict: dict):
 def process_defined_symbols(Dict: dict):
     res = ""
     for sym in Dict:
-        types = Dict[sym]["type"]
-        type_text = '[' + ', '.join([f"\"{item}\"" for item in types]) + ']' if isinstance(types, list) else f"\"{types}\""
-        descs = Dict[sym]["desc"]
-        desc_text = '[' + ', '.join([f"\"{item}\"" for item in descs]) + ']' if isinstance(descs, list) else f"\"{descs}\""
-        init = Dict[sym]['init']
-        init_text = '{' + ', '.join([f"\"{s}\": {s}" for s in init]) + '}'
-        attr = Dict[sym]['attr']
-        attr_text = None if attr is None else '[' + ', '.join([f"\"{item}\"" for item in attr]) + ']'
-        # res += f"{var} = {{{type_text}(str(item)) for item in {Dict[var]['init'][1:-1] if len(init) == 1 else 'product(' + Dict[var]['init'][1:-1] + ')'}}}\n"
+        if 'init' in Dict[sym]:
+            types = Dict[sym]["type"]
+            type_text = '[' + ', '.join([f"\"{item}\"" for item in types]) + ']' if isinstance(types, list) else f"\"{types}\""
+            descs = Dict[sym]["desc"]
+            desc_text = '[' + ', '.join([f"\"{item}\"" for item in descs]) + ']' if isinstance(descs, list) else f"\"{descs}\""
+            init = Dict[sym]['init']
+            init_text = '{' + ', '.join([f"\"{s}\": {s}" for s in init]) + '}'
+            attr = Dict[sym]['attr']
+            attr_text = None if attr is None else '[' + ', '.join([f"\"{item}\"" for item in attr]) + ']'
+            # res += f"{var} = {{{type_text}(str(item)) for item in {Dict[var]['init'][1:-1] if len(init) == 1 else 'product(' + Dict[var]['init'][1:-1] + ')'}}}\n"
 
-        res += f"{sym} = CustomSym(\"{sym}\", {init_text}, {attr_text}, {type_text}, {desc_text})\n"
+            res += f"{sym} = CustomSym(\"{sym}\", {init_text}, {attr_text}, {type_text}, {desc_text})\n"
+        # elif 'type' in Dict[sym]:
+        #     if 'formula' in Dict[sym]:
+        #         print(f"Warning: The 'formula' field of symbol {sym} is ignored.")
+        #     if Dict[sym]["type"] not in ["int", "bool", "real"]:
+        #         raise Exception(f"{sym}: Type {Dict[sym]["type"]} is not supported")
+        #     type_text = "Int" if Dict[sym]["type"] == 'int' else "Bool" if Dict[sym]["type"] == 'bool' else 'Real'
+        #     res += f"{sym} = {type_text}(\"{sym}\")\n"
+        # elif 'formula' in Dict[sym]:
+        #     res += f"{sym} = {Dict[sym]['formula']}\n"
+        # else:
+        #     raise Exception(f"Error: Failed to parse {sym}")
 
     return res + '\n\n', res + '\n\n'
 
@@ -416,7 +428,7 @@ extra_conditions += ({item}.desc if {item}.desc else '') + '; '
 """
     return codegen + '\n\n', codeval + '\n\n'
 
-def process_post_generation(Dict: dict):
+def process_post_generation(Dict: dict, calc_solution=True):
     codegen = ""
     codeval = ""
     # 随机选取一个解，作为生成问题的基准
@@ -463,39 +475,44 @@ config["{sym}"] = {sym}
 {sym} = config["{sym}"]
 """
     # 对于post_gen_condition中的每个条件，代入新问题
-    if Dict["post_gen_conditions"]:
-        codesol2 = ""
-        for item in Dict["post_gen_conditions"]:
-            codesol2 += f"""
-{item} = f\"{Dict["post_gen_conditions"][item]['desc']}\"
-_post_gen_conditions.append({Dict["post_gen_conditions"][item]['formula']})
-post_gen_conditions += {item} + ';'
-"""
-        codegen += codesol2
-        codeval += codesol2
-            
-    codesol3 = """
-_solver.reset()
-for cond in _base_conditions:
-    _solver.add(cond)
-for cond in _extra_conditions:
-    _solver.add(cond)
-for cond in _post_gen_conditions:
-    _solver.add(cond)
-_solver_size = len(_solver.assertions())
-_solutions = []
-while _solver.check() == sat:
-    model = _solver.model()  # 获取当前解
-    _solutions.append(model)  # 保存解
-    
-    # 添加排除条件：排除当前解的所有变量赋值
-    block = []
-    for var in model:
-        block.append(var() != model[var])  # 对每个变量添加反向约束
-    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
-"""
-    codegen += codesol3
-    codeval += codesol3
+    if calc_solution:
+        if Dict["post_gen_conditions"]:
+            codesol2 = ""
+            for item in Dict["post_gen_conditions"]:
+                codesol2 += f"""
+    {item} = f\"{Dict["post_gen_conditions"][item]['desc']}\"
+    _post_gen_conditions.append({Dict["post_gen_conditions"][item]['formula']})
+    post_gen_conditions += {item} + ';'
+    """
+            codegen += codesol2
+            codeval += codesol2
+                
+        codesol3 = """
+    _solver.reset()
+    for cond in _base_conditions:
+        _solver.add(cond)
+    for cond in _extra_conditions:
+        _solver.add(cond)
+    for cond in _post_gen_conditions:
+        _solver.add(cond)
+    _solver_size = len(_solver.assertions())
+    _solutions = []
+    while _solver.check() == sat:
+        model = _solver.model()  # 获取当前解
+        _solutions.append(model)  # 保存解
+        
+        # 添加排除条件：排除当前解的所有变量赋值
+        block = []
+        for var in model:
+            block.append(var() != model[var])  # 对每个变量添加反向约束
+        _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+    """
+        codegen += codesol3
+        codeval += codesol3
+    else:
+        codesol3 = "_solver_size = 0\n"
+        codegen += codesol3
+        codeval += codesol3
     return codegen, codeval
 
 def process_optimize(Dict: dict):
@@ -717,7 +734,7 @@ def translator(spec: dict):
         codeval += res[1]
 
     if spec['post_generation']:
-        res = process_post_generation(spec['post_generation'])
+        res = process_post_generation(spec['post_generation'], calc_solution=spec['calc_solution'])
         codegen += res[0]
         codeval += res[1]
     elif spec['optimize']:

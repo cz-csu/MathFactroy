@@ -1117,12 +1117,14 @@ def sort_solutions(solutions, key_func=None):
             key = []
             for var in vars:
                 val = model[var]
+                # 将所有值统一转换为字符串
                 if isinstance(val, IntNumRef):
-                    key.append(val.as_long())
+                    key.append(str(val.as_long()))
                 elif isinstance(val, BoolRef):
-                    key.append(is_true(val))
+                    # 将布尔值转换为字符串 "True" 或 "False"
+                    key.append(str(is_true(val)))
                 elif isinstance(val, BitVecNumRef):
-                    key.append(val.as_signed_long())
+                    key.append(str(val.as_signed_long()))
                 else:
                     key.append(str(val))  # 其他类型转为字符串
             return tuple(key)
