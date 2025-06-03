@@ -44,6 +44,8 @@ def process_defined_vars(Dict: dict):
     for var in Dict:
         # val = resolve_rand(Dict[var]["domain"], Dict[var]["type"] == "int")
         if Dict[var]["formula"]:
+            if 'generate_random_list' in Dict[var]["formula"]:
+                codegen += "set_local_context(locals())\n"
             codegen += f"{var} = {Dict[var]['formula']}\n"
         else:
             codegen += f"{var} = randint({Dict[var]['domain'][1:-1]})\n"
