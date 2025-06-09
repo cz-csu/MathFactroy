@@ -672,13 +672,13 @@ for _index, _opt in enumerate(_opts):
     
         else:
             codegen += f"""
-query += {q}.desc
+query += \"{cnt}. \" + {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert({Dict[q]['ans_assertion']})
 ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
             codeval += f"""
-query += {q}.desc
+query += \"{cnt}. \" + {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert({Dict[q]['ans_assertion']})
 ans += str({Dict[q]['ans_text']}) + \'\\n\'

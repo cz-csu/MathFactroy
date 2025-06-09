@@ -545,7 +545,8 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
         comb_dim = [[list(comb_item) for comb_item in comb] for comb in itertools.combinations(pool, dim)] # 4维 comb_num * dim * (len(c) * amount)
         combs.append(list(comb_dim)) # 5维 len(dim_cond) * comb_num * dim * (len(c) * amount)
     combs = list(itertools.product(*combs)) # 5维 product_num' * len(dim_cond) * dim * (len(c) * amount)
-    combs = np.array(combs).tolist()
+    combs = [[subitem for subitem in item] for item in combs]  # Remove outer tuples
+    # combs = np.array(combs).tolist()
     combs_new = [[[None for _l in range(subdim)] for _k in range(dim)] for i in range(len(combs))]
     for i in range(len(combs)):
         assert(len(combs[i]) == len(dim_cond))
