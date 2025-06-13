@@ -56,9 +56,9 @@
     "max_solution": 1,
     "query": {
         "q1": {
-            "desc": "由此可知，该老师是姓___的___年___老师，教___课。",
+            "desc": "由此可知，该老师是姓___的___年___老师，教___课。（用逗号分隔输出每空答案，如\\\"张,中,男,数学\\\"）",
             "ans_formula": "get_value(_solutions[0], list(vars))",
-            "ans_text": "','.join([names[_ans[0]], ages[_ans[1]], genders[_ans[2]], subjects[_ans[3]]])",
+            "ans_text": "','.join([names[_ans[0]], ages[_ans[1]][:-1], genders[_ans[2]], subjects[_ans[3]]])",
             "ans_assertion": "all([isinstance(v, int) for v in _ans])"
         }
     },

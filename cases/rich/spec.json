@@ -49,13 +49,14 @@
     },
     "extra_conditions": {
     },
+    "max_solution": 1,
     "query": {
         "q1": {
-            "desc": "父亲从{p_num}个儿子的对话中知道了这个有钱的儿子，并且借到了钱。你知道哪个儿子有钱吗？",
+            "desc": "父亲从{p_num}个儿子的对话中知道了这个有钱的儿子，并且借到了钱。你知道哪{'个' if sum([get_value(_solutions[0], names_s[p]) for p in names]) == 1 else '些'}儿子有钱吗？",
             "ans_formula": "to_unique([[p for p in names if get_value(_model, names_s[p])] for _model in _solutions])",
             "ans_text": "str(_ans[0])",
             "ans_assertion": "len(_ans) == 1 and len(_ans[0]) > 0"
         }
     },
-    "desc": "父亲想向他的{p_num}个儿子借钱，他不知道哪个儿子有钱，但他知道，兄弟之间彼此知道底细，且{base}{'，'.join(get_desc(speeches_s))}。{q1}\n"
+    "desc": "父亲想向他的{p_num}个儿子借钱，他不知道哪{'个' if len(_ans[0]) == 1 else '些'}儿子有钱，但他知道，兄弟之间彼此知道底细，且{base}{'，'.join(get_desc(speeches_s))}。{q1}\n"
 }
