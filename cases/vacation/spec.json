@@ -6,7 +6,7 @@
         },
         "m_num": {
             "type": "int",
-            "domain": "[2, 4]"
+            "domain": "[2, p_num - 1]"
         },
         "q_month": {
             "type": "int",
@@ -43,6 +43,12 @@
         "hold_girl_distinct": {
             "formula": "And([Distinct([hold[(n, m)].get('girl') for n in names]) for m in months])"
         },
+        "cant_hold_own_boy": {
+            "formula": "And([hold[(names[i], m)].get('boy') != i for i in range(p_num) for m in months])"
+        },
+        "cant_hold_own_girl": {
+            "formula": "And([hold[(names[i], m)].get('girl') != i for i in range(p_num) for m in months])"
+        },
         "boy_girl_distinct_between_month": {
             "formula": "And([And(hold[(n, m1)].get('boy') != hold[(n, m2)].get('boy'), hold[(n, m1)].get('girl') != hold[(n, m2)].get('girl')) for n in names for m1 in months for m2 in months if m1 != m2])"
         },
@@ -55,11 +61,12 @@
             "init": ["names", "months", "['boy', 'girl']"],
             "amount": ["2", "1", "1"],
             "order": [true, false, false],
-            "domain": "[int(p_num * m_num * 1.5), p_num * m_num * 2 - 1]",
+            "domain": "[2, p_num * m_num * 2 - 1]",
             "formula": "hold[(_sym[0][1], _sym[1][0])].get(_sym[2][0]) == _ind[0][0]",
             "desc": "第{_ind[1][0] + 1}个月中{_sym[0][0]}的{'儿子' if _sym[2][0] == 'boy' else '女儿'}住在{_sym[0][1]}家；"
         }
     },
+    "max_solution": 1,
     "query": {
         "q1": {
             "desc": "请问，第{q_month + 1}个月时，{','.join(names)}的{'儿子' if q_gender else '女儿'}都在谁家度假？用逗号分隔依次输出所在家的名字。",
