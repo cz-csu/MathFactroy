@@ -1,4 +1,15 @@
+# External.py
+# -------------------
+# Put custom functions here, and then you can import them into the specification file through the "custom_operator" field.
+# Example:
+# "custom_operator": {
+#     "generate_sudoku": "utils/external.py",
+#     "generate_sudoku_positions": "utils/external.py"
+# }
+
 import random
+
+# Auxiliary functions for the Sudoku puzzle
 def is_valid(grid, row, col, num):
     """检查数字num是否可以放在grid[row][col]位置"""
     # 检查行
@@ -114,3 +125,51 @@ def generate_sudoku_positions(n):
     matrix = generate_sparse_matrix(n)
     nonzero_indices = get_nonzero_indices(matrix)
     return nonzero_indices
+
+# Auxiliary functions for the Ant puzzle
+def pos_A(t, S, v):
+    # 输入时间t，两地距离，A的速度，返回t时间A的位置，行走的总距离，以及行走的朝向
+    d = v * t
+    times = int(d // S)
+    if times % 2 == 0:
+        return d % S, d, "right"
+    else:
+        return S - (d % S), d, "left"
+
+def pos_B(t, S, v):
+    d = v * t
+    times = int(d // S)
+    if times % 2 == 0:
+        return S - (d % S), d, "left"
+    else:
+        return d % S, d, "right"
+
+def find_nth_meeting(n, S, a, b, dt=0.0001, max_t=1000):
+    meetings = []
+    t = 0
+    last_met = False
+    last_abs = S
+
+    while len(meetings) < n or (len(meetings) == n and last_met):
+        pA, sA, dirA = pos_A(t, S, a)
+        pB, sB, dirB = pos_B(t, S, b)
+        meeting_type = "反向" if dirA != dirB else "同向"
+
+        this_abs = abs(pA - pB)
+        if this_abs < 0.1:  # 相遇
+            if last_met:
+                if this_abs < last_abs:
+                    meetings[-1] = (t, pA, pB, sA, sB, dirA, dirB, meeting_type)
+                    last_abs = this_abs
+            else:
+                meetings.append((t, pA, pB, sA, sB, dirA, dirB, meeting_type))
+                last_abs = this_abs
+                last_met = True
+        else:
+            last_met = False
+
+        t += dt
+
+        if t > max_t:
+            break  # 防止无限循环
+    return meetings
