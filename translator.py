@@ -870,7 +870,62 @@ def repeat_process(puzzle_spec_path, output_path, new_puzzles_num=100, mode = "-
                 # break
                 continue
     return True 
-    
+
+def process_with_config(puzzle_spec_path, output_path, config_file):
+    puzzle_template = None
+    try:
+        with open(puzzle_spec_path, "r", encoding="utf-8") as file:
+            content = file.read()
+            puzzle_template = PuzzleTemplate.model_validate_json(content)
+            # puzzle_template_json = puzzle_template.model_dump_json(indent=2)  # 转换为 JSON str
+            puzzle_template = puzzle_template.model_dump()  # 转换为 JSON Data
+    except Exception as e:
+        print(e)
+
+    if not puzzle_template:
+        return False
+
+    codegen, codeval = translator(puzzle_template)
+    codeval = codeval.replace("__config__", config_file)
+
+    # for debug
+    if '-t' in mode:
+        with open("output.py", "w", encoding="utf-8") as output_file:
+            output_file.write(codeval)
+
+    symlist_code = {}
+    #   print(config)
+    exec(codeval, symlist_code)
+    problem = symlist_code["problem"]
+    answer = symlist_code["ans"]
+    sym_num = 0
+    for var in puzzle_template["defined_symbols"]:
+        sym_num += len(symlist_code[var])
+    sym_type = list(set(
+        item 
+        for v in puzzle_template["defined_symbols"].values() 
+        for item in (v["type"] if isinstance(v["type"], list) else [v["type"]])
+    ))
+    cond_num = int(symlist_code["_solver_size"])
+    res = {
+        "problem": problem,
+        "answer": answer,
+        "solution": codeval,
+        "parameters": {
+            "cond_num": cond_num,
+            "sym_num": sym_num,
+            "sym_type":  sym_type,
+            **({"opt_solution": str(symlist_code['_solutions'])} if puzzle_template["optimize"] is not None else {})
+        },
+        "config": config_file
+    }
+
+    with open(output_path, "w", encoding="utf-8") as output_file:
+        try:
+            output_file.write(json.dumps(res, ensure_ascii=False) + '\n')
+        except Exception as e:
+            raise e
+
 
 if __name__ == "__main__":
 
@@ -886,6 +941,9 @@ if __name__ == "__main__":
                         help="Enable continuous search")
     parser.add_argument('-o', '--output', 
                         help="Specify output file name")
+    parser.add_argument('-g', '--config', 
+                        help="Specify configuration file",
+                        required=False)
     args = parser.parse_args()
 
     mode =  []
@@ -909,4 +967,12 @@ if __name__ == "__main__":
         output_path = args.output if args.output else os.path.join(os.path.dirname(puzzle_spec_path), "output.jsonl")
         mode.append("-t")
     
-    repeat_process(puzzle_spec_path, output_path, new_puzzles_num, mode)
+    if args.config:
+        try:
+            with open(args.config, "r", encoding="utf-8") as file:
+                config_file = file.read()
+        except Exception as e:
+            print(e)
+        process_with_config(puzzle_spec_path, output_path, config_file)
+    else:
+        repeat_process(puzzle_spec_path, output_path, new_puzzles_num, mode=mode)
