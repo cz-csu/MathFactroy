@@ -173,3 +173,17 @@ def find_nth_meeting(n, S, a, b, dt=0.0001, max_t=1000):
         if t > max_t:
             break  # 防止无限循环
     return meetings
+
+# Auxiliary functions for the score puzzle
+def count_possible_scores(total_questions, correct_score, no_answer_score, wrong_score):
+    possible_scores = set()
+
+    for a in range(total_questions + 1):  # 答对的题数
+        for b in range(total_questions - a + 1):  # 不答的题数
+            c = total_questions - a - b  # 答错的题数
+            total = correct_score * a + no_answer_score * b + wrong_score * c
+            if total < 0:
+                total = 0
+            possible_scores.add(total)
+
+    return len(possible_scores)

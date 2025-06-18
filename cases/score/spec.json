@@ -1,0 +1,48 @@
+{
+    "custom_operator": {
+        "count_possible_scores": "utils/external.py"
+    },
+    "defined_vars": {
+        "num": {
+            "type": "int",
+            "domain": "[6, 20]"
+        },
+        "correct_score": {
+            "type": "int",
+            "domain": "[2, 6]"
+        },
+        "noresponse_score": {
+            "type": "int",
+            "domain": "[-2, 0]"
+        },
+        "incorrect_score": {
+            "type": "int",
+            "domain": "[-5, noresponse_score - 1]"
+        }
+    },
+    "derived_vars": {
+        "score_num": "count_possible_scores(num, correct_score, noresponse_score, incorrect_score)"
+    },
+    "defined_symbols": {
+        
+    },
+    "derived_symbols": {
+
+    },
+    "base_conditions": {
+        
+    },
+    "extra_conditions": {
+       
+    },
+    "calc_solution": false,
+    "query": {
+        "q1": {
+            "desc": "则共有多少种不同的总分？",
+            "ans_formula": "score_num",
+            "ans_text": "_ans",
+            "ans_assertion": "True"
+        }
+    },
+    "desc": "某次数学竞赛共有{num}道选择题，每道题答对得{correct_score}分，不答得{noresponse_score}分，答错扣{incorrect_score}分。当总分出现负值时，阅卷系统将自动把总分归为零分，{q1}"
+}
