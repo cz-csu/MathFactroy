@@ -89,7 +89,7 @@
         "q1": {
             "desc": "住中间房间的人是谁？",
             "ans_formula": "to_unique([[p for p in names if get_value(_model, p_s[p].get('room')) == half_p_num] for _model in _solutions])",
-            "ans_text": "_ans[0]",
+            "ans_text": "_ans[0][0]",
             "ans_assertion": "len(_ans) == 1"
         }
     },
