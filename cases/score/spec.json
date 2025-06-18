@@ -44,5 +44,5 @@
             "ans_assertion": "True"
         }
     },
-    "desc": "某次数学竞赛共有{num}道选择题，每道题答对得{correct_score}分，不答得{noresponse_score}分，答错扣{incorrect_score}分。当总分出现负值时，阅卷系统将自动把总分归为零分，{q1}"
+    "desc": "某次数学竞赛共有{num}道选择题，每道题答对得{correct_score}分，不答扣{-noresponse_score}分，答错扣{-incorrect_score}分。当总分出现负值时，阅卷系统将自动把总分归为零分，{q1}"
 }
