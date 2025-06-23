@@ -1,0 +1,1 @@
+{"problem": "有A,B,C,D,E,F6个人，在G,H,I3种快餐食品中，至少买了一种。他们对食品的选择满足以下条件：\n如果买H，则不买I；\n至少有一人买H，并且至少有一人买I；\nD没买H；\nE买了G；\nB买了H；\nD没买G；\nE买了H；\nF买了I；\nC买的食品，D都没买；\n如果F和E各自买了两种食品，则以下哪项一定为真？\n(A). 有且并只有1种食品，B和E都买了\n(B). D没买I\n(C). B没买I\n(D). 有且并只有1种食品，B和F都买了\n", "answer": "C", "eval_type": "option", "qtype": "单选题", "source": "1-hamburger"}

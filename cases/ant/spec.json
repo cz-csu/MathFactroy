@@ -40,7 +40,7 @@
         "q1": {
             "desc": "相遇的地点距离A地多少米？（结果请保留1位小数）",
             "ans_formula": "meeting[1]",
-            "ans_text": "'{:.2f}'.format(_ans)",
+            "ans_text": "'{:.1f}'.format(_ans)",
             "ans_assertion": "True"
         },
         "q2": {
