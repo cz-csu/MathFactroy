@@ -1,0 +1,37 @@
+{
+    "defined_vars": {
+        "total_num": {
+            "type": "int",
+            "domain": "[70, 1000]"
+        }
+    },
+    "custom_operator": {
+    },
+    "derived_vars": {
+    },
+    "defined_symbols": {
+        "vars": {
+            "init": ["['start', 'len']"],
+            "type": "int"
+        }
+    },
+    "base_conditions": {
+        "domain": {
+            "formula": "And(vars['start'] > 0, vars['len'] > 3)"
+        },
+        "final_num_cond": {
+            "formula": "(vars['start'] + vars['start'] + vars['len'] - 1) * vars['len'] == total_num * 2"
+        }
+    },
+    "extra_conditions": {
+    },
+    "query": {
+        "q1": {
+            "desc": "那么,满足上述要求的排法有几种？",
+            "ans_formula": "len(_solutions)",
+            "ans_text": "str(_ans)",
+            "ans_assertion": "len(_solutions) >= 1"
+        }
+    },
+    "desc": "某校初三毕业班的学生和教师共{total_num}人一起在台阶上拍毕业照留念,摄影师要将其排列成前少后多的梯形队阵(排数>3),且要求各行的人数必须是连续的自然数,这样才能使后一排的人均站在前一排两人间的空挡处,{q1}"
+}
