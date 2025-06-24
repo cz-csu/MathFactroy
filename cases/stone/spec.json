@@ -49,11 +49,12 @@
     "extra_conditions": {
 
     },
+    "max_solution": 1,
     "query": {
         "q1": {
             "desc": "根据以上条件，你知道这矿石是什么吗？",
             "ans_formula": "get_p(get_TF_events_for_each_solution(stones_s, _solutions, True), 'stones')",
-            "ans_text": "_ans[0]",
+            "ans_text": "_ans[0][0]",
             "ans_assertion": "len(_ans) == 1"
         }
     },

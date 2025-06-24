@@ -212,7 +212,6 @@ class QuerySelection(BaseModel):
         query_type (str): 问题类型，可选值：
             - 'single_choice': 单选题
             - 'multiple_choice': 多选题
-            - 'answer': 问答题
             Default: 'single_choice'
         desc (str): 问题描述文本，可包含占位符
             Example: "以下哪个选项满足？"
@@ -238,10 +237,6 @@ class QuerySelection(BaseModel):
             Default: True
         opt_text (Optional[str]): 选项显示模板，可包含占位符；默认自带ABCD前缀，不需要再在字符串里书写
             Example: "{_opt[0][0]}"
-        ans_text (Optional[str]): 答案描述模板。仅对问答题有效
-            Example: "正确答案是{','.join(_opt[0])}"
-        max_answer_num (Optional[str]): 最大选项数断言表达式，用于控制解的个数。仅对问答题有效
-            Example: "len(options) <= 5"
         custom_cond (Optional[list]): 自定义约束列表（同DerivedSymbol）
     """
     query_type: str = "single_choice"
@@ -255,8 +250,6 @@ class QuerySelection(BaseModel):
     opt_formula: str
     select_type: bool = True
     opt_text: Optional[str] = None
-    ans_text: Optional[str] = None
-    max_answer_num: Optional[str] = None
     custom_cond: Optional[list] = []
 
 class PostGen(BaseModel):

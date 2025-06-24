@@ -142,7 +142,7 @@ python translator.py -t cases/sat1/spec.json
 ```
 生产题目时可以使用
 ```
-python translator.py -d cases/sat1/spec.json -o spec.jsonl
+python translator.py -d cases/sat1/spec.json -o data.jsonl
 ```
 
 

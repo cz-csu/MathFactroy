@@ -6,7 +6,7 @@
 import itertools
 from z3 import *
 from random import choice, sample
-from utils.auxiliary_operator import CustomSym
+from utils.auxiliary_operator import CustomSym, generate_random_indices
 import time
 
 def get_TF_events_for_each_solution(events, solutions, require=True):
@@ -86,12 +86,14 @@ def find_always_TF_events(events, solutions, require=True):
     
     return satisfied_res, unsatisfied_res
 
-def find_required_event_groups(events, solutions, formula, cond = "all", event_num = [2], order = None, init_cond = None, custom_cond = [], env = {}):
+def find_required_event_groups(events, correct_num, incorrect_num, solutions, formula, cond = "all", event_num = [2], order = None, init_cond = None, custom_cond = [], env = {}):
     """
     找到在所有可行解中满足条件的event_num个事件。
     默认为找出所有最多只有1个为真的2个事件
 
     :param events: 事件数组，同DSL中init
+    :param correct_num: 正确项个数
+    :param incorrect_num: 错误项个数
     :param solutions: 可行解数组（Z3 模型数组）
     :param formula: 同DSL中formula
     :param cond: 对所有解都满足（"all"）还是存在一个满足的解（"any")即可，同DSL中cond
@@ -117,65 +119,12 @@ def find_required_event_groups(events, solutions, formula, cond = "all", event_n
             else:
                 events[i] = list(events[i])
 
-    satisfied_indices = []
-    unsatisfied_indices = []
+    # 生成正确项
+    satisfied_indices, satisfied_indices_config = generate_random_indices(events, event_num, correct_num, domain_cond=True, custom_cond=custom_cond + [{"scope": "option", "cond": cond, "formula": formula, "result": True}], init_cond=init_cond, order=order, env={**env, **globals(), "_solutions": solutions})
 
-    # # 第1维用combinations，其他维用permutations
-    # combs = (
-    #     itertools.combinations(range(len(events[0])), event_num[0]),
-    # ) if init_cond[0] == False else (
-    #     itertools.combinations_with_replacement(range(len(events[0])), event_num[0]),
-    # )
-    # if len(events) == 1:
-    #     indices = itertools.product(*combs)
-    # else:
-    #     perms = (
-    #         itertools.permutations(range(len(group)), num) if replacement_allowed == False else itertools.product(range(len(group)), repeat=num)
-    #         for group, num, replacement_allowed in zip(events[1:], event_num[1:], init_cond[1:])
-    #     )
-    #     indices = itertools.product(*combs, *perms)
-
-    # 根据order和init_cond生成各维度的迭代器
-    generators = []
-    for group, num, replacement_allowed, is_perm in zip(events, event_num, init_cond, order):
-        if is_perm:
-            # 处理排列维度
-            if replacement_allowed:
-                gen = itertools.product(range(len(group)), repeat=num)
-            else:
-                gen = itertools.permutations(range(len(group)), num)
-        else:
-            # 处理组合维度
-            if replacement_allowed:
-                gen = itertools.combinations_with_replacement(range(len(group)), num)
-            else:
-                gen = itertools.combinations(range(len(group)), num)
-        generators.append(gen)
-
-    # 生成所有维度的笛卡尔积
-    indices = itertools.product(*generators)
-
-    check = all if cond == 'all' else any
-    compiled_formula = compile(formula, "<string>", "eval")
-    base_env = {**env, **globals()}
-    for indices_comb in list(indices):
-        # 将索引转换为对应事件
-        event_comb = []
-        for i, sub_indices in enumerate(indices_comb):
-            event_comb.append([events[i][idx] for idx in sub_indices])
-        # print(event_comb)
-        # 判断当前索引是否满足custom_cond
-        ok = True
-        for cond in custom_cond:
-            if not eval(cond["constraint"], {**base_env, "_opt": event_comb, "_solutions": solutions}):
-                ok = False
-        if not ok:
-            continue
-
-        if check(eval(compiled_formula, {**base_env, "_model": _model, "_opt": event_comb}) for _model in solutions):
-            satisfied_indices.append(indices_comb)
-        else:
-            unsatisfied_indices.append(indices_comb)
+    # 生成错误项
+    unsatisfied_indices, unsatisfied_indices_config = generate_random_indices(events, event_num, incorrect_num, domain_cond=True, custom_cond=custom_cond + [{"scope": "option", "cond": cond, "formula": formula, "result": False}], init_cond=init_cond, order=order, env={**env, **globals(), "_solutions": solutions})
+    # print(satisfied_indices, unsatisfied_indices)
 
     # 转换为事件对象列表
     satisfied = [
@@ -187,7 +136,7 @@ def find_required_event_groups(events, solutions, formula, cond = "all", event_n
         for comb in unsatisfied_indices
     ]
 
-    return satisfied_indices, unsatisfied_indices, satisfied, unsatisfied
+    return satisfied_indices_config, unsatisfied_indices_config, satisfied, unsatisfied
 
 
 def find_always_TF_combined_events(events, solutions, require=True, num=2):

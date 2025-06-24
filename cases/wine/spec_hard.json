@@ -55,21 +55,23 @@
     "extra_conditions": {
 
     },
-    "post_gen_conditions": {
-        "vol": "wine_s.get('volume')"
+    "post_generation": {
+        "post_gen_vars": {
+            "vol": "get_value(_sol, wine_s.get('volume'))"
+        },
+        "post_gen_conditions": {
+            "vol_cond": {
+                "formula": "And([wine_s[w].get('volume') == vol[i] for i, w in enumerate(wines)]) "
+            }
+        }
     },
     "query": {
         "q1": {
-            "query_type": "answer",
-            "desc": "哪一个桶里装的是啤酒？（整桶卖）",
-            "opt_num": 4,
-            "init": ["range(0, wine_num)"],
-            "amount": ["beer_num"],
-            "cond": "all",
-            "opt_formula": "sum([get_value(_model, wine_s[wines[_opt[0][i]]].get('belonging')) == 0 for i in range(beer_num)]) == beer_num",
-            "opt_text": "{','.join([str(vol[_opt[0][i]]) for i in range(beer_num)])}加仑",
-            "max_answer_num": "1"
+            "desc": "哪{'一' if beer_num == 1 else '几'}个桶里装的是啤酒？（整桶卖）{'请用数字直接回答啤酒的容量。' if beer_num == 1 else '请用逗号分隔输出这些啤酒容量的数值。'}",
+            "ans_formula": "to_unique([[vol[i] for i, w in enumerate(wines) if get_value(_model, wine_s[w].get('belonging')) == 0] for _model in _solutions])",
+            "ans_text": "','.join([str(v) for v in _ans[0]])",
+            "ans_assertion": "len(_ans) == 1"
         }
     },
-    "desc": "一个酒商有{wine_num}桶葡萄酒和啤酒，容量分别为：{','.join([str(v) + '加仑' for v in vol])}。有{wine_num - beer_num}个桶里装着葡萄酒，{wine_0}，{wine_1}，{wine_times}。没有葡萄酒剩余。\n{query}"
+    "desc": "一个酒商有{wine_num}桶葡萄酒和啤酒，容量分别为：{','.join([str(v) + '加仑' for v in vol])}。有{wine_num - beer_num}个桶里装着葡萄酒，{wine_0}，{wine_1}，{wine_times}。没有葡萄酒剩余。\n{q1}"
 }

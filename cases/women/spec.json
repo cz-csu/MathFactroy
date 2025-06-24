@@ -133,16 +133,13 @@
             "desc": "{_sym[0]}在吃{fruits[_sym[1]]}。"
         }
     },
+    "max_solution": 200,
     "query": {
         "q1": {
-            "query_type": "answer",
             "desc": "请问：养{pets[query_idx]}的是哪位小姐？",
-            "init": ["names"],
-            "amount": ["1"],
-            "cond": "all",
-            "opt_formula": "get_value(_model, p_s[_opt[0][0]].get('pet')) == query_idx",
-            "opt_text": "{_opt[0][0]}",
-            "max_answer_num": "1"
+            "ans_formula": "to_unique([[n for n in names if get_value(_model, p_s[n].get('pet')) == query_idx][0] for _model in _solutions])",
+            "ans_text": "_ans[0]",
+            "ans_assertion": "len(_ans) == 1"
         }
     },
     "desc": "有{p_num}位小姐{','.join(names)}排成一列，这五位小姐衣服的颜色、喝的饮料、喜欢的宠物、吃的水果都不相同。{extra_conditions} {query}"

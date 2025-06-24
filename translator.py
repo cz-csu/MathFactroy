@@ -48,7 +48,9 @@ def process_defined_vars(Dict: dict):
                 codegen += "set_local_context(locals())\n"
             codegen += f"{var} = {Dict[var]['formula']}\n"
         else:
-            codegen += f"{var} = randint({Dict[var]['domain'][1:-1]})\n"
+            # codegen += f"{var} = randint({Dict[var]['domain'][1:-1]})\n"
+            domain_data = Dict[var]['domain'][1:-1].split(',')
+            codegen += f"{var} = randint(int({domain_data[0].strip()}), int({domain_data[1].strip()}))\n"
         codegen += f"config[\"{var}\"] = {var}\n"
         codeval += f"{var} = config[\"{var}\"]\n"
     return codegen + '\n\n', codeval + '\n\n'
@@ -480,33 +482,33 @@ config["{sym}"] = {sym}
             codesol2 = ""
             for item in Dict["post_gen_conditions"]:
                 codesol2 += f"""
-    {item} = f\"{Dict["post_gen_conditions"][item]['desc']}\"
-    _post_gen_conditions.append({Dict["post_gen_conditions"][item]['formula']})
-    post_gen_conditions += {item} + ';'
-    """
+{item} = f\"{Dict["post_gen_conditions"][item]['desc']}\"
+_post_gen_conditions.append({Dict["post_gen_conditions"][item]['formula']})
+post_gen_conditions += {item} + ';'
+"""
             codegen += codesol2
             codeval += codesol2
                 
         codesol3 = """
-    _solver.reset()
-    for cond in _base_conditions:
-        _solver.add(cond)
-    for cond in _extra_conditions:
-        _solver.add(cond)
-    for cond in _post_gen_conditions:
-        _solver.add(cond)
-    _solver_size = len(_solver.assertions())
-    _solutions = []
-    while _solver.check() == sat:
-        model = _solver.model()  # 获取当前解
-        _solutions.append(model)  # 保存解
-        
-        # 添加排除条件：排除当前解的所有变量赋值
-        block = []
-        for var in model:
-            block.append(var() != model[var])  # 对每个变量添加反向约束
-        _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
-    """
+_solver.reset()
+for cond in _base_conditions:
+    _solver.add(cond)
+for cond in _extra_conditions:
+    _solver.add(cond)
+for cond in _post_gen_conditions:
+    _solver.add(cond)
+_solver_size = len(_solver.assertions())
+_solutions = []
+while _solver.check() == sat:
+    model = _solver.model()  # 获取当前解
+    _solutions.append(model)  # 保存解
+    
+    # 添加排除条件：排除当前解的所有变量赋值
+    block = []
+    for var in model:
+        block.append(var() != model[var])  # 对每个变量添加反向约束
+    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+"""
         codegen += codesol3
         codeval += codesol3
     else:
@@ -561,76 +563,42 @@ def process_query(Dict: dict):
         codeval += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
         
         if "init" in Dict[q]:
+            assert(Dict[q]["query_type"] != "answer")
             # 生成随机数池
             codegen += f"""
 _init = [{', '.join(Dict[q]['init'])}]
 _amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, order = {Dict[q]['order']}, init_cond = {Dict[q]['init_cond']}, custom_cond = {Dict[q]['custom_cond']}, env = globals())\n
+_correct_num = {1 if Dict[q]['select_type'] else Dict[q]['opt_num'] - 1}
+_incorrect_num = {1 if not Dict[q]['select_type'] else Dict[q]['opt_num'] - 1}
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _correct_num, _incorrect_num, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, order = {Dict[q]['order']}, init_cond = {Dict[q]['init_cond']}, custom_cond = {Dict[q]['custom_cond']}, env = globals())
+"""         
+
+            # 生成选项
+            if Dict[q]['select_type'] == True: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
+                codegen += f"""
+opt_num = {Dict[q]['opt_num']}
+_ans_index = randint(0, opt_num - 1)
+_opts = _unsatisfied[:_ans_index] + _satisfied + _unsatisfied[_ans_index:]
+_configs = _unsatisfied_configs[:_ans_index] + _satisfied_configs + _unsatisfied_configs[_ans_index:]
+config["{q}"] = _configs
+"""
+            else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
+                codegen += f"""
+opt_num = {Dict[q]['opt_num']}
+_ans_index = randint(0, opt_num - 1)
+_opts = _satisfied[:_ans_index] + _unsatisfied + _satisfied[_ans_index:]
+_configs = _satisfied_configs[:_ans_index] + _unsatisfied_configs + _satisfied_configs[_ans_index:]
+config["{q}"] = _configs
 """
             codeval += f"""
 _init = [{', '.join(Dict[q]['init'])}]
-_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, order = {Dict[q]['order']}, init_cond = {Dict[q]['init_cond']}, custom_cond = {Dict[q]['custom_cond']}, env = globals())\n
-"""
-            # 生成选项
-            if Dict[q]["query_type"] != "answer": # 如果是选择题
-                if Dict[q]['select_type'] == True: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
-                    codegen += f"""
-opt_num = {Dict[q]['opt_num']}
-_satisfied_index = sample(list(range(len(_satisfied))), 1)[0]
-_unsatisfied_index = sample(list(range(len(_unsatisfied))), opt_num - 1)
-_satisfied = _satisfied[_satisfied_index]
-_unsatisfied = [_unsatisfied[i] for i in _unsatisfied_index]
-_satisfied_configs = _satisfied_configs[_satisfied_index]
-_unsatisfied_configs = [_unsatisfied_configs[i] for i in _unsatisfied_index]
-_ans_index = randint(0, opt_num - 1)
-_opts = _unsatisfied[:_ans_index] + [_satisfied] + _unsatisfied[_ans_index:]
-_configs = _unsatisfied_configs[:_ans_index] + [_satisfied_configs] + _unsatisfied_configs[_ans_index:]
-config["{q}"] = _configs
-"""
-                    codeval += f"""
 _config_opts = config[\"{q}\"]
 _ans_index = ""
-for _index, _opt in enumerate(_config_opts):
-    if _opt in _satisfied_configs:
-        _ans_index = chr(_index + 65)
-_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
+_opts = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip (_init, _opt)] for _opt in _config_opts]
+for _ind, _opt in enumerate(_opts):
+    if is_option_valid(_opt, \"{Dict[q]['opt_formula']}\", \"{Dict[q]['cond']}\", {Dict[q]['select_type']}, globals()):
+        _ans_index += chr(_ind + 65)
 """
-                else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
-                    codegen += f"""
-opt_num = {Dict[q]['opt_num']}
-_satisfied_index = sample(list(range(len(_satisfied))), opt_num - 1)
-_unsatisfied_index = sample(list(range(len(_unsatisfied))), 1)[0]
-_satisfied = [_satisfied[i] for i in _satisfied_index]
-_unsatisfied = _unsatisfied[_unsatisfied_index] 
-_satisfied_configs = [_satisfied_configs[i] for i in _satisfied_index]
-_unsatisfied_configs = _unsatisfied_configs[_unsatisfied_index]
-_ans_index = randint(0, opt_num - 1)
-_opts = _satisfied[:_ans_index] + [_unsatisfied] + _satisfied[_ans_index:]
-_configs = _satisfied_configs[:_ans_index] + [_unsatisfied_configs] + _satisfied_configs[_ans_index:]
-config["{q}"] = _configs
-"""
-                    codeval += f"""
-_config_opts = config[\"{q}\"]
-_ans_index = ""
-for _index, _opt in enumerate(_config_opts):
-    if _opt in _unsatisfied_configs:
-        _ans_index = chr(_index + 65)
-_opts = [list(list(_init[i][idx] for idx in _source) for i, _source in enumerate(_opt)) for _opt in _config_opts]
-"""
-            else: # 如果是问答题
-                if Dict[q]['select_type'] == True: # 问的是正确选项
-                    codegen += f"_opts = _satisfied\n"
-                    codeval += f"_opts = _satisfied\n"
-                    codegen += f"assert(len(_satisfied) > 0)\n"
-                    codeval += f"assert(len(_satisfied) > 0)\n"
-                else: # 问的是错误选项
-                    codegen += f"_opts = _unsatisfied\n"
-                    codeval += f"_opts = _unsatisfied\n"
-                    codegen += f"assert(len(_unsatisfied) > 0)\n"
-                    codeval += f"assert(len(_unsatisfied) > 0)\n"
-                if "max_answer_num" in Dict[q] and Dict[q]["max_answer_num"] is not None:
-                    codegen += f"assert(len(_opts) <= {Dict[q]['max_answer_num']})\n"
 
             # 生成选项文本
             if Dict[q]["query_type"] != "answer": # 如果是选择题
@@ -646,17 +614,17 @@ for _index, _opt in enumerate(_opts):
     _opt_text.append(chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\")
 {q}.desc += '\\n'.join(_opt_text) + '\\n'
 """
-            else: # 如果是问答题
-                codegen += f"""
-_opt_text = []
-for _index, _opt in enumerate(_opts):
-    _opt_text.append(f\"{Dict[q]['opt_text']}\")
-"""
-                codeval += f"""
-_opt_text = []
-for _index, _opt in enumerate(_opts):
-    _opt_text.append(f\"{Dict[q]['opt_text']}\")
-"""
+#             else: # 如果是问答题
+#                 codegen += f"""
+# _opt_text = []
+# for _index, _opt in enumerate(_opts):
+#     _opt_text.append(f\"{Dict[q]['opt_text']}\")
+# """
+#                 codeval += f"""
+# _opt_text = []
+# for _index, _opt in enumerate(_opts):
+#     _opt_text.append(f\"{Dict[q]['opt_text']}\")
+# """
 
             codegen += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
             codeval += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
@@ -665,9 +633,9 @@ for _index, _opt in enumerate(_opts):
             if Dict[q]["query_type"] != "answer": # 如果是选择题
                 codegen += f"ans += chr(_ans_index + 65) + '\\n'\n"
                 codeval += f"ans += _ans_index + '\\n'\n"
-            else: # 如果是问答题
-                codegen += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
-                codeval += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
+            # else: # 如果是问答题
+            #     codegen += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
+            #     codeval += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
 
     
         else:
@@ -683,7 +651,6 @@ _ans = {Dict[q]['ans_formula']}
 assert({Dict[q]['ans_assertion']})
 ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
-    codeval += f"print(ans)\n"
     return codegen + '\n\n', codeval + '\n\n'
 
 

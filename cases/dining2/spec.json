@@ -42,14 +42,10 @@
     },
     "query": {
         "q1": {
-            "query_type": "answer",
             "desc": "问哪对夫妇在安排座位时被隔开了：",
-            "init": ["range(pair_num)"],
-            "amount": ["1"],
-            "cond": "all",
-            "opt_formula": "(get_value(_model, p_s[_opt[0][0] * 2]) - get_value(_model, p_s[_opt[0][0] * 2 + 1])) not in [1 - 2 * pair_num, -1, 1, 2 * pair_num - 1]",
-            "opt_text": "{names[_opt[0][0]]}夫妇",
-            "max_answer_num": "1"
+            "ans_formula": "to_unique([[i for i in range(pair_num) if (get_value(_model, p_s[i * 2]) - get_value(_model, p_s[i * 2 + 1])) not in [1 - 2 * pair_num, -1, 1, 2 * pair_num - 1]][0] for _model in _solutions])",
+            "ans_text": "names[_ans[0]] + '夫妇'",
+            "ans_assertion": "len(_ans) == 1"
         }
     },
     "desc": "某日，{pair_num}对夫妇来吃饭，他们分别是{'、'.join([x + '夫妇' for x in names])}。用餐时，他们{pair_num * 2}人均匀地坐在一张圆桌旁，且只有一对夫妇是被隔开的，现已知{e1} {query}"

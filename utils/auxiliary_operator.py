@@ -465,12 +465,23 @@ def get_var_name(z3_var):
     返回z3变量的字符串形式变量名
     """
     return z3_var.decl().name()
+
+def is_option_valid(opt, formula, cond, result, env):
+    compiled_formula = compile(formula, "<string>", "eval")
+    check = all if cond == 'all' else any
+    try:
+        if check(eval(compiled_formula, {**env, "_model": _model, "_opt": opt}) for _model in eval("_solutions", env)) != result:
+            return False
+    except Exception as e:
+        print("Failed to evaluate the options.")
+        raise e
+    return True
 def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[], order=[], init_cond=[], env={}):
     """
     生成满足多维约束的随机索引组合
 
     Parameters:
-        choose (List[int]): 各维度可选元素总数，格式同DSL中init
+        choose (List[any]): 各维度可选元素，格式同DSL中init
         amount (List[int]): 各维度需要选择的元素数量，格式同DSL中amount，下同
             Example: ["2","1"] 表示第一维选2个，第二维选1个
         domain (int): 需要生成的组合总数
@@ -515,8 +526,8 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
         init_cond = [False] * len(choose)
     assert len(order) == len(choose)
     assert len(init_cond) == len(choose)
-
-    ran = [list(range(0, item)) for item in choose]
+    choose_lens = [len(item) if isinstance(item, list) else item for item in choose]
+    ran = [list(range(0, item)) for item in choose_lens]
     subdim = len(choose)
 
     # 定义生成选项池的辅助函数
@@ -580,6 +591,7 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
     # 第二步处理custom conditions
     custom_dim_cond = list(filter(lambda item: item['scope'] == 'dim', custom_cond))
     custom_domain_cond = list(filter(lambda item: item['scope'] == 'domain', custom_cond))
+    custom_option_cond = list(filter(lambda item: item['scope'] == 'option', custom_cond))
     def init_filter(candidate_comb): # 先对已经能判断的dim类custom condition进行一遍预过滤
         ok = True
         # print(candidate_comb)
@@ -656,10 +668,12 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
                 return False
         return True
     
+    
+    
     max_attempts = 1000  # 设定最大尝试次数
 
     # 原有条件检查（确保domain_cond为True时有足够元素）
-    if domain_cond and len(combs_new) < domain:
+    if domain_cond and domain and len(combs_new) < domain:
         raise Exception("Fail to generate sufficient random indices to fulfill all conditions")
 
     valid = False
@@ -684,10 +698,29 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
                         comb_dim[i] = list(random.sample(ran[i], amount[i]))
         
         # 有效性检查
-        if is_valid(temp_candidates, custom_domain_cond):
-            res_combs = temp_candidates
-            valid = True
-            break
+        # if is_option_valid(temp_candidates, custom_option_cond, choose, env) and is_valid(temp_candidates, custom_domain_cond):
+        #     res_combs = temp_candidates
+        #     valid = True
+        #     break
+
+        if len(custom_option_cond) > 0: # 外部场景是生成选择题选项
+            assert(len(custom_option_cond) == 1) # 选择题只能有一个验证公式
+            cond = custom_option_cond[0]
+            # 将下标带入实际的符号，用于后续判断
+            _opts = []
+            for comb in temp_candidates:
+                assert(len(comb) == 1) # 选项的dim应当为1
+                _opts.append([[choose[i][j] for j in comb[0][i]] for i in range(len(comb[0]))])
+            
+            if all([is_option_valid(_opt, cond["formula"], cond["cond"], cond["result"], env) for _opt in _opts]) and is_valid(temp_candidates, custom_domain_cond):
+                res_combs = temp_candidates
+                valid = True
+                break
+        else: # 外部场景是生成condition
+            if is_valid(temp_candidates, custom_domain_cond):
+                res_combs = temp_candidates
+                valid = True
+                break
 
     if not valid:
         raise Exception(f"Failed to generate valid combs after {max_attempts} attempts")
