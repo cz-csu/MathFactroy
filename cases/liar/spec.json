@@ -4,46 +4,69 @@
             "type": "int",
             "domain": "[7, 13]"
         },
+        "group_num": {
+            "type": "int",
+            "domain": "[2, 4]"
+        },
         "speech_num": {
             "type": "int",
-            "domain": "[p_num - 3, p_num - 2]"
+            "domain": "[p_num - 3, p_num - 1]"
+        },
+        "selected_num": {
+            "type": "int",
+            "domain": "[2, 4]"
+        },
+        "correct_speech_num": {
+            "type": "int",
+            "domain": "[1, speech_num - 2]"
         }
     },
     "custom_operator": {
     },
     "derived_vars": {
-        "names": "get_faker(p_num, 'name')"
+        "names": "get_faker(p_num, 'name')",
+        "groups": "[chr(65 + i) for i in range(group_num)]"
     },
     "defined_symbols": {
-        "is_liar": {
+        "belong": {
             "init": ["names"],
-            "type": "bool"
+            "type": "int"
         }
     },
     "derived_symbols": {
         "speech_s": {
-            "init": ["list(range(p_num + 1))"],
-            "domain": "speech_num",
-            "domain_cond": true,
-            "formula": "Sum([If(v, 1, 0) for v in is_liar]) == _sym[0]",
-            "desc": "{names[p_num - speech_num + _index]}说：\"有{_sym[0]}个人\"；"
+            "total": "speech_num",
+            "templates": [{
+                "init": ["names", "range(group_num)"],
+                "amount": ["selected_num", "1"],
+                "formula": "And([belong[_sym[0][i]] == _sym[1][0] for i in range(selected_num)])",
+                "desc": "{names[_index]}说：\"{'、'.join(_sym[0])}属于{groups[_sym[1][0]]}组\"。"
+            }, {
+                "init": ["range(group_num)", "range(1, p_num)"],
+                "formula": "Sum([If(belong[p] == _sym[0], 1, 0) for p in names]) == _sym[1]",
+                "desc": "{names[_index]}说：\"{groups[_sym[0]]}组共有{_sym[1]}人\"。"
+            }]
+            
         }
     },
     "base_conditions": {
+        "belong_domain": {
+            "formula": "And([And(v >= 0, v < group_num) for v in belong])"
+        },
         "speech_cond": {
-            "formula": "And([speech_s[i] == is_liar[names[p_num - speech_num + i]] for i in range(speech_num)])"
+            "formula": "Sum([If(s, 1, 0) for s in speech_s]) == correct_speech_num",
+            "desc": "老师说：\\\"你们当中有{correct_speech_num}人说对了\\\"。"
         }
     },
     "extra_conditions": {
     },
-    "max_solution": 1,
     "query": {
         "q1": {
-            "desc": "那么,这个俱乐部的{p_num}个成员中,总说谎话的有多少个？",
-            "ans_formula": "sum([get_value(_solutions[0], v) for v in is_liar])",
-            "ans_text": "str(_ans)",
-            "ans_assertion": "len(_solutions) == 1"
+            "desc": "请问{'、'.join(groups)}组各有多少人？请按组的顺序用逗号分隔输出。",
+            "ans_formula": "to_unique([ [sum([get_value(_model, belong[p]) == g for p in names]) for g in range(group_num)] for _model in _solutions])",
+            "ans_text": "','.join([str(v) for v in _ans[0]])",
+            "ans_assertion": "len(_ans) == 1"
         }
     },
-    "desc": "某俱乐部有{p_num}个成员，他们的名字分别是{'、'.join(names)}。这些人分为两派：一派人总是说实话，另一派人总是说谎话。某日，教师问：“{p_num}个人里面，总说谎话的有几个人？”那天{'、'.join(names[:p_num-speech_num])}休息，余下的{speech_num}个人这样回答：{''.join(get_desc(speech_s))}{q1}"
+    "desc": "某俱乐部有{p_num}个成员，他们的名字分别是{'、'.join(names)}。这些人被分到了{'、'.join(groups)} {group_num}个组中。某日，老师将{speech_num}个成员聚集在一起聊天。{''.join(get_desc(speech_s))}{base_conditions}{q1}"
 }
