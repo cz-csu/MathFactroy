@@ -763,20 +763,17 @@ def generate_var_names(n):
     else:
         return [f"x{i}" for i in range(1, n+1)]
 
-def generate_random_list(size, ele_type, ele_domain, cond = []):
+def generate_random_list(size, ele_type, ele_domain, cond=[], per_ele_domain=None):
     """
-    返回一个随机数组。
+    返回一个随机数组，支持元素级值域控制。
 
     参数:
         size (int): 数组长度。
         ele_type (str): 数组中元素的类型，如 'int', 'bool', 'enum', 'float'。
-        ele_domain (list or tuple): 元素的取值范围。例如：
-
-            - int/float: 取值范围 [min, max]
-            - bool: 允许的值列表，如 [True, False]
-            - enum: 允许的值列表，如 ['red', 'blue', 'green']
-
+        ele_domain (list or tuple): 全局元素的取值范围（当元素级值域未定义时使用）。
         cond (list): 元素需满足的条件列表，每个为一个函数字符串，如 "lambda l: sum(l) == 5"。
+        per_ele_domain (list, optional): 每个元素的独立值域，长度必须等于 size。
+            可以为None或包含None值，表示该元素使用全局值域。
     """
     # 参数有效性检查
     if not isinstance(size, int) or size <= 0:
@@ -786,20 +783,40 @@ def generate_random_list(size, ele_type, ele_domain, cond = []):
     if ele_type not in supported_types:
         raise ValueError(f"Unsupported element type: {ele_type}")
     
-    # 根据类型验证ele_domain
+    # 验证全局值域 ele_domain
     if ele_type in ['int', 'float']:
         if len(ele_domain) < 2:
             raise ValueError("ele_domain must have at least two elements for int/float types")
         if ele_domain[0] > ele_domain[1]:
             raise ValueError("ele_domain[0] must be <= ele_domain[1] for int/float types")
     elif ele_type in ['bool', 'enum']:
-        if not isinstance(ele_domain, list) or len(ele_domain) == 0:
-            raise ValueError(f"ele_domain must be a non-empty list for {ele_type} type")
+        if not isinstance(ele_domain, (list, tuple)) or len(ele_domain) == 0:
+            raise ValueError(f"ele_domain must be a non-empty list/tuple for {ele_type} type")
+    
+    # 检查 per_ele_domain 参数 (如提供)
+    if per_ele_domain is not None:
+        if len(per_ele_domain) != size:
+            raise ValueError("per_ele_domain length must match size")
+        
+        # 验证每个元素的值域格式（忽略None值）
+        for i, domain in enumerate(per_ele_domain):
+            if domain is None:
+                continue  # 该元素使用全局值域
+                
+            if ele_type in ['int', 'float']:
+                if not isinstance(domain, (list, tuple)) or len(domain) < 2:
+                    raise ValueError(f"Invalid domain for index {i}: must be list/tuple with [min, max]")
+                if domain[0] > domain[1]:
+                    raise ValueError(f"Invalid domain for index {i}: min must be <= max")
+            elif ele_type in ['bool', 'enum']:
+                if not isinstance(domain, (list, tuple)) or len(domain) == 0:
+                    raise ValueError(f"Invalid domain for index {i}: must be non-empty list/tuple")
     
     # 转换条件字符串为函数
     conditions = []
     for c in cond:
         try:
+            # 假设存在上下文变量 _user_context_global 和 _user_context_local
             conditions.append(eval(c, {**(_user_context_global or {}),**(_user_context_local or {}),**globals()}))
         except:
             raise ValueError(f"Invalid condition string: {c}")
@@ -808,15 +825,22 @@ def generate_random_list(size, ele_type, ele_domain, cond = []):
     while True:
         # 生成候选列表
         lst = []
-        for _ in range(size):
+        for i in range(size):
+            # 确定当前元素的值域（优先使用元素级值域，None表示使用全局值域）
+            if per_ele_domain is not None and per_ele_domain[i] is not None:
+                current_domain = per_ele_domain[i]
+            else:
+                current_domain = ele_domain
+            
+            # 根据元素类型生成随机值
             if ele_type == 'int':
-                element = random.randint(ele_domain[0], ele_domain[1])
+                element = random.randint(current_domain[0], current_domain[1])
             elif ele_type == 'bool':
-                element = random.choice(ele_domain)
+                element = random.choice(current_domain)
             elif ele_type == 'float':
-                element = round(random.uniform(ele_domain[0], ele_domain[1]), 2)
+                element = round(random.uniform(current_domain[0], current_domain[1]), 2)
             elif ele_type == 'enum':
-                element = random.choice(ele_domain)
+                element = random.choice(current_domain)
             else:
                 raise ValueError("Unsupported element type")
             lst.append(element)
@@ -828,7 +852,7 @@ def generate_random_list(size, ele_type, ele_domain, cond = []):
                 if not cond_func(lst):
                     satisfied = False
                     break
-            except:
+            except Exception as e:
                 satisfied = False
                 break
         if satisfied:

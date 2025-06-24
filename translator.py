@@ -149,7 +149,7 @@ def process_multiple_derived_symbols(sym: str, templates: str):
     codegen += f"""
 _total = {templates["total"]}
 _num_of_templates = {len(templates["templates"])}
-_pool_domain = generate_random_list(_num_of_templates, "int", [0, _total], [f"lambda l: sum(l) == {{_total}}"])
+_pool_domain = generate_random_list(_num_of_templates, "int", [0, _total], [f"lambda l: sum(l) == {{_total}}"], {[template["domain"] if "domain" in template else None for template in templates["templates"]]})
 config["{sym}"] = {{"pool_domain": _pool_domain, "pool": []}}
 _index = 0
 {sym} = []

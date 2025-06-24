@@ -224,7 +224,6 @@ class QuerySelection(BaseModel):
         init_cond (Optional[List[bool]]): 重复规则配置
         opt_num (Optional[int]): 最终选项总数
             Default: 4
-            注：仅在题目为选择题时生效
         cond (str): 约束作用范围，可选值：
             - 'any': 存在至少一个解满足
             - 'all': 所有解都满足
