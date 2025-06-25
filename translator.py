@@ -421,7 +421,7 @@ extra_conditions += ({item}.desc if {item}.desc else '')
     {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
     _extra_conditions.append({Dict[item]['formula']})
     {item}.desc += f\"{Dict[item]['desc']}\"
-extra_conditions += ({item}.desc if {item}.desc else '') + '; '
+extra_conditions += ({item}.desc if {item}.desc else '')
 """
         codeval += f"""for _index, _sym in enumerate(_pool_vals):\n
     {'_sym = [item[0] for item in _sym]' if Dict[item]['amount'] is None else ''}
@@ -429,7 +429,7 @@ extra_conditions += ({item}.desc if {item}.desc else '') + '; '
     {'_ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]' if Dict[item]['amount'] is None else '_ind = [[int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx  for idx in item] for item in _ind]'}
     _extra_conditions.append({Dict[item]['formula']})
     {item}.desc += f\"{Dict[item]['desc']}\"
-extra_conditions += ({item}.desc if {item}.desc else '') + '; '
+extra_conditions += ({item}.desc if {item}.desc else '')
 """
     return codegen + '\n\n', codeval + '\n\n'
 
