@@ -8,6 +8,7 @@
 # }
 
 import random
+from datetime import datetime, timedelta
 
 # Auxiliary functions for the Sudoku puzzle
 def is_valid(grid, row, col, num):
@@ -187,3 +188,53 @@ def count_possible_scores(total_questions, correct_score, no_answer_score, wrong
             possible_scores.add(total)
 
     return len(possible_scores)
+
+# Auxiliary functions for the nurse puzzle
+def is_rest_day(day_in_cycle, work_rest_pattern):
+    """
+    判断某一天是否是休息日
+    day_in_cycle: 当前是周期内的第几天（从0开始）
+    work_rest_pattern: [工作天数, 休息天数]
+    """
+    work_days, rest_days = work_rest_pattern
+    cycle = work_days + rest_days
+    return (day_in_cycle % cycle) >= work_days
+
+def count_substitute_days(start_date, end_date, worker_info, m):
+    """
+    主函数：统计替补护士代班天数
+    
+    参数：
+    start_date: 起始日期 [year, month, day]
+    end_date: 结束日期 [year, month, day]（ year_start < year_end < year_start + 10 ）
+    worker_info: 护士工作制二维数组 [[work_days1, rest_days1], ...]，如 [[3,1], [5,2]]
+    m: 少于m个护士上班时需要替补护士上班，（0 < m < n）
+    
+    返回：
+    替补护士需要代班的总天数
+    """
+    # 转换为 datetime 对象
+    start = datetime(*start_date)
+    end = datetime(*end_date)
+
+    # 检查起始和结束日期是否合法
+    if start > end:
+        raise ValueError("起始日期不能晚于结束日期")
+
+    # 计算总天数
+    total_days = (end - start).days + 1
+
+    substitute_days = 0
+
+    for day in range(total_days):
+        current_day_in_cycle = day  # 假设周期从第一天开始计算
+
+        working_nurses = 0
+        for pattern in worker_info:
+            if not is_rest_day(current_day_in_cycle, pattern):
+                working_nurses += 1
+
+        if working_nurses < m:
+            substitute_days += 1
+
+    return substitute_days
