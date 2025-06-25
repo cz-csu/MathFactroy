@@ -178,8 +178,9 @@ _pool_sources = [{', '.join(template['init'])}]
         if template['dim'] == 1:
             codegen += f"""
 _pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-for _sym in _pool_vals:
+for _ind, _sym in zip(_pool_indices, _pool_vals):
     {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
+    {'_ind = [item[0] for item in _ind]' if not template['amount'] else ''}
     set_local_context(locals())
     _s = {template['formula']}
     _d = f\"\"\"{ext(template['desc'])}\"\"\"
@@ -194,8 +195,9 @@ _domain = _pool_domain[{i}]
 _pool_indices = config["{sym}"]["pool"][{i}]
 _pool_sources = [{', '.join(template['init'])}]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
-for _sym in _pool_vals:
+for _ind, _sym in zip(_pool_indices, _pool_vals):
     {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
+    {'_ind = [item[0] for item in _ind]' if not template['amount'] else ''}
     set_local_context(locals())
     _s = {template['formula']}
     _d = f\"\"\"{ext(template['desc'])}\"\"\"
