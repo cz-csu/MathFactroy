@@ -1,0 +1,45 @@
+{
+    "defined_vars": {
+        "x1": {
+            "type": "int",
+            "domain": "[2, 50]"
+        },
+        "x2": {
+            "type": "int",
+            "domain": "[x1 + 1, x1 + 50]"
+        },
+        "plus2": {
+            "formula": "x2 ** 2 - x1 ** 2"
+        },
+        "plus1": {
+            "type": "int",
+            "domain": "[1, x1 ** 2 - 1]"
+        },
+        "original_num": {
+            "formula": "x1 ** 2 - plus1"
+        }
+    },
+    "derived_vars": {
+        
+    },
+    "defined_symbols": {
+        
+    },
+    "derived_symbols": {
+    },
+    "base_conditions": {
+        
+    },
+    "extra_conditions": {
+    },
+    "calc_solution": false,
+    "query": {
+        "q1": {
+            "desc": "这个数是多少？",
+            "ans_formula": "original_num",
+            "ans_text": "str(_ans)",
+            "ans_assertion": "True"
+        }
+    },
+    "desc": "有一个正整数，当它加上{plus1}后，所得的数是一个正整数的平方，然后再加{plus2}，又是另一个正整数的平方。{q1}"
+}

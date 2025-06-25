@@ -21,6 +21,7 @@ from random import randint, uniform, sample, choice
 import itertools
 from utils import *
 from collections.abc import Iterable
+from functools import reduce
 import re
 import os
 import sys
