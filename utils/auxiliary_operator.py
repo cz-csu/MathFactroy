@@ -857,6 +857,110 @@ def generate_random_list(size, ele_type, ele_domain, cond=[], per_ele_domain=Non
                 break
         if satisfied:
             return lst
+        
+import random
+
+def generate_random_list_with_total(size, ele_domain, total, per_ele_domain=None):
+    """
+    返回一个总和为total的随机整数数组，支持元素级值域控制。
+
+    参数:
+        size (int): 数组长度。
+        ele_domain (list or tuple): 全局元素的取值范围（两个整数：[min, max]）。
+        total (int): 数组所有元素的总和。
+        per_ele_domain (list, optional): 每个元素的独立值域，长度必须等于 size。
+            可以为None或包含None值，表示该元素使用全局值域。
+    """
+    # 参数有效性检查
+    if not isinstance(size, int) or size <= 0:
+        raise ValueError("size must be a positive integer")
+    
+    # 检查全局值域格式
+    if not isinstance(ele_domain, (list, tuple)) or len(ele_domain) != 2 or not isinstance(ele_domain[0], int) or not isinstance(ele_domain[1], int):
+        raise ValueError("ele_domain must be a list/tuple of two integers")
+    min_global, max_global = ele_domain
+    if min_global > max_global:
+        raise ValueError("ele_domain[0] must be <= ele_domain[1]")
+    
+    # 检查 per_ele_domain 参数 (如提供)
+    min_arr = []
+    max_arr = []
+    if per_ele_domain is not None:
+        if len(per_ele_domain) != size:
+            raise ValueError("per_ele_domain length must match size")
+        for i, domain in enumerate(per_ele_domain):
+            if domain is None:
+                min_arr.append(min_global)
+                max_arr.append(max_global)
+            else:
+                if not isinstance(domain, (list, tuple)) or len(domain) != 2 or not isinstance(domain[0], int) or not isinstance(domain[1], int):
+                    raise ValueError(f"Invalid domain for index {i}: must be list/tuple of two integers")
+                if domain[0] > domain[1]:
+                    raise ValueError(f"Invalid domain for index {i}: min must be <= max")
+                min_arr.append(domain[0])
+                max_arr.append(domain[1])
+    else:
+        min_arr = [min_global] * size
+        max_arr = [max_global] * size
+
+    # 计算最小总和与最大总和
+    min_sum = sum(min_arr)
+    max_sum = sum(max_arr)
+    if total < min_sum or total > max_sum:
+        raise ValueError(f"total={total} is out of range. It must be in [{min_sum}, {max_sum}]")
+
+    R = total - min_sum  # 需要分配的总增量
+    # 如果无需增量，直接返回最小值列表
+    if R == 0:
+        return min_arr
+
+    # 计算每个元素的可分配空间
+    space_arr = [max_arr[i] - min_arr[i] for i in range(size)]
+    total_space = sum(space_arr)
+    if total_space < R:
+        raise RuntimeError("Internal error: total_space < R")
+
+    # 基础分配: 按比例分配基础增量
+    increment = [0] * size
+    base_assigned = 0
+    for i in range(size):
+        if total_space > 0:  # 避免除零
+            base_inc = (space_arr[i] * R) // total_space
+        else:
+            base_inc = 0
+        increment[i] = base_inc
+        base_assigned += base_inc
+
+    rem = R - base_assigned  # 剩余待分配增量
+
+    # 如果还有剩余增量，则进行随机分配
+    if rem > 0:
+        # 初始化剩余空间列表
+        remaining_space = [space_arr[i] - increment[i] for i in range(size)]
+        # 创建一个权重数组，用于随机选择
+        weights = remaining_space[:]
+        total_remaining = sum(remaining_space)
+        
+        if total_remaining < rem:
+            raise RuntimeError("Internal error: total_remaining < rem")
+        
+        # 批量分配剩余增量
+        for _ in range(rem):
+            # 根据权重随机选择一个索引
+            r = random.randint(1, total_remaining)
+            acc = 0
+            for i in range(size):
+                acc += weights[i]
+                if acc >= r:
+                    # 增加选定元素的增量
+                    increment[i] += 1
+                    weights[i] = max(0, weights[i] - 1)  # 权重减少但至少为0
+                    total_remaining -= 1
+                    break
+
+    # 构建最终结果
+    res = [min_arr[i] + increment[i] for i in range(size)]
+    return res
 
 def choose(candidates, group_size, group_num):
     '''

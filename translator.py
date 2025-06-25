@@ -150,7 +150,7 @@ def process_multiple_derived_symbols(sym: str, templates: str):
     codegen += f"""
 _total = {templates["total"]}
 _num_of_templates = {len(templates["templates"])}
-_pool_domain = generate_random_list(_num_of_templates, "int", [0, _total], [f"lambda l: sum(l) == {{_total}}"], {[template["domain"] if "domain" in template else None for template in templates["templates"]]})
+_pool_domain = generate_random_list_with_total(_num_of_templates,  [0, _total], _total, {[template["domain"] if "domain" in template else None for template in templates["templates"]]})
 config["{sym}"] = {{"pool_domain": _pool_domain, "pool": []}}
 _index = 0
 {sym} = []
@@ -657,18 +657,18 @@ def process_multiple_query(q: str, qconfig: str, cnt: int):
     codegen += f"""
 opt_num = {qconfig["opt_num"]}
 _num_of_templates = {len(qconfig["templates"])}
-_pool_domain = generate_random_list(_num_of_templates, "int", [0, opt_num], [f"lambda l: sum(l) == {{opt_num}}"], {[eval(template["domain"]) if "domain" in template else None for template in qconfig["templates"]]})
+_pool_domain = generate_random_list_with_total(_num_of_templates, [0, opt_num], opt_num, {[eval(template["domain"]) if "domain" in template else None for template in qconfig["templates"]]})
 config["{q}"] = {{"pool_domain": _pool_domain, "pool": []}}
 """
     if qconfig["select_type"]: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
         codegen += f"""
-_pool_incorrect_num = generate_random_list(_num_of_templates, "int", [0, opt_num - 1], [f"lambda l: sum(l) == {{opt_num - 1}}"], [[0, v] for v in _pool_domain])
+_pool_incorrect_num = generate_random_list_with_total(_num_of_templates,  [0, opt_num - 1], opt_num - 1, [[0, v] for v in _pool_domain])
 _pool_correct_num = [x - y for x, y in zip(_pool_domain, _pool_incorrect_num)]
 config["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
 """
     else:
         codegen += f"""
-_pool_correct_num = generate_random_list(_num_of_templates, "int", [0, opt_num - 1], [f"lambda l: sum(l) == {{opt_num - 1}}"], [[0, v] for v in _pool_domain])
+_pool_correct_num = generate_random_list_with_total(_num_of_templates, [0, opt_num - 1], opt_num - 1, [[0, v] for v in _pool_domain])
 _pool_incorrect_num = [x - y for x, y in zip(_pool_domain, _pool_correct_num)]
 config["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
 """
