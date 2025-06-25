@@ -473,7 +473,7 @@ def is_option_valid(opt, formula, cond, result, env):
         if check(eval(compiled_formula, {**env, "_model": _model, "_opt": opt}) for _model in eval("_solutions", env)) != result:
             return False
     except Exception as e:
-        print("Failed to evaluate the options.")
+        print("Failed to evaluate the options.", opt, formula, cond, result, e)
         raise e
     return True
 def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim_cond=[], custom_cond=[], order=[], init_cond=[], env={}):

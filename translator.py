@@ -562,83 +562,17 @@ def process_query(Dict: dict):
         codegen += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
         codeval += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
         
-        if "init" in Dict[q]:
-            assert(Dict[q]["query_type"] != "answer")
-            # 生成随机数池
-            codegen += f"""
-_init = [{', '.join(Dict[q]['init'])}]
-_amount = [{', '.join(Dict[q]['amount']) if Dict[q]['amount'] else ', '.join(['1' for i in range(len(Dict[q]['init']))])}]
-_correct_num = {1 if Dict[q]['select_type'] else Dict[q]['opt_num'] - 1}
-_incorrect_num = {1 if not Dict[q]['select_type'] else Dict[q]['opt_num'] - 1}
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _correct_num, _incorrect_num, _solutions, "{Dict[q]['opt_formula']}", cond = "{Dict[q]['cond']}", event_num = _amount, order = {Dict[q]['order']}, init_cond = {Dict[q]['init_cond']}, custom_cond = {Dict[q]['custom_cond']}, env = globals())
-"""         
-
-            # 生成选项
-            if Dict[q]['select_type'] == True: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
-                codegen += f"""
-opt_num = {Dict[q]['opt_num']}
-_ans_index = randint(0, opt_num - 1)
-_opts = _unsatisfied[:_ans_index] + _satisfied + _unsatisfied[_ans_index:]
-_configs = _unsatisfied_configs[:_ans_index] + _satisfied_configs + _unsatisfied_configs[_ans_index:]
-config["{q}"] = _configs
-"""
-            else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
-                codegen += f"""
-opt_num = {Dict[q]['opt_num']}
-_ans_index = randint(0, opt_num - 1)
-_opts = _satisfied[:_ans_index] + _unsatisfied + _satisfied[_ans_index:]
-_configs = _satisfied_configs[:_ans_index] + _unsatisfied_configs + _satisfied_configs[_ans_index:]
-config["{q}"] = _configs
-"""
-            codeval += f"""
-_init = [{', '.join(Dict[q]['init'])}]
-_config_opts = config[\"{q}\"]
-_ans_index = ""
-_opts = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip (_init, _opt)] for _opt in _config_opts]
-for _ind, _opt in enumerate(_opts):
-    if is_option_valid(_opt, \"{Dict[q]['opt_formula']}\", \"{Dict[q]['cond']}\", {Dict[q]['select_type']}, globals()):
-        _ans_index += chr(_ind + 65)
-"""
-
-            # 生成选项文本
-            if Dict[q]["query_type"] != "answer": # 如果是选择题
-                codegen += f"""
-_opt_text = []
-for _index, _opt in enumerate(_opts):
-    _opt_text.append(chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\")
-{q}.desc += '\\n'.join(_opt_text) + '\\n'
-"""
-                codeval += f"""
-_opt_text = []
-for _index, _opt in enumerate(_opts):
-    _opt_text.append(chr(_index + 65) + '. ' + f\"{Dict[q]['opt_text']}\")
-{q}.desc += '\\n'.join(_opt_text) + '\\n'
-"""
-#             else: # 如果是问答题
-#                 codegen += f"""
-# _opt_text = []
-# for _index, _opt in enumerate(_opts):
-#     _opt_text.append(f\"{Dict[q]['opt_text']}\")
-# """
-#                 codeval += f"""
-# _opt_text = []
-# for _index, _opt in enumerate(_opts):
-#     _opt_text.append(f\"{Dict[q]['opt_text']}\")
-# """
-
-            codegen += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
-            codeval += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
-
-            # 生成答案
-            if Dict[q]["query_type"] != "answer": # 如果是选择题
-                codegen += f"ans += chr(_ans_index + 65) + '\\n'\n"
-                codeval += f"ans += _ans_index + '\\n'\n"
-            # else: # 如果是问答题
-            #     codegen += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
-            #     codeval += f"ans += str({Dict[q]['ans_text']})\n" if Dict[q]['ans_text'] else f"ans += '\\n'.join(_opt_text) + '\\n'\n"
-
+        if "init" in Dict[q] or "templates" in Dict[q]: # 选择题
+            if "templates" not in Dict[q]:
+                tmpcode = process_single_query(q, Dict[q], cnt)
+                codegen += tmpcode[0]
+                codeval += tmpcode[1]
+            else:
+                tmpcode = process_multiple_query(q, Dict[q], cnt)
+                codegen += tmpcode[0]
+                codeval += tmpcode[1]
     
-        else:
+        else: # 问答题
             codegen += f"""
 query += \"{cnt}. \" + {q}.desc
 _ans = {Dict[q]['ans_formula']}
@@ -654,6 +588,174 @@ ans += str({Dict[q]['ans_text']}) + \'\\n\'
     return codegen + '\n\n', codeval + '\n\n'
 
 
+def process_single_query(q: str, qconfig: str, cnt: int):
+    codegen = ""
+    codeval = ""
+    # 生成随机数池
+    codegen += f"""
+_init = [{', '.join(qconfig['init'])}]
+_amount = [{', '.join(qconfig['amount']) if qconfig['amount'] else ', '.join(['1' for i in range(len(qconfig['init']))])}]
+_correct_num = {1 if qconfig['select_type'] else qconfig['opt_num'] - 1}
+_incorrect_num = {1 if not qconfig['select_type'] else qconfig['opt_num'] - 1}
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _correct_num, _incorrect_num, _solutions, "{qconfig['opt_formula']}", cond = "{qconfig['cond']}", event_num = _amount, order = {qconfig['order']}, init_cond = {qconfig['init_cond']}, custom_cond = {qconfig['custom_cond']}, env = globals())
+"""         
+
+    # 生成选项
+    if qconfig['select_type'] == True: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
+        codegen += f"""
+opt_num = {qconfig['opt_num']}
+_ans_index = randint(0, opt_num - 1)
+_opts = _unsatisfied[:_ans_index] + _satisfied + _unsatisfied[_ans_index:]
+_configs = _unsatisfied_configs[:_ans_index] + _satisfied_configs + _unsatisfied_configs[_ans_index:]
+config["{q}"] = _configs
+"""
+    else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
+        codegen += f"""
+opt_num = {qconfig['opt_num']}
+_ans_index = randint(0, opt_num - 1)
+_opts = _satisfied[:_ans_index] + _unsatisfied + _satisfied[_ans_index:]
+_configs = _satisfied_configs[:_ans_index] + _unsatisfied_configs + _satisfied_configs[_ans_index:]
+config["{q}"] = _configs
+"""
+    codeval += f"""
+_init = [{', '.join(qconfig['init'])}]
+_config_opts = config[\"{q}\"]
+_ans_index = ""
+for _ind, _opt in enumerate(_opts):
+    if is_option_valid(_opt, \"{qconfig['opt_formula']}\", \"{qconfig['cond']}\", {qconfig['select_type']}, globals()):
+        _ans_index += chr(_ind + 65)
+"""
+
+    # 生成选项文本
+    codegen += f"""
+_opt_text = []
+for _index, _opt in enumerate(_opts):
+    _opt_text.append(chr(_index + 65) + '. ' + f\"{qconfig['opt_text']}\")
+{q}.desc += '\\n'.join(_opt_text) + '\\n'
+"""
+    codeval += f"""
+_opt_text = []
+for _index, _opt in enumerate(_opts):
+    _opt_text.append(chr(_index + 65) + '. ' + f\"{qconfig['opt_text']}\")
+{q}.desc += '\\n'.join(_opt_text) + '\\n'
+"""
+
+
+    codegen += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
+    codeval += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
+
+    # 生成答案
+    codegen += f"ans += chr(_ans_index + 65) + '\\n'\n"
+    codeval += f"ans += _ans_index + '\\n'\n"
+    return codegen, codeval
+def process_multiple_query(q: str, qconfig: str, cnt: int):
+    codegen = ""
+    codeval = ""
+    codegen += f"""
+opt_num = {qconfig["opt_num"]}
+_num_of_templates = {len(qconfig["templates"])}
+_pool_domain = generate_random_list(_num_of_templates, "int", [0, opt_num], [f"lambda l: sum(l) == {{opt_num}}"], {[eval(template["domain"]) if "domain" in template else None for template in qconfig["templates"]]})
+config["{q}"] = {{"pool_domain": _pool_domain, "pool": []}}
+"""
+    if qconfig["select_type"]: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
+        codegen += f"""
+_pool_incorrect_num = generate_random_list(_num_of_templates, "int", [0, opt_num - 1], [f"lambda l: sum(l) == {{opt_num - 1}}"], [[0, v] for v in _pool_domain])
+_pool_correct_num = [x - y for x, y in zip(_pool_domain, _pool_incorrect_num)]
+config["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
+"""
+    else:
+        codegen += f"""
+_pool_correct_num = generate_random_list(_num_of_templates, "int", [0, opt_num - 1], [f"lambda l: sum(l) == {{opt_num - 1}}"], [[0, v] for v in _pool_domain])
+_pool_incorrect_num = [x - y for x, y in zip(_pool_domain, _pool_correct_num)]
+config["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
+"""
+
+    codeval += f"""
+_pool_domain = config["{q}"]["pool_domain"]
+_pool_correct_num = config["{q}"]["pool_correct_num"]
+_pool_incorrect_num = config["{q}"]["pool_incorrect_num"]
+"""
+    
+    codegen += f"""
+_pool_satisfied_configs = []
+_pool_unsatisfied_configs = []
+_pool_satisfied = []
+_pool_unsatisfied = []
+"""
+    
+    for i, template in enumerate(qconfig["templates"]):
+        assert('dim' not in template or template['dim'] == 1)
+        # 生成随机数池
+        codegen += f"""
+# Generate Options for Template #{i}
+_domain = _pool_domain[{i}]
+_init = [{', '.join(template['init'])}]
+_amount = [{', '.join(template['amount']) if template['amount'] else ', '.join(['1' for i in range(len(template['init']))])}]
+_correct_num = _pool_correct_num[{i}]
+_incorrect_num = _pool_incorrect_num[{i}]
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _correct_num, _incorrect_num, _solutions, "{template['opt_formula']}", cond = "{template['cond']}", event_num = _amount, order = {template['order']}, init_cond = {template['init_cond']}, custom_cond = {template['custom_cond']}, env = globals())
+_pool_satisfied_configs.extend(map(lambda item: {{"template_id": {i}, "config": item}}, _satisfied_configs))
+_pool_unsatisfied_configs.extend(map(lambda item: {{"template_id": {i}, "config": item}}, _unsatisfied_configs))
+_pool_satisfied.extend(_satisfied)
+_pool_unsatisfied.extend(_unsatisfied)
+"""
+        
+    # 生成选项
+    if qconfig['select_type'] == True: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
+        codegen += f"""
+_ans_index = randint(0, opt_num - 1)
+_opts = _pool_unsatisfied[:_ans_index] + _pool_satisfied + _pool_unsatisfied[_ans_index:]
+_configs = _pool_unsatisfied_configs[:_ans_index] + _pool_satisfied_configs + _pool_unsatisfied_configs[_ans_index:]
+config["{q}"]["pool"] = _configs
+"""
+    else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
+        codegen += f"""
+_ans_index = randint(0, opt_num - 1)
+_opts = _pool_satisfied[:_ans_index] + _pool_unsatisfied + _pool_satisfied[_ans_index:]
+_configs = _pool_satisfied_configs[:_ans_index] + _pool_unsatisfied_configs + _pool_satisfied_configs[_ans_index:]
+config["{q}"]["pool"] = _configs
+"""
+        
+    codegen += f"""
+_opt_text = []
+_opt_texts = {[template["opt_text"] for template in qconfig["templates"]]}
+for _index, _opt in enumerate(_opts):
+    _opt_template_id = _configs[_index]["template_id"]
+    _opt_text_template = "f\\\"" + _opt_texts[_opt_template_id] + "\\\""
+    _opt_text.append(chr(_index + 65) + '. ' + eval(_opt_text_template))
+{q}.desc += '\\n'.join(_opt_text) + '\\n'
+query += \"{cnt}. \" + {q}.desc + '\\n'
+ans += chr(_ans_index + 65) + '\\n'
+"""
+    
+    codeval += f"""
+_config_opts = config[\"{q}\"]["pool"]
+_opts = []
+ _inits = {[template["init"] for template in qconfig["templates"]]}
+for _opt in _config_opts:
+    _opt_template_id = _opt["template_id"]
+    _opt_config = _opt["config"]
+    _opts.append([[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip (_inits[_opt_template_id], _opt_config)])
+
+_opt_text = []
+_opt_texts = {[template["opt_text"] for template in qconfig["templates"]]}
+for _index, _opt in enumerate(_config_opts):
+    _opt_template_id = _opt["template_id"]
+    _opt_text_template = "f\"" + _opt_texts[_opt_template_id] + "\""
+    _opt_text.append(chr(_index + 65) + '. ' + eval(_opt_text_template))
+{q}.desc += '\\n'.join(_opt_text) + '\\n'
+_ans_index = ""
+for _ind, _opt in enumerate(_opts):
+    _opt_template_id = _opt["template_id"]
+    _opt_formulas = {[template["opt_formula"] for template in qconfig["templates"]]}
+    _conds = {[template["cond"] for template in qconfig["templates"]]}
+    if is_option_valid(_opt, \"_opt_formulas[_opt_template_id]\", \"_conds[_opt_template_id]\", {qconfig["select_type"]}, globals()):
+        _ans_index += chr(_ind + 65)
+query += \"{cnt}. \" + {q}.desc + '\\n'
+ans += _ans_index + '\\n'
+"""
+
+    return codegen, codeval
 def translator(spec: dict):
     codegen, codeval = init_program() # the result program
     

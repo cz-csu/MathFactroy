@@ -1,5 +1,6 @@
 from typing import List, Dict, Union, Optional
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, model_validator, GetCoreSchemaHandler
+from pydantic_core import core_schema
 
 class DefinedVar(BaseModel):
     """
@@ -204,53 +205,6 @@ class ExtraCondition(BaseCondition):
     domain_cond: bool = True
     custom_cond: Optional[list] = []
 
-class QuerySelection(BaseModel):
-    """
-    选择题型问题定义，支持单选和多选配置
-
-    Attributes:
-        query_type (str): 问题类型，可选值：
-            - 'single_choice': 单选题
-            - 'multiple_choice': 多选题
-            Default: 'single_choice'
-        desc (str): 问题描述文本，可包含占位符
-            Example: "以下哪个选项满足？"
-        init (list): 选项数据源路径，支持多级引用
-            Example: ["symbols", "derived_vars"]
-        amount (Optional[list]): 各数据源选取数量
-            Example: ["3", "2"] 表示从第一个源取3个，第二个源取2个
-        order (Optional[List[bool]]): 排列方式配置
-            Default: 首维度False（组合），其他True（排列）【注意默认值和上面不同】
-        init_cond (Optional[List[bool]]): 重复规则配置
-        opt_num (Optional[int]): 最终选项总数
-            Default: 4
-        cond (str): 约束作用范围，可选值：
-            - 'any': 存在至少一个解满足
-            - 'all': 所有解都满足
-            Default: 'any'
-        opt_formula (str): 选项正确性判断表达式
-            Example: "x % 2 == 0"
-        select_type (bool): 题目需要做题者选出正确项还是选出错误项
-            - True: 选择正确选项
-            - False: 选择错误选项
-            Default: True
-        opt_text (Optional[str]): 选项显示模板，可包含占位符；默认自带ABCD前缀，不需要再在字符串里书写
-            Example: "{_opt[0][0]}"
-        custom_cond (Optional[list]): 自定义约束列表（同DerivedSymbol）
-    """
-    query_type: str = "single_choice"
-    desc: str
-    init: list
-    amount: Optional[list] = None
-    order: Optional[List[bool]] = None
-    init_cond: Optional[List[bool]] = None
-    opt_num: Optional[int] = 4
-    cond: str = 'any'
-    opt_formula: str
-    select_type: bool = True
-    opt_text: Optional[str] = None
-    custom_cond: Optional[list] = []
-
 class PostGen(BaseModel):
     """
     在第一次算出问题解之后进行的初始化（适用于实际问题中的参数需要使用z3计算的情景）
@@ -272,17 +226,84 @@ class Optimize(BaseModel):
     type: str
     formula: str
 
-class Query(BaseModel):
+class QueryBase(BaseModel):
+    """
+    问题定义基类
+
+    Attributes:
+        desc (str): 问题描述文本，可包含占位符
+            Example: "以下哪个选项满足？"
+    """
+    desc: str
+
+class QuerySelectionBase(QueryBase):
+    """
+    选择题型问题定义，支持单选和多选配置
+
+    Attributes:
+        query_type (str): 问题类型，可选值：
+            - 'single_choice': 单选题
+            - 'multiple_choice': 多选题
+            Default: 'single_choice'
+        select_type (bool): 题目需要做题者选出正确项还是选出错误项
+            - True: 选择正确选项
+            - False: 选择错误选项
+            Default: True
+        opt_num (Optional[int]): 最终选项总数
+            Default: 4
+    """
+    query_type: str = "single_choice"
+    select_type: bool = True
+    opt_num: Optional[int] = 4
+
+class QuerySelectionTemplate(BaseModel):
+    """
+    选择题选项模板
+
+    Attributes:
+        init (list): 选项数据源路径，支持多级引用
+            Example: ["symbols", "derived_vars"]
+        amount (Optional[list]): 各数据源选取数量
+            Example: ["3", "2"] 表示从第一个源取3个，第二个源取2个
+        domain (Optional[str]): 该模板的选项数量数的值域
+        order (Optional[List[bool]]): 排列方式配置
+            Default: 首维度False（组合），其他True（排列）【注意默认值和上面不同】
+        init_cond (Optional[List[bool]]): 重复规则配置
+        cond (str): 约束作用范围，可选值：
+            - 'any': 存在至少一个解满足
+            - 'all': 所有解都满足
+            Default: 'any'
+        opt_formula (str): 选项正确性判断表达式
+            Example: "x % 2 == 0"
+        opt_text (Optional[str]): 选项显示模板，可包含占位符；默认自带ABCD前缀，不需要再在字符串里书写
+            Example: "{_opt[0][0]}"
+        custom_cond (Optional[list]): 自定义约束列表（同DerivedSymbol）
+    """
+    init: list
+    amount: Optional[list] = None
+    domain: Optional[str] = None
+    order: Optional[List[bool]] = None
+    init_cond: Optional[List[bool]] = None
+    cond: str = 'any'
+    opt_formula: str
+    opt_text: Optional[str] = None
+    custom_cond: Optional[list] = []
+
+class QuerySelectionWithSingleTemplate(QuerySelectionBase, QuerySelectionTemplate):
+    pass
+
+class QuerySelectionWithMultipleTemplates(QuerySelectionBase):
+    templates: List[QuerySelectionTemplate]
+
+class Query(QueryBase):
     """
     定义问答题
 
     Attributes:
-        desc (str): 问题描述
         ans_formula (str): 答案生成公式
         ans_text (str): 答案文本格式
         ans_assertion (Optional[str]): 对答案的断言
     """
-    desc: str  # 问题描述
     ans_formula: str  # 答案生成公式
     ans_text: str  # 答案文本格式
     ans_assertion: Optional[str] = "len(_solutions) == 1" # 对答案的断言
@@ -330,5 +351,5 @@ class PuzzleTemplate(BaseModel):
     max_solution: int = 6000
     post_generation: Optional[PostGen] = None
     optimize: Optional[Optimize] = None
-    query: Dict[str, Union[QuerySelection, Query]]
+    query: Dict[str, Union[QuerySelectionWithMultipleTemplates, QuerySelectionWithSingleTemplate, Query]]
     desc: str

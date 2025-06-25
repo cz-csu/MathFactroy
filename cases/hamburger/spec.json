@@ -68,12 +68,22 @@
         "q1": {
             "desc": "则以下哪项一定为真？",
             "opt_num": 4,
-            "init": ["names", "names2", "food", "[False, True]", "[False, True]"],
-            "amount": ["2", "1", "1", "1", "1"],
-            "cond": "all",
-            "opt_formula": "sum([get_value(_model, buy[(_opt[0][0], f)]) and get_value(_model, buy[(_opt[0][1], f)]) for f in food]) == 1 if _opt[4][0] else get_value(_model, buy[(_opt[1][0], _opt[2][0])]) == _opt[3][0]",
-            "opt_text": "{'有且只有1种食品，' + _opt[0][0] + '和' + _opt[0][1] + '都买了。' if _opt[4][0] else _opt[1][0] + ('买了' if _opt[3][0] else '没买') + _opt[2][0]}",
-            "custom_cond": [{"constraint": "all([([_opt[0]] not in e1.data and [_opt[0]] not in e2.data and [_opt[0]] not in e3.data)])"}]
+            "templates": [{
+                "init": ["names"],
+                "amount": ["2"],
+                "domain": "[2, 2]",
+                "cond": "all",
+                "opt_formula": "all([get_value(_model, buy[(_opt[0][0], f)]) != None and get_value(_model, buy[(_opt[0][1], f)]) != None for f in food]) and sum([get_value(_model, buy[(_opt[0][0], f)]) and get_value(_model, buy[(_opt[0][1], f)]) for f in food]) == 1",
+                "opt_text": "有且只有1种食品，{_opt[0][0]}和{_opt[0][1]}都买了。"
+            }, {
+                "init": ["names", "food", "[False, True]"],
+                "amount": ["1", "1", "1"],
+                "domain": "[2, 2]",
+                "cond": "all",
+                "opt_formula": "get_value(_model, buy[(_opt[0][0], _opt[1][0])]) == _opt[2][0]",
+                "opt_text": "{_opt[0][0]}{'买了' if _opt[2][0] else '没买'}{_opt[1][0]}。",
+                "custom_cond": [{"scope": "domain", "fields": [0, 1], "constraint": "lambda l: all([all([item[0][0][0] != d[0][0] or item[0][1][0] != d[0][1] for d in a_buys_b.data])  for item in l])"}]
+            }]
         }
     },
     "desc": "有{'、'.join(names)}{p_num}个人，在{'、'.join(food)}{f_num}种快餐食品中，至少买了一种。他们对食品的选择满足以下条件：{extra_conditions}{q1}"
