@@ -82,7 +82,7 @@
                 "cond": "all",
                 "opt_formula": "get_value(_model, buy[(_opt[0][0], _opt[1][0])]) == _opt[2][0]",
                 "opt_text": "{_opt[0][0]}{'买了' if _opt[2][0] else '没买'}{_opt[1][0]}。",
-                "custom_cond": [{"scope": "domain", "fields": [0, 1], "constraint": "lambda l: all([all([item[0][0][0] != d[0][0] or item[0][1][0] != d[1][0] for d in a_buys_b.data])  for item in l])"}]
+                "custom_cond": [{"scope": "domain", "fields": [0, 1], "constraint": "lambda l: all([all([names[item[0][0][0]] != d[0][0] or food[item[0][1][0]] != d[1][0] for d in a_buys_b.data])  for item in l])"}]
             }]
         }
     },
