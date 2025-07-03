@@ -906,7 +906,7 @@ def process(puzzle_template, mode):
     return {
         "problem": problem,
         "answer": answer,
-        "solution": codeval,
+        # "solution": codeval,
         "parameters": {
             "cond_num": cond_num,
             "sym_num": sym_num,
