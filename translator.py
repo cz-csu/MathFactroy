@@ -562,10 +562,11 @@ def process_query(Dict: dict):
     cnt = 0
     for q in Dict:
         cnt += 1
-        codegen += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
-        codeval += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
+        
         
         if "init" in Dict[q] or "templates" in Dict[q]: # 选择题
+            codegen += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
+            codeval += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
             if "templates" not in Dict[q]:
                 tmpcode = process_single_query(q, Dict[q], cnt)
                 codegen += tmpcode[0]
@@ -577,15 +578,17 @@ def process_query(Dict: dict):
     
         else: # 问答题
             codegen += f"""
-query += \"{cnt}. \" + {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert({Dict[q]['ans_assertion']})
+{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')
+query += \"{cnt}. \" + {q}.desc
 ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
             codeval += f"""
-query += \"{cnt}. \" + {q}.desc
 _ans = {Dict[q]['ans_formula']}
 assert({Dict[q]['ans_assertion']})
+{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')
+query += \"{cnt}. \" + {q}.desc
 ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
     return codegen + '\n\n', codeval + '\n\n'
@@ -982,7 +985,7 @@ def process_with_config(puzzle_spec_path, output_path, config_file):
     res = {
         "problem": problem,
         "answer": answer,
-        "solution": codeval,
+        # "solution": codeval,
         "parameters": {
             "cond_num": cond_num,
             "sym_num": sym_num,
