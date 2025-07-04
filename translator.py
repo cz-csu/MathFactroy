@@ -558,7 +558,7 @@ print(_solutions, _value)
 """
     codegen += codesol
     codeval += codesol
-    codegen += "print(len(_solutions)) \n"
+    codegen += "print(\"solution number:\", len(_solutions)) \n"
     return codegen, codeval
 def process_query(Dict: dict):
     codegen = ""
@@ -848,7 +848,7 @@ assert(len(_solutions) > 0)
 """
         codegen += codesol
         codeval += codesol
-        codegen += "print(len(_solutions)) \n"
+        codegen += "print(\"solution number:\", len(_solutions)) \n"
         # if spec["assert_one_solution"]:
         #     codegen += "assert(len(_solutions) == 1)\n"
         #     codeval += "assert(len(_solutions) == 1)\n"
@@ -867,13 +867,13 @@ assert(len(_solutions) > 0)
 
     codegen += f"print(problem)\n"
 
-    codegen += f"print(ans)"
+    codegen += f"print('answer: ', ans)"
 
     codeval += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
 
     codeval += f"print(problem)\n"
 
-    codeval += f"print(ans)"
+    codeval += f"print('answer: ', ans)"
 
     # with open("output.py", "w", encoding='utf-8') as fp:
     #     fp.write(codegen)
