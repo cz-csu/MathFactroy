@@ -544,6 +544,14 @@ if _solver.check() == sat:
     model = _solver.model()  # 获取当前解
     _solutions.append(model)  # 保存解
     _value = model.evaluate(_optimize_formula)
+    # 添加排除条件：排除当前解的所有变量赋值
+    block = []
+    for var in model:
+        block.append(var() != model[var])  # 对每个变量添加反向约束
+    _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
+    _solver.add((_optimize_formula) == _value)
+    if _solver.check() == sat:
+        raise Exception("最优解不唯一！")
 assert(len(_solutions) == 1)
 _solutions = _solutions[0]
 print(_solutions, _value)
