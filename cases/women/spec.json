@@ -62,8 +62,7 @@
             "init": ["names", "range(0, p_num)"],
             "domain": "[1, p_num // 2]",
             "formula": "p_s[_sym[0]].get('pet') == _sym[1]",
-            "desc": "{_sym[0]}养了一只{pets[_sym[1]]}。",
-            "custom_cond": [{"scope": "domain", "fields": [1], "constraint": "lambda l:  all([item[0][0][0] != query_idx for item in l])"}]
+            "desc": "{_sym[0]}养了一只{pets[_sym[1]]}。"
         },
         "name_color_cond": {
             "init": ["names", "range(0, p_num)"],
@@ -137,11 +136,11 @@
     "max_solution": 200,
     "query": {
         "q1": {
-            "desc": "请问：养{pets[query_idx]}的是哪位小姐？",
-            "ans_formula": "to_unique([[n for n in names if get_value(_model, p_s[n].get('pet')) == query_idx][0] for _model in _solutions])",
+            "desc": "请问：喝{drinks[query_idx]}的是哪位小姐？",
+            "ans_formula": "to_unique([[n for n in names if get_value(_model, p_s[n].get('drink')) == query_idx][0] for _model in _solutions])",
             "ans_text": "_ans[0]",
             "ans_assertion": "len(_ans) == 1"
         }
     },
-    "desc": "有{p_num}位小姐{','.join(names)}排成一列，这五位小姐衣服的颜色、喝的饮料、喜欢的宠物、吃的水果都不相同。{extra_conditions} {query}"
+    "desc": "有{p_num}位小姐{','.join(names)}排成一列，这{p_num}位小姐衣服的颜色、喝的饮料、喜欢的宠物、吃的水果都不相同。{extra_conditions} {q1}"
 }

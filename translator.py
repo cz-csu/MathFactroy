@@ -8,7 +8,8 @@ def ext(s):
     """
     在s前后加空格以适应f" " "环境
     """
-    return ('\"' if s[0] == '\"' else '') + s + ('\"' if s[-1] == '\"' else '')
+    # return ('\"' if s[0] == '\"' else '') + s + ('\"' if s[-1] == '\"' else '')
+    return ('\\\"' if s[0] == '\"' else s[0]) + s[1:-1] + ('\\\"' if s[-1] == '\"' else s[-1])
 
 symlist = {}
 def init_program():
@@ -106,7 +107,7 @@ def process_defined_symbols(Dict: dict):
             types = Dict[sym]["type"]
             type_text = '[' + ', '.join([f"\"{item}\"" for item in types]) + ']' if isinstance(types, list) else f"\"{types}\""
             descs = Dict[sym]["desc"]
-            desc_text = '[' + ', '.join([f"\"{item}\"" for item in descs]) + ']' if isinstance(descs, list) else f"\"{descs}\""
+            desc_text = '[' + ', '.join([f"\"{ext(item)}\"" for item in descs]) + ']' if isinstance(descs, list) else f"\"{descs}\""
             init = Dict[sym]['init']
             init_text = '{' + ', '.join([f"\"{s}\": {s}" for s in init]) + '}'
             attr = Dict[sym]['attr']
@@ -367,7 +368,7 @@ def process_base_conditions(Dict: dict):
     res += "base_conditions = \"\"\n"
     for item in Dict:
         if Dict[item]['desc']:
-            res += f"{item} = f\"{Dict[item]['desc']}\"\n"
+            res += f"{item} = f\"{ext(Dict[item]['desc'])}\"\n"
         else:
             res += f"{item} = ''\n"
         res += f"base_conditions += {item}\n"
@@ -383,14 +384,12 @@ def process_extra_conditions(Dict: dict):
     codeval += "_extra_conditions = []\n"
     for item in Dict:
         if Dict[item]['init'] is None:
-            codegen += f"""{item} = CustomCond(desc = f\"{Dict[item]['desc']}\")
+            codesol = f"""{item} = CustomCond(desc = f\"{ext(Dict[item]['desc'])}\")
 _extra_conditions.append({Dict[item]['formula']})
 extra_conditions += ({item}.desc if {item}.desc else '')
 """
-            codeval += f"""{item} = CustomCond(desc = f\"{Dict[item]['desc']}\")
-_extra_conditions.append({Dict[item]['formula']})
-extra_conditions += ({item}.desc if {item}.desc else '')
-"""
+            codegen += codesol
+            codeval += codesol
             continue
 
         # 生成随机domain
@@ -420,7 +419,7 @@ extra_conditions += ({item}.desc if {item}.desc else '')
     {'_sym = [item[0] for item in _sym]' if Dict[item]['amount'] is None else ''}
     {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
     _extra_conditions.append({Dict[item]['formula']})
-    {item}.desc += f\"{Dict[item]['desc']}\"
+    {item}.desc += f\"{ext(Dict[item]['desc'])}\"
 extra_conditions += ({item}.desc if {item}.desc else '')
 """
         codeval += f"""for _index, _sym in enumerate(_pool_vals):\n
@@ -428,7 +427,7 @@ extra_conditions += ({item}.desc if {item}.desc else '')
     {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
     {'_ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]' if Dict[item]['amount'] is None else '_ind = [[int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx  for idx in item] for item in _ind]'}
     _extra_conditions.append({Dict[item]['formula']})
-    {item}.desc += f\"{Dict[item]['desc']}\"
+    {item}.desc += f\"{ext(Dict[item]['desc'])}\"
 extra_conditions += ({item}.desc if {item}.desc else '')
 """
     return codegen + '\n\n', codeval + '\n\n'
@@ -485,7 +484,7 @@ config["{sym}"] = {sym}
             codesol2 = ""
             for item in Dict["post_gen_conditions"]:
                 codesol2 += f"""
-{item} = f\"{Dict["post_gen_conditions"][item]['desc']}\"
+{item} = f\"{ext(Dict["post_gen_conditions"][item]['desc'])}\"
 _post_gen_conditions.append({Dict["post_gen_conditions"][item]['formula']})
 post_gen_conditions += {item} + ';'
 """
@@ -573,8 +572,8 @@ def process_query(Dict: dict):
         
         
         if "init" in Dict[q] or "templates" in Dict[q]: # 选择题
-            codegen += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
-            codeval += f"{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')\n"
+            codegen += f"{q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')\n"
+            codeval += f"{q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')\n"
             if "templates" not in Dict[q]:
                 tmpcode = process_single_query(q, Dict[q], cnt)
                 codegen += tmpcode[0]
@@ -592,7 +591,7 @@ try:
 except Exception as e:
     print("Answer assertion failed")
     raise e
-{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')
+{q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')
 query += \"{cnt}. \" + {q}.desc
 ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
@@ -603,7 +602,7 @@ try:
 except Exception as e:
     print("Answer assertion failed")
     raise e
-{q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')
+{q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')
 query += \"{cnt}. \" + {q}.desc
 ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
@@ -873,17 +872,12 @@ if len(_solutions) == 0:
         codegen += res[0]
         codeval += res[1]
 
-    codegen += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
-
-    codegen += f"print(problem)\n"
-
-    codegen += f"print('answer: ', ans)"
-
-    codeval += f"problem = f\"\"\"{spec['desc']}\"\"\"\n"
-
-    codeval += f"print(problem)\n"
-
-    codeval += f"print('answer: ', ans)"
+    codesol = f"""problem = f\"\"\"{ext(spec['desc'])}\"\"\"
+print(problem)
+print('answer: ', ans)
+"""
+    codegen += codesol
+    codeval += codesol
 
     # with open("output.py", "w", encoding='utf-8') as fp:
     #     fp.write(codegen)
