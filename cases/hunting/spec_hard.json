@@ -3,10 +3,6 @@
         "p_num": {
             "type": "int",
             "domain": "[7, 12]"
-        },
-        "correct_num": {
-            "type": "int",
-            "domain": "[1, p_num - 1]"
         }
     },
     "derived_vars": {
