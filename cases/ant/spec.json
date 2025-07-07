@@ -1,6 +1,6 @@
 {
     "custom_operator": {
-        "find_nth_meeting": "utils/external.py"
+        "find_nth_meeting": "customs/ant.py"
     },
     "defined_vars": {
         "distance": {

@@ -1,6 +1,6 @@
 {
     "custom_operator": {
-        "count_possible_scores": "utils/external.py"
+        "count_possible_scores": "customs/score.py"
     },
     "defined_vars": {
         "num": {
