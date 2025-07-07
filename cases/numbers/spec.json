@@ -23,16 +23,27 @@
         
     },
     "defined_symbols": {
-        
+        "vars": {
+            "init": ["['m', 'x1', 'x2']"],
+            "type": "int"
+        }
     },
     "derived_symbols": {
     },
     "base_conditions": {
-        
+        "non_negative_numbers": {
+            "formula": "And([x > 0 for x in vars])"
+        },
+        "plus1_cond": {
+            "formula": "vars['m'] + plus1 == vars['x1'] ** 2"
+        },
+        "plus2_cond": {
+            "formula": "vars['m'] + plus1 + plus2 == vars['x2'] ** 2"
+        }
     },
     "extra_conditions": {
     },
-    "calc_solution": false,
+    "max_solution": 1,
     "query": {
         "q1": {
             "desc": "这个数是多少？",
