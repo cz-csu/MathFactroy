@@ -587,14 +587,22 @@ def process_query(Dict: dict):
         else: # 问答题
             codegen += f"""
 _ans = {Dict[q]['ans_formula']}
-assert({Dict[q]['ans_assertion']})
+try:
+    assert({Dict[q]['ans_assertion']})
+except Exception as e:
+    print("Answer assertion failed")
+    raise e
 {q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')
 query += \"{cnt}. \" + {q}.desc
 ans += str({Dict[q]['ans_text']}) + \'\\n\'
 """
             codeval += f"""
 _ans = {Dict[q]['ans_formula']}
-assert({Dict[q]['ans_assertion']})
+try:
+    assert({Dict[q]['ans_assertion']})
+except Exception as e:
+    print("Answer assertion failed")
+    raise e
 {q} = CustomCond(desc=f\"{Dict[q]['desc']}\" + '\\n')
 query += \"{cnt}. \" + {q}.desc
 ans += str({Dict[q]['ans_text']}) + \'\\n\'
@@ -844,7 +852,9 @@ while _solver.check() == sat:
     for var in model:
         block.append(var() != model[var])  # 对每个变量添加反向约束
     _solver.add(Or(block))  # 要求至少有一个变量与当前解不同
-assert(len(_solutions) > 0)
+if len(_solutions) == 0:
+    print("No solution")
+    raise Exception("No solution")
 """
         codegen += codesol
         codeval += codesol

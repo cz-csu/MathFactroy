@@ -62,7 +62,8 @@
             "init": ["names", "range(0, p_num)"],
             "domain": "[1, p_num // 2]",
             "formula": "p_s[_sym[0]].get('pet') == _sym[1]",
-            "desc": "{_sym[0]}养了一只{pets[_sym[1]]}。"
+            "desc": "{_sym[0]}养了一只{pets[_sym[1]]}。",
+            "custom_cond": [{"scope": "domain", "fields": [1], "constraint": "lambda l:  all([item[0][0][0] != query_idx for item in l])"}]
         },
         "name_color_cond": {
             "init": ["names", "range(0, p_num)"],
