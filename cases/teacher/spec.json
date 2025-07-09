@@ -62,5 +62,5 @@
             "ans_assertion": "all([isinstance(v, int) for v in _ans])"
         }
     },
-    "desc": "学校新来了一位老师，{p_num}个学生分别听到如下的情况：{extra_conditions}他们听到的情况各有{correct_num}项正确，{q1}"
+    "desc": "学校新来了一位老师，不确定老师的姓氏（{'、'.join(names[:-1])+'或'+names[-1]}）、年龄（{'、'.join(ages[:-1])+'或'+ages[-1]}）、性别（{'、'.join(genders[:-1])+'或'+genders[-1]}）以及教的课（{'、'.join(subjects[:-1])+'或'+subjects[-1]}），{p_num}个学生分别听到如下的情况：{extra_conditions}他们听到的情况各有{correct_num}项正确，{q1}"
 }
