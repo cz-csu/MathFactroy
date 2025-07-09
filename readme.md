@@ -133,7 +133,7 @@ answer: D, B, B
 - `-n` 用于控制生成题目的数量，后接数字，默认`-d`模式下为1000，`-t`模式下为1
 - `-c` 用于控制遇到无解/运行错误时是否不进行退出，`-d`模式下默认启用（即不退出）
 - `-o` 后接输出文件名（默认在输入文件的目录下生成output.json）
-- `-g` 后接配置文件路径，用于生成指定配置的题目
+- `-g` 后接配置（或造好的数据，其中含有配置信息）文件路径，用于生成指定配置的题目
 
 例如：
 测试时可以使用
@@ -143,6 +143,10 @@ python translator.py -t cases/sat1/spec.json
 生产题目时可以使用
 ```
 python translator.py -d cases/sat1/spec.json -o data.jsonl
+```
+用已有数据生成新题面时可以使用
+```
+python translator.py -d cases/sat1/new_spec.json -g old_data.jsonl -o new_data.jsonl
 ```
 
 

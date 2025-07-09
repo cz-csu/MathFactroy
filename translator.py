@@ -958,6 +958,45 @@ def repeat_process(puzzle_spec_path, output_path, new_puzzles_num=100, mode = "-
                 continue
     return True 
 
+import json
+
+def parse_config_file(config_file):
+    config_list = []
+    
+    try:
+        with open(config_file, "r", encoding="utf-8") as file:
+            # First try to parse as JSON (single object)
+            try:
+                data = json.load(file)
+                config_list.append(data)
+                return config_list
+            except json.JSONDecodeError:
+                # If not JSON, try as JSONL (each line is a JSON object)
+                pass
+            
+            # Reset file pointer to beginning for JSONL processing
+            file.seek(0)
+            
+            # Process as JSONL
+            for line_number, line in enumerate(file, 1):
+                line = line.strip()
+                if not line:
+                    continue
+                
+                try:
+                    data = json.loads(line)
+                    if "config" not in data:
+                        raise ValueError(f"Line {line_number} does not contain 'config' field")
+                    config_list.append(data["config"])
+                except json.JSONDecodeError as e:
+                    raise ValueError(f"Invalid JSON at line {line_number}: {str(e)}")
+                
+        return config_list
+        
+    except Exception as e:
+        print(f"Error processing config file: {str(e)}")
+        raise
+
 def process_with_config(puzzle_spec_path, output_path, config_file):
     puzzle_template = None
     try:
@@ -971,48 +1010,50 @@ def process_with_config(puzzle_spec_path, output_path, config_file):
 
     if not puzzle_template:
         return False
+    
+    configs = parse_config_file(config_file)
 
     codegen, codeval = translator(puzzle_template)
-    codeval = codeval.replace("__config__", config_file)
-
-    # for debug
-    if '-t' in mode:
-        with open("output.py", "w", encoding="utf-8") as output_file:
-            output_file.write(codeval)
-
-    symlist_code = {}
-    #   print(config)
-    exec(codeval, symlist_code)
-    problem = symlist_code["problem"]
-    answer = symlist_code["ans"]
-    sym_num = 0
-    for var in puzzle_template["defined_symbols"]:
-        sym_num += len(symlist_code[var])
-    sym_type = list(set(
-        item 
-        for v in puzzle_template["defined_symbols"].values() 
-        for item in (v["type"] if isinstance(v["type"], list) else [v["type"]])
-    ))
-    cond_num = int(symlist_code["_solver_size"])
-    res = {
-        "problem": problem,
-        "answer": answer,
-        # "solution": codeval,
-        "parameters": {
-            "cond_num": cond_num,
-            "sym_num": sym_num,
-            "sym_type":  sym_type,
-            **({"opt_solution": str(symlist_code['_solutions'])} if puzzle_template["optimize"] is not None else {})
-        },
-        "config": config_file
-    }
 
     with open(output_path, "w", encoding="utf-8") as output_file:
-        try:
-            output_file.write(json.dumps(res, ensure_ascii=False) + '\n')
-        except Exception as e:
-            raise e
+        for config in configs:
+            codeval_new = codeval.replace("__config__", str(config))
 
+            # for debug
+            if '-t' in mode:
+                with open("output.py", "w", encoding="utf-8") as debug_file:
+                    debug_file.write(codeval_new)
+
+            symlist_code = {}
+            #   print(config)
+            exec(codeval_new, symlist_code)
+            problem = symlist_code["problem"]
+            answer = symlist_code["ans"]
+            sym_num = 0
+            for var in puzzle_template["defined_symbols"]:
+                sym_num += len(symlist_code[var])
+            sym_type = list(set(
+                item 
+                for v in puzzle_template["defined_symbols"].values() 
+                for item in (v["type"] if isinstance(v["type"], list) else [v["type"]])
+            ))
+            cond_num = int(symlist_code["_solver_size"])
+            res = {
+                "problem": problem,
+                "answer": answer,
+                # "solution": codeval,
+                "parameters": {
+                    "cond_num": cond_num,
+                    "sym_num": sym_num,
+                    "sym_type":  sym_type,
+                    **({"opt_solution": str(symlist_code['_solutions'])} if puzzle_template["optimize"] is not None else {})
+                },
+                "config": config_file
+            }
+            try:
+                output_file.write(json.dumps(res, ensure_ascii=False) + '\n')
+            except Exception as e:
+                raise e
 
 if __name__ == "__main__":
 
@@ -1055,11 +1096,6 @@ if __name__ == "__main__":
         mode.append("-t")
     
     if args.config:
-        try:
-            with open(args.config, "r", encoding="utf-8") as file:
-                config_file = file.read()
-        except Exception as e:
-            print(e)
-        process_with_config(puzzle_spec_path, output_path, config_file)
+        process_with_config(puzzle_spec_path, output_path, args.config)
     else:
         repeat_process(puzzle_spec_path, output_path, new_puzzles_num, mode=mode)
