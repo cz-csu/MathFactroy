@@ -375,7 +375,7 @@ class CustomCond(str):
 _sym_config = {} # 储存所有symbol的相关信息，包括其依赖的变量p、描述方式等
 _user_context_global = {}
 _user_context_local = {}
-cnt = 0
+cnt = 0  # 全局计数器，用于生成英文字母时的序列控制
 
 def store_sym_config(key, value):
     if isinstance(key, (list, tuple)):
@@ -743,14 +743,34 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
     
     
 
-def generate_letters(n):
+def generate_letters(n, lang='en'):
     """
-    返回 n 个按字母表顺序的序列（A, B, C, ...）
+    生成一组字母标识符
+    
+    参数:
+    n (int): 需要生成的标识符数量
+    lang (str): 语言选项，'en'表示英文（默认），其他值表示中文
+    
+    返回:
+    list: 英文模式返回格式如['A1','A2',...]的列表
+    str:  中文模式返回包含指定数量汉字的字符串
+    
+    说明:
+    - 英文模式：使用循环的A-Z字母加数字序列（每26次循环重置字母）
+    - 中文模式：使用固定字符集"甲乙丙丁..."的前n个字符
     """
     global cnt
-    base = string.ascii_uppercase[cnt % 26]
-    cnt += 1
-    return [base + str(i + 1) for i in range(n)]
+    if lang=='en':
+        # 计算当前起始字母：按26字母循环（A=0, B=1,... Z=25）
+        base = string.ascii_uppercase[cnt % 26]
+        cnt += 1  # 更新全局计数器
+        # 生成字母+数字序列（如 ['A1', 'A2', ..., 'An']）
+        return [base + str(i + 1) for i in range(n)]
+    else:
+        CN_names = "甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥"
+        # 返回前n个汉字组成的字符串
+        return CN_names[:n]
+        
 
 def generate_var_names(n):
     """
