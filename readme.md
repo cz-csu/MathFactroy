@@ -125,7 +125,7 @@ answer: D, B, B
 - desc: 声明问题的文字模板。其中{base}、{extra1}、{extra2}、{query}分别会调用声明的"desc"进行拼接（{query}还会再拼接"opt_text"，如果有的话）。
 
 ## 运行方法
-`python translator.py [-d DEPLOY] [-t TEST] [-n NUM] [-c] [-o OUTPUT] [-g CONFIG]`
+`python translator.py [-d DEPLOY] [-t TEST] [-n NUM] [-c] [-o OUTPUT] [-g CONFIG] [-u USE_SPEC_VARS]`
 
 参数解释：
 - `-d` 为生产模式，后接作为输入的DSL的路径
@@ -134,6 +134,7 @@ answer: D, B, B
 - `-c` 用于控制遇到无解/运行错误时是否不进行退出，`-d`模式下默认启用（即不退出）
 - `-o` 后接输出文件名（默认在输入文件的目录下生成output.json）
 - `-g` 后接配置（或造好的数据，其中含有配置信息）文件路径，用于生成指定配置的题目
+- `-u`/`--use-spec-vars` 后接更换题面时需要强制使用spec中生成方法的变量
 
 例如：
 测试时可以使用

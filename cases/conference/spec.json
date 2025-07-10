@@ -3,65 +3,65 @@
         "p_num": {
             "type": "int",
             "domain": "[4, 9]"
+        },
+        "supplies_num": {
+            "type": "int",
+            "domain": "[2, 4]"
+        },
+        "query_index": {
+            "type": "int",
+            "domain": "[0, p_num - 1]"
         }
     },
     "derived_vars": {
         "names": "get_faker(p_num, 'name')",
-        "name_desc": "'、'.join(names)"
+        "name_desc": "'、'.join(names)",
+        "supplies": "get_faker(supplies_num, 'office_supplies')"
     },
     "defined_symbols": {
         "hold": {
-            "init": ["names"],
-            "attr": ["mobile", "notebook"],
-            "type": ["int", "int"]
+            "init": ["names", "supplies"],
+            "type": "int"
         }
     },
     "derived_symbols": {
     },
     "base_conditions": {
-        "mobile_distinct": {
-            "formula": "gen_event_count_condition(hold.get('mobile'), 'distinct')"
+        "hold_distinct": {
+            "formula": "And([Distinct([hold[(n, s)] for n in names]) for s in supplies])"
         },
-        "notebook_distinct": {
-            "formula": "gen_event_count_condition(hold.get('notebook'), 'distinct')"
-        },
-        "mobile_domain": {
-            "formula": "And([And(v >= 0, v < p_num) for v in hold.get('mobile')])"
-        },
-        "notebook_domain": {
-            "formula": "And([And(v >= 0, v < p_num) for v in hold.get('notebook')])"
+        "hold_domain": {
+            "formula": "And([And(hold[(n, s)] >= 0, hold[(n, s)] < p_num) for n in names for s in supplies])"
         },
         "nobody_is_fully_correct": {
-            "formula": "And([Not(And(hold[names[i]].get('mobile') == i, hold[names[i]].get('notebook') == i)) for i in range(p_num)])",
-            "desc": "而且没有人把手机和记事本全部拿对了。"
+            "formula": "And([Not(And([hold[(names[i], s)] == i for s in supplies])) for i in range(p_num)])",
+            "desc": "而且没有人把{'、'.join(supplies)}全部拿对了。"
         }
     },
     "extra_conditions": {
         "extra1": {
-            "init": ["range(1, p_num - 1)"],
-            "formula": "Sum([If(hold[names[i]].get('mobile') == i, 1, 0) for i in range(p_num)]) == _sym[0]",
-            "desc": "他们中间只有{_sym[0]}个人拿了自己的手机，"
+            "init": ["range(1, p_num - 1)", "supplies"],
+            "formula": "Sum([If(hold[(names[i], _sym[1])] == i, 1, 0) for i in range(p_num)]) == _sym[0]",
+            "domain": "[2, supplies_num]",
+            "desc": "他们中间只有{_sym[0]}个人拿了自己的{_sym[1]}，",
+            "custom_cond": [{"scope": "domain", "fields": [1]}]
         },
         "extra2": {
-            "init": ["range(1, p_num - 1)"],
-            "formula": "Sum([If(hold[names[i]].get('notebook') == i, 1, 0) for i in range(p_num)]) == _sym[0]",
-            "desc": "他们中间只有{_sym[0]}个人拿了自己的记事本，"
-        },
-        "extra3": {
-            "init": ["names"],
-            "amount": ["2"],
-            "domain": "[2, p_num]",
-            "formula": "And(hold[_sym[0][0]].get('mobile') != _ind[0][0], And([Implies(hold[_sym[0][0]].get('notebook') == ind, hold[v].get('mobile') == _ind[0][1]) for ind, v in enumerate(names) if v != _ind[0][0]]))",
-            "desc": "{_sym[0][0]}拿了别的同事的记事本，而这个人又拿着{_sym[0][1]}的手机。"
+            "init": ["names", "supplies"],
+            "amount": ["2", "2"],
+            "domain": "[2, int(p_num*supplies_num/2)]",
+            "order": [false, false],
+            "formula": "And(hold[(_sym[0][0], _sym[1][0])] != _ind[0][0], And([Implies(hold[(_sym[0][0], _sym[1][0])] == ind, hold[(v, _sym[1][1])] == _ind[0][1]) for ind, v in enumerate(names) if v != _ind[0][0]]))",
+            "desc": "{_sym[0][0]}拿了别的同事的{_sym[1][0]}，而这个人又拿着{_sym[0][1]}的{_sym[1][1]}。"
         }
     },
     "max_solution": 1,
     "query": {
         "q1": {
-            "desc": "请问，这{p_num}个职员分别拿着谁的手机和谁的记事本？请输出一个二维数组，包含{p_num}个长度为2的一维数组，分别表示{name_desc}拿着的手机和记事本的归属者，如[[\\\"小明\\\", \\\"小红\\\"], ...]。",
-            "ans_formula": "[[names[get_value(_solutions[0], hold[v].get('mobile'))], names[get_value(_solutions[0], hold[v].get('notebook'))]] for v in names]",
-            "ans_text": "_ans"
+            "desc": "请问，{names[query_index]}拿着的{'、'.join(supplies)}分别是谁的？用逗号分隔输出对应的人名，如小红，小李，……。",
+            "ans_formula": "[names[get_value(_solutions[0], hold[(names[query_index], s)])] for s in supplies]",
+            "ans_text": "','.join(_ans)"
         }
     },
-    "desc": "会议室散会了，因为人很多，{name_desc}{p_num}个职员互相把手机和记事本拿错了。已知：{extra1}{extra2}{nobody_is_fully_correct}{extra3}{q1}"
+    "desc": "会议室散会了，因为人很多，{name_desc}{p_num}个职员互相把{'、'.join(supplies)}拿错了。已知：{extra1}{nobody_is_fully_correct}{extra2}{q1}"
 }

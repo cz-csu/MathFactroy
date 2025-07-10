@@ -168,6 +168,13 @@ providers = [DynamicProvider(
         "举重", "拳击", "击剑", "跆拳道", "柔道",
         "摔跤", "射击", "射箭", "自行车", "马术"
     ]
+), DynamicProvider(
+    provider_name="office_supplies",
+    elements=[
+        '手机', '笔记本', '鼠标', 'U盘', '签字笔',
+        '订书机', '胶带', '便签纸', '计算器', '耳机',
+        '移动硬盘', '充电器', '墨水', '文件夹', '便利贴'
+    ]
 )]
 from faker import Faker
 
