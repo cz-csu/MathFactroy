@@ -569,10 +569,12 @@ print(_solutions, _value)
 def process_query(Dict: dict):
     codegen = ""
     codeval = ""
-    codegen += "query = ''\n"
-    codeval += "query = ''\n"
-    codegen += "ans = ''\n"
-    codeval += "ans = ''\n"
+    codesol = """query = ''
+ans = []
+"""
+    codegen += codesol
+    codegen += "config['_query'] = {}\n"
+    codeval += codesol
     cnt = 0
     for q in Dict:
         cnt += 1
@@ -600,7 +602,7 @@ except Exception as e:
     raise e
 {q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')
 query += \"{cnt}. \" + {q}.desc
-ans += str({Dict[q]['ans_text']}) + \'\\n\'
+ans.append(str({Dict[q]['ans_text']}))
 """
             codeval += f"""
 _ans = {Dict[q]['ans_formula']}
@@ -611,8 +613,10 @@ except Exception as e:
     raise e
 {q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')
 query += \"{cnt}. \" + {q}.desc
-ans += str({Dict[q]['ans_text']}) + \'\\n\'
+ans.append(str({Dict[q]['ans_text']}))
 """
+    codegen += "ans = '===='.join(ans)\n"
+    codeval += "ans = '===='.join(ans)\n"
     return codegen + '\n\n', codeval + '\n\n'
 
 
@@ -635,7 +639,7 @@ opt_num = {qconfig['opt_num']}
 _ans_index = randint(0, opt_num - 1)
 _opts = _unsatisfied[:_ans_index] + _satisfied + _unsatisfied[_ans_index:]
 _configs = _unsatisfied_configs[:_ans_index] + _satisfied_configs + _unsatisfied_configs[_ans_index:]
-config["{q}"] = _configs
+config["_query"]["{q}"] = {{"pool": _configs}}
 """
     else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
         codegen += f"""
@@ -643,11 +647,15 @@ opt_num = {qconfig['opt_num']}
 _ans_index = randint(0, opt_num - 1)
 _opts = _satisfied[:_ans_index] + _unsatisfied + _satisfied[_ans_index:]
 _configs = _satisfied_configs[:_ans_index] + _unsatisfied_configs + _satisfied_configs[_ans_index:]
-config["{q}"] = _configs
+config["_query"]["{q}"] = {{"pool": _configs}}
 """
     codeval += f"""
 _init = [{', '.join(qconfig['init'])}]
-_config_opts = config[\"{q}\"]
+_config_opts = config["_query"][\"{q}\"]["pool"]
+_opts = []
+for _opt in _config_opts:
+    _opts.append([[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip (_init, _opt)])
+
 _ans_index = ""
 for _ind, _opt in enumerate(_opts):
     if is_option_valid(_opt, \"{qconfig['opt_formula']}\", \"{qconfig['cond']}\", {qconfig['select_type']}, globals()):
@@ -673,8 +681,8 @@ for _index, _opt in enumerate(_opts):
     codeval += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
 
     # 生成答案
-    codegen += f"ans += chr(_ans_index + 65) + '\\n'\n"
-    codeval += f"ans += _ans_index + '\\n'\n"
+    codegen += f"ans.append(chr(_ans_index + 65))\n"
+    codeval += f"ans.append(_ans_index)\n"
     return codegen, codeval
 def process_multiple_query(q: str, qconfig: str, cnt: int):
     codegen = ""
@@ -683,25 +691,25 @@ def process_multiple_query(q: str, qconfig: str, cnt: int):
 opt_num = {qconfig["opt_num"]}
 _num_of_templates = {len(qconfig["templates"])}
 _pool_domain = generate_random_list_with_total(_num_of_templates, [0, opt_num], opt_num, {[eval(template["domain"]) if "domain" in template else None for template in qconfig["templates"]]})
-config["{q}"] = {{"pool_domain": _pool_domain, "pool": []}}
+config["_query"]["{q}"] = {{"pool_domain": _pool_domain, "pool": []}}
 """
     if qconfig["select_type"]: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
         codegen += f"""
 _pool_incorrect_num = generate_random_list_with_total(_num_of_templates,  [0, opt_num - 1], opt_num - 1, [[0, v] for v in _pool_domain])
 _pool_correct_num = [x - y for x, y in zip(_pool_domain, _pool_incorrect_num)]
-config["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
+config["_query"]["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
 """
     else:
         codegen += f"""
 _pool_correct_num = generate_random_list_with_total(_num_of_templates, [0, opt_num - 1], opt_num - 1, [[0, v] for v in _pool_domain])
 _pool_incorrect_num = [x - y for x, y in zip(_pool_domain, _pool_correct_num)]
-config["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
+config["_query"]["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
 """
 
     codeval += f"""
-_pool_domain = config["{q}"]["pool_domain"]
-_pool_correct_num = config["{q}"]["pool_correct_num"]
-_pool_incorrect_num = config["{q}"]["pool_incorrect_num"]
+_pool_domain = config["_query"]["{q}"]["pool_domain"]
+_pool_correct_num = config["_query"]["{q}"]["pool_correct_num"]
+_pool_incorrect_num = config["_query"]["{q}"]["pool_incorrect_num"]
 """
     
     codegen += f"""
@@ -734,14 +742,14 @@ _pool_unsatisfied.extend(_unsatisfied)
 _ans_index = randint(0, opt_num - 1)
 _opts = _pool_unsatisfied[:_ans_index] + _pool_satisfied + _pool_unsatisfied[_ans_index:]
 _configs = _pool_unsatisfied_configs[:_ans_index] + _pool_satisfied_configs + _pool_unsatisfied_configs[_ans_index:]
-config["{q}"]["pool"] = _configs
+config["_query"]["{q}"]["pool"] = _configs
 """
     else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
         codegen += f"""
 _ans_index = randint(0, opt_num - 1)
 _opts = _pool_satisfied[:_ans_index] + _pool_unsatisfied + _pool_satisfied[_ans_index:]
 _configs = _pool_satisfied_configs[:_ans_index] + _pool_unsatisfied_configs + _pool_satisfied_configs[_ans_index:]
-config["{q}"]["pool"] = _configs
+config["_query"]["{q}"]["pool"] = _configs
 """
         
     codegen += f"""
@@ -753,11 +761,11 @@ for _index, _opt in enumerate(_opts):
     _opt_text.append(chr(_index + 65) + '. ' + eval(_opt_text_template))
 {q}.desc += '\\n'.join(_opt_text) + '\\n'
 query += \"{cnt}. \" + {q}.desc + '\\n'
-ans += chr(_ans_index + 65) + '\\n'
+ans.append(_ans_index + 65))
 """
     
     codeval += f"""
-_config_opts = config[\"{q}\"]["pool"]
+_config_opts = config["_query"][\"{q}\"]["pool"]
 _opts = []
  _inits = {[template["init"] for template in qconfig["templates"]]}
 for _opt in _config_opts:
@@ -780,7 +788,7 @@ for _ind, _opt in enumerate(_opts):
     if is_option_valid(_opt, \"_opt_formulas[_opt_template_id]\", \"_conds[_opt_template_id]\", {qconfig["select_type"]}, globals()):
         _ans_index += chr(_ind + 65)
 query += \"{cnt}. \" + {q}.desc + '\\n'
-ans += _ans_index + '\\n'
+ans.append(_ans_index)
 """
 
     return codegen, codeval
