@@ -2,36 +2,55 @@
     "defined_vars": {
         "total_num": {
             "type": "int",
-            "domain": "[70, 1000]"
+            "domain": "[100, 1200]"
+        },
+        "group_num": {
+            "type": "int",
+            "domain": "[2, 3]"
         }
     },
-    "custom_operator": {
-    },
+    "custom_operator": {},
     "derived_vars": {
+        "group_id": "generate_letters(group_num)"
     },
     "defined_symbols": {
         "vars": {
-            "init": ["['start', 'len']"],
-            "type": "int"
+            "init": [
+                "group_id"
+            ],
+            "attr": [
+                "start",
+                "len"
+            ],
+            "type": [
+                "int",
+                "int"
+            ]
         }
     },
     "base_conditions": {
+        "ascending_order": {
+            "formula": "And([(vars[group_id[i]].get('start') + vars[group_id[i]].get('start') + vars[group_id[i]].get('len') - 1) * vars[group_id[i]].get('len') < (vars[group_id[i+1]].get('start') + vars[group_id[i+1]].get('start') + vars[group_id[i+1]].get('len') - 1) * vars[group_id[i+1]].get('len') for i in range(0, group_num - 1)])",
+            "desc": "要求每组的人数严格递增；"
+        },
         "domain": {
-            "formula": "And(vars['start'] > 0, vars['len'] > 3)"
+            "formula": "And([And(vars[gid].get('start') > 0, vars[gid].get('len') > 5) for gid in group_id])",
+            "desc": "每组师生均需排列成前少后多的梯形队阵（排数>5）；"
         },
         "final_num_cond": {
-            "formula": "(vars['start'] + vars['start'] + vars['len'] - 1) * vars['len'] == total_num * 2"
+            "formula": "Sum([(vars[gid].get('start') + vars[gid].get('start') + vars[gid].get('len') - 1) * vars[gid].get('len') for gid in group_id]) == total_num * 2",
+            "desc": "且要求各行的人数必须是连续的自然数，这样才能使后一排的人均站在前一排两人间的空挡处"
         }
     },
-    "extra_conditions": {
-    },
+    "extra_conditions": {},
+    "max_solution": 300,
     "query": {
         "q1": {
-            "desc": "那么,满足上述要求的排法有几种？",
+            "desc": "那么，满足上述要求的排法共有几种？",
             "ans_formula": "len(_solutions)",
             "ans_text": "str(_ans)",
             "ans_assertion": "len(_solutions) >= 1"
         }
     },
-    "desc": "某校初三毕业班的学生和教师共{total_num}人一起在台阶上拍毕业照留念,摄影师要将其排列成前少后多的梯形队阵(排数>3),且要求各行的人数必须是连续的自然数,这样才能使后一排的人均站在前一排两人间的空挡处,{q1}"
+    "desc": "某校初三毕业班的学生和教师共{total_num}人一起在台阶上拍毕业照留念，摄影师首先要将这些师生分成{group_num}组，{base_conditions}。{q1}"
 }

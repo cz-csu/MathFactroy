@@ -615,8 +615,8 @@ except Exception as e:
 query += \"{cnt}. \" + {q}.desc
 ans.append(str({Dict[q]['ans_text']}))
 """
-    codegen += "ans = '===='.join(ans)\n"
-    codeval += "ans = '===='.join(ans)\n"
+    codegen += "ans = '===='.join([str(v) for v in ans])\n"
+    codeval += "ans = '===='.join([str(v) for v in ans])\n"
     return codegen + '\n\n', codeval + '\n\n'
 
 
@@ -761,31 +761,35 @@ for _index, _opt in enumerate(_opts):
     _opt_text.append(chr(_index + 65) + '. ' + eval(_opt_text_template))
 {q}.desc += '\\n'.join(_opt_text) + '\\n'
 query += \"{cnt}. \" + {q}.desc + '\\n'
-ans.append(_ans_index + 65))
+ans.append(chr(_ans_index + 65))
 """
-    
+
+    # _inits = [[','.join(template["init"])] for template in qconfig["templates"]]
+    _inits = []
+    for template in qconfig["templates"]:
+        _inits.append('[' + ','.join(template["init"]) + ']')
     codeval += f"""
 _config_opts = config["_query"][\"{q}\"]["pool"]
 _opts = []
- _inits = {[template["init"] for template in qconfig["templates"]]}
+_inits = [{', '.join(_inits)}]
 for _opt in _config_opts:
     _opt_template_id = _opt["template_id"]
     _opt_config = _opt["config"]
-    _opts.append([[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip (_inits[_opt_template_id], _opt_config)])
+    _opts.append([[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_inits[_opt_template_id], _opt_config)])
 
 _opt_text = []
 _opt_texts = {[template["opt_text"] for template in qconfig["templates"]]}
-for _index, _opt in enumerate(_config_opts):
-    _opt_template_id = _opt["template_id"]
-    _opt_text_template = "f\"" + _opt_texts[_opt_template_id] + "\""
+for _index, (_opt_config, _opt) in enumerate(zip(_config_opts, _opts)):
+    _opt_template_id = _opt_config["template_id"]
+    _opt_text_template = "f\\"" + _opt_texts[_opt_template_id] + "\\""
     _opt_text.append(chr(_index + 65) + '. ' + eval(_opt_text_template))
 {q}.desc += '\\n'.join(_opt_text) + '\\n'
 _ans_index = ""
-for _ind, _opt in enumerate(_opts):
-    _opt_template_id = _opt["template_id"]
+for _ind, (_opt_config, _opt) in enumerate(zip(_config_opts, _opts)):
+    _opt_template_id = _opt_config["template_id"]
     _opt_formulas = {[template["opt_formula"] for template in qconfig["templates"]]}
     _conds = {[template["cond"] for template in qconfig["templates"]]}
-    if is_option_valid(_opt, \"_opt_formulas[_opt_template_id]\", \"_conds[_opt_template_id]\", {qconfig["select_type"]}, globals()):
+    if is_option_valid(_opt, _opt_formulas[_opt_template_id], _conds[_opt_template_id], {qconfig["select_type"]}, globals()):
         _ans_index += chr(_ind + 65)
 query += \"{cnt}. \" + {q}.desc + '\\n'
 ans.append(_ans_index)
