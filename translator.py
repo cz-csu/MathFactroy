@@ -12,6 +12,7 @@ def ext(s):
     return ('\\\"' if s[0] == '\"' else s[0]) + s[1:-1] + ('\\\"' if s[-1] == '\"' else s[-1])
 
 symlist = {}
+use_spec_vars = []
 def init_program():
     global symlist 
     symlist = {}
@@ -44,17 +45,18 @@ def process_defined_vars(Dict: dict):
     codegen = ""
     codeval = ""
     for var in Dict:
-        # val = resolve_rand(Dict[var]["domain"], Dict[var]["type"] == "int")
+        codesol = ""
         if Dict[var]["formula"]:
             if 'generate_random_list' in Dict[var]["formula"]:
-                codegen += "set_local_context(locals())\n"
-            codegen += f"{var} = {Dict[var]['formula']}\n"
+                codesol += "set_local_context(locals())\n"
+            codesol += f"{var} = {Dict[var]['formula']}\n"
         else:
-            # codegen += f"{var} = randint({Dict[var]['domain'][1:-1]})\n"
             domain_data = Dict[var]['domain'][1:-1].split(',')
-            codegen += f"{var} = randint(int({domain_data[0].strip()}), int({domain_data[1].strip()}))\n"
-        codegen += f"config[\"{var}\"] = {var}\n"
-        codeval += f"{var} = config[\"{var}\"]\n"
+            codesol += f"{var} = randint(int({domain_data[0].strip()}), int({domain_data[1].strip()}))\n"
+        codesol += f"config[\"{var}\"] = {var}\n"
+        
+        codegen += codesol
+        codeval += f"{var} = config[\"{var}\"]\n" if var not in use_spec_vars else codesol
     return codegen + '\n\n', codeval + '\n\n'
 
 
@@ -94,9 +96,11 @@ def process_derived_vars(Dict: dict):
         if 'generate_random_list' in Dict[var]:
             codegen += "set_local_context(locals())\n"
             codeval += "set_local_context(locals())\n"
-        codegen += f"{var} = {Dict[var]}\n"
-        codegen += f"config[\"{var}\"] = {var}\n"
-        codeval += f"{var} = config[\"{var}\"]\n"
+        codesol = ""
+        codesol += f"{var} = {Dict[var]}\n"
+        codesol += f"config[\"{var}\"] = {var}\n"
+        codegen += codesol
+        codeval += f"{var} = config[\"{var}\"]\n" if var not in use_spec_vars else codesol
     return codegen + '\n\n', codeval + '\n\n'
 
 
@@ -477,6 +481,9 @@ config["{sym}"] = {sym}
 """
             codeval += f"""
 {sym} = config["{sym}"]
+""" if sym not in use_spec_vars else f"""
+{sym} = {val}
+config["{sym}"] = {sym}
 """
     # 对于post_gen_condition中的每个条件，代入新问题
     if calc_solution:
@@ -1017,6 +1024,9 @@ def process_with_config(puzzle_spec_path, output_path, config_file):
 
     with open(output_path, "w", encoding="utf-8") as output_file:
         for config in configs:
+            # config_index = codeval.find("__config__")
+            # config_next_line_index = codeval[config_index:].find("\n") + config_index
+            # codeval = codeval[:config_next_line_index] + f'\n__use_spec_vars__ = {use_spec_vars}' + codeval[config_next_line_index:]
             codeval_new = codeval.replace("__config__", str(config))
 
             # for debug
@@ -1029,6 +1039,7 @@ def process_with_config(puzzle_spec_path, output_path, config_file):
             exec(codeval_new, symlist_code)
             problem = symlist_code["problem"]
             answer = symlist_code["ans"]
+            config_modified = symlist_code['config']
             sym_num = 0
             for var in puzzle_template["defined_symbols"]:
                 sym_num += len(symlist_code[var])
@@ -1048,7 +1059,7 @@ def process_with_config(puzzle_spec_path, output_path, config_file):
                     "sym_type":  sym_type,
                     **({"opt_solution": str(symlist_code['_solutions'])} if puzzle_template["optimize"] is not None else {})
                 },
-                "config": config_file
+                "config": config_modified
             }
             try:
                 output_file.write(json.dumps(res, ensure_ascii=False) + '\n')
@@ -1071,6 +1082,9 @@ if __name__ == "__main__":
                         help="Specify output file name")
     parser.add_argument('-g', '--config', 
                         help="Specify configuration file",
+                        required=False)
+    parser.add_argument('-u', '--use-spec-vars', nargs='+',
+                        help="Variables whose values depend on the specification during config-based generation",
                         required=False)
     args = parser.parse_args()
 
@@ -1096,6 +1110,7 @@ if __name__ == "__main__":
         mode.append("-t")
     
     if args.config:
+        use_spec_vars = args.use_spec_vars
         process_with_config(puzzle_spec_path, output_path, args.config)
     else:
         repeat_process(puzzle_spec_path, output_path, new_puzzles_num, mode=mode)
