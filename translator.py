@@ -1122,7 +1122,7 @@ if __name__ == "__main__":
         mode.append("-t")
     
     if args.config:
-        use_spec_vars = args.use_spec_vars
+        use_spec_vars = args.use_spec_vars if args.use_spec_vars else []
         process_with_config(puzzle_spec_path, output_path, args.config)
     else:
         repeat_process(puzzle_spec_path, output_path, new_puzzles_num, mode=mode)
