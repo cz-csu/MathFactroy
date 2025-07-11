@@ -963,7 +963,7 @@ def repeat_process(puzzle_spec_path, output_path, new_puzzles_num=100, mode = "-
     if not puzzle_template:
         return False
 
-    with open(output_path, "w", encoding="utf-8") as output_file:
+    with open(output_path, "w", encoding="utf-8", buffering=1) as output_file:
         for i in range(new_puzzles_num):
           while True:
             try:
