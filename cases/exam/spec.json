@@ -2,18 +2,15 @@
     "defined_vars": {
         "p_num": {
             "type": "int",
-            "domain": "[4, 10]",
-            "diff_factor": 1
+            "domain": "[4, 10]"
         },
         "exam_num": {
             "type": "int",
-            "domain": "[2, p_num]",
-            "diff_factor": 1
+            "domain": "[2, p_num]"
         },
         "num_performed_well": {
             "type": "int",
-            "domain": "[1, p_num - 1]",
-            "diff_factor": 0
+            "domain": "[1, p_num - 1]"
         }
     },
     "derived_vars": {
