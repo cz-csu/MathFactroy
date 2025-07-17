@@ -164,3 +164,11 @@ python translator.py -d cases/sat1/new_spec.json -g old_data.jsonl -o new_data.j
 `sphinx-apidoc -o source ../../smt-master "../../smt-master/test*" "../../smt-master/output*"`
 
 `make clean && make html`
+
+运行：
+
+`cd build/html`
+
+`python -m http.server 8001`
+
+文档将会运行在`http://localhost:8001`。
