@@ -51,8 +51,23 @@ def process_defined_vars(Dict: dict):
                 codesol += "set_local_context(locals())\n"
             codesol += f"{var} = {Dict[var]['formula']}\n"
         else:
-            domain_data = Dict[var]['domain'][1:-1].split(',')
-            codesol += f"{var} = randint(int({domain_data[0].strip()}), int({domain_data[1].strip()}))\n"
+            if Dict[var]['type'] == 'int':
+                domain_data = Dict[var]['domain'][1:-1].split(',')
+                codesol += f"{var} = randint(int({domain_data[0].strip()}), int({domain_data[1].strip()}))\n"
+            elif Dict[var]['type'] == 'real':
+                domain_data = Dict[var]['domain'][1:-1].split(',')
+                codesol += f"{var} = uniform({domain_data[0].strip()}, {domain_data[1].strip()})\n"
+            elif Dict[var]['type'] in ['bool', 'enum']:
+                if Dict[var]['type'] == 'bool' and Dict[var]['domain'] is None:
+                    domain_data = ['True', 'False']
+                else: 
+                    domain_data = Dict[var]['domain'][1:-1].split(',')
+                if len(domain_data) == 1:
+                    codesol += f"{var} = {domain_data[0].strip()}\n"
+                else:
+                    codesol += f"{var} = choice([{', '.join([item.strip() for item in domain_data])}])\n"
+            else:
+                raise Exception(f"Error: Type {Dict[var]['type']} is not supported")
         codesol += f"config[\"{var}\"] = {var}\n"
         
         codegen += codesol

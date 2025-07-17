@@ -35,10 +35,6 @@ class CustomSym(dict):
             - 单属性模式: "年级变量描述"
             - 多属性模式: ["成绩描述", "难度描述"]
 
-    Methods:
-        to_list: 符号变量列表化输出
-        get: 批量获取指定属性值
-
     Examples:
         >>> grade_system = CustomSym(
         ...     name="Grade",
@@ -282,11 +278,11 @@ class CustomSym(dict):
             - 多属性: [[属性1变量列表], [属性2变量列表], ...]
 
         Example:
-            # 多属性多维示例
-            [
-                [Grade_A_Math_Score, Grade_A_Chinese_Score, ...],  # 成绩属性
-                [Grade_A_Math_Diff, Grade_A_Chinese_Diff, ...]    # 难度属性
-            ]
+            >>> # 多属性多维示例
+            >>> [
+            >>>     [Grade_A_Math_Score, Grade_A_Chinese_Score, ...],  # 成绩属性
+            >>>     [Grade_A_Math_Diff, Grade_A_Chinese_Diff, ...]    # 难度属性
+            >>> ]
         """
         if self._attr is None:
             return list(self.values())
@@ -349,14 +345,11 @@ class CustomCond(str):
     
     @property
     def desc(self):
-        """动态绑定描述文本"""
         return str(self)
     
     @desc.setter
     def desc(self, value):
-        """通过更新私有属性实现字符串内容变更"""
-        # 由于str是不可变类型，这里需要重新创建实例
-        self.__dict__.update(_desc=value, data=self.data)
+        self.__dict__.update(_desc=value, data=self.data)  # 由于str是不可变类型，这里需要重新创建实例
 
     # 核心字符串协议实现
     def __str__(self):
@@ -792,8 +785,7 @@ def generate_random_list(size, ele_type, ele_domain, cond=[], per_ele_domain=Non
         ele_type (str): 数组中元素的类型，如 'int', 'bool', 'enum', 'float'。
         ele_domain (list or tuple): 全局元素的取值范围（当元素级值域未定义时使用）。
         cond (list): 元素需满足的条件列表，每个为一个函数字符串，如 "lambda l: sum(l) == 5"。
-        per_ele_domain (list, optional): 每个元素的独立值域，长度必须等于 size。
-            可以为None或包含None值，表示该元素使用全局值域。
+        per_ele_domain (list, optional): 每个元素的独立值域，长度必须等于 size。可以为None或包含None值，表示该元素使用全局值域。
     """
     # 参数有效性检查
     if not isinstance(size, int) or size <= 0:
@@ -888,8 +880,7 @@ def generate_random_list_with_total(size, ele_domain, total, per_ele_domain=None
         size (int): 数组长度。
         ele_domain (list or tuple): 全局元素的取值范围（两个整数：[min, max]）。
         total (int): 数组所有元素的总和。
-        per_ele_domain (list, optional): 每个元素的独立值域，长度必须等于 size。
-            可以为None或包含None值，表示该元素使用全局值域。
+        per_ele_domain (list, optional): 每个元素的独立值域，长度必须等于 size。可以为None或包含None值，表示该元素使用全局值域。
     """
     # 参数有效性检查
     if not isinstance(size, int) or size <= 0:
@@ -1165,16 +1156,20 @@ def make_expr(op: str, *operands):
 
     Parameters:
         op (str): 运算符标识符，支持以下形式：
-            - 比较运算符：
-              "eq"/"==", "neq"/"!=", "gt"/">", "ge"/">=", "lt"/"<", "le"/"<="
-            - 逻辑运算符：
-              "and"/"&&", "or"/"||", "not"/"!", "implies"/"=>"
-            - 算术运算符：
-              "add"/"+", "sub"/"-", "mul"/"*", "div"/"/"
+
+            - 比较运算符：`"eq"`/`"=="`, `"neq"`/`"!="`, `"gt"`/`">"`, `"ge"`/`">="`, `"lt"`/`"<"`, `"le"`/`"<="`
+            
+            - 逻辑运算符：`"and"`/`"&&"`, `"or"`/`"||"`, `"not"`/`"!"`, `"implies"`/`"=>"`
+            
+            - 算术运算符：`"add"`/`"+"`, `"sub"`/`"-"`, `"mul"`/`"*"`, `"div"`/`"/"`
+
         *operands (z3.ExprRef): Z3表达式操作数，数量由运算符决定：
-            - 一元运算符：1个操作数（如 not）
+
+            - 一元运算符：1个操作数（如 `not`）
+
             - 二元运算符：2个操作数（如 +, ==）
-            - 多元运算符：任意数量（如 And, Or）
+
+            - 多元运算符：任意数量（如 `and`, `or`）
 
     Returns:
         z3.ExprRef: 生成的Z3表达式对象
@@ -1190,8 +1185,8 @@ def make_expr(op: str, *operands):
         >>> make_expr("&&", x > 0, y < 10)  # 创建 And(x > 0, y < 10)
 
     Notes:
-        - 逻辑运算符 And/Or 支持任意数量操作数
-        - 算术运算符 + 实际调用Sum函数（如 a + b + c 转换为 Sum(a,b,c)）
+        - 逻辑运算符 `and`/`or` 支持任意数量操作数
+        - 算术运算符 + 实际调用`Sum`函数（如 `a + b + c` 转换为 `Sum(a,b,c)`）
     """
     # 运算符映射表（支持 "eq" 和 "==" 两种形式）
     op_to_z3_func = {

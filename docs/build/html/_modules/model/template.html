@@ -76,52 +76,67 @@
 <div class="viewcode-block" id="DefinedVar">
 <a class="viewcode-back" href="../../model.html#model.template.DefinedVar">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DefinedVar</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    定义谜题中使用的基础变量结构，支持两种定义方式：</span>
-<span class="sd">    1. 类型+取值范围定义</span>
-<span class="sd">    2. 自定义公式推导</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Base class for defining variables in puzzles.</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        type (Optional[str]): 变量类型描述，支持标准类型如：&#39;int&#39;, &#39;bool&#39;</span>
-<span class="sd">        domain (Optional[str]): 变量取值范围描述，支持多种格式：</span>
-<span class="sd">            - 数值范围：&#39;1-100&#39;</span>
-<span class="sd">            - 枚举值：&#39;red|blue|green&#39;</span>
-<span class="sd">            - 布尔值：&#39;true|false&#39;</span>
-<span class="sd">        formula (Optional[str]): 自定义算子初始化表达式，使用Python语法定义变量生成逻辑</span>
-<span class="sd">            Example: &quot;random.randint(1,6) + random.randint(1,6)&quot;</span>
+<span class="sd">    This class supports two mutually exclusive ways of defining variables:</span>
+<span class="sd">    </span>
+<span class="sd">    - By specifying `type` and `domain`.</span>
+
+<span class="sd">    - By providing a custom formula in `formula`.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="nb">type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The type of the variable.</span>
+
+<span class="sd">    Example:</span>
+<span class="sd">        - `&quot;int&quot;`: Represents an integer variable.</span>
+<span class="sd">        - `&quot;bool&quot;`: Represents a boolean variable.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">domain</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The domain of the variable.</span>
+
+<span class="sd">    Example:</span>
+<span class="sd">        - `&quot;[1, 10]&quot;`: Represents integers from 1 to 10.</span>
+<span class="sd">        - `&quot;[True, False]&quot;`: Represents boolean values.</span>
+<span class="sd">        - `&quot;[&#39;red&#39;, &#39;blue&#39;, &#39;green&#39;]&quot;`: Represents a selection from the given options.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">formula</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The formula used to initialize the variable.</span>
+
+<span class="sd">    Example:</span>
+<span class="sd">        - `&quot;randint(1,6) + randint(1,6)&quot;`: Represents the sum of two dice rolls.</span>
 
 <span class="sd">    Notes:</span>
-<span class="sd">        - 变量定义方式具有排他性：</span>
-<span class="sd">            * 当使用 formula 时，不可同时定义 type 或 domain</span>
-<span class="sd">            * 未使用 formula 时，必须同时定义 type 和 domain</span>
-<span class="sd">        - 公式中可以使用通过 custom_operator 定义的自定义函数</span>
+<span class="sd">        - Custom operators defined in the `custom_operator` field of the puzzle template can be used in the formula.</span>
+<span class="sd">        - If `formula` is defined, `type` and `domain` must not be defined.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="nb">type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">domain</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">formula</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="DefinedVar.validate_exclusive_fields">
 <a class="viewcode-back" href="../../model.html#model.template.DefinedVar.validate_exclusive_fields">[docs]</a>
     <span class="nd">@model_validator</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s1">&#39;after&#39;</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">validate_exclusive_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        执行字段互斥性验证</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Validates the mutually exclusive constraints between fields.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ValueError: </span>
-<span class="sd">                - 当检测到同时定义 formula 和 type/domain 时抛出</span>
-<span class="sd">                - 当未定义 formula 但缺少 type 或 domain 时抛出</span>
+<span class="sd">                - If both `formula` and `type`/`domain` are defined.</span>
 
-<span class="sd">        Examples:</span>
-<span class="sd">            &gt;&gt;&gt; DefinedVar(formula=&quot;x+y&quot;, type=&quot;int&quot;)  # 会触发异常</span>
-<span class="sd">            &gt;&gt;&gt; DefinedVar(type=&quot;int&quot;)  # 会触发异常（缺少domain）</span>
+<span class="sd">                - If `formula` is not defined, but `type` or `domain` is missing.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            &gt;&gt;&gt; DefinedVar(formula=&quot;x+y&quot;, type=&quot;int&quot;)  # Raises ValueError</span>
+<span class="sd">            &gt;&gt;&gt; DefinedVar(type=&quot;int&quot;)  # Raises ValueError (missing `domain`)</span>
+<span class="sd">            &gt;&gt;&gt; DefinedVar(type=&quot;int&quot;, domain=&quot;[1, 10]&quot;)  # Valid</span>
+<span class="sd">            &gt;&gt;&gt; DefinedVar(formula=&quot;randint(1,6)&quot;)  # Valid</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">formula</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">type</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;公式定义与类型/域定义冲突&quot;</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;`formula` cannot be defined along with `type` or `domain`.&quot;</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">type</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">domain</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;未使用公式时必须定义类型和域&quot;</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;When `formula` is not defined, both `type` and `domain` must be defined.&quot;</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span></div>
 </div>
 
@@ -129,60 +144,94 @@
 <div class="viewcode-block" id="DefinedSymbol">
 <a class="viewcode-back" href="../../model.html#model.template.DefinedSymbol">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DefinedSymbol</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    定义基础符号模板，用于生成谜题中的基本符号元素</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Base class for defining symbol templates used in puzzle generation.</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        init (List[str]): 符号的初始化表达式列表，作为主键标识符号</span>
-<span class="sd">            - 当init长度为1时，主键为字符串</span>
-<span class="sd">            Example: 设init = [&quot;children&quot;] 且 children = [&quot;Alice&quot;, &quot;Bob&quot;]，则默认情况下会生成以&quot;Alice&quot;, &quot;Bob&quot;为主键的两个symbol</span>
-<span class="sd">            - 当init长度大于1时，主键为tuple</span>
-<span class="sd">            Example: 设[&quot;children&quot;, &quot;adults&quot;] 且 children = [&quot;Alice&quot;, &quot;Bob&quot;], adults = [&quot;Chris&quot;], 则默认情况下会生成以(&quot;Alice&quot;, &quot;Chris&quot;), (&quot;Bob&quot;, &quot;Chris&quot;)为主键的两个symbol</span>
-<span class="sd">        attr (Optional[List[str]]): 符号属性列表，定义符号的附加特征</span>
-<span class="sd">            Example: [&quot;color&quot;, &quot;size&quot;] 表示符号具有颜色和大小属性</span>
-<span class="sd">            - 默认情况下为空（None）</span>
-<span class="sd">            - 当attr为空时，直接通过访问字典主键即可获取符号，如event[key]</span>
-<span class="sd">            - 当attr不为空时，需使用get()方法获取符号，如event[key].get(&#39;color&#39;)</span>
-<span class="sd">        type (Union[str, List[str]]): 符号类型定义规则：</span>
-<span class="sd">            - 当 attr 为 None 时，应为单个类型字符串</span>
-<span class="sd">            - 当 attr 存在时，应为与attr长度相同的类型列表，表示每个属性的类型</span>
-<span class="sd">            Example: </span>
-<span class="sd">                type=&quot;Bool&quot;  # 当无属性时</span>
-<span class="sd">                type=[&quot;int&quot;, &quot;bool&quot;]  # 当有多个属性时</span>
-<span class="sd">        desc (Optional[Union[str, List[str]]]): 符号描述模板，支持：</span>
-<span class="sd">            - 单一字符串模板（当attr为None时）</span>
-<span class="sd">            - 与attr对应的模板列表（当attr存在时）</span>
-<span class="sd">            Example: </span>
-<span class="sd">                &quot;基本命题符号&quot;  # 无属性时</span>
-<span class="sd">                [&quot;颜色描述&quot;, &quot;尺寸描述&quot;]  # 多属性时</span>
+<span class="sd">    This class provides the fundamental structure for creating basic symbol elements in puzzles.</span>
 
-<span class="sd">    Validation:</span>
-<span class="sd">        - 当 attr 为 None 时，type 必须为字符串，desc 必须为字符串或None</span>
-<span class="sd">        - 当 attr 为列表时，type 必须为等长列表，desc 必须为等长列表或None</span>
+<span class="sd">    Note: The base data structure is a dictionary, where the keys are the symbol names (or tuples when len(init) &gt; 1) and the values are the Z3 symbols.</span>
+
+<span class="sd">    If only the list of Z3 symbols are needed, use `&lt;dict_name&gt;.to_list()` or `list(&lt;dict_name&gt;)` method to convert the dictionary values to a list.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">init</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialization expressions for the symbol, serving as primary keys.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        - When length is 1: The primary key is a string.</span>
+
+<span class="sd">          Example: init = [&quot;children&quot;] with children = [&quot;Alice&quot;, &quot;Bob&quot;] will generate two symbols </span>
+<span class="sd">          with primary keys &quot;Alice&quot; and &quot;Bob&quot;.</span>
+<span class="sd">          </span>
+<span class="sd">        - When length &gt; 1: The primary key is a tuple.</span>
+<span class="sd">        </span>
+<span class="sd">          Example: init = [&quot;children&quot;, &quot;adults&quot;] with children = [&quot;Alice&quot;, &quot;Bob&quot;], adults = [&quot;Chris&quot;]</span>
+<span class="sd">          will generate symbols with primary keys (&quot;Alice&quot;, &quot;Chris&quot;) and (&quot;Bob&quot;, &quot;Chris&quot;).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">attr</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="nb">type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> 
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;List of symbol attributes defining additional characteristics.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        - [&quot;color&quot;, &quot;size&quot;] indicates the symbol has color and size attributes.</span>
+<span class="sd">        </span>
+<span class="sd">    Notes:</span>
+<span class="sd">        - When None (default), symbols can be accessed directly via dictionary keys (event[key]).</span>
+<span class="sd">        - When specified, symbols must be accessed using get() method (event[key].get(&#39;color&#39;)).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="nb">type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Type definition rules for the symbol.</span>
+
+<span class="sd">    Valid Values: &#39;int&#39; (default), &#39;bool&#39;, &#39;float&#39;, and &#39;enum&#39;.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        - Single type string when attr is None: &quot;Bool&quot;</span>
+<span class="sd">        - Type list matching attr length when attr exists: [&quot;int&quot;, &quot;bool&quot;]</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">desc</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Description template for the symbol.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        - Single string when no attributes: &quot;Basic proposition symbol&quot;</span>
+<span class="sd">        - List matching attr length when attributes exist: [&quot;Color description&quot;, &quot;Size description&quot;]</span>
+<span class="sd">    &quot;&quot;&quot;</span>
 
 <div class="viewcode-block" id="DefinedSymbol.validate_type_desc_based_on_attr">
 <a class="viewcode-back" href="../../model.html#model.template.DefinedSymbol.validate_type_desc_based_on_attr">[docs]</a>
     <span class="nd">@model_validator</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s1">&#39;before&#39;</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">validate_type_desc_based_on_attr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        执行属性与类型描述的一致性验证</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Validates consistency between attributes, types and descriptions.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ValueError: </span>
-<span class="sd">                - 当attr不存在但type为列表时</span>
-<span class="sd">                - 当attr存在但type不是列表时</span>
-<span class="sd">                - 当desc类型与attr存在性不匹配时</span>
+<span class="sd">            ValueError:</span>
+<span class="sd">                - ``attr`` is ``None``, but ``type`` is a list.</span>
+<span class="sd">                </span>
+<span class="sd">                - ``attr`` exists, but ``type`` is not a list.</span>
+
+<span class="sd">                - The format of ``desc`` does not match the presence of ``attr``.</span>
 
 <span class="sd">        Examples:</span>
-<span class="sd">            &gt;&gt;&gt; DefinedSymbol(init=[&quot;A&quot;], attr=[&quot;color&quot;], type=&quot;Str&quot;)  # 异常</span>
-<span class="sd">            &gt;&gt;&gt; DefinedSymbol(init=[&quot;A&quot;], desc=[&quot;描述1&quot;, &quot;描述2&quot;])  # 异常</span>
+<span class="sd">            &gt;&gt;&gt; DefinedSymbol(init=[&quot;A&quot;], attr=[&quot;color&quot;], type=&quot;Str&quot;)  # Raises ValueError</span>
+<span class="sd">            &gt;&gt;&gt; DefinedSymbol(init=[&quot;A&quot;], desc=[&quot;desc1&quot;, &quot;desc2&quot;])  # Raises ValueError</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="c1"># 详细验证逻辑保持不变</span>
+        <span class="n">attr</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;attr&#39;</span><span class="p">)</span>
+        <span class="n">type_val</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span>
+        <span class="n">desc_val</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;desc&#39;</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">attr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># 当 attr 为 None 时，type 应该是 str，desc 应该是 Optional[str]</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">type_val</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;When attr is None, type must be str&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">desc_val</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">desc_val</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;When attr is None, desc must be str or None&quot;</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># 当 attr 是 list 时，type 和 desc 也应该是 list</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">type_val</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;When attr is list, type must be list&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">desc_val</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">desc_val</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;When attr is list, desc must be list or None&quot;</span><span class="p">)</span>
+
         <span class="k">return</span> <span class="n">values</span></div>
 </div>
 
@@ -190,290 +239,443 @@
 <div class="viewcode-block" id="DerivedSymbol">
 <a class="viewcode-back" href="../../model.html#model.template.DerivedSymbol">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DerivedSymbol</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    定义衍生符号生成规则，用于创建基于现有符号的复杂符号组合</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class defining rules for generating derived symbols from existing ones.</span>
+<span class="sd">    </span>
+<span class="sd">    The derivation works by first randomly selecting a number of values from the `init` list and creating new symbols with the selected values.</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        init (list): 多维数据源定义，每个元素表示对应维度的符号来源</span>
-<span class="sd">            Example: [[&quot;A&quot;, &quot;B&quot;], [&quot;X&quot;, &quot;Y&quot;]] 表示二维符号来源</span>
-<span class="sd">        amount (Optional[list]): 各维度选取数量，None表示取全部</span>
-<span class="sd">            Example: [&quot;2&quot;, &quot;1&quot;] 表示第一维取2个，第二维取1个</span>
-<span class="sd">        order (Optional[List[bool]]): 各维度排列方式配置：</span>
-<span class="sd">            - True: 排列（考虑顺序）</span>
-<span class="sd">            - False: 组合（不考虑顺序）</span>
-<span class="sd">            Default: 全部为True</span>
-<span class="sd">        init_cond (Optional[List[bool]]): 各数据源选取时的重复规则</span>
-<span class="sd">            - True: 允许重复选择</span>
-<span class="sd">            - False: 禁止重复</span>
-<span class="sd">            Default: 全部为False</span>
-<span class="sd">        domain (Optional[str]): 符号总数限制表达式</span>
-<span class="sd">            Example: &quot;[3, 5]&quot; 表示生成3到5个符号</span>
-<span class="sd">        domain_cond (bool): 符号整体重复规则，表示从所有可能的符号中选取domain个时，选取的这些符号能否相同</span>
-<span class="sd">            - True: 禁止完全相同的符号组合</span>
-<span class="sd">            - False: 允许重复</span>
-<span class="sd">            Default: True</span>
-<span class="sd">        dim (int): 符号维度数量，控制生成的符号结构复杂度</span>
-<span class="sd">            Example: 2 表示生成二维符号矩阵 （一般用于同一符号中有多个结构相同的分句，如&quot;甲说：这是钢，不是铝&quot;）</span>
-<span class="sd">            Default: 1</span>
-<span class="sd">        dim_cond (Optional[list]): 维度间约束条件列表，每个条件为数组</span>
-<span class="sd">            Example: [[0, 1], [2]] 表示每个维度上选取的随机值的第0、1个source (即init[0]，init[1]中选的值) 不能完全相同，同时第2个source不能完全相同</span>
-<span class="sd">            Default: [[0, 1, ..., len(init)]]</span>
-<span class="sd">            注意该维度不能包含重复的下标</span>
-<span class="sd">        custom_cond (Optional[list]): 自定义约束条件字典列表，每个字典需包含：</span>
-<span class="sd">            - scope: 作用层级（目前支持&#39;domain&#39;/&#39;dim&#39;）</span>
-<span class="sd">            - fields: 涉及的字段索引列表（init中的下标）</span>
-<span class="sd">            - constraint: 约束逻辑表达式</span>
-<span class="sd">            Example: [{</span>
-<span class="sd">                &quot;scope&quot;: &quot;dim&quot;,</span>
-<span class="sd">                &quot;fields&quot;: [0,1],</span>
-<span class="sd">                &quot;constraint&quot;: &quot;lambda l: sum(subl[0] for subl in l) &lt;= 1&quot; # 这里的l的作用范围是选取的domain组随机值的每个值</span>
-<span class="sd">            }]</span>
-<span class="sd">        formula (Optional[str]): 符号生成公式，使用Python语法定义组合逻辑</span>
-<span class="sd">        desc (str): 符号集合描述文本，用于生成题目描述</span>
+<span class="sd">    Selection Process (before optimization):</span>
+<span class="sd">    </span>
+<span class="sd">    1. For each domain (total count specified by ``domain``):</span>
+<span class="sd">        a. For each dimension (count specified by ``dim``):</span>
+<span class="sd">            i. For each data source in ``init``:</span>
+<span class="sd">                - Select ``amount[k]`` items from ``init[k]`` following ``order`` and ``init_cond`` rules</span>
+<span class="sd">        b. Verify dimension-level conditions (``dim_cond`` and custom conditions with scope=&#39;dim&#39;)</span>
+<span class="sd">    2. Verify domain-level conditions (``domain_cond`` and custom conditions with scope=&#39;domain&#39;)</span>
+
+<span class="sd">    Example</span>
+
+<span class="sd">    .. code-block:: python</span>
+
+<span class="sd">        &quot;max_num&quot;: {</span>
+<span class="sd">            &quot;init&quot;: [&quot;range(p_num)&quot;, &quot;range(2, 11)&quot;],</span>
+<span class="sd">            &quot;domain&quot;: &quot;3&quot;,</span>
+<span class="sd">            &quot;custom_cond&quot;: [{</span>
+<span class="sd">                &quot;scope&quot;: &quot;domain&quot;,</span>
+<span class="sd">                &quot;fields&quot;: [0, 1],</span>
+<span class="sd">                &quot;constraint&quot;: &quot;lambda l: all([item[0][1][0] &lt; money // prices[item[0][0][0]] for item in l])&quot;</span>
+<span class="sd">            }],</span>
+<span class="sd">            &quot;formula&quot;: &quot;num[names[_sym[0]]] &lt;= _sym[1]&quot;,</span>
+<span class="sd">            &quot;desc&quot;: &quot;The maximum number of Award {names[_sym[0]]} that a person can take is {_sym[1]}.&quot;</span>
+<span class="sd">        }</span>
+
+<span class="sd">    This configuration will:</span>
+
+<span class="sd">    - Generate 3 symbols (``domain = 3``)</span>
+
+<span class="sd">    - Each symbol has 1 dimension (default ``dim = 1``)</span>
+
+<span class="sd">    - Each dimension uses 2 data sources (``len(init) = 2``)</span>
+
+<span class="sd">    - The first source provides integers from 0 to ``p_num - 1``</span>
+
+<span class="sd">    - The second source provides integers from 2 to 10</span>
+
+<span class="sd">    - Selects 1 item from each source (default when ``amount`` is None)</span>
+
+<span class="sd">    - Applies custom domain-level constraint on the selected values</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">init</span><span class="p">:</span> <span class="nb">list</span>
+
+    <span class="n">init</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Data sources for the selection. </span>
+
+<span class="sd">    Each element must be a string representing either:</span>
+
+<span class="sd">    - A stringified list of literals (e.g., &#39;[True, False]&#39;)</span>
+
+<span class="sd">    - A variable name containing the data</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">amount</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Number of items selected from each data source.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        - [&quot;2&quot;, &quot;1&quot;]: Select 2 items from first source, 1 from second</span>
+
+<span class="sd">        - None: Select exactly 1 item from each source (default)</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        - Length must match ``init``</span>
+
+<span class="sd">        - Each value must be a string (literal or variable name)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">order</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Permutation configuration per data source during selection.</span>
+<span class="sd">    </span>
+<span class="sd">    Controls whether selection order matters:</span>
+
+<span class="sd">    - True: Permutation (order matters)</span>
+
+<span class="sd">    - False: Combination (order doesn&#39;t matter)</span>
+
+<span class="sd">    Default:</span>
+<span class="sd">        All True (order matters for all sources)</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        Length must match ``init``</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">init_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">domain</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Selection repetition rules per data source during selection.</span>
+<span class="sd">    </span>
+<span class="sd">    Controls whether duplicates are allowed:</span>
+
+<span class="sd">    - True: Allow duplicate selections</span>
+
+<span class="sd">    - False: Disallow duplicates</span>
+
+<span class="sd">    Default:</span>
+<span class="sd">        All False (no duplicates allowed)</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        Length must match ``init``</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">domain</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;1&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Total number of selections.</span>
+
+<span class="sd">    Examples:</span>
+<span class="sd">        - &quot;5&quot;: Make 5 selections from the data sources</span>
+<span class="sd">        - &quot;n&quot;: Use variable `n` to determine count</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        Must be a string representing a literal or variable name</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">domain_cond</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Global repetition rule for symbol selection:</span>
+<span class="sd">    </span>
+<span class="sd">    Controls whether identical symbol combinations are allowed:</span>
+
+<span class="sd">    - True: Disallow identical combinations</span>
+
+<span class="sd">    - False: Allow duplicates</span>
+
+<span class="sd">    Default:</span>
+<span class="sd">        True (no identical combinations)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Number of dimensions for the derived symbol.</span>
+
+<span class="sd">    Example: </span>
+<span class="sd">        - 2 generates two-dimensional symbol matrix (useful for statements with multiple clauses).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">dim_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Inter-dimensional constraints (list of conditions).</span>
+
+<span class="sd">    Example: </span>
+<span class="sd">        - [[0, 1], [2]] means values from `init[0]` and `init[1]` cannot be identical at the same time AND values from `init[2]` cannot be identical.</span>
+
+<span class="sd">    Note: </span>
+<span class="sd">        - Cannot contain duplicate indices.</span>
+
+<span class="sd">    Default: </span>
+<span class="sd">        - [[0, 1, ..., `len(init)`]] (i.e., all selections must be different in at least one source).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">custom_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Custom constraint dictionaries containing:</span>
+<span class="sd">    </span>
+<span class="sd">    - scope: Application level (&#39;domain&#39;/&#39;dim&#39;)</span>
+
+<span class="sd">    - fields: List of field indices from init</span>
+
+<span class="sd">    - constraint: Constraint logic expression. Must be a valid Python lambda function string. </span>
+<span class="sd">        - When scope=&quot;domain&quot;, the input is a 4-dimensional list, where the selected values can be fetched by `l[domain_index][dim_index][init_index (in &#39;fields&#39;)][amount_index]`.</span>
+<span class="sd">        - When scope=&quot;dim&quot;, the input is a 3-dimensional list, where the selected values can be fetched by `l[dim_index][init_index (in &#39;fields&#39;)][amount_index]`.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">formula</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Symbol generation formula using Python syntax.&quot;&quot;&quot;</span>
+
+    <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Symbol collection description text for puzzle generation.&quot;&quot;&quot;</span></div>
 
 
-<span class="c1"># 定义多个符号模板，每种符号的个数随机</span>
+
 <div class="viewcode-block" id="DerivedSymbols">
 <a class="viewcode-back" href="../../model.html#model.template.DerivedSymbols">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DerivedSymbols</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    定义衍生符号生成规则，用于创建基于现有符号的复杂符号组合</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Container for multiple derived symbol templates with random counts.&quot;&quot;&quot;</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        total (str): 总的符号个数</span>
-<span class="sd">        templates (List[DerivedSymbol]): 每个符号的模板</span>
-<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">total</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">templates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">DerivedSymbol</span><span class="p">]</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Total number of symbols to generate.&quot;&quot;&quot;</span>
+
+    <span class="n">templates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">DerivedSymbol</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;List of symbol templates for generation.&quot;&quot;&quot;</span></div>
 
 
 
 <div class="viewcode-block" id="BaseCondition">
 <a class="viewcode-back" href="../../model.html#model.template.BaseCondition">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">BaseCondition</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    基础约束条件定义，用于描述谜题的基本限制规则</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Base constraint definition for puzzle rules.&quot;&quot;&quot;</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        formula (str): 约束逻辑表达式，使用Python语法</span>
-<span class="sd">            Example: &quot;x + y &lt; 10&quot;</span>
-<span class="sd">        desc (Optional[str]): 约束的自然语言描述，用于生成题目文本</span>
-<span class="sd">            Example: &quot;两数之和小于10&quot;</span>
-<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">formula</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">desc</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Constraint logic expression using Python syntax.</span>
+
+<span class="sd">    Example: &quot;x + y &lt; 10&quot;</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">desc</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Natural language description for puzzle text generation.</span>
+
+<span class="sd">    Example: &quot;Sum of two numbers must be less than 10&quot;</span>
+<span class="sd">    &quot;&quot;&quot;</span></div>
 
 
 <div class="viewcode-block" id="ExtraCondition">
 <a class="viewcode-back" href="../../model.html#model.template.ExtraCondition">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ExtraCondition</span><span class="p">(</span><span class="n">BaseCondition</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    扩展约束条件，继承基础约束并增加多维控制参数</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extended constraints with multi-dimensional parameters.&quot;&quot;&quot;</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        init (Optional[list]): 多维数据源定义，格式同DerivedSymbol</span>
-<span class="sd">        amount (Optional[list]): 各维度选取数量</span>
-<span class="sd">        order (Optional[List[bool]]): 排列方式配置，默认全部为true</span>
-<span class="sd">        init_cond (Optional[List[bool]]): 重复规则配置</span>
-<span class="sd">        domain (Optional[str]): 总数量约束表达式</span>
-<span class="sd">        domain_cond (bool): 全局重复规则</span>
-<span class="sd">        custom_cond (Optional[list]): 自定义约束列表（同DerivedSymbol）</span>
-<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">init</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Data sources (same format as DerivedSymbol).&quot;&quot;&quot;</span>
+
     <span class="n">amount</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Number of selections per data source. (same format as DerivedSymbol)&quot;&quot;&quot;</span>
+
     <span class="n">order</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Permutation configuration (default all True).&quot;&quot;&quot;</span>
+
     <span class="n">init_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Repetition rule configuration (default all False).&quot;&quot;&quot;</span>
+
     <span class="n">domain</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Total condition count. Must be a range string &quot;[min, max]&quot;. If None, one condition will be generated.</span>
+<span class="sd">    </span>
+<span class="sd">    Example:</span>
+<span class="sd">        - &quot;[1, 5]&quot;: Generate between 1 and 5 conditions.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">domain_cond</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">custom_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Global repetition rule.&quot;&quot;&quot;</span>
+
+    <span class="n">custom_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Custom constraints (same format as DerivedSymbol).&quot;&quot;&quot;</span></div>
 
 
 <div class="viewcode-block" id="PostGen">
 <a class="viewcode-back" href="../../model.html#model.template.PostGen">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PostGen</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    在第一次算出问题解之后进行的初始化（适用于实际问题中的参数需要使用z3计算的情景）</span>
-
-<span class="sd">    Attributes:</span>
-<span class="sd">        post_gen_vars (Dict[str, str]): 从_sol（挑选的解）中选取值以定义新变量</span>
-<span class="sd">        post_gen_conditions (Dict[str, BaseCondition]): 定义新约束</span>
+<span class="sd">    Initialization after computing the problem solution for the first time. (Applicable for scenarios where parameters in the actual problem need to be computed using z3)</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">post_gen_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">post_gen_conditions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">BaseCondition</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extracting the values of symbols from _sol (the selected solution) as new variables.</span>
+<span class="sd">    </span>
+<span class="sd">    Key: The new variable name.</span>
 
+<span class="sd">    Value: The expression to compute the variable value, which can be a string of a Python expression.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">post_gen_conditions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">BaseCondition</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;New constraints to add after initial solution.</span>
+<span class="sd">    </span>
+<span class="sd">    Key: The new constraint name.</span>
+
+<span class="sd">    Value: A string of the formula for the constraint.</span>
+<span class="sd">    &quot;&quot;&quot;</span></div>
 
 <div class="viewcode-block" id="Optimize">
 <a class="viewcode-back" href="../../model.html#model.template.Optimize">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Optimize</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    仅用于优化问题，描述需要优化的目标</span>
-<span class="sd">    Attributes:</span>
-<span class="sd">        type (str): 优化类型，如&quot;minimize&quot;</span>
-<span class="sd">        formula (str): 需要优化的公式</span>
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Optimization target definition (for optimization problems only).&quot;&quot;&quot;</span>
+
     <span class="nb">type</span><span class="p">:</span> <span class="nb">str</span>
-    <span class="n">formula</span><span class="p">:</span> <span class="nb">str</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Optimization type (&quot;minimize&quot; or &quot;maximize&quot;).&quot;&quot;&quot;</span>
+
+    <span class="n">formula</span><span class="p">:</span> <span class="nb">str</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Formula to optimize.&quot;&quot;&quot;</span></div>
 
 
 <div class="viewcode-block" id="QueryBase">
 <a class="viewcode-back" href="../../model.html#model.template.QueryBase">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">QueryBase</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    问题定义基类</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Base class for question definitions.&quot;&quot;&quot;</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        desc (str): 问题描述文本，可包含占位符</span>
-<span class="sd">            Example: &quot;以下哪个选项满足？&quot;</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span></div>
+    <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Question description text (may contain placeholders).</span>
+
+<span class="sd">    Example: &quot;Which option satisfies the condition?&quot;</span>
+<span class="sd">    &quot;&quot;&quot;</span></div>
 
 
 <div class="viewcode-block" id="QuerySelectionBase">
 <a class="viewcode-back" href="../../model.html#model.template.QuerySelectionBase">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">QuerySelectionBase</span><span class="p">(</span><span class="n">QueryBase</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    选择题型问题定义，支持单选和多选配置</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Multiple-choice question definition.&quot;&quot;&quot;</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        query_type (str): 问题类型，可选值：</span>
-<span class="sd">            - &#39;single_choice&#39;: 单选题</span>
-<span class="sd">            - &#39;multiple_choice&#39;: 多选题</span>
-<span class="sd">            Default: &#39;single_choice&#39;</span>
-<span class="sd">        select_type (bool): 题目需要做题者选出正确项还是选出错误项</span>
-<span class="sd">            - True: 选择正确选项</span>
-<span class="sd">            - False: 选择错误选项</span>
-<span class="sd">            Default: True</span>
-<span class="sd">        opt_num (Optional[int]): 最终选项总数</span>
-<span class="sd">            Default: 4</span>
-<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">query_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;single_choice&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Question type:</span>
+<span class="sd">    </span>
+<span class="sd">    - &#39;single_choice&#39;: Single correct answer</span>
+<span class="sd">    - &#39;multiple_choice&#39;: Multiple correct answers</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">select_type</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">opt_num</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="mi">4</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Whether to select the correct or incorrect option(s):</span>
+<span class="sd">    </span>
+<span class="sd">    - True: Select the correct option(s)</span>
+<span class="sd">    - False: Select the incorrect option(s)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">opt_num</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="mi">4</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Total number of options to present (default 4).&quot;&quot;&quot;</span></div>
 
 
 <div class="viewcode-block" id="QuerySelectionTemplate">
 <a class="viewcode-back" href="../../model.html#model.template.QuerySelectionTemplate">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">QuerySelectionTemplate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    选择题选项模板</span>
-
-<span class="sd">    Attributes:</span>
-<span class="sd">        init (list): 选项数据源路径，支持多级引用</span>
-<span class="sd">            Example: [&quot;symbols&quot;, &quot;derived_vars&quot;]</span>
-<span class="sd">        amount (Optional[list]): 各数据源选取数量</span>
-<span class="sd">            Example: [&quot;3&quot;, &quot;2&quot;] 表示从第一个源取3个，第二个源取2个</span>
-<span class="sd">        domain (Optional[str]): 该模板的选项数量数的值域</span>
-<span class="sd">        order (Optional[List[bool]]): 排列方式配置</span>
-<span class="sd">            Default: 首维度False（组合），其他True（排列）【注意默认值和上面不同】</span>
-<span class="sd">        init_cond (Optional[List[bool]]): 重复规则配置</span>
-<span class="sd">        cond (str): 约束作用范围，可选值：</span>
-<span class="sd">            - &#39;any&#39;: 存在至少一个解满足</span>
-<span class="sd">            - &#39;all&#39;: 所有解都满足</span>
-<span class="sd">            Default: &#39;any&#39;</span>
-<span class="sd">        opt_formula (str): 选项正确性判断表达式</span>
-<span class="sd">            Example: &quot;x % 2 == 0&quot;</span>
-<span class="sd">        opt_text (Optional[str]): 选项显示模板，可包含占位符；默认自带ABCD前缀，不需要再在字符串里书写</span>
-<span class="sd">            Example: &quot;{_opt[0][0]}&quot;</span>
-<span class="sd">        custom_cond (Optional[list]): 自定义约束列表（同DerivedSymbol）</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Template for multiple-choice options.</span>
+<span class="sd">    </span>
+<span class="sd">    The option generation process works by randomly selecting a number of values from the `init` list to create options.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">init</span><span class="p">:</span> <span class="nb">list</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Data source. (Same format as DerivedSymbol.init)&quot;&quot;&quot;</span>
+
     <span class="n">amount</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">domain</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Number of selections per source. (Same format as DerivedSymbol.amount)&quot;&quot;&quot;</span>
+
     <span class="n">order</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Permutation configuration (default first dimension False, others True).&quot;&quot;&quot;</span>
+
     <span class="n">init_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Repetition rule configuration. (default all False)&quot;&quot;&quot;</span>
+
     <span class="n">cond</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;any&#39;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Constraint scope:</span>
+<span class="sd">    </span>
+<span class="sd">    - &#39;any&#39;: At least one solution satisfies</span>
+
+<span class="sd">    - &#39;all&#39;: All solutions satisfy</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">opt_formula</span><span class="p">:</span> <span class="nb">str</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Option correctness evaluation expression.</span>
+
+<span class="sd">    Example: &quot;x % 2 == 0&quot;</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">opt_text</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">custom_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Option display template (may contain placeholders).</span>
+
+<span class="sd">    Example: &quot;{_opt[0][0]}&quot;</span>
+
+<span class="sd">    Note:</span>
+<span class="sd">        - Automatically prefixed with ABCD, no need to include in string.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="n">custom_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Custom constraints (same format as DerivedSymbol.custom_cond).&quot;&quot;&quot;</span></div>
 
 
 <div class="viewcode-block" id="QuerySelectionWithSingleTemplate">
 <a class="viewcode-back" href="../../model.html#model.template.QuerySelectionWithSingleTemplate">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">QuerySelectionWithSingleTemplate</span><span class="p">(</span><span class="n">QuerySelectionBase</span><span class="p">,</span> <span class="n">QuerySelectionTemplate</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Single template for multiple-choice questions.&quot;&quot;&quot;</span>
     <span class="k">pass</span></div>
+
 
 
 <div class="viewcode-block" id="QuerySelectionWithMultipleTemplates">
 <a class="viewcode-back" href="../../model.html#model.template.QuerySelectionWithMultipleTemplates">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">QuerySelectionWithMultipleTemplates</span><span class="p">(</span><span class="n">QuerySelectionBase</span><span class="p">):</span>
-    <span class="n">templates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QuerySelectionTemplate</span><span class="p">]</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Multiple templates for multiple-choice questions.&quot;&quot;&quot;</span>
+
+    <span class="n">templates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QuerySelectionTemplate</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;List of option templates.&quot;&quot;&quot;</span></div>
 
 
 <div class="viewcode-block" id="Query">
 <a class="viewcode-back" href="../../model.html#model.template.Query">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Query</span><span class="p">(</span><span class="n">QueryBase</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    定义问答题</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Open-ended question definition.&quot;&quot;&quot;</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        ans_formula (str): 答案生成公式</span>
-<span class="sd">        ans_text (str): 答案文本格式</span>
-<span class="sd">        ans_assertion (Optional[str]): 对答案的断言</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">ans_formula</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># 答案生成公式</span>
-    <span class="n">ans_text</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># 答案文本格式</span>
-    <span class="n">ans_assertion</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;len(_solutions) == 1&quot;</span> <span class="c1"># 对答案的断言</span></div>
+    <span class="n">ans_formula</span><span class="p">:</span> <span class="nb">str</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Answer generation formula.&quot;&quot;&quot;</span>
+
+    <span class="n">ans_text</span><span class="p">:</span> <span class="nb">str</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Answer text format.&quot;&quot;&quot;</span>
+
+    <span class="n">ans_assertion</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;len(_solutions) == 1&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Assertion for answer validation.&quot;&quot;&quot;</span></div>
+
 
 
 <div class="viewcode-block" id="PuzzleTemplate">
 <a class="viewcode-back" href="../../model.html#model.template.PuzzleTemplate">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">PuzzleTemplate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    谜题模板主结构，整合所有组件定义</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main puzzle template structure integrating all components.&quot;&quot;&quot;</span>
 
-<span class="sd">    Attributes:</span>
-<span class="sd">        defined_vars (Dict[str, DefinedVar]): 基础变量定义字典</span>
-<span class="sd">            Key: 变量名</span>
-<span class="sd">            Value: 变量定义对象</span>
-<span class="sd">        derived_vars (Optional[Dict[str, str]]): 衍生变量计算规则字典</span>
-<span class="sd">            Key: 变量名</span>
-<span class="sd">            Value: 计算公式</span>
-<span class="sd">        custom_operator (Optional[Dict[str, str]]): 自定义算子函数字典</span>
-<span class="sd">            Key: 函数名</span>
-<span class="sd">            Value: 函数实现代码或路径</span>
-<span class="sd">            Example: {</span>
-<span class="sd">                &quot;double&quot;: &quot;lambda x: x * 2&quot;,</span>
-<span class="sd">                &quot;reformat&quot;: &quot;utils/mathexpr_generator.py&quot;</span>
-<span class="sd">            }</span>
-<span class="sd">        defined_symbols (Dict[str, DefinedSymbol]): 基础符号定义字典</span>
-<span class="sd">        derived_symbols (Optional[Dict[str, Union[DerivedSymbol, dict]]]): 衍生符号规则字典</span>
-<span class="sd">            支持直接定义或嵌套模板组（DerivedSymbols）</span>
-<span class="sd">        base_conditions (Dict[str, BaseCondition]): 基础约束字典</span>
-<span class="sd">        extra_conditions (Dict[str, ExtraCondition]): 扩展约束字典</span>
-<span class="sd">        calc_solution (bool): 是否需要计算解，默认为True</span>
-<span class="sd">        max_solution (int): 解的最大个数</span>
-<span class="sd">        post_generation (Optional[dict]): 后处理配置字典，包含：</span>
-<span class="sd">            - post_gen_vars: 从解中提取的新变量</span>
-<span class="sd">            - post_gen_conditions: 新增约束条件</span>
-<span class="sd">        optimize (Optional[Optimize]): 仅用于优化问题，描述需要优化的目标</span>
-<span class="sd">        query (Dict[str, Union[QuerySelection, dict]]): 问题定义字典</span>
-<span class="sd">        desc (str): 模板整体描述文本，用于生成题目前言</span>
-<span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">defined_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">DefinedVar</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of base variable definitions (name: definition).&quot;&quot;&quot;</span>
+
     <span class="n">derived_vars</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of derived variable calculation rules (name: formula).&quot;&quot;&quot;</span>
+
     <span class="n">custom_operator</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of custom operators.</span>
+
+<span class="sd">    Key: Operator name.</span>
+
+<span class="sd">    Value: Python expression string defining the operator OR the path to a Python file containing the operator definition.</span>
+<span class="sd">    </span>
+<span class="sd">    Example: {&quot;double&quot;: &quot;lambda x: x * 2&quot;, &quot;reformat&quot;: &quot;customs/mathexpr_generator.py&quot;}</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">defined_symbols</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">DefinedSymbol</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of base symbol definitions.&quot;&quot;&quot;</span>
+
     <span class="n">derived_symbols</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">DerivedSymbol</span><span class="p">,</span> <span class="n">DerivedSymbols</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of derived symbol rules (direct or nested templates).&quot;&quot;&quot;</span>
+
     <span class="n">base_conditions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">BaseCondition</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of base constraints.&quot;&quot;&quot;</span>
+
     <span class="n">extra_conditions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ExtraCondition</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of extended constraints.&quot;&quot;&quot;</span>
+
     <span class="n">calc_solution</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Whether to compute solutions (default True).&quot;&quot;&quot;</span>
+
     <span class="n">max_solution</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">6000</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Maximum number of solutions to generate.</span>
+<span class="sd">    </span>
+<span class="sd">    Note:</span>
+<span class="sd">        - Here, &quot;solution&quot; refers to a valid configuration of all symbols that satisfies all constraints. It does NOT mean the number of valid answers to the final question.</span>
+<span class="sd">        - If the number of solutions exceeds this limit, the solver will stop and raise an exception.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">post_generation</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PostGen</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Post-generation configuration including:</span>
+<span class="sd">    </span>
+<span class="sd">    - post_gen_vars: New variables from solutions</span>
+<span class="sd">    - post_gen_conditions: Additional constraints</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
     <span class="n">optimize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Optimize</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Optimization target (for optimization problems only).&quot;&quot;&quot;</span>
+
     <span class="n">query</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">QuerySelectionWithMultipleTemplates</span><span class="p">,</span> <span class="n">QuerySelectionWithSingleTemplate</span><span class="p">,</span> <span class="n">Query</span><span class="p">]]</span>
-    <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span></div>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of question definitions.&quot;&quot;&quot;</span>
+
+    <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Overall template description for puzzle introduction.&quot;&quot;&quot;</span></div>
+
 
 </pre></div>
 

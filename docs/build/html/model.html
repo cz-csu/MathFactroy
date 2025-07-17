@@ -110,40 +110,20 @@
 <dt class="sig sig-object py" id="model.template.BaseCondition">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">BaseCondition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#BaseCondition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.BaseCondition" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>基础约束条件定义，用于描述谜题的基本限制规则</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.BaseCondition.formula">
-<span class="sig-name descname"><span class="pre">formula</span></span><a class="headerlink" href="#model.template.BaseCondition.formula" title="Link to this definition"></a></dt>
-<dd><p>约束逻辑表达式，使用Python语法
-Example: “x + y &lt; 10”</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
-</dd></dl>
-
+<p>Base constraint definition for puzzle rules.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.BaseCondition.desc">
-<span class="sig-name descname"><span class="pre">desc</span></span><a class="headerlink" href="#model.template.BaseCondition.desc" title="Link to this definition"></a></dt>
-<dd><p>约束的自然语言描述，用于生成题目文本
-Example: “两数之和小于10”</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.BaseCondition.desc" title="Link to this definition"></a></dt>
+<dd><p>Natural language description for puzzle text generation.</p>
+<p>Example: “Sum of two numbers must be less than 10”</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id0">
-<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id0" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id1">
-<span class="sig-name descname"><span class="pre">formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id1" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.BaseCondition.formula">
+<span class="sig-name descname"><span class="pre">formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.BaseCondition.formula" title="Link to this definition"></a></dt>
+<dd><p>Constraint logic expression using Python syntax.</p>
+<p>Example: “x + y &lt; 10”</p>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.BaseCondition.model_config">
@@ -157,90 +137,52 @@ Example: “两数之和小于10”</p>
 <dt class="sig sig-object py" id="model.template.DefinedSymbol">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">DefinedSymbol</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">attr</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#DefinedSymbol"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.DefinedSymbol" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>定义基础符号模板，用于生成谜题中的基本符号元素</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DefinedSymbol.init">
-<span class="sig-name descname"><span class="pre">init</span></span><a class="headerlink" href="#model.template.DefinedSymbol.init" title="Link to this definition"></a></dt>
-<dd><p>符号的初始化表达式列表，作为主键标识符号
-- 当init长度为1时，主键为字符串
-Example: 设init = [“children”] 且 children = [“Alice”, “Bob”]，则默认情况下会生成以”Alice”, “Bob”为主键的两个symbol
-- 当init长度大于1时，主键为tuple
-Example: 设[“children”, “adults”] 且 children = [“Alice”, “Bob”], adults = [“Chris”], 则默认情况下会生成以(“Alice”, “Chris”), (“Bob”, “Chris”)为主键的两个symbol</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>List[str]</p>
-</dd>
-</dl>
-</dd></dl>
-
+<p>Base class for defining symbol templates used in puzzle generation.</p>
+<p>This class provides the fundamental structure for creating basic symbol elements in puzzles.</p>
+<p>Note: The base data structure is a dictionary, where the keys are the symbol names (or tuples when len(init) &gt; 1) and the values are the Z3 symbols.</p>
+<p>If only the list of Z3 symbols are needed, use <cite>&lt;dict_name&gt;.to_list()</cite> or <cite>list(&lt;dict_name&gt;)</cite> method to convert the dictionary values to a list.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DefinedSymbol.attr">
-<span class="sig-name descname"><span class="pre">attr</span></span><a class="headerlink" href="#model.template.DefinedSymbol.attr" title="Link to this definition"></a></dt>
-<dd><p>符号属性列表，定义符号的附加特征
-Example: [“color”, “size”] 表示符号具有颜色和大小属性
-- 默认情况下为空（None）
-- 当attr为空时，直接通过访问字典主键即可获取符号，如event[key]
-- 当attr不为空时，需使用get()方法获取符号，如event[key].get(‘color’)</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[List[str]]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DefinedSymbol.type">
-<span class="sig-name descname"><span class="pre">type</span></span><a class="headerlink" href="#model.template.DefinedSymbol.type" title="Link to this definition"></a></dt>
-<dd><p>符号类型定义规则：
-- 当 attr 为 None 时，应为单个类型字符串
-- 当 attr 存在时，应为与attr长度相同的类型列表，表示每个属性的类型
-.. rubric:: Example</p>
-<p>type=”Bool”  # 当无属性时
-type=[“int”, “bool”]  # 当有多个属性时</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Union[str, List[str]]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">attr</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DefinedSymbol.attr" title="Link to this definition"></a></dt>
+<dd><p>List of symbol attributes defining additional characteristics.</p>
+<p class="rubric">Examples</p>
+<ul class="simple">
+<li><p>[“color”, “size”] indicates the symbol has color and size attributes.</p></li>
+</ul>
+<p class="rubric">Notes</p>
+<ul class="simple">
+<li><p>When None (default), symbols can be accessed directly via dictionary keys (event[key]).</p></li>
+<li><p>When specified, symbols must be accessed using get() method (event[key].get(‘color’)).</p></li>
+</ul>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DefinedSymbol.desc">
-<span class="sig-name descname"><span class="pre">desc</span></span><a class="headerlink" href="#model.template.DefinedSymbol.desc" title="Link to this definition"></a></dt>
-<dd><p>符号描述模板，支持：
-- 单一字符串模板（当attr为None时）
-- 与attr对应的模板列表（当attr存在时）
-.. rubric:: Example</p>
-<p>“基本命题符号”  # 无属性时
-[“颜色描述”, “尺寸描述”]  # 多属性时</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[Union[str, List[str]]]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DefinedSymbol.desc" title="Link to this definition"></a></dt>
+<dd><p>Description template for the symbol.</p>
+<p class="rubric">Examples</p>
+<ul class="simple">
+<li><p>Single string when no attributes: “Basic proposition symbol”</p></li>
+<li><p>List matching attr length when attributes exist: [“Color description”, “Size description”]</p></li>
+</ul>
 </dd></dl>
 
-<dl class="simple">
-<dt>Validation:</dt><dd><ul class="simple">
-<li><p>当 attr 为 None 时，type 必须为字符串，desc 必须为字符串或None</p></li>
-<li><p>当 attr 为列表时，type 必须为等长列表，desc 必须为等长列表或None</p></li>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="model.template.DefinedSymbol.init">
+<span class="sig-name descname"><span class="pre">init</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.DefinedSymbol.init" title="Link to this definition"></a></dt>
+<dd><p>Initialization expressions for the symbol, serving as primary keys.</p>
+<p class="rubric">Examples</p>
+<ul>
+<li><p>When length is 1: The primary key is a string.</p>
+<p>Example: init = [“children”] with children = [“Alice”, “Bob”] will generate two symbols
+with primary keys “Alice” and “Bob”.</p>
+</li>
+<li><p>When length &gt; 1: The primary key is a tuple.</p>
+<p>Example: init = [“children”, “adults”] with children = [“Alice”, “Bob”], adults = [“Chris”]
+will generate symbols with primary keys (“Alice”, “Chris”) and (“Bob”, “Chris”).</p>
+</li>
 </ul>
-</dd>
-</dl>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id2">
-<span class="sig-name descname"><span class="pre">attr</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id2" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id3">
-<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id3" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id4">
-<span class="sig-name descname"><span class="pre">init</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id4" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DefinedSymbol.model_config">
@@ -249,27 +191,36 @@ type=[“int”, “bool”]  # 当有多个属性时</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id5">
-<span class="sig-name descname"><span class="pre">type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id5" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.DefinedSymbol.type">
+<span class="sig-name descname"><span class="pre">type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.DefinedSymbol.type" title="Link to this definition"></a></dt>
+<dd><p>Type definition rules for the symbol.</p>
+<p>Valid Values: ‘int’ (default), ‘bool’, ‘float’, and ‘enum’.</p>
+<p class="rubric">Examples</p>
+<ul class="simple">
+<li><p>Single type string when attr is None: “Bool”</p></li>
+<li><p>Type list matching attr length when attr exists: [“int”, “bool”]</p></li>
+</ul>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="model.template.DefinedSymbol.validate_type_desc_based_on_attr">
 <em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">validate_type_desc_based_on_attr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#DefinedSymbol.validate_type_desc_based_on_attr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.DefinedSymbol.validate_type_desc_based_on_attr" title="Link to this definition"></a></dt>
-<dd><p>执行属性与类型描述的一致性验证</p>
+<dd><p>Validates consistency between attributes, types and descriptions.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>ValueError</strong> – <ul class="simple">
-<li><p>当attr不存在但type为列表时
-    - 当attr存在但type不是列表时
-    - 当desc类型与attr存在性不匹配时</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">attr</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>, but <code class="docutils literal notranslate"><span class="pre">type</span></code> is a list.
+    
+    - <code class="docutils literal notranslate"><span class="pre">attr</span></code> exists, but <code class="docutils literal notranslate"><span class="pre">type</span></code> is not a list.
+    
+    - The format of <code class="docutils literal notranslate"><span class="pre">desc</span></code> does not match the presence of <code class="docutils literal notranslate"><span class="pre">attr</span></code>.</p></li>
 </ul>
 </p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedSymbol</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;A&quot;</span><span class="p">],</span> <span class="n">attr</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;color&quot;</span><span class="p">],</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;Str&quot;</span><span class="p">)</span>  <span class="c1"># 异常</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedSymbol</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;A&quot;</span><span class="p">],</span> <span class="n">desc</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;描述1&quot;</span><span class="p">,</span> <span class="s2">&quot;描述2&quot;</span><span class="p">])</span>  <span class="c1"># 异常</span>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedSymbol</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;A&quot;</span><span class="p">],</span> <span class="n">attr</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;color&quot;</span><span class="p">],</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;Str&quot;</span><span class="p">)</span>  <span class="c1"># Raises ValueError</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedSymbol</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;A&quot;</span><span class="p">],</span> <span class="n">desc</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;desc1&quot;</span><span class="p">,</span> <span class="s2">&quot;desc2&quot;</span><span class="p">])</span>  <span class="c1"># Raises ValueError</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -280,67 +231,38 @@ type=[“int”, “bool”]  # 当有多个属性时</p>
 <dt class="sig sig-object py" id="model.template.DefinedVar">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">DefinedVar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#DefinedVar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.DefinedVar" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>定义谜题中使用的基础变量结构，支持两种定义方式：
-1. 类型+取值范围定义
-2. 自定义公式推导</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DefinedVar.type">
-<span class="sig-name descname"><span class="pre">type</span></span><a class="headerlink" href="#model.template.DefinedVar.type" title="Link to this definition"></a></dt>
-<dd><p>变量类型描述，支持标准类型如：’int’, ‘bool’</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
-</dd></dl>
-
+<p>Base class for defining variables in puzzles.</p>
+<p>This class supports two mutually exclusive ways of defining variables:</p>
+<ul class="simple">
+<li><p>By specifying <cite>type</cite> and <cite>domain</cite>.</p></li>
+<li><p>By providing a custom formula in <cite>formula</cite>.</p></li>
+</ul>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DefinedVar.domain">
-<span class="sig-name descname"><span class="pre">domain</span></span><a class="headerlink" href="#model.template.DefinedVar.domain" title="Link to this definition"></a></dt>
-<dd><p>变量取值范围描述，支持多种格式：
-- 数值范围：’1-100’
-- 枚举值：’red|blue|green’
-- 布尔值：’true|false’</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">domain</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DefinedVar.domain" title="Link to this definition"></a></dt>
+<dd><p>The domain of the variable.</p>
+<p class="rubric">Example</p>
+<ul class="simple">
+<li><p><cite>“[1, 10]”</cite>: Represents integers from 1 to 10.</p></li>
+<li><p><cite>“[True, False]”</cite>: Represents boolean values.</p></li>
+<li><p><cite>“[‘red’, ‘blue’, ‘green’]”</cite>: Represents a selection from the given options.</p></li>
+</ul>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DefinedVar.formula">
-<span class="sig-name descname"><span class="pre">formula</span></span><a class="headerlink" href="#model.template.DefinedVar.formula" title="Link to this definition"></a></dt>
-<dd><p>自定义算子初始化表达式，使用Python语法定义变量生成逻辑
-Example: “random.randint(1,6) + random.randint(1,6)”</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
-</dd></dl>
-
+<span class="sig-name descname"><span class="pre">formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DefinedVar.formula" title="Link to this definition"></a></dt>
+<dd><p>The formula used to initialize the variable.</p>
+<p class="rubric">Example</p>
+<ul class="simple">
+<li><p><cite>“randint(1,6) + randint(1,6)”</cite>: Represents the sum of two dice rolls.</p></li>
+</ul>
 <p class="rubric">Notes</p>
 <ul class="simple">
-<li><dl class="simple">
-<dt>变量定义方式具有排他性：</dt><dd><ul>
-<li><p>当使用 formula 时，不可同时定义 type 或 domain</p></li>
-<li><p>未使用 formula 时，必须同时定义 type 和 domain</p></li>
+<li><p>Custom operators defined in the <cite>custom_operator</cite> field of the puzzle template can be used in the formula.</p></li>
+<li><p>If <cite>formula</cite> is defined, <cite>type</cite> and <cite>domain</cite> must not be defined.</p></li>
 </ul>
-</dd>
-</dl>
-</li>
-<li><p>公式中可以使用通过 custom_operator 定义的自定义函数</p></li>
-</ul>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id6">
-<span class="sig-name descname"><span class="pre">domain</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id6" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id7">
-<span class="sig-name descname"><span class="pre">formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id7" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DefinedVar.model_config">
@@ -349,26 +271,35 @@ Example: “random.randint(1,6) + random.randint(1,6)”</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id8">
-<span class="sig-name descname"><span class="pre">type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id8" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.DefinedVar.type">
+<span class="sig-name descname"><span class="pre">type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DefinedVar.type" title="Link to this definition"></a></dt>
+<dd><p>The type of the variable.</p>
+<p class="rubric">Example</p>
+<ul class="simple">
+<li><p><cite>“int”</cite>: Represents an integer variable.</p></li>
+<li><p><cite>“bool”</cite>: Represents a boolean variable.</p></li>
+</ul>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="model.template.DefinedVar.validate_exclusive_fields">
 <span class="sig-name descname"><span class="pre">validate_exclusive_fields</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#DefinedVar.validate_exclusive_fields"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.DefinedVar.validate_exclusive_fields" title="Link to this definition"></a></dt>
-<dd><p>执行字段互斥性验证</p>
+<dd><p>Validates the mutually exclusive constraints between fields.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>ValueError</strong> – <ul class="simple">
-<li><p>当检测到同时定义 formula 和 type/domain 时抛出
-    - 当未定义 formula 但缺少 type 或 domain 时抛出</p></li>
+<li><p>If both <cite>formula</cite> and <cite>type</cite>/<cite>domain</cite> are defined.
+    
+    - If <cite>formula</cite> is not defined, but <cite>type</cite> or <cite>domain</cite> is missing.</p></li>
 </ul>
 </p>
 </dd>
 </dl>
-<p class="rubric">Examples</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedVar</span><span class="p">(</span><span class="n">formula</span><span class="o">=</span><span class="s2">&quot;x+y&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;int&quot;</span><span class="p">)</span>  <span class="c1"># 会触发异常</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedVar</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">&quot;int&quot;</span><span class="p">)</span>  <span class="c1"># 会触发异常（缺少domain）</span>
+<p class="rubric">Example</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedVar</span><span class="p">(</span><span class="n">formula</span><span class="o">=</span><span class="s2">&quot;x+y&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;int&quot;</span><span class="p">)</span>  <span class="c1"># Raises ValueError</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedVar</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">&quot;int&quot;</span><span class="p">)</span>  <span class="c1"># Raises ValueError (missing `domain`)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedVar</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">&quot;int&quot;</span><span class="p">,</span> <span class="n">domain</span><span class="o">=</span><span class="s2">&quot;[1, 10]&quot;</span><span class="p">)</span>  <span class="c1"># Valid</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">DefinedVar</span><span class="p">(</span><span class="n">formula</span><span class="o">=</span><span class="s2">&quot;randint(1,6)&quot;</span><span class="p">)</span>  <span class="c1"># Valid</span>
 </pre></div>
 </div>
 </dd></dl>
@@ -377,206 +308,197 @@ Example: “random.randint(1,6) + random.randint(1,6)”</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="model.template.DerivedSymbol">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">DerivedSymbol</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amount</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dim</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dim_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#DerivedSymbol"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.DerivedSymbol" title="Link to this definition"></a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">DerivedSymbol</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amount</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'1'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dim</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dim_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#DerivedSymbol"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.DerivedSymbol" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>定义衍生符号生成规则，用于创建基于现有符号的复杂符号组合</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbol.init">
-<span class="sig-name descname"><span class="pre">init</span></span><a class="headerlink" href="#model.template.DerivedSymbol.init" title="Link to this definition"></a></dt>
-<dd><p>多维数据源定义，每个元素表示对应维度的符号来源
-Example: [[“A”, “B”], [“X”, “Y”]] 表示二维符号来源</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>list</p>
+<p>Class defining rules for generating derived symbols from existing ones.</p>
+<p>The derivation works by first randomly selecting a number of values from the <cite>init</cite> list and creating new symbols with the selected values.</p>
+<p>Selection Process (before optimization):</p>
+<ol class="arabic simple">
+<li><dl class="simple">
+<dt>For each domain (total count specified by <code class="docutils literal notranslate"><span class="pre">domain</span></code>):</dt><dd><ol class="loweralpha simple">
+<li><dl class="simple">
+<dt>For each dimension (count specified by <code class="docutils literal notranslate"><span class="pre">dim</span></code>):</dt><dd><ol class="lowerroman simple">
+<li><dl class="simple">
+<dt>For each data source in <code class="docutils literal notranslate"><span class="pre">init</span></code>:</dt><dd><ul class="simple">
+<li><p>Select <code class="docutils literal notranslate"><span class="pre">amount[k]</span></code> items from <code class="docutils literal notranslate"><span class="pre">init[k]</span></code> following <code class="docutils literal notranslate"><span class="pre">order</span></code> and <code class="docutils literal notranslate"><span class="pre">init_cond</span></code> rules</p></li>
+</ul>
 </dd>
 </dl>
-</dd></dl>
-
+</li>
+</ol>
+</dd>
+</dl>
+</li>
+<li><p>Verify dimension-level conditions (<code class="docutils literal notranslate"><span class="pre">dim_cond</span></code> and custom conditions with scope=’dim’)</p></li>
+</ol>
+</dd>
+</dl>
+</li>
+<li><p>Verify domain-level conditions (<code class="docutils literal notranslate"><span class="pre">domain_cond</span></code> and custom conditions with scope=’domain’)</p></li>
+</ol>
+<p>Example</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;max_num&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">&quot;init&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;range(p_num)&quot;</span><span class="p">,</span> <span class="s2">&quot;range(2, 11)&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;domain&quot;</span><span class="p">:</span> <span class="s2">&quot;3&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;custom_cond&quot;</span><span class="p">:</span> <span class="p">[{</span>
+        <span class="s2">&quot;scope&quot;</span><span class="p">:</span> <span class="s2">&quot;domain&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;fields&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+        <span class="s2">&quot;constraint&quot;</span><span class="p">:</span> <span class="s2">&quot;lambda l: all([item[0][1][0] &lt; money // prices[item[0][0][0]] for item in l])&quot;</span>
+    <span class="p">}],</span>
+    <span class="s2">&quot;formula&quot;</span><span class="p">:</span> <span class="s2">&quot;num[names[_sym[0]]] &lt;= _sym[1]&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;desc&quot;</span><span class="p">:</span> <span class="s2">&quot;The maximum number of Award {names[_sym[0]]} that a person can take is </span><span class="si">{_sym[1]}</span><span class="s2">.&quot;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>This configuration will:</p>
+<ul class="simple">
+<li><p>Generate 3 symbols (<code class="docutils literal notranslate"><span class="pre">domain</span> <span class="pre">=</span> <span class="pre">3</span></code>)</p></li>
+<li><p>Each symbol has 1 dimension (default <code class="docutils literal notranslate"><span class="pre">dim</span> <span class="pre">=</span> <span class="pre">1</span></code>)</p></li>
+<li><p>Each dimension uses 2 data sources (<code class="docutils literal notranslate"><span class="pre">len(init)</span> <span class="pre">=</span> <span class="pre">2</span></code>)</p></li>
+<li><p>The first source provides integers from 0 to <code class="docutils literal notranslate"><span class="pre">p_num</span> <span class="pre">-</span> <span class="pre">1</span></code></p></li>
+<li><p>The second source provides integers from 2 to 10</p></li>
+<li><p>Selects 1 item from each source (default when <code class="docutils literal notranslate"><span class="pre">amount</span></code> is None)</p></li>
+<li><p>Applies custom domain-level constraint on the selected values</p></li>
+</ul>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DerivedSymbol.amount">
-<span class="sig-name descname"><span class="pre">amount</span></span><a class="headerlink" href="#model.template.DerivedSymbol.amount" title="Link to this definition"></a></dt>
-<dd><p>各维度选取数量，None表示取全部
-Example: [“2”, “1”] 表示第一维取2个，第二维取1个</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[list]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">amount</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DerivedSymbol.amount" title="Link to this definition"></a></dt>
+<dd><p>Number of items selected from each data source.</p>
+<p class="rubric">Examples</p>
+<ul class="simple">
+<li><p>[“2”, “1”]: Select 2 items from first source, 1 from second</p></li>
+<li><p>None: Select exactly 1 item from each source (default)</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<ul class="simple">
+<li><p>Length must match <code class="docutils literal notranslate"><span class="pre">init</span></code></p></li>
+<li><p>Each value must be a string (literal or variable name)</p></li>
+</ul>
+</div>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbol.order">
-<span class="sig-name descname"><span class="pre">order</span></span><a class="headerlink" href="#model.template.DerivedSymbol.order" title="Link to this definition"></a></dt>
-<dd><p>各维度排列方式配置：
-- True: 排列（考虑顺序）
-- False: 组合（不考虑顺序）
-Default: 全部为True</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[List[bool]]</p>
+<dt class="sig sig-object py" id="model.template.DerivedSymbol.custom_cond">
+<span class="sig-name descname"><span class="pre">custom_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DerivedSymbol.custom_cond" title="Link to this definition"></a></dt>
+<dd><p>Custom constraint dictionaries containing:</p>
+<ul class="simple">
+<li><p>scope: Application level (‘domain’/’dim’)</p></li>
+<li><p>fields: List of field indices from init</p></li>
+<li><dl class="simple">
+<dt>constraint: Constraint logic expression. Must be a valid Python lambda function string.</dt><dd><ul>
+<li><p>When scope=”domain”, the input is a 4-dimensional list, where the selected values can be fetched by <cite>l[domain_index][dim_index][init_index (in ‘fields’)][amount_index]</cite>.</p></li>
+<li><p>When scope=”dim”, the input is a 3-dimensional list, where the selected values can be fetched by <cite>l[dim_index][init_index (in ‘fields’)][amount_index]</cite>.</p></li>
+</ul>
 </dd>
 </dl>
+</li>
+</ul>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbol.init_cond">
-<span class="sig-name descname"><span class="pre">init_cond</span></span><a class="headerlink" href="#model.template.DerivedSymbol.init_cond" title="Link to this definition"></a></dt>
-<dd><p>各数据源选取时的重复规则
-- True: 允许重复选择
-- False: 禁止重复
-Default: 全部为False</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[List[bool]]</p>
+<dt class="sig sig-object py" id="model.template.DerivedSymbol.desc">
+<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.DerivedSymbol.desc" title="Link to this definition"></a></dt>
+<dd><p>Symbol collection description text for puzzle generation.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="model.template.DerivedSymbol.dim">
+<span class="sig-name descname"><span class="pre">dim</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#model.template.DerivedSymbol.dim" title="Link to this definition"></a></dt>
+<dd><p>Number of dimensions for the derived symbol.</p>
+<p class="rubric">Example</p>
+<ul class="simple">
+<li><p>2 generates two-dimensional symbol matrix (useful for statements with multiple clauses).</p></li>
+</ul>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="model.template.DerivedSymbol.dim_cond">
+<span class="sig-name descname"><span class="pre">dim_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DerivedSymbol.dim_cond" title="Link to this definition"></a></dt>
+<dd><p>Inter-dimensional constraints (list of conditions).</p>
+<p class="rubric">Example</p>
+<ul class="simple">
+<li><p>[[0, 1], [2]] means values from <cite>init[0]</cite> and <cite>init[1]</cite> cannot be identical at the same time AND values from <cite>init[2]</cite> cannot be identical.</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<ul class="simple">
+<li><p>Cannot contain duplicate indices.</p></li>
+</ul>
+</div>
+<dl class="simple">
+<dt>Default:</dt><dd><ul class="simple">
+<li><p>[[0, 1, …, <cite>len(init)</cite>]] (i.e., all selections must be different in at least one source).</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DerivedSymbol.domain">
-<span class="sig-name descname"><span class="pre">domain</span></span><a class="headerlink" href="#model.template.DerivedSymbol.domain" title="Link to this definition"></a></dt>
-<dd><p>符号总数限制表达式
-Example: “[3, 5]” 表示生成3到5个符号</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">domain</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.DerivedSymbol.domain" title="Link to this definition"></a></dt>
+<dd><p>Total number of selections.</p>
+<p class="rubric">Examples</p>
+<ul class="simple">
+<li><p>“5”: Make 5 selections from the data sources</p></li>
+<li><p>“n”: Use variable <cite>n</cite> to determine count</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Must be a string representing a literal or variable name</p>
+</div>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DerivedSymbol.domain_cond">
-<span class="sig-name descname"><span class="pre">domain_cond</span></span><a class="headerlink" href="#model.template.DerivedSymbol.domain_cond" title="Link to this definition"></a></dt>
-<dd><p>符号整体重复规则，表示从所有可能的符号中选取domain个时，选取的这些符号能否相同
-- True: 禁止完全相同的符号组合
-- False: 允许重复
-Default: True</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>bool</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbol.dim">
-<span class="sig-name descname"><span class="pre">dim</span></span><a class="headerlink" href="#model.template.DerivedSymbol.dim" title="Link to this definition"></a></dt>
-<dd><p>符号维度数量，控制生成的符号结构复杂度
-Example: 2 表示生成二维符号矩阵 （一般用于同一符号中有多个结构相同的分句，如”甲说：这是钢，不是铝”）
-Default: 1</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>int</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbol.dim_cond">
-<span class="sig-name descname"><span class="pre">dim_cond</span></span><a class="headerlink" href="#model.template.DerivedSymbol.dim_cond" title="Link to this definition"></a></dt>
-<dd><p>维度间约束条件列表，每个条件为数组
-Example: [[0, 1], [2]] 表示每个维度上选取的随机值的第0、1个source (即init[0]，init[1]中选的值) 不能完全相同，同时第2个source不能完全相同
-Default: [[0, 1, …, len(init)]]
-注意该维度不能包含重复的下标</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[list]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbol.custom_cond">
-<span class="sig-name descname"><span class="pre">custom_cond</span></span><a class="headerlink" href="#model.template.DerivedSymbol.custom_cond" title="Link to this definition"></a></dt>
-<dd><p>自定义约束条件字典列表，每个字典需包含：
-- scope: 作用层级（目前支持’domain’/’dim’）
-- fields: 涉及的字段索引列表（init中的下标）
-- constraint: 约束逻辑表达式
-Example: [{</p>
-<blockquote>
-<div><p>“scope”: “dim”,
-“fields”: [0,1],
-“constraint”: “lambda l: sum(subl[0] for subl in l) &lt;= 1” # 这里的l的作用范围是选取的domain组随机值的每个值</p>
-</div></blockquote>
-<p>}]</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[list]</p>
+<span class="sig-name descname"><span class="pre">domain_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#model.template.DerivedSymbol.domain_cond" title="Link to this definition"></a></dt>
+<dd><p>Global repetition rule for symbol selection:</p>
+<p>Controls whether identical symbol combinations are allowed:</p>
+<ul class="simple">
+<li><p>True: Disallow identical combinations</p></li>
+<li><p>False: Allow duplicates</p></li>
+</ul>
+<dl class="simple">
+<dt>Default:</dt><dd><p>True (no identical combinations)</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DerivedSymbol.formula">
-<span class="sig-name descname"><span class="pre">formula</span></span><a class="headerlink" href="#model.template.DerivedSymbol.formula" title="Link to this definition"></a></dt>
-<dd><p>符号生成公式，使用Python语法定义组合逻辑</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DerivedSymbol.formula" title="Link to this definition"></a></dt>
+<dd><p>Symbol generation formula using Python syntax.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbol.desc">
-<span class="sig-name descname"><span class="pre">desc</span></span><a class="headerlink" href="#model.template.DerivedSymbol.desc" title="Link to this definition"></a></dt>
-<dd><p>符号集合描述文本，用于生成题目描述</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
+<dt class="sig sig-object py" id="model.template.DerivedSymbol.init">
+<span class="sig-name descname"><span class="pre">init</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.DerivedSymbol.init" title="Link to this definition"></a></dt>
+<dd><p>Data sources for the selection.</p>
+<p>Each element must be a string representing either:</p>
+<ul class="simple">
+<li><p>A stringified list of literals (e.g., ‘[True, False]’)</p></li>
+<li><p>A variable name containing the data</p></li>
+</ul>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id9">
-<span class="sig-name descname"><span class="pre">amount</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id9" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id10">
-<span class="sig-name descname"><span class="pre">custom_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id10" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id11">
-<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id11" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id12">
-<span class="sig-name descname"><span class="pre">dim</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#id12" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id13">
-<span class="sig-name descname"><span class="pre">dim_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id13" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id14">
-<span class="sig-name descname"><span class="pre">domain</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id14" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id15">
-<span class="sig-name descname"><span class="pre">domain_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#id15" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id16">
-<span class="sig-name descname"><span class="pre">formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id16" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id17">
-<span class="sig-name descname"><span class="pre">init</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span></em><a class="headerlink" href="#id17" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id18">
-<span class="sig-name descname"><span class="pre">init_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id18" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.DerivedSymbol.init_cond">
+<span class="sig-name descname"><span class="pre">init_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DerivedSymbol.init_cond" title="Link to this definition"></a></dt>
+<dd><p>Selection repetition rules per data source during selection.</p>
+<p>Controls whether duplicates are allowed:</p>
+<ul class="simple">
+<li><p>True: Allow duplicate selections</p></li>
+<li><p>False: Disallow duplicates</p></li>
+</ul>
+<dl class="simple">
+<dt>Default:</dt><dd><p>All False (no duplicates allowed)</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Length must match <code class="docutils literal notranslate"><span class="pre">init</span></code></p>
+</div>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DerivedSymbol.model_config">
@@ -585,9 +507,23 @@ Example: [{</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id19">
-<span class="sig-name descname"><span class="pre">order</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id19" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.DerivedSymbol.order">
+<span class="sig-name descname"><span class="pre">order</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.DerivedSymbol.order" title="Link to this definition"></a></dt>
+<dd><p>Permutation configuration per data source during selection.</p>
+<p>Controls whether selection order matters:</p>
+<ul class="simple">
+<li><p>True: Permutation (order matters)</p></li>
+<li><p>False: Combination (order doesn’t matter)</p></li>
+</ul>
+<dl class="simple">
+<dt>Default:</dt><dd><p>All True (order matters for all sources)</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Length must match <code class="docutils literal notranslate"><span class="pre">init</span></code></p>
+</div>
+</dd></dl>
 
 </dd></dl>
 
@@ -595,29 +531,7 @@ Example: [{</p>
 <dt class="sig sig-object py" id="model.template.DerivedSymbols">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">DerivedSymbols</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">total</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">templates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#model.template.DerivedSymbol" title="model.template.DerivedSymbol"><span class="pre">DerivedSymbol</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#DerivedSymbols"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.DerivedSymbols" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>定义衍生符号生成规则，用于创建基于现有符号的复杂符号组合</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbols.total">
-<span class="sig-name descname"><span class="pre">total</span></span><a class="headerlink" href="#model.template.DerivedSymbols.total" title="Link to this definition"></a></dt>
-<dd><p>总的符号个数</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.DerivedSymbols.templates">
-<span class="sig-name descname"><span class="pre">templates</span></span><a class="headerlink" href="#model.template.DerivedSymbols.templates" title="Link to this definition"></a></dt>
-<dd><p>每个符号的模板</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>List[<a class="reference internal" href="#model.template.DerivedSymbol" title="model.template.DerivedSymbol">DerivedSymbol</a>]</p>
-</dd>
-</dl>
-</dd></dl>
-
+<p>Container for multiple derived symbol templates with random counts.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.DerivedSymbols.model_config">
 <span class="sig-name descname"><span class="pre">model_config</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">ConfigDict</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></em><a class="headerlink" href="#model.template.DerivedSymbols.model_config" title="Link to this definition"></a></dt>
@@ -625,14 +539,16 @@ Example: [{</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id20">
-<span class="sig-name descname"><span class="pre">templates</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#model.template.DerivedSymbol" title="model.template.DerivedSymbol"><span class="pre">DerivedSymbol</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id20" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.DerivedSymbols.templates">
+<span class="sig-name descname"><span class="pre">templates</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#model.template.DerivedSymbol" title="model.template.DerivedSymbol"><span class="pre">DerivedSymbol</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.DerivedSymbols.templates" title="Link to this definition"></a></dt>
+<dd><p>List of symbol templates for generation.</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id21">
-<span class="sig-name descname"><span class="pre">total</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id21" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.DerivedSymbols.total">
+<span class="sig-name descname"><span class="pre">total</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.DerivedSymbols.total" title="Link to this definition"></a></dt>
+<dd><p>Total number of symbols to generate.</p>
+</dd></dl>
 
 </dd></dl>
 
@@ -640,113 +556,46 @@ Example: [{</p>
 <dt class="sig sig-object py" id="model.template.ExtraCondition">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">ExtraCondition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amount</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#ExtraCondition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.ExtraCondition" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseCondition</span></code></a></p>
-<p>扩展约束条件，继承基础约束并增加多维控制参数</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.ExtraCondition.init">
-<span class="sig-name descname"><span class="pre">init</span></span><a class="headerlink" href="#model.template.ExtraCondition.init" title="Link to this definition"></a></dt>
-<dd><p>多维数据源定义，格式同DerivedSymbol</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[list]</p>
-</dd>
-</dl>
-</dd></dl>
-
+<p>Extended constraints with multi-dimensional parameters.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.ExtraCondition.amount">
-<span class="sig-name descname"><span class="pre">amount</span></span><a class="headerlink" href="#model.template.ExtraCondition.amount" title="Link to this definition"></a></dt>
-<dd><p>各维度选取数量</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[list]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.ExtraCondition.order">
-<span class="sig-name descname"><span class="pre">order</span></span><a class="headerlink" href="#model.template.ExtraCondition.order" title="Link to this definition"></a></dt>
-<dd><p>排列方式配置，默认全部为true</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[List[bool]]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.ExtraCondition.init_cond">
-<span class="sig-name descname"><span class="pre">init_cond</span></span><a class="headerlink" href="#model.template.ExtraCondition.init_cond" title="Link to this definition"></a></dt>
-<dd><p>重复规则配置</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[List[bool]]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.ExtraCondition.domain">
-<span class="sig-name descname"><span class="pre">domain</span></span><a class="headerlink" href="#model.template.ExtraCondition.domain" title="Link to this definition"></a></dt>
-<dd><p>总数量约束表达式</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.ExtraCondition.domain_cond">
-<span class="sig-name descname"><span class="pre">domain_cond</span></span><a class="headerlink" href="#model.template.ExtraCondition.domain_cond" title="Link to this definition"></a></dt>
-<dd><p>全局重复规则</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>bool</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">amount</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.ExtraCondition.amount" title="Link to this definition"></a></dt>
+<dd><p>Number of selections per data source. (same format as DerivedSymbol)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.ExtraCondition.custom_cond">
-<span class="sig-name descname"><span class="pre">custom_cond</span></span><a class="headerlink" href="#model.template.ExtraCondition.custom_cond" title="Link to this definition"></a></dt>
-<dd><p>自定义约束列表（同DerivedSymbol）</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[list]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">custom_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.ExtraCondition.custom_cond" title="Link to this definition"></a></dt>
+<dd><p>Custom constraints (same format as DerivedSymbol).</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id22">
-<span class="sig-name descname"><span class="pre">amount</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id22" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.ExtraCondition.domain">
+<span class="sig-name descname"><span class="pre">domain</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.ExtraCondition.domain" title="Link to this definition"></a></dt>
+<dd><p>Total condition count. Must be a range string “[min, max]”. If None, one condition will be generated.</p>
+<p class="rubric">Example</p>
+<ul class="simple">
+<li><p>“[1, 5]”: Generate between 1 and 5 conditions.</p></li>
+</ul>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id23">
-<span class="sig-name descname"><span class="pre">custom_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id23" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.ExtraCondition.domain_cond">
+<span class="sig-name descname"><span class="pre">domain_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#model.template.ExtraCondition.domain_cond" title="Link to this definition"></a></dt>
+<dd><p>Global repetition rule.</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id24">
-<span class="sig-name descname"><span class="pre">domain</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id24" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.ExtraCondition.init">
+<span class="sig-name descname"><span class="pre">init</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.ExtraCondition.init" title="Link to this definition"></a></dt>
+<dd><p>Data sources (same format as DerivedSymbol).</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id25">
-<span class="sig-name descname"><span class="pre">domain_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#id25" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id26">
-<span class="sig-name descname"><span class="pre">init</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id26" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id27">
-<span class="sig-name descname"><span class="pre">init_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id27" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.ExtraCondition.init_cond">
+<span class="sig-name descname"><span class="pre">init_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.ExtraCondition.init_cond" title="Link to this definition"></a></dt>
+<dd><p>Repetition rule configuration (default all False).</p>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.ExtraCondition.model_config">
@@ -755,9 +604,10 @@ Example: [{</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id28">
-<span class="sig-name descname"><span class="pre">order</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id28" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.ExtraCondition.order">
+<span class="sig-name descname"><span class="pre">order</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.ExtraCondition.order" title="Link to this definition"></a></dt>
+<dd><p>Permutation configuration (default all True).</p>
+</dd></dl>
 
 </dd></dl>
 
@@ -765,31 +615,12 @@ Example: [{</p>
 <dt class="sig sig-object py" id="model.template.Optimize">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">Optimize</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#Optimize"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.Optimize" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>仅用于优化问题，描述需要优化的目标
-.. attribute:: type</p>
-<blockquote>
-<div><p>优化类型，如”minimize”</p>
-<dl class="field-list simple">
-<dt class="field-odd">type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
-</div></blockquote>
+<p>Optimization target definition (for optimization problems only).</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.Optimize.formula">
-<span class="sig-name descname"><span class="pre">formula</span></span><a class="headerlink" href="#model.template.Optimize.formula" title="Link to this definition"></a></dt>
-<dd><p>需要优化的公式</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.Optimize.formula" title="Link to this definition"></a></dt>
+<dd><p>Formula to optimize.</p>
 </dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id29">
-<span class="sig-name descname"><span class="pre">formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id29" title="Link to this definition"></a></dt>
-<dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.Optimize.model_config">
@@ -800,7 +631,8 @@ Example: [{</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.Optimize.type">
 <span class="sig-name descname"><span class="pre">type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.Optimize.type" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dd><p>Optimization type (“minimize” or “maximize”).</p>
+</dd></dl>
 
 </dd></dl>
 
@@ -808,29 +640,7 @@ Example: [{</p>
 <dt class="sig sig-object py" id="model.template.PostGen">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">PostGen</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">post_gen_vars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">post_gen_conditions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition"><span class="pre">BaseCondition</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#PostGen"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.PostGen" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>在第一次算出问题解之后进行的初始化（适用于实际问题中的参数需要使用z3计算的情景）</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PostGen.post_gen_vars">
-<span class="sig-name descname"><span class="pre">post_gen_vars</span></span><a class="headerlink" href="#model.template.PostGen.post_gen_vars" title="Link to this definition"></a></dt>
-<dd><p>从_sol（挑选的解）中选取值以定义新变量</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Dict[str, str]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PostGen.post_gen_conditions">
-<span class="sig-name descname"><span class="pre">post_gen_conditions</span></span><a class="headerlink" href="#model.template.PostGen.post_gen_conditions" title="Link to this definition"></a></dt>
-<dd><p>定义新约束</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Dict[str, <a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition">BaseCondition</a>]</p>
-</dd>
-</dl>
-</dd></dl>
-
+<p>Initialization after computing the problem solution for the first time. (Applicable for scenarios where parameters in the actual problem need to be computed using z3)</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.PostGen.model_config">
 <span class="sig-name descname"><span class="pre">model_config</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">ConfigDict</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></em><a class="headerlink" href="#model.template.PostGen.model_config" title="Link to this definition"></a></dt>
@@ -838,14 +648,20 @@ Example: [{</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id30">
-<span class="sig-name descname"><span class="pre">post_gen_conditions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition"><span class="pre">BaseCondition</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id30" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.PostGen.post_gen_conditions">
+<span class="sig-name descname"><span class="pre">post_gen_conditions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition"><span class="pre">BaseCondition</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.PostGen.post_gen_conditions" title="Link to this definition"></a></dt>
+<dd><p>New constraints to add after initial solution.</p>
+<p>Key: The new constraint name.</p>
+<p>Value: A string of the formula for the constraint.</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id31">
-<span class="sig-name descname"><span class="pre">post_gen_vars</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id31" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.PostGen.post_gen_vars">
+<span class="sig-name descname"><span class="pre">post_gen_vars</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.PostGen.post_gen_vars" title="Link to this definition"></a></dt>
+<dd><p>Extracting the values of symbols from _sol (the selected solution) as new variables.</p>
+<p>Key: The new variable name.</p>
+<p>Value: The expression to compute the variable value, which can be a string of a Python expression.</p>
+</dd></dl>
 
 </dd></dl>
 
@@ -853,214 +669,86 @@ Example: [{</p>
 <dt class="sig sig-object py" id="model.template.PuzzleTemplate">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">PuzzleTemplate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">defined_vars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DefinedVar" title="model.template.DefinedVar"><span class="pre">DefinedVar</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">derived_vars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_operator</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defined_symbols</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DefinedSymbol" title="model.template.DefinedSymbol"><span class="pre">DefinedSymbol</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">derived_symbols</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DerivedSymbol" title="model.template.DerivedSymbol"><span class="pre">DerivedSymbol</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DerivedSymbols" title="model.template.DerivedSymbols"><span class="pre">DerivedSymbols</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base_conditions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition"><span class="pre">BaseCondition</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extra_conditions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.ExtraCondition" title="model.template.ExtraCondition"><span class="pre">ExtraCondition</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">calc_solution</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_solution</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">6000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">post_generation</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#model.template.PostGen" title="model.template.PostGen"><span class="pre">PostGen</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimize</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#model.template.Optimize" title="model.template.Optimize"><span class="pre">Optimize</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.QuerySelectionWithMultipleTemplates" title="model.template.QuerySelectionWithMultipleTemplates"><span class="pre">QuerySelectionWithMultipleTemplates</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.QuerySelectionWithSingleTemplate" title="model.template.QuerySelectionWithSingleTemplate"><span class="pre">QuerySelectionWithSingleTemplate</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.Query" title="model.template.Query"><span class="pre">Query</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#PuzzleTemplate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.PuzzleTemplate" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>谜题模板主结构，整合所有组件定义</p>
+<p>Main puzzle template structure integrating all components.</p>
 <dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.defined_vars">
-<span class="sig-name descname"><span class="pre">defined_vars</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.defined_vars" title="Link to this definition"></a></dt>
-<dd><p>基础变量定义字典
-Key: 变量名
-Value: 变量定义对象</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Dict[str, <a class="reference internal" href="#model.template.DefinedVar" title="model.template.DefinedVar">DefinedVar</a>]</p>
-</dd>
-</dl>
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.base_conditions">
+<span class="sig-name descname"><span class="pre">base_conditions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition"><span class="pre">BaseCondition</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.PuzzleTemplate.base_conditions" title="Link to this definition"></a></dt>
+<dd><p>Dictionary of base constraints.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.derived_vars">
-<span class="sig-name descname"><span class="pre">derived_vars</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.derived_vars" title="Link to this definition"></a></dt>
-<dd><p>衍生变量计算规则字典
-Key: 变量名
-Value: 计算公式</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[Dict[str, str]]</p>
-</dd>
-</dl>
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.calc_solution">
+<span class="sig-name descname"><span class="pre">calc_solution</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#model.template.PuzzleTemplate.calc_solution" title="Link to this definition"></a></dt>
+<dd><p>Whether to compute solutions (default True).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.PuzzleTemplate.custom_operator">
-<span class="sig-name descname"><span class="pre">custom_operator</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.custom_operator" title="Link to this definition"></a></dt>
-<dd><p>自定义算子函数字典
-Key: 函数名
-Value: 函数实现代码或路径
-Example: {</p>
-<blockquote>
-<div><p>“double”: “lambda x: x * 2”,
-“reformat”: “utils/mathexpr_generator.py”</p>
-</div></blockquote>
-<p>}</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[Dict[str, str]]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">custom_operator</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.PuzzleTemplate.custom_operator" title="Link to this definition"></a></dt>
+<dd><p>Dictionary of custom operators.</p>
+<p>Key: Operator name.</p>
+<p>Value: Python expression string defining the operator OR the path to a Python file containing the operator definition.</p>
+<p>Example: {“double”: “lambda x: x * 2”, “reformat”: “customs/mathexpr_generator.py”}</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.PuzzleTemplate.defined_symbols">
-<span class="sig-name descname"><span class="pre">defined_symbols</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.defined_symbols" title="Link to this definition"></a></dt>
-<dd><p>基础符号定义字典</p>
+<span class="sig-name descname"><span class="pre">defined_symbols</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DefinedSymbol" title="model.template.DefinedSymbol"><span class="pre">DefinedSymbol</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.PuzzleTemplate.defined_symbols" title="Link to this definition"></a></dt>
+<dd><p>Dictionary of base symbol definitions.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.defined_vars">
+<span class="sig-name descname"><span class="pre">defined_vars</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DefinedVar" title="model.template.DefinedVar"><span class="pre">DefinedVar</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.PuzzleTemplate.defined_vars" title="Link to this definition"></a></dt>
+<dd><p>definition).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Dict[str, <a class="reference internal" href="#model.template.DefinedSymbol" title="model.template.DefinedSymbol">DefinedSymbol</a>]</p>
+<dd class="field-odd"><p>Dictionary of base variable definitions (name</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.PuzzleTemplate.derived_symbols">
-<span class="sig-name descname"><span class="pre">derived_symbols</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.derived_symbols" title="Link to this definition"></a></dt>
-<dd><p>衍生符号规则字典
-支持直接定义或嵌套模板组（DerivedSymbols）</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[Dict[str, Union[<a class="reference internal" href="#model.template.DerivedSymbol" title="model.template.DerivedSymbol">DerivedSymbol</a>, dict]]]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">derived_symbols</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DerivedSymbol" title="model.template.DerivedSymbol"><span class="pre">DerivedSymbol</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DerivedSymbols" title="model.template.DerivedSymbols"><span class="pre">DerivedSymbols</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.PuzzleTemplate.derived_symbols" title="Link to this definition"></a></dt>
+<dd><p>Dictionary of derived symbol rules (direct or nested templates).</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.base_conditions">
-<span class="sig-name descname"><span class="pre">base_conditions</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.base_conditions" title="Link to this definition"></a></dt>
-<dd><p>基础约束字典</p>
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.derived_vars">
+<span class="sig-name descname"><span class="pre">derived_vars</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.PuzzleTemplate.derived_vars" title="Link to this definition"></a></dt>
+<dd><p>formula).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Dict[str, <a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition">BaseCondition</a>]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.extra_conditions">
-<span class="sig-name descname"><span class="pre">extra_conditions</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.extra_conditions" title="Link to this definition"></a></dt>
-<dd><p>扩展约束字典</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Dict[str, <a class="reference internal" href="#model.template.ExtraCondition" title="model.template.ExtraCondition">ExtraCondition</a>]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.calc_solution">
-<span class="sig-name descname"><span class="pre">calc_solution</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.calc_solution" title="Link to this definition"></a></dt>
-<dd><p>是否需要计算解，默认为True</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>bool</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.max_solution">
-<span class="sig-name descname"><span class="pre">max_solution</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.max_solution" title="Link to this definition"></a></dt>
-<dd><p>解的最大个数</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>int</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.post_generation">
-<span class="sig-name descname"><span class="pre">post_generation</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.post_generation" title="Link to this definition"></a></dt>
-<dd><p>后处理配置字典，包含：
-- post_gen_vars: 从解中提取的新变量
-- post_gen_conditions: 新增约束条件</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[dict]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.optimize">
-<span class="sig-name descname"><span class="pre">optimize</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.optimize" title="Link to this definition"></a></dt>
-<dd><p>仅用于优化问题，描述需要优化的目标</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[<a class="reference internal" href="#model.template.Optimize" title="model.template.Optimize">Optimize</a>]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.PuzzleTemplate.query">
-<span class="sig-name descname"><span class="pre">query</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.query" title="Link to this definition"></a></dt>
-<dd><p>问题定义字典</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Dict[str, Union[QuerySelection, dict]]</p>
+<dd class="field-odd"><p>Dictionary of derived variable calculation rules (name</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.PuzzleTemplate.desc">
-<span class="sig-name descname"><span class="pre">desc</span></span><a class="headerlink" href="#model.template.PuzzleTemplate.desc" title="Link to this definition"></a></dt>
-<dd><p>模板整体描述文本，用于生成题目前言</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.PuzzleTemplate.desc" title="Link to this definition"></a></dt>
+<dd><p>Overall template description for puzzle introduction.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id32">
-<span class="sig-name descname"><span class="pre">base_conditions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.BaseCondition" title="model.template.BaseCondition"><span class="pre">BaseCondition</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id32" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.extra_conditions">
+<span class="sig-name descname"><span class="pre">extra_conditions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.ExtraCondition" title="model.template.ExtraCondition"><span class="pre">ExtraCondition</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.PuzzleTemplate.extra_conditions" title="Link to this definition"></a></dt>
+<dd><p>Dictionary of extended constraints.</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id33">
-<span class="sig-name descname"><span class="pre">calc_solution</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#id33" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id34">
-<span class="sig-name descname"><span class="pre">custom_operator</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id34" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id35">
-<span class="sig-name descname"><span class="pre">defined_symbols</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DefinedSymbol" title="model.template.DefinedSymbol"><span class="pre">DefinedSymbol</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id35" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id36">
-<span class="sig-name descname"><span class="pre">defined_vars</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DefinedVar" title="model.template.DefinedVar"><span class="pre">DefinedVar</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id36" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id37">
-<span class="sig-name descname"><span class="pre">derived_symbols</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DerivedSymbol" title="model.template.DerivedSymbol"><span class="pre">DerivedSymbol</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.DerivedSymbols" title="model.template.DerivedSymbols"><span class="pre">DerivedSymbols</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id37" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id38">
-<span class="sig-name descname"><span class="pre">derived_vars</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id38" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id39">
-<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id39" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id40">
-<span class="sig-name descname"><span class="pre">extra_conditions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.ExtraCondition" title="model.template.ExtraCondition"><span class="pre">ExtraCondition</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id40" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id41">
-<span class="sig-name descname"><span class="pre">max_solution</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#id41" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.max_solution">
+<span class="sig-name descname"><span class="pre">max_solution</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#model.template.PuzzleTemplate.max_solution" title="Link to this definition"></a></dt>
+<dd><p>Maximum number of solutions to generate.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<ul class="simple">
+<li><p>Here, “solution” refers to a valid configuration of all symbols that satisfies all constraints. It does NOT mean the number of valid answers to the final question.</p></li>
+<li><p>If the number of solutions exceeds this limit, the solver will stop and raise an exception.</p></li>
+</ul>
+</div>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.PuzzleTemplate.model_config">
@@ -1069,19 +757,26 @@ Example: {</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id42">
-<span class="sig-name descname"><span class="pre">optimize</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#model.template.Optimize" title="model.template.Optimize"><span class="pre">Optimize</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id42" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.optimize">
+<span class="sig-name descname"><span class="pre">optimize</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#model.template.Optimize" title="model.template.Optimize"><span class="pre">Optimize</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.PuzzleTemplate.optimize" title="Link to this definition"></a></dt>
+<dd><p>Optimization target (for optimization problems only).</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id43">
-<span class="sig-name descname"><span class="pre">post_generation</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#model.template.PostGen" title="model.template.PostGen"><span class="pre">PostGen</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id43" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.post_generation">
+<span class="sig-name descname"><span class="pre">post_generation</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#model.template.PostGen" title="model.template.PostGen"><span class="pre">PostGen</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.PuzzleTemplate.post_generation" title="Link to this definition"></a></dt>
+<dd><p>Post-generation configuration including:</p>
+<ul class="simple">
+<li><p>post_gen_vars: New variables from solutions</p></li>
+<li><p>post_gen_conditions: Additional constraints</p></li>
+</ul>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id44">
-<span class="sig-name descname"><span class="pre">query</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.QuerySelectionWithMultipleTemplates" title="model.template.QuerySelectionWithMultipleTemplates"><span class="pre">QuerySelectionWithMultipleTemplates</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.QuerySelectionWithSingleTemplate" title="model.template.QuerySelectionWithSingleTemplate"><span class="pre">QuerySelectionWithSingleTemplate</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.Query" title="model.template.Query"><span class="pre">Query</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#id44" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.PuzzleTemplate.query">
+<span class="sig-name descname"><span class="pre">query</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#model.template.QuerySelectionWithMultipleTemplates" title="model.template.QuerySelectionWithMultipleTemplates"><span class="pre">QuerySelectionWithMultipleTemplates</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.QuerySelectionWithSingleTemplate" title="model.template.QuerySelectionWithSingleTemplate"><span class="pre">QuerySelectionWithSingleTemplate</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#model.template.Query" title="model.template.Query"><span class="pre">Query</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.PuzzleTemplate.query" title="Link to this definition"></a></dt>
+<dd><p>Dictionary of question definitions.</p>
+</dd></dl>
 
 </dd></dl>
 
@@ -1089,54 +784,24 @@ Example: {</p>
 <dt class="sig sig-object py" id="model.template.Query">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">Query</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ans_formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ans_text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ans_assertion</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'len(_solutions)</span> <span class="pre">==</span> <span class="pre">1'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#Query"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.Query" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="#model.template.QueryBase" title="model.template.QueryBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">QueryBase</span></code></a></p>
-<p>定义问答题</p>
+<p>Open-ended question definition.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="model.template.Query.ans_assertion">
+<span class="sig-name descname"><span class="pre">ans_assertion</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.Query.ans_assertion" title="Link to this definition"></a></dt>
+<dd><p>Assertion for answer validation.</p>
+</dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.Query.ans_formula">
-<span class="sig-name descname"><span class="pre">ans_formula</span></span><a class="headerlink" href="#model.template.Query.ans_formula" title="Link to this definition"></a></dt>
-<dd><p>答案生成公式</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">ans_formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.Query.ans_formula" title="Link to this definition"></a></dt>
+<dd><p>Answer generation formula.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.Query.ans_text">
-<span class="sig-name descname"><span class="pre">ans_text</span></span><a class="headerlink" href="#model.template.Query.ans_text" title="Link to this definition"></a></dt>
-<dd><p>答案文本格式</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">ans_text</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.Query.ans_text" title="Link to this definition"></a></dt>
+<dd><p>Answer text format.</p>
 </dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.Query.ans_assertion">
-<span class="sig-name descname"><span class="pre">ans_assertion</span></span><a class="headerlink" href="#model.template.Query.ans_assertion" title="Link to this definition"></a></dt>
-<dd><p>对答案的断言</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id45">
-<span class="sig-name descname"><span class="pre">ans_assertion</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id45" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id46">
-<span class="sig-name descname"><span class="pre">ans_formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id46" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id47">
-<span class="sig-name descname"><span class="pre">ans_text</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id47" title="Link to this definition"></a></dt>
-<dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.Query.model_config">
@@ -1150,23 +815,13 @@ Example: {</p>
 <dt class="sig sig-object py" id="model.template.QueryBase">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">QueryBase</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#QueryBase"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.QueryBase" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>问题定义基类</p>
+<p>Base class for question definitions.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QueryBase.desc">
-<span class="sig-name descname"><span class="pre">desc</span></span><a class="headerlink" href="#model.template.QueryBase.desc" title="Link to this definition"></a></dt>
-<dd><p>问题描述文本，可包含占位符
-Example: “以下哪个选项满足？”</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.QueryBase.desc" title="Link to this definition"></a></dt>
+<dd><p>Question description text (may contain placeholders).</p>
+<p>Example: “Which option satisfies the condition?”</p>
 </dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id48">
-<span class="sig-name descname"><span class="pre">desc</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id48" title="Link to this definition"></a></dt>
-<dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QueryBase.model_config">
@@ -1180,47 +835,7 @@ Example: “以下哪个选项满足？”</p>
 <dt class="sig sig-object py" id="model.template.QuerySelectionBase">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">QuerySelectionBase</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'single_choice'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">select_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_num</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#QuerySelectionBase"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.QuerySelectionBase" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="#model.template.QueryBase" title="model.template.QueryBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">QueryBase</span></code></a></p>
-<p>选择题型问题定义，支持单选和多选配置</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionBase.query_type">
-<span class="sig-name descname"><span class="pre">query_type</span></span><a class="headerlink" href="#model.template.QuerySelectionBase.query_type" title="Link to this definition"></a></dt>
-<dd><p>问题类型，可选值：
-- ‘single_choice’: 单选题
-- ‘multiple_choice’: 多选题
-Default: ‘single_choice’</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionBase.select_type">
-<span class="sig-name descname"><span class="pre">select_type</span></span><a class="headerlink" href="#model.template.QuerySelectionBase.select_type" title="Link to this definition"></a></dt>
-<dd><p>题目需要做题者选出正确项还是选出错误项
-- True: 选择正确选项
-- False: 选择错误选项
-Default: True</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>bool</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionBase.opt_num">
-<span class="sig-name descname"><span class="pre">opt_num</span></span><a class="headerlink" href="#model.template.QuerySelectionBase.opt_num" title="Link to this definition"></a></dt>
-<dd><p>最终选项总数
-Default: 4</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[int]</p>
-</dd>
-</dl>
-</dd></dl>
-
+<p>Multiple-choice question definition.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QuerySelectionBase.model_config">
 <span class="sig-name descname"><span class="pre">model_config</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">ConfigDict</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></em><a class="headerlink" href="#model.template.QuerySelectionBase.model_config" title="Link to this definition"></a></dt>
@@ -1228,163 +843,72 @@ Default: 4</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id49">
-<span class="sig-name descname"><span class="pre">opt_num</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id49" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.QuerySelectionBase.opt_num">
+<span class="sig-name descname"><span class="pre">opt_num</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.QuerySelectionBase.opt_num" title="Link to this definition"></a></dt>
+<dd><p>Total number of options to present (default 4).</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id50">
-<span class="sig-name descname"><span class="pre">query_type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id50" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.QuerySelectionBase.query_type">
+<span class="sig-name descname"><span class="pre">query_type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.QuerySelectionBase.query_type" title="Link to this definition"></a></dt>
+<dd><p>Question type:</p>
+<ul class="simple">
+<li><p>‘single_choice’: Single correct answer</p></li>
+<li><p>‘multiple_choice’: Multiple correct answers</p></li>
+</ul>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id51">
-<span class="sig-name descname"><span class="pre">select_type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#id51" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.QuerySelectionBase.select_type">
+<span class="sig-name descname"><span class="pre">select_type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#model.template.QuerySelectionBase.select_type" title="Link to this definition"></a></dt>
+<dd><p>Whether to select the correct or incorrect option(s):</p>
+<ul class="simple">
+<li><p>True: Select the correct option(s)</p></li>
+<li><p>False: Select the incorrect option(s)</p></li>
+</ul>
+</dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="model.template.QuerySelectionTemplate">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">QuerySelectionTemplate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amount</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'any'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#QuerySelectionTemplate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.QuerySelectionTemplate" title="Link to this definition"></a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">QuerySelectionTemplate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amount</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'any'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#QuerySelectionTemplate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.QuerySelectionTemplate" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">BaseModel</span></code></p>
-<p>选择题选项模板</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.init">
-<span class="sig-name descname"><span class="pre">init</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.init" title="Link to this definition"></a></dt>
-<dd><p>选项数据源路径，支持多级引用
-Example: [“symbols”, “derived_vars”]</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>list</p>
-</dd>
-</dl>
-</dd></dl>
-
+<p>Template for multiple-choice options.</p>
+<p>The option generation process works by randomly selecting a number of values from the <cite>init</cite> list to create options.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.amount">
-<span class="sig-name descname"><span class="pre">amount</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.amount" title="Link to this definition"></a></dt>
-<dd><p>各数据源选取数量
-Example: [“3”, “2”] 表示从第一个源取3个，第二个源取2个</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[list]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.domain">
-<span class="sig-name descname"><span class="pre">domain</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.domain" title="Link to this definition"></a></dt>
-<dd><p>该模板的选项数量数的值域</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.order">
-<span class="sig-name descname"><span class="pre">order</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.order" title="Link to this definition"></a></dt>
-<dd><p>排列方式配置
-Default: 首维度False（组合），其他True（排列）【注意默认值和上面不同】</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[List[bool]]</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.init_cond">
-<span class="sig-name descname"><span class="pre">init_cond</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.init_cond" title="Link to this definition"></a></dt>
-<dd><p>重复规则配置</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[List[bool]]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">amount</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.QuerySelectionTemplate.amount" title="Link to this definition"></a></dt>
+<dd><p>Number of selections per source. (Same format as DerivedSymbol.amount)</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.cond">
-<span class="sig-name descname"><span class="pre">cond</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.cond" title="Link to this definition"></a></dt>
-<dd><p>约束作用范围，可选值：
-- ‘any’: 存在至少一个解满足
-- ‘all’: 所有解都满足
-Default: ‘any’</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.opt_formula">
-<span class="sig-name descname"><span class="pre">opt_formula</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.opt_formula" title="Link to this definition"></a></dt>
-<dd><p>选项正确性判断表达式
-Example: “x % 2 == 0”</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>str</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.opt_text">
-<span class="sig-name descname"><span class="pre">opt_text</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.opt_text" title="Link to this definition"></a></dt>
-<dd><p>选项显示模板，可包含占位符；默认自带ABCD前缀，不需要再在字符串里书写
-Example: “{_opt[0][0]}”</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[str]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.QuerySelectionTemplate.cond" title="Link to this definition"></a></dt>
+<dd><p>Constraint scope:</p>
+<ul class="simple">
+<li><p>‘any’: At least one solution satisfies</p></li>
+<li><p>‘all’: All solutions satisfy</p></li>
+</ul>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.custom_cond">
-<span class="sig-name descname"><span class="pre">custom_cond</span></span><a class="headerlink" href="#model.template.QuerySelectionTemplate.custom_cond" title="Link to this definition"></a></dt>
-<dd><p>自定义约束列表（同DerivedSymbol）</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional[list]</p>
-</dd>
-</dl>
+<span class="sig-name descname"><span class="pre">custom_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.QuerySelectionTemplate.custom_cond" title="Link to this definition"></a></dt>
+<dd><p>Custom constraints (same format as DerivedSymbol.custom_cond).</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id52">
-<span class="sig-name descname"><span class="pre">amount</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id52" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.init">
+<span class="sig-name descname"><span class="pre">init</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span></em><a class="headerlink" href="#model.template.QuerySelectionTemplate.init" title="Link to this definition"></a></dt>
+<dd><p>Data source. (Same format as DerivedSymbol.init)</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id53">
-<span class="sig-name descname"><span class="pre">cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id53" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id54">
-<span class="sig-name descname"><span class="pre">custom_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id54" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id55">
-<span class="sig-name descname"><span class="pre">domain</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id55" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id56">
-<span class="sig-name descname"><span class="pre">init</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span></em><a class="headerlink" href="#id56" title="Link to this definition"></a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="id57">
-<span class="sig-name descname"><span class="pre">init_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id57" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.init_cond">
+<span class="sig-name descname"><span class="pre">init_cond</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.QuerySelectionTemplate.init_cond" title="Link to this definition"></a></dt>
+<dd><p>Repetition rule configuration. (default all False)</p>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.model_config">
@@ -1393,19 +917,30 @@ Example: “{_opt[0][0]}”</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id58">
-<span class="sig-name descname"><span class="pre">opt_formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#id58" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.opt_formula">
+<span class="sig-name descname"><span class="pre">opt_formula</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#model.template.QuerySelectionTemplate.opt_formula" title="Link to this definition"></a></dt>
+<dd><p>Option correctness evaluation expression.</p>
+<p>Example: “x % 2 == 0”</p>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id59">
-<span class="sig-name descname"><span class="pre">opt_text</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id59" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.opt_text">
+<span class="sig-name descname"><span class="pre">opt_text</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.QuerySelectionTemplate.opt_text" title="Link to this definition"></a></dt>
+<dd><p>Option display template (may contain placeholders).</p>
+<p>Example: “{_opt[0][0]}”</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<ul class="simple">
+<li><p>Automatically prefixed with ABCD, no need to include in string.</p></li>
+</ul>
+</div>
+</dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="id60">
-<span class="sig-name descname"><span class="pre">order</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#id60" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="model.template.QuerySelectionTemplate.order">
+<span class="sig-name descname"><span class="pre">order</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#model.template.QuerySelectionTemplate.order" title="Link to this definition"></a></dt>
+<dd><p>Permutation configuration (default first dimension False, others True).</p>
+</dd></dl>
 
 </dd></dl>
 
@@ -1413,6 +948,7 @@ Example: “{_opt[0][0]}”</p>
 <dt class="sig sig-object py" id="model.template.QuerySelectionWithMultipleTemplates">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">QuerySelectionWithMultipleTemplates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'single_choice'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">select_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_num</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">templates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#model.template.QuerySelectionTemplate" title="model.template.QuerySelectionTemplate"><span class="pre">QuerySelectionTemplate</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#QuerySelectionWithMultipleTemplates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.QuerySelectionWithMultipleTemplates" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="#model.template.QuerySelectionBase" title="model.template.QuerySelectionBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuerySelectionBase</span></code></a></p>
+<p>Multiple templates for multiple-choice questions.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QuerySelectionWithMultipleTemplates.model_config">
 <span class="sig-name descname"><span class="pre">model_config</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">ConfigDict</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></em><a class="headerlink" href="#model.template.QuerySelectionWithMultipleTemplates.model_config" title="Link to this definition"></a></dt>
@@ -1422,14 +958,16 @@ Example: “{_opt[0][0]}”</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QuerySelectionWithMultipleTemplates.templates">
 <span class="sig-name descname"><span class="pre">templates</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#model.template.QuerySelectionTemplate" title="model.template.QuerySelectionTemplate"><span class="pre">QuerySelectionTemplate</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#model.template.QuerySelectionWithMultipleTemplates.templates" title="Link to this definition"></a></dt>
-<dd></dd></dl>
+<dd><p>List of option templates.</p>
+</dd></dl>
 
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="model.template.QuerySelectionWithSingleTemplate">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">QuerySelectionWithSingleTemplate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amount</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'any'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'single_choice'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">select_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_num</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#QuerySelectionWithSingleTemplate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.QuerySelectionWithSingleTemplate" title="Link to this definition"></a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">model.template.</span></span><span class="sig-name descname"><span class="pre">QuerySelectionWithSingleTemplate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">init</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amount</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">init_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">bool</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'any'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_formula</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_cond</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desc</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">query_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'single_choice'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">select_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opt_num</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/model/template.html#QuerySelectionWithSingleTemplate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#model.template.QuerySelectionWithSingleTemplate" title="Link to this definition"></a></dt>
 <dd><p>Bases: <a class="reference internal" href="#model.template.QuerySelectionBase" title="model.template.QuerySelectionBase"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuerySelectionBase</span></code></a>, <a class="reference internal" href="#model.template.QuerySelectionTemplate" title="model.template.QuerySelectionTemplate"><code class="xref py py-class docutils literal notranslate"><span class="pre">QuerySelectionTemplate</span></code></a></p>
+<p>Single template for multiple-choice questions.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="model.template.QuerySelectionWithSingleTemplate.model_config">
 <span class="sig-name descname"><span class="pre">model_config</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">ConfigDict</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></em><a class="headerlink" href="#model.template.QuerySelectionWithSingleTemplate.model_config" title="Link to this definition"></a></dt>
