@@ -256,7 +256,7 @@ class DerivedSymbol(BaseModel):
         Length must match ``init``
     """
 
-    domain: str = None
+    domain: Optional[str] = None
     """Total number of selections.
 
     Examples:
@@ -376,7 +376,7 @@ class PostGen(BaseModel):
     """
     Initialization after computing the problem solution for the first time. (Applicable for scenarios where parameters in the actual problem need to be computed using z3)
     """
-    post_gen_vars: Dict[str, str] = None
+    post_gen_vars: Optional[Dict[str, str]] = None
     """Extracting the values of symbols from _sol (the selected solution) as new variables.
     
     Key: The new variable name.
@@ -384,7 +384,7 @@ class PostGen(BaseModel):
     Value: The expression to compute the variable value, which can be a string of a Python expression.
     """
 
-    post_gen_conditions: Dict[str, BaseCondition] = None
+    post_gen_conditions: Optional[Dict[str, BaseCondition]] = None
     """New constraints to add after initial solution.
     
     Key: The new constraint name.

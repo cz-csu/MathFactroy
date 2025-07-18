@@ -4,8 +4,8 @@ An open-source data generation framework for batch construction of verifiable, c
 
 ## 📋 Overview
 
-**WebSeek** is a data synthesis framework and comprehensive dataset for logical reasoning problems. It features:
-- 📊 Expansive and Diverse Coverage: Contains over 82,000 unique logical reasoning tasks procedurally generated from 82 seed questions. The dataset spans:
+**PuzzleClone** is a data synthesis framework and comprehensive dataset for logical reasoning problems. It features:
+- 📊 **Expansive and Diverse Coverage:** Contains over 82,000 unique logical reasoning tasks procedurally generated from 82 seed questions. The dataset spans:
   - Various applications of Satisfiability Modulo Theories (SMT) and SMT-like puzzles,
   - Classic logical puzzles like Sudoku, the Knapsack problem, and linear optimization (LP).
   - Diverse mathematical problems of varying difficulties.
