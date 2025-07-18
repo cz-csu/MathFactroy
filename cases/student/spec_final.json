@@ -39,7 +39,7 @@
         "extra2": {
             "init": ["range(speech_num // 2 - 1, speech_num // 2 + 2)"],
             "formula": "gen_event_count_condition(speeches_s, 'equal', _sym[0])",
-            "desc": "有{_sym[0]}个人说对了"
+            "desc": "有{_sym[0]}句话说对了"
         }
     },
     "query": {
