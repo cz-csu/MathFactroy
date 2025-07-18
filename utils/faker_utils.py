@@ -180,21 +180,26 @@ from faker import Faker
 
 def get_faker(num, provider_name, locale='zh_CN', seed=None):
     """
-    生成指定数量的唯一Faker数据
-    
-    参数:
-        num: 生成数据的数量
-        provider_name: Provider名称（也是调用方法名）
-        providers: 要添加的Provider类列表
-        locale: 地区设置（默认为中文）
-        seed: 随机种子
-    
-    返回:
-        生成的不重复数据列表
-    
-    异常:
-        AttributeError: 当provider_name不存在时
-        ValueError: 无法生成足够唯一数据时
+    Generate a specified number of unique fake data entries using Faker.
+
+    Parameters:
+        num: The number of data entries to generate.
+
+        provider_name: Name of the provider (also the method name to call).
+
+        providers: List of provider classes to add.
+
+        locale: Locale setting (default is Chinese).
+        
+        seed: Random seed.
+
+    Returns:
+        A list of generated unique data.
+
+    Exceptions:
+        AttributeError: When the provider_name does not exist.
+        
+        ValueError: When it is not possible to generate enough unique data.
     """
     fake = Faker(locale)
     if seed is not None:

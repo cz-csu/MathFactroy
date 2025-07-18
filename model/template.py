@@ -256,7 +256,7 @@ class DerivedSymbol(BaseModel):
         Length must match ``init``
     """
 
-    domain: str = "1"
+    domain: str = None
     """Total number of selections.
 
     Examples:

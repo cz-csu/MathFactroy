@@ -9,11 +9,11 @@ from utils.auxiliary_operator import CustomSym
 
 def gen_event_count_condition(events, fact, num=0):
     """
-    返回事件数组中最多/最少/恰好有num个事件为真的条件。
+    Return conditions where at most, least, or exactly num events are true in the event array.
 
-    :param events: z3.Bool 类型的数组
-    :param fact: 事件客观事实: "most"（最多）、"least"（最少）或 "equal"（恰好）。
-    :param num: 数量，必须大于 0 且小于等于事件列表的长度
+    :param events: Array of type z3.Bool.
+    :param fact: Objective fact about the events: "most" (at most), "least" (least), or "equal" (exactly).
+    :param num: The quantity, which must be greater than 0 and less than or equal to the length of the event list.
     """
 
     if type(events) == dict:
@@ -43,11 +43,11 @@ def gen_event_count_condition(events, fact, num=0):
 
 def gen_multi_event_count_condition(events, op, target):
     """
-    根据多维事件数组生成条件。
+    Generate conditions based on a multidimensional event array.
 
-    :param events: 事件数组，每个元素是一个symbol
-    :param op: 算子，如wc (word count)
-    :param target: 条件的目标值
+    :param events: Array of events, where each element is a symbol.
+    :param op: Operator, such as wc (word count).
+    :param target: The target value for the condition.
     """
     # events = zip(*events)
     # print(events)

@@ -21,23 +21,23 @@
             "templates": [{
                 "init": ["names", "range(0, p_num)"],
                 "formula": "(Sum([If(names_s[p], 1, 0) for p in names if p != _sym[0]]) == _sym[1]) != names_s[_sym[0]]",
-                "desc": "{names[_index]}说：\"{_sym[0]}说过，我的{p_num - 1}个兄弟{'都没钱' if _sym[1] == 0 else '都有钱' if _sym[1] == p_num - 1 else '中只有' + str(_sym[1]) + '个有钱'}\"。"
+                "desc": "{names[_index]}说：\"{_sym[0]}曾经可能说过：'我的{p_num - 1}个兄弟{'都没钱' if _sym[1] == 0 else '都有钱' if _sym[1] == p_num - 1 else '中只有' + str(_sym[1]) + '个有钱'}。'\""
             }, {
                 "init": ["names", "[False, True]"],
                 "formula": "And(gen_event_count_condition(names_s, 'equal', p_num if _sym[1] else 0)) != names_s[_sym[0]]",
-                "desc": "{names[_index]}说：\"{_sym[0]}说过，我们{p_num}兄弟{'都没钱' if _sym[1] else '都有钱'}\"。"
+                "desc": "{names[_index]}说：\"{_sym[0]}曾经可能说过：'我们{p_num}兄弟{'都没钱' if _sym[1] else '都有钱'}。'\""
             }, {
                 "init": ["names", "[False, True]"],
                 "amount": ["2", "2"],
                 "order": [true, true],
                 "formula": "And(names_s[_sym[0][0]] == _sym[1][0], names_s[_sym[0][1]] == _sym[1][1])",
-                "desc": "{names[_index]}说：\"{_sym[0][0]}{'有钱' if _sym[1][0] else '没钱'}，{_sym[0][1]}{'有钱' if _sym[1][1] else '没钱'}\"。"
+                "desc": "{names[_index]}说：\"{_sym[0][0]}{'有钱' if _sym[1][0] else '没钱'}，{_sym[0][1]}{'有钱' if _sym[1][1] else '没钱'}。\""
             }, {
                 "init": ["names", "[False, True]"],
                 "amount": ["2", "2"],
                 "order": [true, true],
                 "formula": "And(names_s[_sym[0][0]] == _sym[1][0], (names_s[_sym[0][1]] == _sym[1][1]) != names_s[_sym[0][1]] )",
-                "desc": "{names[_index]}说：\"{_sym[0][0]}{'有钱' if _sym[1][0] else '没钱'}，另外{_sym[0][1]}承认过他{'有钱' if _sym[1][1] else '没钱'}\"。"
+                "desc": "{names[_index]}说：\"{_sym[0][0]}{'有钱' if _sym[1][0] else '没钱'}，另外{_sym[0][1]}承认过他{'有钱' if _sym[1][1] else '没钱'}。\""
             }]
         }
     },

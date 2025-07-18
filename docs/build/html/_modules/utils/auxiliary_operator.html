@@ -70,12 +70,12 @@
              
   <h1>Source code for utils.auxiliary_operator</h1><div class="highlight"><pre>
 <span></span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">辅助算子核心模块</span>
+<span class="sd">Auxiliary Operator </span>
 
-<span class="sd">本模块提供符号系统构建和条件表达处理的扩展功能，包含：</span>
-<span class="sd">1. 多维符号变量生成器 (CustomSym)</span>
-<span class="sd">2. 智能条件表达式包装器 (CustomCond)</span>
-<span class="sd">及若干系统提供的算子。</span>
+<span class="sd">This module provides functionality for constructing symbols and conditions, including:</span>
+<span class="sd">1. Symbol wrapper (CustomSym)</span>
+<span class="sd">2. Condition wrapper (CustomCond)</span>
+<span class="sd">3. Utility functions for generating random indices, evaluating conditions, and managing symbol metadata.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">string</span>
@@ -94,19 +94,30 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.CustomSym">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CustomSym</span><span class="p">(</span><span class="nb">dict</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    多维符号变量生成器，支持结构化符号建模与Z3变量集成</span>
+<span class="sd">    Symbol wrapper class supporting structured symbol modeling and Z3 variable integration</span>
 
 <span class="sd">    Attributes:</span>
-<span class="sd">        name (str): 符号系统名称，用于变量前缀</span>
-<span class="sd">        init (Dict[str, List[Union[str, int]]]): 维度定义字典 </span>
-<span class="sd">            Example: {&quot;年级&quot;: [1,2,3], &quot;科目&quot;: [&quot;数学&quot;, &quot;语文&quot;]}</span>
-<span class="sd">        attr (Optional[List[str]]): 符号属性列表，如[&quot;成绩&quot;, &quot;难度&quot;]</span>
-<span class="sd">        type (Union[str, List[str]]): 变量类型定义，支持：</span>
-<span class="sd">            - &#39;Int&#39; (默认)/&#39;Bool&#39;/&#39;Real&#39;/&#39;BitVec&#39;</span>
-<span class="sd">            - 类型列表（当attr存在时需等长）</span>
-<span class="sd">        desc (Optional[Union[str, List[str]]]): 描述模板系统</span>
-<span class="sd">            - 单属性模式: &quot;年级变量描述&quot;</span>
-<span class="sd">            - 多属性模式: [&quot;成绩描述&quot;, &quot;难度描述&quot;]</span>
+<span class="sd">        name (str): Symbol group name, used as symbol prefix</span>
+
+<span class="sd">        init (Dict[str, List[Union[str, int]]]): Data source</span>
+
+<span class="sd">            - Example: {&quot;Grade&quot;: [1,2,3], &quot;Subject&quot;: [&quot;Math&quot;, &quot;Chinese&quot;]}</span>
+
+<span class="sd">        attr (Optional[List[str]]): Attributes</span>
+
+<span class="sd">            - Example: [&quot;Score&quot;, &quot;Difficulty&quot;]</span>
+
+<span class="sd">        type (Union[str, List[str]]): Variable type definition, supports:</span>
+
+<span class="sd">            - &#39;Int&#39; (default)/&#39;Bool&#39;/&#39;Real&#39;/&#39;BitVec&#39;</span>
+
+<span class="sd">            - Type list (needs equal length when attr exists)</span>
+
+<span class="sd">        desc (Optional[Union[str, List[str]]]): Description template system</span>
+
+<span class="sd">            - Single attribute mode: &quot;Grade variable description&quot;</span>
+
+<span class="sd">            - Multi-attribute mode: [&quot;Score description&quot;, &quot;Difficulty description&quot;]</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; grade_system = CustomSym(</span>
@@ -115,7 +126,7 @@
 <span class="sd">        ...     attr=[&quot;Score&quot;],</span>
 <span class="sd">        ...     type=&quot;Int&quot;</span>
 <span class="sd">        ... )</span>
-<span class="sd">        &gt;&gt;&gt; grade_system[(&quot;A&quot;)][&quot;Score&quot;]  # 返回Int(&#39;Grade_A_Score&#39;)</span>
+<span class="sd">        &gt;&gt;&gt; grade_system[(&quot;A&quot;)][&quot;Score&quot;]  # Returns Int(&#39;Grade_A_Score&#39;)</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -167,26 +178,24 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_store_var_config</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">var_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        存储变量配置元数据</span>
-
+<span class="sd">        Store variable configuration metadata</span>
 <span class="sd">        Parameters:</span>
-<span class="sd">            var_name: Z3变量名（如Grade_A_Math_Score）</span>
-<span class="sd">            key: 多维键（如(&#39;A&#39;, &#39;Math&#39;)）</span>
-<span class="sd">            attr: 当前处理的属性名（如&#39;Score&#39;）</span>
-
+<span class="sd">            var_name: Z3 variable name (e.g., Grade_A_Math_Score)</span>
+<span class="sd">            key: Tuple (e.g., (&#39;A&#39;, &#39;Math&#39;))</span>
+<span class="sd">            attr: Current processing attribute name (e.g., &#39;Score&#39;)</span>
 <span class="sd">        Storage Format:</span>
-<span class="sd">            {</span>
-<span class="sd">                &quot;p&quot;: {  # 维度参数</span>
-<span class="sd">                    &quot;年级&quot;: &quot;A&quot;,</span>
-<span class="sd">                    &quot;dim_1&quot;: {</span>
-<span class="sd">                        &quot;category&quot;: &quot;科目&quot;,</span>
-<span class="sd">                        &quot;value&quot;: &quot;数学&quot;,</span>
-<span class="sd">                        &quot;init_values&quot;: [&quot;数学&quot;, &quot;语文&quot;]</span>
-<span class="sd">                    }</span>
-<span class="sd">                },</span>
-<span class="sd">                &quot;type&quot;: &quot;int&quot;,  # 变量类型</span>
-<span class="sd">                &quot;desc&quot;: &quot;成绩变量描述&quot;  # 原始模板</span>
-<span class="sd">            }</span>
+<span class="sd">            &gt;&gt;&gt; {</span>
+<span class="sd">            ...    &quot;p&quot;: {  # Dimension parameters</span>
+<span class="sd">            ...         &quot;grade&quot;: &quot;A&quot;,</span>
+<span class="sd">            ...         &quot;dim_1&quot;: {</span>
+<span class="sd">            ...             &quot;category&quot;: &quot;Subject&quot;,</span>
+<span class="sd">            ...             &quot;value&quot;: &quot;Math&quot;,</span>
+<span class="sd">            ...             &quot;init_values&quot;: [&quot;Math&quot;, &quot;Chinese&quot;]</span>
+<span class="sd">            ...         }</span>
+<span class="sd">            ...     },</span>
+<span class="sd">            ...     &quot;type&quot;: &quot;int&quot;,  # Variable type</span>
+<span class="sd">            ...     &quot;desc&quot;: &quot;Score variable description&quot;  # Original template</span>
+<span class="sd">            ... }</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="c1"># 维度值字典构建</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
@@ -230,16 +239,15 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_var_desc</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        提取变量描述模板</span>
-<span class="sd">        </span>
+<span class="sd">        Extract variable description template</span>
 <span class="sd">        Returns:</span>
-<span class="sd">            str/None: 原始描述模板，保留占位符不进行渲染</span>
-
+<span class="sd">            str/None: Original description template; placeholder will be kept</span>
 <span class="sd">        Example:</span>
-<span class="sd">            输入key=(&#39;A&#39;, &#39;Math&#39;), attr=&#39;Score&#39;</span>
-<span class="sd">            返回可能模板：&quot;{{dim_0}}年级{{dim_1}}科的分数&quot;</span>
+<span class="sd">            Input key=(&#39;12&#39;, &#39;Math&#39;), attr=&#39;Score&#39;</span>
+<span class="sd">            Return possible template: &quot;the score of the student in Grade {{dim_0}} and Subject {{dim_1}}&quot;</span>
+<span class="sd">            </span>
+<span class="sd">        仅获取描述模板（不计算具体值）</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;仅获取描述模板（不计算具体值）&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_desc</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
             
@@ -253,14 +261,12 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_key_to_str</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        键值序列化方法</span>
-<span class="sd">        </span>
+<span class="sd">        Key value serialization method</span>
 <span class="sd">        Rules:</span>
-<span class="sd">            - 单维键: 直接字符串化 (&quot;A&quot;)</span>
-<span class="sd">            - 多维键: 下划线连接 (&quot;A_Math&quot;)</span>
-<span class="sd">        </span>
+<span class="sd">            - Single-dimensional key: direct stringification (&quot;A&quot;)</span>
+<span class="sd">            - Multi-dimensional key (for tuples): underscore connection (&quot;A_Math&quot;)</span>
 <span class="sd">        Returns:</span>
-<span class="sd">            标准化的键字符串表示</span>
+<span class="sd">            Standardized key string representation</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
             <span class="k">return</span> <span class="s2">&quot;_&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
@@ -268,11 +274,10 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_key_variants</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        获取规范化的键值表示</span>
-
-<span class="sd">        Adapt:</span>
-<span class="sd">            - 单维情况返回一级键列表 [&quot;A&quot;, &quot;B&quot;]</span>
-<span class="sd">            - 多维情况返回元组键列表 [(&quot;A&quot;, &quot;Math&quot;), ...]</span>
+<span class="sd">        Get standardized key representation</span>
+<span class="sd">        Methods:</span>
+<span class="sd">            - Single dimension: returns first-level key list [&quot;A&quot;, &quot;B&quot;]</span>
+<span class="sd">            - Multi-dimension: returns tuple key list [(&quot;A&quot;, &quot;Math&quot;), ...]</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dimension</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">[</span><span class="n">k</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span><span class="p">]</span>
@@ -280,20 +285,20 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_create_z3_var</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">type_str</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Z3变量工厂方法</span>
+<span class="sd">        Z3 variable generation</span>
 
 <span class="sd">        Parameters:</span>
-<span class="sd">            type_str: 类型标识符（不区分大小写）</span>
+<span class="sd">            type_str: Type identifier (case-insensitive)</span>
 <span class="sd">                - &#39;int&#39; → z3.Int</span>
 <span class="sd">                - &#39;bool&#39; → z3.Bool</span>
 <span class="sd">                - &#39;real&#39; → z3.Real</span>
-<span class="sd">                - &#39;bv*&#39; → 位向量（如bv16 → 16位）</span>
+<span class="sd">                - &#39;bv*&#39; → Bit vector (e.g., bv16 → 16-bit)</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            对应的Z3变量实例</span>
+<span class="sd">            Z3 variable instance</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ValueError: 遇到不支持的类型标识</span>
+<span class="sd">            ValueError: When encountering unsupported type identifiers</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">type_str</span> <span class="o">=</span> <span class="n">type_str</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">type_str</span> <span class="o">==</span> <span class="s2">&quot;int&quot;</span><span class="p">:</span>
@@ -325,16 +330,16 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.CustomSym.get">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        批量获取指定属性的所有变量实例</span>
+<span class="sd">        Batch retrieve all variable instances of the specified attribute.</span>
 
 <span class="sd">        Parameters:</span>
-<span class="sd">            attr: 目标属性名称</span>
+<span class="sd">            attr: Target attribute name</span>
 
 <span class="sd">        Returns:</span>
-<span class="sd">            按初始化顺序排列的属性变量/变量列表</span>
+<span class="sd">            A list of attribute variables/instances arranged in the order of initialization.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ValueError: 当attr不存在或当前为单属性模式</span>
+<span class="sd">            ValueError: When attr does not exist or is currently in single-attribute mode.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_attr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;单属性模式请直接使用values()遍历&quot;</span><span class="p">)</span>
@@ -349,18 +354,20 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.CustomSym.to_list">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">to_list</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]]]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        结构化输出方法</span>
+<span class="sd">        Output a list of Z3 symbols.</span>
+
+<span class="sd">        Returns</span>
 <span class="sd">        </span>
-<span class="sd">        Returns:</span>
-<span class="sd">            - 单属性无维度: [Var1, Var2, ...]</span>
-<span class="sd">            - 多属性: [[属性1变量列表], [属性2变量列表], ...]</span>
+<span class="sd">        - Single attribute: [Var1, Var2, ...]</span>
+
+<span class="sd">        - Multiple attributes: [[Attribute1 variable list], [Attribute2 variable list], ...]</span>
 
 <span class="sd">        Example:</span>
-<span class="sd">            &gt;&gt;&gt; # 多属性多维示例</span>
-<span class="sd">            &gt;&gt;&gt; [</span>
-<span class="sd">            &gt;&gt;&gt;     [Grade_A_Math_Score, Grade_A_Chinese_Score, ...],  # 成绩属性</span>
-<span class="sd">            &gt;&gt;&gt;     [Grade_A_Math_Diff, Grade_A_Chinese_Diff, ...]    # 难度属性</span>
-<span class="sd">            &gt;&gt;&gt; ]</span>
+<span class="sd">            &gt;&gt;&gt; # Example of multiple attributes and multiple dimensions</span>
+<span class="sd">            ... [</span>
+<span class="sd">            ...     [Grade_A_Math_Score, Grade_A_Chinese_Score, ...],  # Score attribute</span>
+<span class="sd">            ...     [Grade_A_Math_Diff, Grade_A_Chinese_Diff, ...]    # Difficulty attribute</span>
+<span class="sd">            ... ]</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_attr</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
@@ -372,14 +379,14 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        增强型键值访问方法</span>
-<span class="sd">        </span>
+<span class="sd">        Enhanced accessing values by key in dict</span>
+
 <span class="sd">        Features:</span>
-<span class="sd">            - 自动处理单维键包装</span>
-<span class="sd">            - 强制多维键使用tuple形式访问</span>
+<span class="sd">            - Automatically handles single-dimensional key wrapping</span>
+<span class="sd">            - Enforces multi-dimensional keys to be accessed in tuple form</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            KeyError: 多维访问未使用tuple</span>
+<span class="sd">            KeyError: Multi-dimensional access not using tuple</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_dimension</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="c1"># 自动化解包单维元组</span>
@@ -397,24 +404,23 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.CustomCond">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CustomCond</span><span class="p">(</span><span class="nb">str</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    增强型条件表达式类</span>
+<span class="sd">    Condition wrapper class for structured condition modeling</span>
 
-<span class="sd">    在标准字符串基础上扩展元数据支持，实现：</span>
-<span class="sd">    - 条件表达式与描述文本绑定</span>
-<span class="sd">    - 领域标识分类</span>
-<span class="sd">    - 附加数据载荷</span>
+<span class="sd">    Extends metadata support based on the standard string class to achieve:</span>
+<span class="sd">    - Binding of conditional expressions to descriptive text</span>
+<span class="sd">    - Domain identification classification</span>
+<span class="sd">    - Additional data payload</span>
 
 <span class="sd">    Attributes:</span>
-<span class="sd">        domain (int): 表达式个数</span>
-<span class="sd">        desc (str): 自然语言描述</span>
-<span class="sd">        data (list): 附加数据载荷</span>
+<span class="sd">        domain (int): Number of expressions</span>
+<span class="sd">        data (list): Additional data payload</span>
 
 <span class="sd">    Inherits:</span>
-<span class="sd">        所有str原生功能与方法</span>
+<span class="sd">        All native functionalities and methods of str</span>
 
 <span class="sd">    Example:</span>
-<span class="sd">        &gt;&gt;&gt; cond = CustomCond(domain=1, desc=&quot;成绩应大于60&quot;, data=[[...], [...]])</span>
-<span class="sd">        &gt;&gt;&gt; print(cond)  # &quot;成绩应大于60&quot;</span>
+<span class="sd">        &gt;&gt;&gt; cond = CustomCond(domain=1, desc=&quot;Score should be greater than 60&quot;, data=[[...], [...]])</span>
+<span class="sd">        &gt;&gt;&gt; print(cond)  # &quot;Score should be greater than 60&quot;</span>
 <span class="sd">        &gt;&gt;&gt; cond.domain  # 1</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">domain</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
@@ -427,6 +433,7 @@
     
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">desc</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;str: Natural langauge description&quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
     
     <span class="nd">@desc</span><span class="o">.</span><span class="n">setter</span>
@@ -477,7 +484,7 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_convert_to_hashable</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;递归将列表/元组转换为元组，确保可哈希性&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Recursively convert lists/tuples to tuples to ensure hashability.&quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_convert_to_hashable</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">obj</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -485,7 +492,7 @@
 <div class="viewcode-block" id="get_p">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_p">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_p</span><span class="p">(</span><span class="n">sym</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;返回符号sym的名为p的依赖变量值; 当sym为列表时，对每个元素如此做&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the value of the binded variable named &#39;p&#39; for the symbol &#39;sym&#39;; if &#39;sym&#39; is a list, do this for each element.&quot;&quot;&quot;</span>
     <span class="c1"># if isinstance(sym, (list, tuple)):</span>
     <span class="c1">#     return type(sym)(get_p(item, p) for item in sym)</span>
     <span class="n">key</span> <span class="o">=</span> <span class="n">_convert_to_hashable</span><span class="p">(</span><span class="n">sym</span><span class="p">)</span>
@@ -501,7 +508,7 @@
 <div class="viewcode-block" id="get_desc">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_desc">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_desc</span><span class="p">(</span><span class="n">sym</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;返回符号sym的描述; 当sym为列表时，对每个元素如此做&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the description of the symbol &#39;sym&#39;; if &#39;sym&#39; is a list, do this for each element.&quot;&quot;&quot;</span>
     <span class="c1"># if isinstance(sym, (list, tuple)):</span>
     <span class="c1">#     return type(sym)(get_desc(item) for item in sym)</span>
     <span class="n">key</span> <span class="o">=</span> <span class="n">_convert_to_hashable</span><span class="p">(</span><span class="n">sym</span><span class="p">)</span>
@@ -516,24 +523,25 @@
 
 <div class="viewcode-block" id="get_data">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_data">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_data</span><span class="p">(</span><span class="n">sym</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;返回符号sym绑定的随机数据; 当sym为列表时，对每个元素如此做&quot;&quot;&quot;</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_data</span><span class="p">(</span><span class="n">cond</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the random data bound to the condition &#39;sym&#39;; if &#39;sym&#39; is a list, do this for each element.&quot;&quot;&quot;</span>
     <span class="c1"># if isinstance(sym, (list, tuple)):</span>
     <span class="c1">#     return type(sym)(get_desc(item) for item in sym)</span>
-    <span class="n">key</span> <span class="o">=</span> <span class="n">_convert_to_hashable</span><span class="p">(</span><span class="n">sym</span><span class="p">)</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">_convert_to_hashable</span><span class="p">(</span><span class="n">cond</span><span class="p">)</span>
     <span class="c1"># print(key, _sym_config)</span>
     <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">_sym_config</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">_sym_config</span><span class="p">[</span><span class="n">key</span><span class="p">][</span><span class="s2">&quot;data&quot;</span><span class="p">]</span>
-    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">sym</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
-        <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">sym</span><span class="p">)(</span><span class="n">get_data</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">sym</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cond</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+        <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">cond</span><span class="p">)(</span><span class="n">get_data</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">cond</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Cannot find the binded data of </span><span class="si">{</span><span class="n">sym</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> </div>
+        <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Cannot find the binded data of </span><span class="si">{</span><span class="n">cond</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span> </div>
 
+    
 <div class="viewcode-block" id="get_value">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_value">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_value</span><span class="p">(</span><span class="n">sol</span><span class="p">,</span> <span class="nb">vars</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&#39;&#39;&#39;</span>
-<span class="sd">    返回vars在z3-solver的解sol中的值</span>
+<span class="sd">    Return the values of &#39;vars&#39; in the solution &#39;sol&#39; of the z3-solver.</span>
 <span class="sd">    &#39;&#39;&#39;</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="nb">vars</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)):</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">get_value</span><span class="p">(</span><span class="n">sol</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="nb">vars</span><span class="p">)]</span>
@@ -561,7 +569,7 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_var_name">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_var_name</span><span class="p">(</span><span class="n">z3_var</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    返回z3变量的字符串形式变量名</span>
+<span class="sd">    Return the string representation of the variable name of the z3 variable.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">return</span> <span class="n">z3_var</span><span class="o">.</span><span class="n">decl</span><span class="p">()</span><span class="o">.</span><span class="n">name</span><span class="p">()</span></div>
 
@@ -579,49 +587,48 @@
         <span class="k">raise</span> <span class="n">e</span>
     <span class="k">return</span> <span class="kc">True</span></div>
 
+
 <div class="viewcode-block" id="generate_random_indices">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_random_indices">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">generate_random_indices</span><span class="p">(</span><span class="n">choose</span><span class="p">,</span> <span class="n">amount</span><span class="p">,</span> <span class="n">domain</span><span class="p">,</span> <span class="n">domain_cond</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">dim_cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">custom_cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">order</span><span class="o">=</span><span class="p">[],</span> <span class="n">init_cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">env</span><span class="o">=</span><span class="p">{}):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    生成满足多维约束的随机索引组合</span>
+<span class="sd">    Generate random index combinations.</span>
 
 <span class="sd">    Parameters:</span>
-<span class="sd">        choose (List[any]): 各维度可选元素，格式同DSL中init</span>
-<span class="sd">        amount (List[int]): 各维度需要选择的元素数量，格式同DSL中amount，下同</span>
-<span class="sd">            Example: [&quot;2&quot;,&quot;1&quot;] 表示第一维选2个，第二维选1个</span>
-<span class="sd">        domain (int): 需要生成的组合总数</span>
-<span class="sd">        domain_cond (bool): 同DSL中domain_cond</span>
-<span class="sd">        dim (int): 生成符号的维度数量</span>
-<span class="sd">            Example: 2 表示生成二维符号矩阵</span>
-<span class="sd">        dim_cond (List[List[int]]): 维度分组约束</span>
-<span class="sd">            Example: [[0,1],[2]]</span>
-<span class="sd">        custom_cond (List[Dict]): 自定义约束列表，每个字典包含：</span>
-<span class="sd">            - scope: 作用层级（&#39;dim&#39;/&#39;domain&#39;）</span>
-<span class="sd">            - fields: 涉及的字段索引列表</span>
-<span class="sd">            - constraint: 约束逻辑表达式（可调用对象）</span>
-<span class="sd">        order (List[bool]): 各维度排列方式配置</span>
-<span class="sd">            - True: 排列（考虑顺序）</span>
-<span class="sd">            - False: 组合（不考虑顺序）</span>
-<span class="sd">        init_cond (List[bool]): 初始化重复规则</span>
-<span class="sd">            - True: 允许重复选择</span>
-<span class="sd">            - False: 禁止重复</span>
-<span class="sd">        env (Dict): 用于引入translator生成的代码中的环境变量，以用于evaluate在custom_cond中的一些条件表达式</span>
+<span class="sd">        choose (List[any]): Number of available elements in each data source, similar to DerivedSymbol.init.</span>
+<span class="sd">        amount (List[int]): Number of elements to choose in each data source, similar to DerivedSymbol.amount.</span>
+<span class="sd">            Example: [&quot;2&quot;, &quot;1&quot;] indicates selecting 2 from the first data source and 1 from the second source.</span>
+<span class="sd">        domain (int): Total number of groups to select, similar to DerivedSymbol.domain.</span>
+<span class="sd">        domain_cond (bool): Same as DerivedSymbol.domain_cond, default True.</span>
+<span class="sd">        dim (int): Number of dimensions in each symbol, similar to DerivedSymbol.dim.</span>
+<span class="sd">        dim_cond (List[List[int]]): Same as DerivedSymbol.dim_cond.</span>
+<span class="sd">        custom_cond (List[Dict]): List of custom constraints, each dictionary contains: (Same as DerivedSymbol.custom_cond)</span>
+<span class="sd">            - scope: Level of application (&#39;dim&#39;/&#39;domain&#39;).</span>
+<span class="sd">            - fields: List of indices of the involved data sources.</span>
+<span class="sd">            - constraint: Logical expression for constraints (callable object).</span>
+<span class="sd">        order (List[bool]): Configuration of arrangement for each dimension. Same as DerivedSymbol.order.</span>
+<span class="sd">            - True: Arrangement (considering order).</span>
+<span class="sd">            - False: Combination (not considering order).</span>
+<span class="sd">        init_cond (List[bool]): Initialization repetition rules. Same as DerivedSymbol.init_cond.</span>
+<span class="sd">            - True: Allow repeated selections.</span>
+<span class="sd">            - False: Prohibit repetition.</span>
+<span class="sd">        env (Dict): Importing the environment variables from code generated by the translator. Used for evaluating some conditional expressions in custom_cond.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        tuple: (实际索引组合, 字符串格式化组合)</span>
-<span class="sd">            Example: ([[[1,2],[3]], [[4,5],[6]]], [&quot;__1__, __2__&quot;,&quot;__3__&quot;])</span>
+<span class="sd">        tuple: (Selected indices, Formatted selected indices)</span>
+<span class="sd">        </span>
+<span class="sd">            - Example: ([[[1, 2], [3]], [[4, 5], [6]]], [&quot;__1__, __2__&quot;, &quot;__3__&quot;])</span>
+
+<span class="sd">            - Note: The formatted indices are for configuration purposes, not for direct use in the program. In config files, strings that start and end with &quot;__&quot; are considered as indices rather than values.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        AssertionError: 参数长度不匹配时抛出</span>
-<span class="sd">        Exception: 无法生成满足条件的组合时抛出</span>
+<span class="sd">        AssertionError: Raised when parameter lengths do not match.</span>
+<span class="sd">        Exception: Raised when unable to generate valid combinations.</span>
 
-<span class="sd">    实现流程:</span>
-<span class="sd">        1. 参数校验与初始化</span>
-<span class="sd">        2. 维度约束处理（生成基础组合池）</span>
-<span class="sd">        3. 自定义维度条件过滤</span>
-<span class="sd">        4. 未处理字段补充生成</span>
-<span class="sd">        5. 领域层随机选择与有效性验证</span>
-<span class="sd">        6. 结果格式优化</span>
+<span class="sd">    Implementation Process:</span>
+<span class="sd">        1. Parameter validation and initialization.</span>
+<span class="sd">        2. Generate a base pool of combinations based on the provided choose and amount.</span>
+<span class="sd">        3. Handling custom conditions.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">assert</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">choose</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">amount</span><span class="p">))</span> 
 
@@ -853,19 +860,21 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_letters">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">generate_letters</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s1">&#39;en&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    生成一组字母标识符</span>
+<span class="sd">    Generate a set of letter identifiers.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        n (int): The number of identifiers to generate.</span>
+<span class="sd">        lang (str): Language option, &#39;en&#39; for English (default), other values for Chinese.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        list: In English mode, returns a list formatted like [&#39;A1&#39;, &#39;A2&#39;, ...].</span>
+<span class="sd">        str: In Chinese mode, returns a string containing the specified number of characters.</span>
+
+<span class="sd">    Description:</span>
+
+<span class="sd">    - English mode: Uses a looped sequence of letters A-Z combined with numbers (resets letters every 26 iterations).</span>
 <span class="sd">    </span>
-<span class="sd">    参数:</span>
-<span class="sd">    n (int): 需要生成的标识符数量</span>
-<span class="sd">    lang (str): 语言选项，&#39;en&#39;表示英文（默认），其他值表示中文</span>
-<span class="sd">    </span>
-<span class="sd">    返回:</span>
-<span class="sd">    list: 英文模式返回格式如[&#39;A1&#39;,&#39;A2&#39;,...]的列表</span>
-<span class="sd">    str:  中文模式返回包含指定数量汉字的字符串</span>
-<span class="sd">    </span>
-<span class="sd">    说明:</span>
-<span class="sd">    - 英文模式：使用循环的A-Z字母加数字序列（每26次循环重置字母）</span>
-<span class="sd">    - 中文模式：使用固定字符集&quot;甲乙丙丁...&quot;的前n个字符</span>
+<span class="sd">    - Chinese mode: Uses a fixed alphabet &quot;甲乙丙丁...&quot; to return the first n characters.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">global</span> <span class="n">cnt</span>
     <span class="k">if</span> <span class="n">lang</span><span class="o">==</span><span class="s1">&#39;en&#39;</span><span class="p">:</span>
@@ -885,7 +894,11 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_var_names">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">generate_var_names</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    返回长度为n的默认变量名数组。当n &lt;= 3时， 命名顺序为x, y, z; 当4 &lt;= n &lt;= 11时， 命名顺序为p, q, r, ...; 当n &gt; 11时，命名顺序为x1, x2, ...</span>
+<span class="sd">    Return an array of default variable names with a length of n. </span>
+
+<span class="sd">    - When n &lt;= 3, the order is x, y, z.</span>
+<span class="sd">    - When 4 &lt;= n &lt;= 11, the order is p, q, r, ... .</span>
+<span class="sd">    - When n &gt; 11, the order is x1, x2, ... .</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="n">n</span> <span class="o">&lt;=</span> <span class="mi">3</span><span class="p">:</span>
         <span class="k">return</span> <span class="p">[</span><span class="s1">&#39;x&#39;</span><span class="p">,</span> <span class="s1">&#39;y&#39;</span><span class="p">,</span> <span class="s1">&#39;z&#39;</span><span class="p">][:</span><span class="n">n</span><span class="p">]</span>
@@ -899,14 +912,14 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_random_list">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">generate_random_list</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">ele_type</span><span class="p">,</span> <span class="n">ele_domain</span><span class="p">,</span> <span class="n">cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">per_ele_domain</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    返回一个随机数组，支持元素级值域控制。</span>
+<span class="sd">    Return a random array with element-level range control.</span>
 
-<span class="sd">    参数:</span>
-<span class="sd">        size (int): 数组长度。</span>
-<span class="sd">        ele_type (str): 数组中元素的类型，如 &#39;int&#39;, &#39;bool&#39;, &#39;enum&#39;, &#39;float&#39;。</span>
-<span class="sd">        ele_domain (list or tuple): 全局元素的取值范围（当元素级值域未定义时使用）。</span>
-<span class="sd">        cond (list): 元素需满足的条件列表，每个为一个函数字符串，如 &quot;lambda l: sum(l) == 5&quot;。</span>
-<span class="sd">        per_ele_domain (list, optional): 每个元素的独立值域，长度必须等于 size。可以为None或包含None值，表示该元素使用全局值域。</span>
+<span class="sd">    Parameters:</span>
+<span class="sd">        size (int): Length of the array.</span>
+<span class="sd">        ele_type (str): Type of elements in the array, such as &#39;int&#39;, &#39;bool&#39;, &#39;enum&#39;, &#39;float&#39;.</span>
+<span class="sd">        ele_domain (list or tuple): Global value range for elements (used when element-level range is not defined).</span>
+<span class="sd">        cond (list): List of conditions that elements must satisfy, each as a function string, e.g., &quot;lambda l: sum(l) == 5&quot;.</span>
+<span class="sd">        per_ele_domain (list, optional): Independent value range for each element, must have the same length as size. Can be None or contain None values, indicating that the element should use the global value range.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># 参数有效性检查</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="n">size</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
@@ -998,13 +1011,13 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_random_list_with_total">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">generate_random_list_with_total</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">ele_domain</span><span class="p">,</span> <span class="n">total</span><span class="p">,</span> <span class="n">per_ele_domain</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    返回一个总和为total的随机整数数组，支持元素级值域控制。</span>
+<span class="sd">    Return a random integer array with a total sum of total, supporting element-level range control.</span>
 
-<span class="sd">    参数:</span>
-<span class="sd">        size (int): 数组长度。</span>
-<span class="sd">        ele_domain (list or tuple): 全局元素的取值范围（两个整数：[min, max]）。</span>
-<span class="sd">        total (int): 数组所有元素的总和。</span>
-<span class="sd">        per_ele_domain (list, optional): 每个元素的独立值域，长度必须等于 size。可以为None或包含None值，表示该元素使用全局值域。</span>
+<span class="sd">    Parameters:</span>
+<span class="sd">        size (int): Length of the array.</span>
+<span class="sd">        ele_domain (list or tuple): Global value range for elements (two integers: [min, max]).</span>
+<span class="sd">        total (int): The total sum of all elements in the array.</span>
+<span class="sd">        per_ele_domain (list, optional): Independent value range for each element, must have the same length as size. Can be None or contain None values, indicating that the element should use the global value range.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># 参数有效性检查</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="n">size</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
@@ -1102,7 +1115,7 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.choose">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">choose</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">group_size</span><span class="p">,</span> <span class="n">group_num</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&#39;&#39;&#39;</span>
-<span class="sd">    从若干个符号/事件（candidates）中选取group_num个长度为group_size的tuple</span>
+<span class="sd">    Select group_num tuples of length group_size from a set of symbols/events (candidates).</span>
 <span class="sd">    &#39;&#39;&#39;</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span> <span class="o">==</span> <span class="nb">dict</span><span class="p">:</span>
         <span class="n">candidates</span> <span class="o">=</span> <span class="n">candidates</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
@@ -1188,7 +1201,6 @@
 <div class="viewcode-block" id="SafeTemplate.render">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.SafeTemplate.render">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">&quot;&quot;&quot;安全渲染模板&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parsed</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">template</span>
         
@@ -1288,41 +1300,41 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.make_expr">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">make_expr</span><span class="p">(</span><span class="n">op</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="n">operands</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    构建Z3表达式抽象语法树（AST）</span>
+<span class="sd">    Construct a Z3 expression.</span>
 
 <span class="sd">    Parameters:</span>
-<span class="sd">        op (str): 运算符标识符，支持以下形式：</span>
+<span class="sd">        op (str): Operator identifier, supporting the following forms:</span>
 
-<span class="sd">            - 比较运算符：`&quot;eq&quot;`/`&quot;==&quot;`, `&quot;neq&quot;`/`&quot;!=&quot;`, `&quot;gt&quot;`/`&quot;&gt;&quot;`, `&quot;ge&quot;`/`&quot;&gt;=&quot;`, `&quot;lt&quot;`/`&quot;&lt;&quot;`, `&quot;le&quot;`/`&quot;&lt;=&quot;`</span>
+<span class="sd">            - Comparison operators: `&quot;eq&quot;`/`&quot;==&quot;`, `&quot;neq&quot;`/`&quot;!=&quot;`, `&quot;gt&quot;`/`&quot;&gt;&quot;`, `&quot;ge&quot;`/`&quot;&gt;=&quot;`, `&quot;lt&quot;`/`&quot;&lt;&quot;`, `&quot;le&quot;`/`&quot;&lt;=&quot;`</span>
 <span class="sd">            </span>
-<span class="sd">            - 逻辑运算符：`&quot;and&quot;`/`&quot;&amp;&amp;&quot;`, `&quot;or&quot;`/`&quot;||&quot;`, `&quot;not&quot;`/`&quot;!&quot;`, `&quot;implies&quot;`/`&quot;=&gt;&quot;`</span>
+<span class="sd">            - Logical operators: `&quot;and&quot;`/`&quot;&amp;&amp;&quot;`, `&quot;or&quot;`/`&quot;||&quot;`, `&quot;not&quot;`/`&quot;!&quot;`, `&quot;implies&quot;`/`&quot;=&gt;&quot;`</span>
 <span class="sd">            </span>
-<span class="sd">            - 算术运算符：`&quot;add&quot;`/`&quot;+&quot;`, `&quot;sub&quot;`/`&quot;-&quot;`, `&quot;mul&quot;`/`&quot;*&quot;`, `&quot;div&quot;`/`&quot;/&quot;`</span>
+<span class="sd">            - Arithmetic operators: `&quot;add&quot;`/`&quot;+&quot;`, `&quot;sub&quot;`/`&quot;-&quot;`, `&quot;mul&quot;`/`&quot;*&quot;`, `&quot;div&quot;`/`&quot;/&quot;`</span>
 
-<span class="sd">        *operands (z3.ExprRef): Z3表达式操作数，数量由运算符决定：</span>
+<span class="sd">        *operands (z3.ExprRef): Z3 expression operands, the number determined by the operator:</span>
 
-<span class="sd">            - 一元运算符：1个操作数（如 `not`）</span>
+<span class="sd">            - Unary operators: 1 operand (e.g., `not`)</span>
 
-<span class="sd">            - 二元运算符：2个操作数（如 +, ==）</span>
+<span class="sd">            - Binary operators: 2 operands (e.g., `+`, `==`)</span>
 
-<span class="sd">            - 多元运算符：任意数量（如 `and`, `or`）</span>
+<span class="sd">            - N-ary operators: Any number (e.g., `and`, `or`)</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        z3.ExprRef: 生成的Z3表达式对象</span>
+<span class="sd">        z3.ExprRef: The generated Z3 expression object.</span>
 
 <span class="sd">    Raises:</span>
 <span class="sd">        ValueError: </span>
-<span class="sd">            - 当使用不支持的运算符时</span>
-<span class="sd">            - 当操作数数量不符合运算符要求时</span>
+<span class="sd">            - When an unsupported operator is used.</span>
+<span class="sd">            - When the number of operands does not meet the operator&#39;s requirements.</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; x, y = Ints(&#39;x y&#39;)</span>
-<span class="sd">        &gt;&gt;&gt; make_expr(&quot;&gt;=&quot;, x, 5)     # 创建 x &gt;= 5</span>
-<span class="sd">        &gt;&gt;&gt; make_expr(&quot;&amp;&amp;&quot;, x &gt; 0, y &lt; 10)  # 创建 And(x &gt; 0, y &lt; 10)</span>
+<span class="sd">        &gt;&gt;&gt; make_expr(&quot;&gt;=&quot;, x, 5)     # Creates x &gt;= 5</span>
+<span class="sd">        &gt;&gt;&gt; make_expr(&quot;&amp;&amp;&quot;, x &gt; 0, y &lt; 10)  # Creates And(x &gt; 0, y &lt; 10)</span>
 
 <span class="sd">    Notes:</span>
-<span class="sd">        - 逻辑运算符 `and`/`or` 支持任意数量操作数</span>
-<span class="sd">        - 算术运算符 + 实际调用`Sum`函数（如 `a + b + c` 转换为 `Sum(a,b,c)`）</span>
+<span class="sd">        - Logical operators `and`/`or` support any number of operands.</span>
+<span class="sd">        - Arithmetic operator `+` actually calls the `Sum` function (e.g., `a + b + c` converts to `Sum(a, b, c)`).</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># 运算符映射表（支持 &quot;eq&quot; 和 &quot;==&quot; 两种形式）</span>
     <span class="n">op_to_z3_func</span> <span class="o">=</span> <span class="p">{</span>
@@ -1369,21 +1381,21 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.to_hashable">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">to_hashable</span><span class="p">(</span><span class="n">element</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    递归转换嵌套结构为可哈希类型</span>
+<span class="sd">    Recursively convert nested structures to hashable types.</span>
 
 <span class="sd">    Parameters:</span>
-<span class="sd">        element (Any): 输入元素，支持嵌套列表/元组</span>
+<span class="sd">        element (Any): Input element, supports nested lists/tuples.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        可哈希对象：将列表转换为元组，保持嵌套结构</span>
+<span class="sd">        Hashable object: Converts lists to tuples, preserving the nested structure.</span>
 
 <span class="sd">    Examples:</span>
-<span class="sd">        &gt;&gt;&gt; to_hashable([1, [2, 3]])  # 返回 (1, (2, 3))</span>
-<span class="sd">        &gt;&gt;&gt; to_hashable({1, 2})       # 返回原集合（因集合不可哈希）</span>
+<span class="sd">        &gt;&gt;&gt; to_hashable([1, [2, 3]])  # Returns (1, (2, 3))</span>
+<span class="sd">        &gt;&gt;&gt; to_hashable({1, 2})       # Returns the original set (since sets are not hashable).</span>
 
 <span class="sd">    Notes:</span>
-<span class="sd">        - 主要用于将嵌套结构作为字典键或集合元素使用</span>
-<span class="sd">        - 仅处理列表类型，其他容器类型（如dict）需自行处理</span>
+<span class="sd">        - Mainly used to use nested structures as dictionary keys or set elements.</span>
+<span class="sd">        - Only processes list types; other container types (e.g., dict) need to be handled separately.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">to_hashable</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">element</span><span class="p">)</span>
@@ -1394,17 +1406,17 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.to_unique">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">to_unique</span><span class="p">(</span><span class="n">l</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    列表去重（保留顺序）</span>
+<span class="sd">    Remove duplicates from a list (preserving order).</span>
 
 <span class="sd">    Parameters:</span>
-<span class="sd">        l (Union[list, Any]): 输入列表或任意类型</span>
+<span class="sd">        l (Union[list, Any]): Input list or any type.</span>
 
 <span class="sd">    Returns:</span>
-<span class="sd">        去重后的列表（保持元素顺序），非列表输入直接返回</span>
+<span class="sd">        A deduplicated list (maintaining the order of elements); returns the input directly if it&#39;s not a list.</span>
 
 <span class="sd">    Examples:</span>
-<span class="sd">        &gt;&gt;&gt; to_unique([1, 2, 1, 3])  # 返回 [1, 2, 3]</span>
-<span class="sd">        &gt;&gt;&gt; to_unique(&quot;abcaba&quot;)      # 返回 [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]</span>
+<span class="sd">        &gt;&gt;&gt; to_unique([1, 2, 1, 3])  # Returns [1, 2, 3]</span>
+<span class="sd">        &gt;&gt;&gt; to_unique(&quot;abcaba&quot;)      # Returns [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;]</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">l</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">l</span>
@@ -1422,11 +1434,11 @@
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.sort_solutions">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sort_solutions</span><span class="p">(</span><span class="n">solutions</span><span class="p">,</span> <span class="n">key_func</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    对Z3求解器得到的解列表进行排序。</span>
-<span class="sd">    </span>
-<span class="sd">    参数:</span>
-<span class="sd">    solutions (list): 要排序的解列表，每个元素是一个Z3模型。</span>
-<span class="sd">    key_func (callable, optional): 用于生成排序键的函数，接收一个模型并返回可排序的值。默认为按变量名排序后的值元组。</span>
+<span class="sd">    Sort the list of solutions obtained from the Z3 solver.</span>
+
+<span class="sd">    Parameters:</span>
+<span class="sd">        solutions (list): The list of solutions to be sorted, where each element is a Z3 model.</span>
+<span class="sd">        key_func (callable, optional): A function to generate the sorting key, which takes a model and returns a sortable value. Defaults to a tuple of values sorted by variable names.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">solutions</span><span class="p">:</span>
         <span class="k">return</span>  <span class="c1"># 无解，无需排序</span>

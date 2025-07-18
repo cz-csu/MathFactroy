@@ -23,8 +23,14 @@ release = 'v0.0.1'
 extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.napoleon',
-    'sphinx.ext.viewcode'
+    'sphinx.ext.viewcode',
+    'sphinx.ext.autosummary'
 ]
+
+# Enable i18n
+locale_dirs = ['locale/']  # Directory for translation files
+gettext_compact = False     # Generate individual .po files
+language = 'en'             # Default language
 
 templates_path = ['_templates']
 exclude_patterns = []
