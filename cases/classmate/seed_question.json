@@ -1,8 +1,8 @@
 {
-    "question": "题干：\n李浩、王鸣和张翔是同班同学，住在同一宿舍。其中，一个是湖南人，一个是重庆人，一个是辽宁人。李浩和重庆人不同岁，张翔的年龄比辽宁人小，重庆人比王鸣年龄大。根据题干所述, 以下哪项是关于他们三人的年龄次序(由大到小)的正确表述？\nA. 李浩、王鸣、张翔。\nB. 李浩、张翔、王鸣。\nC. 王鸣、李浩、张翔。\nD. 张翔、李浩、王鸣。",
-    "answer": "B",
-    "is_sat": "是",
-    "is_smt": "是",
-    "reason": "该问题可以通过定义变量和约束条件，将其转化为SMT问题。通过Z3求解器可以找到满足所有条件的解，从而确定三人的年龄顺序。",
-    "code": "from z3 import *\n\n# 定义变量\nLH, W, Z = Ints('LH W Z')  # 李浩、王鸣、张翔的年龄\n\n# 定义约束条件\ns = Solver()\ns.add(Distinct(LH, W, Z))  # 三人的年龄各不相同\ns.add(LH != W)  # 李浩和重庆人不同岁\ns.add(Z < W)  # 张翔的年龄比辽宁人小\ns.add(W < LH)  # 重庆人比王鸣年龄大\n\n# 求解\nif s.check() == sat:\n    m = s.model()\n    ages = sorted([(m[LH], '李浩'), (m[W], '王鸣'), (m[Z], '张翔')], reverse=True)\n    print('年龄顺序：', [name for age, name in ages])\nelse:\n    print('无解')"
+  "question": "题干：\n李浩、王鸣和张翔是同班同学，住在同一宿舍。其中，一个是湖南人，一个是重庆人，一个是辽宁人。李浩和重庆人不同岁，张翔的年龄比辽宁人小，重庆人比王鸣年龄大。根据题干所述, 以下哪项是关于他们三人的年龄次序(由大到小)的正确表述？\nA. 李浩、王鸣、张翔。\nB. 李浩、张翔、王鸣。\nC. 王鸣、李浩、张翔。\nD. 张翔、李浩、王鸣。",
+  "answer": "B",
+  "is_sat": "是",
+  "is_smt": "是",
+  "reason": "该问题可以通过定义变量和约束条件，将其转化为SMT问题。通过Z3求解器可以找到满足所有条件的解，从而确定三人的年龄顺序。",
+  "code": "from z3 import *\n\n# 定义变量\nLH, W, Z = Ints('LH W Z')  # 李浩、王鸣、张翔的年龄\n\n# 定义约束条件\ns = Solver()\ns.add(Distinct(LH, W, Z))  # 三人的年龄各不相同\ns.add(LH != W)  # 李浩和重庆人不同岁\ns.add(Z < W)  # 张翔的年龄比辽宁人小\ns.add(W < LH)  # 重庆人比王鸣年龄大\n\n# 求解\nif s.check() == sat:\n    m = s.model()\n    ages = sorted([(m[LH], '李浩'), (m[W], '王鸣'), (m[Z], '张翔')], reverse=True)\n    print('年龄顺序：', [name for age, name in ages])\nelse:\n    print('无解')"
 }

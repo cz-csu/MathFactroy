@@ -1,0 +1,38 @@
+vars:
+  pair_num:
+    type: int
+    domain: "[5, 8]"
+  boys:
+    formula: get_faker(pair_num, 'name_male')
+  girls:
+    formula: get_faker(pair_num, 'name_female')
+symbols:
+  pair_s:
+    source:
+    - girls
+    type: int
+conditions:
+  pair_domain:
+    formula: And([And(x >= 0, x < pair_num) for x in pair_s])
+  pair_distinct:
+    formula: gen_event_count_condition(pair_s, 'distinct')
+  e1:
+    source:
+    - range(pair_num)
+    - range(pair_num)
+    amount:
+    - '2'
+    - '2'
+    domain: "[1, pair_num]"
+    formula: And(pair_s[girls[_sym[1][0]]] != _sym[0][0], pair_s[girls[_sym[1][1]]]
+      != _sym[0][1])
+    desc: 第{_index + 1}盘对局情况是：{boys[_sym[0][0]]}和{girls[_sym[1][0]]}对{boys[_sym[0][1]]}和{girls[_sym[1][1]]}。
+query:
+  q1:
+    desc: 请根据题干的条件，确定{'、'.join(girls)}各和谁是兄妹关系？按逗号顺序输出哥哥的名字，如有多种方案，每种方案占一行。
+    ans_formula: to_unique([[boys[get_value(_model, pair_s[p])] for p in girls] for
+      _model in _solutions])
+    ans_text: "'\\n'.join([','.join(item) for item in _ans])"
+    ans_assertion: len(_ans) <= 5
+desc: "{'、'.join(boys)} {pair_num}个男同学各有一个妹妹，这天，{pair_num * 2}个人一起打乒乓球，举行的是男女混合双打，并且规定，兄妹两人不搭伴。{e1}\
+  \ {query}"

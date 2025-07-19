@@ -1,0 +1,76 @@
+vars:
+  student_num:
+    type: int
+    domain: "[6, 8]"
+  country_num:
+    type: int
+    domain: "[student_num, student_num]"
+  major_num:
+    type: int
+    domain: "[student_num, student_num]"
+  students:
+    formula: get_faker(student_num, 'name')
+  countries:
+    formula: get_faker(country_num, 'country')
+  majors:
+    formula: get_faker(major_num, 'major')
+symbols:
+  stu_s:
+    source:
+    - students
+    attr:
+    - country
+    - major
+    type:
+    - int
+    - int
+    desc:
+    - "{_sym[0]}来自{countries[_value]}"
+    - "{_sym[0]}的专业是{majors[_value]}"
+conditions:
+  stu_coun_domain:
+    formula: And([And(x >= 0, x < country_num) for x in stu_s.get('country')])
+  stu_maj_domain:
+    formula: And([And(x >= 0, x < major_num) for x in stu_s.get('major')])
+  coun_1_stu:
+    formula: gen_event_count_condition(stu_s.get('country'), 'distinct')
+    desc: 每个国家只能有一个学生
+  maj_1_stu:
+    formula: gen_event_count_condition(stu_s.get('major'), 'distinct')
+    desc: 每个专业只能有一个学生
+  stu_maj_cond:
+    source:
+    - students
+    - majors
+    - "['eq', 'neq']"
+    domain: "[1, student_num // 2]"
+    formula: stu_s[_sym[0]].get('major') == _ind[1] if _sym[2] == 'eq' else stu_s[_sym[0]].get('major')
+      != _ind[1]
+    desc: "{students[_ind[0]]}{'是' if _sym[2] == 'eq' else '不是'}学{majors[_ind[1]]}的；"
+  stu_coun_cond:
+    source:
+    - students
+    - countries
+    - "['eq', 'neq']"
+    domain: "[student_num // 2, student_num * 2]"
+    formula: stu_s[_sym[0]].get('country') == _ind[1] if _sym[2] == 'eq' else stu_s[_sym[0]].get('country')
+      != _ind[1]
+    desc: "{students[_ind[0]]}{'是' if _sym[2] == 'eq' else '不是'}来自{countries[_ind[1]]}；"
+  maj_coun_cond:
+    source:
+    - majors
+    - countries
+    - "['eq', 'neq']"
+    domain: "[student_num // 2, student_num * 2]"
+    formula: "[Implies(stu_s[sname].get('major') == _ind[0], stu_s[sname].get('country')\
+      \ == _ind[1]) if _sym[2] == 'eq' else Implies(stu_s[sname].get('major') == _ind[0],\
+      \ stu_s[sname].get('country') != _ind[1]) for sname in students]"
+    desc: 学{_sym[0]}的{'是' if _sym[2] == 'eq' else '不是'}来自{_sym[1]}；
+query:
+  q1:
+    desc: 以上条件成立, 请问{','.join(students)}的专业各是什么？按逗号分隔输出每种方案，每种方案占一行。
+    ans_formula: to_unique([[majors[get_value(_model, stu_s[p].get('major'))] for
+      p in students] for _model in _solutions])
+    ans_text: "'\\n'.join([','.join(item) for item in _ans])"
+    ans_assertion: len(_ans) <= 10
+desc: "{','.join(students)} {student_num}个学生来自{','.join(countries)}，其中一个学{'，一个学'.join(majors)}。已知：{stu_maj_cond}{stu_coun_cond}{maj_coun_cond}。{query}"

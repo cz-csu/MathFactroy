@@ -1,0 +1,67 @@
+vars:
+  max_N:
+    type: int
+    domain: "[10, 10]"
+  min_N:
+    type: int
+    domain: "[3, 3]"
+  N:
+    type: int
+    domain: "[min_N, 6]"
+  abc:
+    formula: 'sorted(generate_random_list(3, ''int'', [1, 10], [f"lambda l: len(l)
+      == len(to_unique(l))"]))[::-1]'
+  q2_p:
+    type: int
+    domain: "[0, N - 1]"
+  q2_rnk:
+    type: int
+    domain: "[1, 3]"
+  sports:
+    formula: get_faker(N, 'sport')
+  results:
+    formula: 'generate_random_list(N * 3, ''int'', [1, 3], [f"lambda l: all([l[i]
+      != l[i+N] and l[i+N] != l[i+2*N] and l[i] != l[i+2*N] for i in range(N)])"])'
+  scores:
+    formula: "[sum([abc[results[i*N+j] - 1] for j in range(N)]) for i in range(3)]"
+  matches:
+    formula: generate_letters(max_N)
+  names:
+    formula: generate_letters(3)
+symbols:
+  vars:
+    source:
+    - "['N', 'A', 'B', 'C']"
+    type: int
+  res_s:
+    source:
+    - names
+    - matches
+    type: int
+conditions:
+  N_domain:
+    formula: And(vars['N'] >= 1, vars['N'] <= max_N)
+  ABC_domain:
+    formula: And(vars['A'] > vars['B'], vars['B'] > vars['C'], vars['C'] >= 1)
+  res_domain:
+    formula: And([And(v >= 1, v <= 3) for v in res_s])
+  res_distinct:
+    formula: And([Distinct([res_s[(j, i)] for j in names]) for i in matches])
+  scores_cond:
+    formula: And([Sum([If(ind2 <= vars['N'], If(res_s[(i, j)] == 1, abc[0], If(res_s[(i,
+      j)] == 2, abc[1], abc[2])), 0) for ind2, j in enumerate(matches)]) == scores[ind]
+      for ind, i in enumerate(names)])
+  extra1:
+    source:
+    - range(3)
+    - range(min_N)
+    domain: "[1, N]"
+    formula: res_s[(names[_sym[0]], matches[_sym[1]])] == results[_sym[0] * N + _sym[1]]
+    desc: "{_sym[0] + 1}号在{sports[_sym[1]]}中取得第{results[_sym[0] * N + _sym[1]]}名；"
+query:
+  q1:
+    desc: N的值是多少？
+    ans_formula: to_unique([get_value(_model, vars['N']) for _model in _solutions])
+    ans_text: _ans[0]
+    ans_assertion: len(_ans) == 1
+desc: "有一场体育比赛中，共有N个项目，有运动员1号，2号，3号参加。在每一个比赛项目中，第一，第二，第三名分别得A，B，C分，其中A，B，C为正整数，且A>B>C。最后1号选手共得{scores[0]}分，2号选手共得{scores[1]}分，3号选手共得{scores[2]}分，并且{extra1}。{q1}\n"

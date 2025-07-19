@@ -1,14 +1,12 @@
-from template import PuzzleTemplate, DefinedVar, Symbol, BaseCondition, ExtraCondition, Query
+from template import PuzzleTemplate, Variable, Symbol, BaseCondition, ExtraCondition, Query
 
 
 puzzle_template = PuzzleTemplate(
-    defined_vars={
-        "p_num": DefinedVar(type="int", domain="[5, 12]"),
-        "sub_num": DefinedVar(type="int", domain="[p_num // 2, p_num // 1.5]")
-    },
-    derived_vars={
-        "names": "generate_letters(p_num)",
-        "name_desc": "'、'.join(names)"
+    variables={
+        "p_num": Variable(type="int", domain="[5, 12]"),
+        "sub_num": Variable(type="int", domain="[p_num // 2, p_num // 1.5]"),
+        "names": Variable(formula="generate_letters(p_num)"),
+        "name_desc": Variable(formula="'、'.join(names)")
     },
     symbols={
         "events": Symbol(init="[names]", type="Bool")
@@ -49,7 +47,6 @@ puzzle_template = PuzzleTemplate(
     },
     desc="在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}"
 )
-
 
 
 json_data = puzzle_template.model_dump_json(indent=4)  # 转换为 JSON

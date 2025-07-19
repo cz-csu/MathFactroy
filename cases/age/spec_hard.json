@@ -1,51 +1,66 @@
 {
-    "defined_vars": {
-        "child_num": {
-            "type": "int",
-            "domain": "[6, 12]"
-        }
+  "vars": {
+    "child_num": {
+      "type": "int",
+      "domain": "[6, 12]"
     },
-    "derived_vars": {
-        "names": "get_faker(child_num, 'name')"
+    "names": {
+      "formula": "get_faker(child_num, 'name')"
+    }
+  },
+  "symbols": {
+    "child_s": {
+      "source": [
+        "names"
+      ],
+      "attr": [
+        "gender",
+        "age_rank"
+      ],
+      "type": [
+        "bool",
+        "int"
+      ],
+      "desc": [
+        "{_sym[0]}的性别是{'男' if _value else '女'}",
+        "{_sym[0]}的年龄排行是{_value}"
+      ]
+    }
+  },
+  "conditions": {
+    "age_rank_value": {
+      "formula": "And([x == idx for idx, x in enumerate(child_s.get('age_rank'))])",
+      "desc": "从大到小是{names}"
     },
-    "defined_symbols": {
-        "child_s": {
-            "init": ["names"],
-            "attr": ["gender", "age_rank"],
-            "type": ["bool", "int"],
-            "desc": ["{_sym[0]}的性别是{'男' if _value else '女'}", "{_sym[0]}的年龄排行是{_value}"]
-        }
+    "e1": {
+      "source": [
+        "names",
+        "range(1, child_num)",
+        "[False, True]"
+      ],
+      "domain": "[child_num // 3, child_num // 2]",
+      "formula": "Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') > child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1]",
+      "desc": "{_sym[0]}有{_sym[1]}个{'弟弟' if _sym[2] else '妹妹'}；"
     },
-    "derived_symbols": {
-    },
-    "base_conditions": {
-        "age_rank_value": {
-            "formula": "And([x == idx for idx, x in enumerate(child_s.get('age_rank'))])",
-            "desc": "从大到小是{names}"
-        }
-    },
-    "extra_conditions": {
-        "e1": {
-            "init": ["names", "range(1, child_num)", "[False, True]"],
-            "domain":"[child_num // 3, child_num // 2]",
-            "formula": "Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') > child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1]",
-            "desc": "{_sym[0]}有{_sym[1]}个{'弟弟' if _sym[2] else '妹妹'}；"
-        },
-        "e2": {
-            "init": ["names", "range(1, child_num)", "[False, True]"],
-            "domain":"[child_num // 3, child_num // 2]",
-            "formula": "Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') < child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1]",
-            "desc": "{_sym[0]}有{_sym[1]}个{'哥哥' if _sym[2] else '姐姐'}；"
-        }
-    },
-    "pick_one_solution": true,
-    "query": {
-        "q1": {
-            "desc": "从以上情况可以得出，这{child_num}个孩子的性别分别是什么？",
-            "ans_formula": "to_unique([[get_value(_model, child_s[p].get('gender')) for p in names ] for _model in _solutions])",
-            "ans_text": "'\\n'.join([','.join(['男' if i else '女' if i == False else '任意' for i in item]) for item in _ans])",
-            "ans_assertion": "len(_ans) <= 5"
-        }
-    },
-    "desc": "有一个大家庭，父母共养有{child_num}个子女，从大到小分别是{','.join(names)}，这{child_num}个孩子的情况是这样的：{e1}{e2}。{query}"
+    "e2": {
+      "source": [
+        "names",
+        "range(1, child_num)",
+        "[False, True]"
+      ],
+      "domain": "[child_num // 3, child_num // 2]",
+      "formula": "Sum([If(And(child_s[cname].get('gender') == _sym[2], child_s[cname].get('age_rank') < child_s[_sym[0]].get('age_rank')), 1, 0) for cname in names]) == _sym[1]",
+      "desc": "{_sym[0]}有{_sym[1]}个{'哥哥' if _sym[2] else '姐姐'}；"
+    }
+  },
+  "pick_one_solution": true,
+  "query": {
+    "q1": {
+      "desc": "从以上情况可以得出，这{child_num}个孩子的性别分别是什么？",
+      "ans_formula": "to_unique([[get_value(_model, child_s[p].get('gender')) for p in names ] for _model in _solutions])",
+      "ans_text": "'\\n'.join([','.join(['男' if i else '女' if i == False else '任意' for i in item]) for item in _ans])",
+      "ans_assertion": "len(_ans) <= 5"
+    }
+  },
+  "desc": "有一个大家庭，父母共养有{child_num}个子女，从大到小分别是{','.join(names)}，这{child_num}个孩子的情况是这样的：{e1}{e2}。{query}"
 }

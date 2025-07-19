@@ -2,8 +2,8 @@ from typing import List, Dict, Union, Optional
 from pydantic import BaseModel, model_validator, GetCoreSchemaHandler
 from pydantic_core import core_schema
 
-class DefinedVar(BaseModel):
-    """Base class for defining variables in puzzles.
+class Variable(BaseModel):
+    """Unified class for defining variables in puzzles.
 
     This class supports two mutually exclusive ways of defining variables:
     
@@ -69,23 +69,23 @@ class DefinedSymbol(BaseModel):
 
     This class provides the fundamental structure for creating basic symbol elements in puzzles.
 
-    Note: The base data structure is a dictionary, where the keys are the symbol names (or tuples when len(init) > 1) and the values are the Z3 symbols.
+    Note: The base data structure is a dictionary, where the keys are the symbol names (or tuples when len(source) > 1) and the values are the Z3 symbols.
 
     If only the list of Z3 symbols are needed, use `<dict_name>.to_list()` or `list(<dict_name>)` method to convert the dictionary values to a list.
     """
 
-    init: List[str]
+    source: List[str]
     """Initialization expressions for the symbol, serving as primary keys.
 
     Examples:
         - When length is 1: The primary key is a string.
 
-          Example: init = ["children"] with children = ["Alice", "Bob"] will generate two symbols 
+          Example: source = ["children"] with children = ["Alice", "Bob"] will generate two symbols 
           with primary keys "Alice" and "Bob".
           
         - When length > 1: The primary key is a tuple.
         
-          Example: init = ["children", "adults"] with children = ["Alice", "Bob"], adults = ["Chris"]
+          Example: source = ["children", "adults"] with children = ["Alice", "Bob"], adults = ["Chris"]
           will generate symbols with primary keys ("Alice", "Chris") and ("Bob", "Chris").
     """
 
@@ -131,8 +131,8 @@ class DefinedSymbol(BaseModel):
                 - The format of ``desc`` does not match the presence of ``attr``.
 
         Examples:
-            >>> DefinedSymbol(init=["A"], attr=["color"], type="Str")  # Raises ValueError
-            >>> DefinedSymbol(init=["A"], desc=["desc1", "desc2"])  # Raises ValueError
+            >>> DefinedSymbol(source=["A"], attr=["color"], type="Str")  # Raises ValueError
+            >>> DefinedSymbol(source=["A"], desc=["desc1", "desc2"])  # Raises ValueError
         """
         attr = values.get('attr')
         type_val = values.get('type')
@@ -156,14 +156,14 @@ class DefinedSymbol(BaseModel):
 class DerivedSymbol(BaseModel):
     """Class defining rules for generating derived symbols from existing ones.
     
-    The derivation works by first randomly selecting a number of values from the `init` list and creating new symbols with the selected values.
+    The derivation works by first randomly selecting a number of values from the `source` list and creating new symbols with the selected values.
 
     Selection Process (before optimization):
     
     1. For each domain (total count specified by ``domain``):
         a. For each dimension (count specified by ``dim``):
-            i. For each data source in ``init``:
-                - Select ``amount[k]`` items from ``init[k]`` following ``order`` and ``init_cond`` rules
+            i. For each data source in ``source``:
+                - Select ``amount[k]`` items from ``source[k]`` following ``order`` and ``duplicate`` rules
         b. Verify dimension-level conditions (``dim_cond`` and custom conditions with scope='dim')
     2. Verify domain-level conditions (``domain_cond`` and custom conditions with scope='domain')
 
@@ -172,7 +172,7 @@ class DerivedSymbol(BaseModel):
     .. code-block:: python
 
         "max_num": {
-            "init": ["range(p_num)", "range(2, 11)"],
+            "source": ["range(p_num)", "range(2, 11)"],
             "domain": "3",
             "custom_cond": [{
                 "scope": "domain",
@@ -189,7 +189,7 @@ class DerivedSymbol(BaseModel):
 
     - Each symbol has 1 dimension (default ``dim = 1``)
 
-    - Each dimension uses 2 data sources (``len(init) = 2``)
+    - Each dimension uses 2 data sources (``len(source) = 2``)
 
     - The first source provides integers from 0 to ``p_num - 1``
 
@@ -200,7 +200,7 @@ class DerivedSymbol(BaseModel):
     - Applies custom domain-level constraint on the selected values
     """
 
-    init: List[str]
+    source: List[str]
     """Data sources for the selection. 
 
     Each element must be a string representing either:
@@ -219,7 +219,7 @@ class DerivedSymbol(BaseModel):
         - None: Select exactly 1 item from each source (default)
 
     Note:
-        - Length must match ``init``
+        - Length must match ``source``
 
         - Each value must be a string (literal or variable name)
     """
@@ -237,10 +237,10 @@ class DerivedSymbol(BaseModel):
         All True (order matters for all sources)
 
     Note:
-        Length must match ``init``
+        Length must match ``source``
     """
 
-    init_cond: Optional[List[bool]] = None
+    duplicate: Optional[List[bool]] = None
     """Selection repetition rules per data source during selection.
     
     Controls whether duplicates are allowed:
@@ -253,7 +253,7 @@ class DerivedSymbol(BaseModel):
         All False (no duplicates allowed)
 
     Note:
-        Length must match ``init``
+        Length must match ``source``
     """
 
     domain: Optional[str] = None
@@ -291,13 +291,13 @@ class DerivedSymbol(BaseModel):
     """Inter-dimensional constraints (list of conditions).
 
     Example: 
-        - [[0, 1], [2]] means values from `init[0]` and `init[1]` cannot be identical at the same time AND values from `init[2]` cannot be identical.
+        - [[0, 1], [2]] means values from `source[0]` and `source[1]` cannot be identical at the same time AND values from `source[2]` cannot be identical.
 
     Note: 
         - Cannot contain duplicate indices.
 
     Default: 
-        - [[0, 1, ..., `len(init)`]] (i.e., all selections must be different in at least one source).
+        - [[0, 1, ..., `len(source)`]] (i.e., all selections must be different in at least one source).
     """
 
     custom_cond: Optional[list] = []
@@ -305,11 +305,11 @@ class DerivedSymbol(BaseModel):
     
     - scope: Application level ('domain'/'dim')
 
-    - fields: List of field indices from init
+    - fields: List of field indices from source
 
     - constraint: Constraint logic expression. Must be a valid Python lambda function string. 
-        - When scope="domain", the input is a 4-dimensional list, where the selected values can be fetched by `l[domain_index][dim_index][init_index (in 'fields')][amount_index]`.
-        - When scope="dim", the input is a 3-dimensional list, where the selected values can be fetched by `l[dim_index][init_index (in 'fields')][amount_index]`.
+        - When scope="domain", the input is a 4-dimensional list, where the selected values can be fetched by `l[domain_index][dim_index][source_index (in 'fields')][amount_index]`.
+        - When scope="dim", the input is a 3-dimensional list, where the selected values can be fetched by `l[dim_index][source_index (in 'fields')][amount_index]`.
     """
 
     formula: Optional[str] = None
@@ -347,7 +347,7 @@ class BaseCondition(BaseModel):
 class ExtraCondition(BaseCondition):
     """Extended constraints with multi-dimensional parameters."""
 
-    init: Optional[list] = None
+    source: list
     """Data sources (same format as DerivedSymbol)."""
 
     amount: Optional[list] = None
@@ -356,7 +356,7 @@ class ExtraCondition(BaseCondition):
     order: Optional[List[bool]] = None
     """Permutation configuration (default all True)."""
 
-    init_cond: Optional[List[bool]] = None
+    duplicate: Optional[List[bool]] = None
     """Repetition rule configuration (default all False)."""
 
     domain: Optional[str] = None
@@ -432,11 +432,11 @@ class QuerySelectionBase(QueryBase):
 class QuerySelectionTemplate(BaseModel):
     """Template for multiple-choice options.
     
-    The option generation process works by randomly selecting a number of values from the `init` list to create options.
+    The option generation process works by randomly selecting a number of values from the `source` list to create options.
     """
 
-    init: list
-    """Data source. (Same format as DerivedSymbol.init)"""
+    source: list
+    """Data source. (Same format as DerivedSymbol.source)"""
 
     amount: Optional[list] = None
     """Number of selections per source. (Same format as DerivedSymbol.amount)"""
@@ -444,7 +444,7 @@ class QuerySelectionTemplate(BaseModel):
     order: Optional[List[bool]] = None
     """Permutation configuration (default first dimension False, others True)."""
 
-    init_cond: Optional[List[bool]] = None
+    duplicate: Optional[List[bool]] = None
     """Repetition rule configuration. (default all False)"""
 
     cond: str = 'any'
@@ -500,11 +500,8 @@ class Query(QueryBase):
 class PuzzleTemplate(BaseModel):
     """Main puzzle template structure integrating all components."""
 
-    defined_vars: Dict[str, DefinedVar]
-    """Dictionary of base variable definitions (name: definition)."""
-
-    derived_vars: Optional[Dict[str, str]] = None
-    """Dictionary of derived variable calculation rules (name: formula)."""
+    vars: Dict[str, Variable]
+    """Dictionary of variable definitions (name: definition)."""
 
     custom_operator: Optional[Dict[str, str]] = None
     """Dictionary of custom operators.
@@ -516,17 +513,11 @@ class PuzzleTemplate(BaseModel):
     Example: {"double": "lambda x: x * 2", "reformat": "customs/mathexpr_generator.py"}
     """
 
-    defined_symbols: Dict[str, DefinedSymbol]
-    """Dictionary of base symbol definitions."""
+    symbols: Optional[Dict[str, Union[DefinedSymbol, DerivedSymbols, DerivedSymbol]]] = None
+    """Dictionary of symbol definitions (name: definition)."""
 
-    derived_symbols: Optional[Dict[str, Union[DerivedSymbol, DerivedSymbols]]] = None
-    """Dictionary of derived symbol rules (direct or nested templates)."""
-
-    base_conditions: Dict[str, BaseCondition]
-    """Dictionary of base constraints."""
-
-    extra_conditions: Dict[str, ExtraCondition]
-    """Dictionary of extended constraints."""
+    conditions: Dict[str, Union[BaseCondition, ExtraCondition]]
+    """Dictionary of conditions."""
 
     calc_solution: bool = True
     """Whether to compute solutions (default True)."""
@@ -549,7 +540,7 @@ class PuzzleTemplate(BaseModel):
     optimize: Optional[Optimize] = None
     """Optimization target (for optimization problems only)."""
 
-    query: Dict[str, Union[QuerySelectionWithMultipleTemplates, QuerySelectionWithSingleTemplate, Query]]
+    query: Optional[Dict[str, Union[QuerySelectionWithMultipleTemplates, QuerySelectionWithSingleTemplate, Query]]] = None
     """Dictionary of question definitions."""
 
     desc: str

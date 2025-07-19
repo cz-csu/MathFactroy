@@ -45,12 +45,11 @@ With PuzzleClone, you can batch produce puzzles with all the above parameters mo
 
 ## Step 2: Constructing a specification file
 PuzzleClone's specifications files are organized using a carefully designed domain-specific language (DSL) that is capable of controling the generation workflow in a detailed and accurate way. In this section, we won't introduce all the components here. To automatically generate puzzles based on the above seed puzzle, we only need to use the following fields:
-- `defined_vars`: Native parameters in puzzles that can be varied during the generation. E.g., the number of all students and selected students.
-- `derived_vars`: Variables that can be derived from internal operators or `defined_vars`. E.g., the names of the students
+- `variables`: All parameters in puzzles, including both native and derived variables. E.g., the number of all students, selected students, and any variables derived from them.
 - `defined_symbols`: Symbols representing the unknown values in the puzzle
 
 {
-    "defined_vars": {
+    "variables": {
         "p_num": {
             "type": "int",
             "domain": "[6, 12]"
@@ -58,11 +57,13 @@ PuzzleClone's specifications files are organized using a carefully designed doma
         "select_num": {
             "type": "int",
             "domain": "[p_num // 2 - 1, p_num // 2 + 1]"
+        },
+        "names": {
+            "formula": "generate_letters(p_num)"
+        },
+        "name_desc": {
+            "formula": "'、'.join(names)"
         }
-    },
-    "derived_vars": {
-        "names": "generate_letters(p_num)",
-        "name_desc": "'、'.join(names)"
     },
     "defined_symbols": {
         "events": {
