@@ -72,7 +72,7 @@
     }
   },
   "max_solution": 400,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "根据题干所述, {'、'.join(query_students)}这{len(query_students)}人的年龄次序(由大到小)有多少种可能？",
       "ans_formula": "to_unique([[si[0] for si in sorted([(p, get_value(_model, stu_s[p].get('age_rank'))) for p in query_students], key=lambda x: x[1])] for _model in _solutions])",

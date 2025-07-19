@@ -31,7 +31,7 @@ optimize:
     * (v['pos'] - floor), up_penalty * (floor - v['pos'])), (floor - 1) * up_penalty,
     If(floor <= v['pos'], down_penalty * (v['pos'] - floor), up_penalty * (floor -
     v['pos'])))  for floor, count in counts.items()])
-query:
+queries:
   q1:
     desc: 电梯停在哪一层（有些人可以不乘电梯而直接走楼梯）可以使{p_num}个人的不满意总分最小？
     ans_formula: get_value(_solutions, v['pos'])
@@ -43,4 +43,4 @@ query:
     ans_text: _ans
     ans_assertion: 'True'
 desc: 一幢{f_num}层的大楼有一部电梯停在第一层，它一次最多能容纳{p_num}人，且只能在第二层至第{f_num}层中的某一层停一次。对于每个人来说：往下走一层楼梯感到{down_penalty}分​​
-  不满意，往上走一层感到{up_penalty}分​​不满意。现在有{p_num}人在第一层，已知{count_desc}。问：{query}
+  不满意，往上走一层感到{up_penalty}分​​不满意。现在有{p_num}人在第一层，已知{count_desc}。问：{queries}

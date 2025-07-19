@@ -108,7 +108,7 @@ conditions:
     formula: And([Implies(p_s[c].get('mother') == _ind[0][0], Or(p_s[c].get('father')
       == _ind[1][0], p_s[c].get('father') == _ind[1][1])) for c in children])
     desc: "{_sym[0][0]}只可能与{_sym[1][0]}或{_sym[1][1]}是一家；"
-query:
+queries:
   q1:
     desc: 请问，{children[query_child]}的{'爸爸' if query_parent else '妈妈'}是谁？
     ans_formula: to_unique([(fathers if query_parent else mothers)[get_value(_model,
@@ -117,4 +117,4 @@ query:
     ans_text: _ans[0]
     ans_assertion: len(_ans) == 1
 desc: 有{family_num}户人家，每家有一个孩子，他们的名字是：{'、'.join(children)}。孩子的爸爸是{'、'.join(fathers)}；妈妈是{'、'.join(mothers)}。对于这{family_num}家人，已知：{conditions}
-  {query}
+  {queries}

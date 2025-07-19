@@ -31,7 +31,7 @@ conditions:
     domain: "[1, 1]"
     formula: "[height_s[_sym[0]] == max_height]"
     desc: 全队最高的是{_sym[0]}；
-query:
+queries:
   q1:
     desc: 除了以下哪项外，其余各项都能从上述信息推出？
     opt_num: 4

@@ -110,7 +110,7 @@ conditions:
       fields:
       - 0
       - 1
-query:
+queries:
   q1:
     desc: 住中间房间的人是谁？
     ans_formula: to_unique([[p for p in names if get_value(_model, p_s[p].get('room'))

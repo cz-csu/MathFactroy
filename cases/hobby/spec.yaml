@@ -65,7 +65,7 @@ conditions:
     domain: "[1, p_num * 2]"
     formula: is_not_in[(_sym[0][0], _sym[0][1])] == True
     desc: 所有的{_sym[0][0]}爱好者都不爱好{_sym[0][1]};
-query:
+queries:
   q1:
     desc: 如果上述结论都是真实的，则以下哪项不一定为真？
     opt_num: 5
@@ -112,4 +112,4 @@ query:
       _opt[0][2])] if _opt[2][0] else is_in[(_opt[0][0], _opt[0][2])]) == False
     opt_text: 一个{_opt[0][0]}爱好者，{'既' if _opt[1][0] else '既不'}爱好{_opt[0][1]}，{'又' if
       _opt[2][0] else '又不'}爱好{_opt[0][2]}
-desc: "某社区对居民的业余爱好进行了调查，得出了以下结论：{e1} {e2} {e3} {query}\n"
+desc: "某社区对居民的业余爱好进行了调查，得出了以下结论：{e1} {e2} {e3} {queries}\n"

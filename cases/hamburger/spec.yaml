@@ -74,7 +74,7 @@ conditions:
     formula: And([Sum([If(buy[(p, f)], 1, 0) for f in food]) == _sym[1][0] for p in
       _sym[0]])
     desc: 如果{_sym[0][0]}和{_sym[0][1]}各买了{_sym[1][0]}种食品，
-query:
+queries:
   q1:
     desc: 则以下哪项一定为真？
     opt_num: 4

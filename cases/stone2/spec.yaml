@@ -36,7 +36,7 @@ conditions:
       + _sym[0][i-1] for i in range(p_num) for j in range(round_num)])
     desc: 游戏开始时，{','.join(['第' + str(i + 1) + '个人给第' + str((i + 1) % p_num + 1) +
       '个人' + str(_sym[0][i]) + '颗石子' for i in range(p_num)])}，....
-query:
+queries:
   q1:
     desc: 则游戏前，每个人各有几颗石子？用逗号分隔输出每个人的石子数。
     ans_formula: "[get_value(_solutions[0], num[(n, rounds[0])]) for n in names]"

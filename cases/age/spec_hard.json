@@ -54,7 +54,7 @@
     }
   },
   "pick_one_solution": true,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "从以上情况可以得出，这{child_num}个孩子的性别分别是什么？",
       "ans_formula": "to_unique([[get_value(_model, child_s[p].get('gender')) for p in names ] for _model in _solutions])",
@@ -62,5 +62,5 @@
       "ans_assertion": "len(_ans) <= 5"
     }
   },
-  "desc": "有一个大家庭，父母共养有{child_num}个子女，从大到小分别是{','.join(names)}，这{child_num}个孩子的情况是这样的：{e1}{e2}。{query}"
+  "desc": "有一个大家庭，父母共养有{child_num}个子女，从大到小分别是{','.join(names)}，这{child_num}个孩子的情况是这样的：{e1}{e2}。{queries}"
 }

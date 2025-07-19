@@ -86,7 +86,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请问，第{q_month + 1}个月时，{','.join(names)}的{'儿子' if q_gender else '女儿'}都在谁家度假？用逗号分隔依次输出所在家的名字。",
       "ans_formula": "to_unique([[([n for n in names if get_value(_model, hold[(n, months[q_month])].get('boy' if q_gender else 'girl')) == p])[0]  for p in range(p_num)] for _model in _solutions])",

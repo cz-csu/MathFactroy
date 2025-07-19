@@ -33,7 +33,7 @@ vars:
     formula: 'generate_random_list(p_num, ''int'', [1, 7], [f"lambda l: len(l) ==
       len(to_unique(l))"], [[1, v] for v in workdays])'
 calc_solution: false
-query:
+queries:
   q1:
     desc: 则在这段时间内，替补护士{nurses[-1]}需要代班几天？
     ans_formula: count_substitute_days([start_year, start_month, start_day], end_date,

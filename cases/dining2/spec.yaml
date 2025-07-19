@@ -43,7 +43,7 @@ conditions:
       \ if _sym[1][1] < 0 else '右边' if _sym[1][1] < pair_num else '对面'}{'第' + str(abs(_sym[1][1]))\
       \ +'位置上' if _sym[1][1] != -1 and _sym[1][1] != 1 and _sym[1][1] != pair_num\
       \ else ''}的一位{'先生' if _sym[2][0] else '女士'}。"
-query:
+queries:
   q1:
     desc: 问哪对夫妇在安排座位时被隔开了：
     ans_formula: to_unique([[i for i in range(pair_num) if (get_value(_model, p_s[i
@@ -52,4 +52,4 @@ query:
     ans_text: names[_ans[0]] + '夫妇'
     ans_assertion: len(_ans) == 1
 desc: 某日，{pair_num}对夫妇来吃饭，他们分别是{'、'.join([x + '夫妇' for x in names])}。用餐时，他们{pair_num
-  * 2}人均匀地坐在一张圆桌旁，且只有一对夫妇是被隔开的，现已知{e1} {query}
+  * 2}人均匀地坐在一张圆桌旁，且只有一对夫妇是被隔开的，现已知{e1} {queries}

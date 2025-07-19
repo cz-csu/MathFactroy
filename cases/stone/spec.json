@@ -67,7 +67,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "根据以上条件，你知道这矿石是什么吗？",
       "ans_formula": "get_p(get_TF_events_for_each_solution(stones_s, _solutions, True), 'stones')",

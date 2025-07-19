@@ -37,7 +37,7 @@ conditions:
     desc: "{'如果' if _sym[3][0] == 'implies' else '或者'}{_sym[0][0]}{'不' if _sym[2][0]\
       \ == 'neq' else ''}是{jobs[_sym[1][0]]}，{'那么' if _sym[3][0] == 'implies' else\
       \ '或者'}{_sym[0][1]}{'不' if _sym[2][1] == 'neq' else ''}是{jobs[_sym[1][1]]};"
-query:
+queries:
   q1:
     desc: 以下哪项如果为真，可得出“{names[query_p]}是{jobs[query_job]}”的结论？
     opt_num: 4

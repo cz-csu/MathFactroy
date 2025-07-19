@@ -38,7 +38,7 @@ conditions:
         item in l]) '
     formula: num[names[_sym[0]]] <= _sym[1]
     desc: "{names[_sym[0]]}种奖品不超过{_sym[1]}个，"
-query:
+queries:
   q1:
     desc: 在钱全部用完的情况下,购买方案有几种？
     ans_formula: len(_solutions)

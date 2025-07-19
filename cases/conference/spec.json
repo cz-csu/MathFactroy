@@ -78,7 +78,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请问，{names[query_index]}拿着的{'、'.join(supplies)}分别是谁的？用逗号分隔输出对应的人名，如小红，小李，……。",
       "ans_formula": "[names[get_value(_solutions[0], hold[(names[query_index], s)])] for s in supplies]",

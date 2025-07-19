@@ -25,7 +25,7 @@ conditions:
     desc: ({_index + 1})若{'不' if _sym[2] == 'neq' else ''}是{_sym[0]}的倍数,则它就是{_sym[1]
       * 10}~{_sym[1] * 10 + 9}中的数;
 max_solution: 1
-query:
+queries:
   q1:
     desc: 求{name}家的门牌号码?
     ans_formula: get_value(_solutions[0], num['v'])

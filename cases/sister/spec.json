@@ -50,7 +50,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "如果{names[-1]}的话是真话，请问{'、'.join(names)}的妹妹分别是谁？",
       "ans_formula": "to_unique([[names2[ind] for ind in get_value(_model, names_s)] for _model in _solutions])",

@@ -63,7 +63,7 @@ conditions:
     formula: Implies(elected[_sym[0][0]] == _sym[1][0], elected[_sym[0][1]] == _sym[2][0])
     desc: 若{_sym[0][0]}{'去' if _sym[1][0] else '不去'}，则{_sym[0][1]}{'去' if _sym[2][0]
       else '不去'}；
-query:
+queries:
   q1:
     desc: 那么哪些人出差了？
     ans_formula: to_unique([[p for p in names if get_value(_model, elected[p])] for

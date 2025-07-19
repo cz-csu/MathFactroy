@@ -45,7 +45,7 @@ conditions:
     formula: Sum([cal_group_num(vars[gid]) for gid in group_id]) == total_num * 2
     desc: 且要求每排的人数必须是连续的自然数，这样才能使后一排的人都站在前一排两人间的空挡处
 max_solution: 10
-query:
+queries:
   q1:
     desc: 那么，满足上述要求的排法共有几种？
     ans_formula: len(_solutions)

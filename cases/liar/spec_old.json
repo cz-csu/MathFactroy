@@ -35,7 +35,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "那么,这个俱乐部的{p_num}个成员中,总说谎话的有多少个？",
       "ans_formula": "sum([get_value(_solutions[0], v) for v in is_liar])",

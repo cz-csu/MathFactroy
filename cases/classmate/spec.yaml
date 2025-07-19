@@ -47,7 +47,7 @@ conditions:
       for p in names])) '
     desc: "{_sym[0]}{'和' if _sym[2] == 'neq' else '比'}{places[_sym[1]]}人{'不同岁' if\
       \ _sym[2] == 'neq' else '小' if _sym[2] == 'gt' else '大'}；"
-query:
+queries:
   q1:
     desc: 根据题干所述, 以下哪项是关于他们{stu_num}人的年龄次序(由大到小)的正确表述？
     opt_num: 4
@@ -61,4 +61,4 @@ query:
     opt_formula: sum([get_value(_model, stu_s[_opt[1][i]].get('age_rank')) == i for
       i in range(stu_num)]) == stu_num
     opt_text: "{'、'.join(_opt[1])}"
-desc: "{names_desc}是同班同学，住在同一宿舍。其中，{places_desc}。{e1} {query}"
+desc: "{names_desc}是同班同学，住在同一宿舍。其中，{places_desc}。{e1} {queries}"

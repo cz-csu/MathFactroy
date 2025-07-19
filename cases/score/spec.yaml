@@ -27,7 +27,7 @@ vars:
     formula: count_possible_scores(total_option_questions, correct_score, noresponse_score,
       incorrect_score, total_world_questions, per_scores, world_wrong_score)
 calc_solution: false
-query:
+queries:
   q1:
     desc: 则共有多少种不同的总分？
     ans_formula: score_num

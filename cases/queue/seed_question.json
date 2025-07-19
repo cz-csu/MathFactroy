@@ -1,6 +1,6 @@
 {
-  "query": "某校初三两个毕业班的学生和教师共100人一起在台阶上拍毕业照留念,摄影师要将其排列成前少后多的梯形队阵(排数>3),且要求各行的人数必须是连续的自然数,这样才能使后一排的人均站在前一排两人间的空挡处,那么,满足上述要求的排法有几种？",
   "answer": "2",
   "soltion": "",
-  "source": "/mnt/omni/datasets/math_competition_dataset/PDF2LATEX/OlympiadMathematics/download/【385本奥数竞赛类教辅汇总】/1~8年级希望数学少年俱乐部/2021希望数学少年俱乐部七年级【01 资源网：01zykk.com】.pdf"
+  "source": "/mnt/omni/datasets/math_competition_dataset/PDF2LATEX/OlympiadMathematics/download/【385本奥数竞赛类教辅汇总】/1~8年级希望数学少年俱乐部/2021希望数学少年俱乐部七年级【01 资源网：01zykk.com】.pdf",
+  "queries": "某校初三两个毕业班的学生和教师共100人一起在台阶上拍毕业照留念,摄影师要将其排列成前少后多的梯形队阵(排数>3),且要求各行的人数必须是连续的自然数,这样才能使后一排的人均站在前一排两人间的空挡处,那么,满足上述要求的排法有几种？"
 }

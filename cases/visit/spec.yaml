@@ -50,7 +50,7 @@ conditions:
     domain: "[1, 2]"
     formula: Implies(visit[_sym[0][0]], And(visit[_sym[0][1]], visit[_sym[0][2]]))
     desc: 若去{_sym[0][0]}，则{_sym[0][1]}、{_sym[0][2]}也必须去；
-query:
+queries:
   q1:
     desc: 参观团至多能去的城市是什么？
     ans_formula: to_unique([[p for p in places if get_value(_model, visit[p])] for

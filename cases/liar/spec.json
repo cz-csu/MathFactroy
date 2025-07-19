@@ -69,7 +69,7 @@
       "desc": "老师说：\\\"你们当中有{correct_speech_num}人说对了\\\"。"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请问{'、'.join(groups)}组各有多少人？请按组的顺序用逗号分隔输出。",
       "ans_formula": "to_unique([ [sum([get_value(_model, belong[p]) == g for p in names]) for g in range(group_num)] for _model in _solutions])",

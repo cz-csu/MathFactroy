@@ -45,7 +45,7 @@ conditions:
       == place_ids[i]]) == correct_per_id for i in range(p_num)])
     desc: 并且每个编号只有{correct_per_id}个人答对。
 max_solution: 1
-query:
+queries:
   q1:
     desc: 根据以上条件，你知道{','.join(place_ids)}分别是哪个市吗？
     ans_formula: to_unique([[places[v] for v in get_value(_model, vars)] for _model

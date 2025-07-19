@@ -56,7 +56,7 @@ conditions:
     - '1'
     formula: board[_sym[0][0]] == _sym[1][0]
     desc: 如果{_sym[0][0]}乘坐{_sym[1][0] + 1}号艇，
-query:
+queries:
   q1:
     desc: 以下哪项可能为真？
     opt_num: 5

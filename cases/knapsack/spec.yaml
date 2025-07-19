@@ -22,7 +22,7 @@ conditions:
 optimize:
   type: maximize
   formula: Sum([If(v[items[i]], price[i], 0) for i in range(item_num)])
-query:
+queries:
   q1:
     desc: 请问你能获得的最大价值是多少？
     ans_formula: _value

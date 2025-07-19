@@ -23,7 +23,7 @@
     }
   },
   "calc_solution": false,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "空格中应填的数是什么？",
       "ans_formula": "calc(blank_pos, params, max_dim)",

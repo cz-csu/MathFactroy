@@ -39,7 +39,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "求{name}家的门牌号码?",
       "ans_formula": "get_value(_solutions[0], num['v'])",

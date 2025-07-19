@@ -49,7 +49,7 @@
     "type": "{'minimize' if target_optimize_type else 'maximize'}",
     "formula": "Sum([Sum([(vars[var_id[i]] ** (j + 1)) * target_params[i][j] for j in range(target_dim)]) for i in range(num_vars)])"
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "空格中应填的数是什么？",
       "ans_formula": "initial if blank_pos == 0 else calc(initial, blank_pos, params, max_dim)",

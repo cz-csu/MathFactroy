@@ -54,7 +54,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "若所有年份均为平年，则这个人打工结束的那一天是哪一天（按MM/DD格式输出）？",
       "ans_formula": "get_value(_solutions[0], start_day_sym['x'])",

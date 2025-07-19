@@ -46,7 +46,7 @@ conditions:
     - range(1, p_num)
     formula: gen_event_count_condition(speeches_s, 'equal', _sym[0])
     desc: 国王让人把射中鹿的箭拿来，看了看，说：“你们{p_num}位将军的猜测，只有{_sym[0]}个人的话是真的。”
-query:
+queries:
   q1:
     desc: 请根据国王的话，判定以下哪项是真的？
     opt_num: 4
@@ -58,4 +58,4 @@ query:
     opt_formula: get_value(_model, _opt[0][0])
     opt_text: "{get_p(_opt[0][0], 'names')}射中此鹿。"
 desc: "古代一位国王和他的{name_desc} {p_num}位将军一同出外打猎，各人的箭上都刻有自己的姓氏。打猎中， 一只鹿中箭倒下，但不知是何人所射。{'，'.join(get_desc(speeches_s))}\
-  \ {e2} {query}\n"
+  \ {e2} {queries}\n"

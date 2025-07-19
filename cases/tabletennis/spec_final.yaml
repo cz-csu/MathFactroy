@@ -30,7 +30,7 @@ conditions:
     formula: And(pair_s[girls[_sym[1][0]]] != _sym[0][0], pair_s[girls[_sym[1][1]]]
       != _sym[0][1])
     desc: 第{_index + 1}盘对局情况是：{boys[_sym[0][0]]}和{girls[_sym[1][0]]}对{boys[_sym[0][1]]}和{girls[_sym[1][1]]}。
-query:
+queries:
   q1:
     desc: 请根据题干的条件，确定{'，'.join([g for g, q in zip(girls, query_pair_indices) if q])}的哥哥分别有多少种可能？请按顺序用逗号分隔输出每个人哥哥的所有可能数。
     ans_formula: "[len(to_unique([get_value(_model, pair_s[g]) for _model in _solutions]))\

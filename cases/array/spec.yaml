@@ -16,7 +16,7 @@ vars:
     formula: "[str(calc(i, params, max_dim)) if i != blank_pos else '___' for i in\
       \ range(p_num)]"
 calc_solution: false
-query:
+queries:
   q1:
     desc: 空格中应填的数是什么？
     ans_formula: calc(blank_pos, params, max_dim)

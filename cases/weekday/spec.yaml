@@ -100,7 +100,7 @@ conditions:
     formula: And(vars['day'] >= 0, vars['day'] < 7)
   correct_speech_cond:
     formula: Sum([If(item, 1, 0) for item in speeches_s]) == correct_num
-query:
+queries:
   q1:
     desc: "{'请问是谁？输出这个人的名字。' if correct_num == 1 else '请问是哪些人？用逗号分隔输出这些人的名字。'}"
     ans_formula: to_unique([[names[i] for i in range(p_num) if _model.evaluate(speeches_s[i])]

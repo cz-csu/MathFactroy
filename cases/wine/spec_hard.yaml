@@ -47,7 +47,7 @@ post_generation:
   post_gen_conditions:
     vol_cond:
       formula: 'And([wine_s[w].get(''volume'') == vol[i] for i, w in enumerate(wines)]) '
-query:
+queries:
   q1:
     desc: 哪{'一' if beer_num == 1 else '几'}个桶里装的是啤酒？（整桶卖）{'请用数字直接回答啤酒的容量。' if beer_num
       == 1 else '请用逗号分隔输出这些啤酒容量的数值。'}

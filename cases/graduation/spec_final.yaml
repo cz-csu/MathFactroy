@@ -35,7 +35,7 @@ conditions:
     - '2'
     formula: Implies(_sym[0][1], _sym[0][0])
     desc: 除非选派{get_p(_sym[0][0], 'names')}，否则不能选派{get_p(_sym[0][1], 'names')}。
-query:
+queries:
   q1:
     desc: 以下哪项可以是符合条件的人选？
     opt_num: 5
@@ -67,4 +67,4 @@ query:
     cond: all
     opt_formula: sum([get_value(_model, _opt[0][i]) for i in range(2)]) <= 1
     opt_text: "{get_p(_opt[0][0], 'names')}和{get_p(_opt[0][1], 'names')}"
-desc: "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{query}\n"
+desc: "在{p_num}个毕业生{name_desc}中，{base}。选派必须满足以下条件：\n{extra1}\n{extra2}\n{queries}\n"

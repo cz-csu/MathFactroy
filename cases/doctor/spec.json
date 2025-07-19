@@ -99,7 +99,7 @@
       "formula": "Sum(If(s, 1, 0) for s in speeches_s) == correct_num"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请你帮助病人分析一下：哪位医生是最好的？",
       "ans_formula": "to_unique([[p for p in dnames if all([get_value(_model, is_better[(p, p2)]) for p2 in dnames if p2 != p])] for _model in _solutions])",

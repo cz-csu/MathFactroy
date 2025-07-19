@@ -79,7 +79,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "父亲从{p_num}个儿子的对话中知道了这个有钱的儿子，并且借到了钱。你知道哪{'个' if sum([get_value(_solutions[0], names_s[p]) for p in names]) == 1 else '些'}儿子有钱吗？",
       "ans_formula": "to_unique([[p for p in names if get_value(_model, names_s[p])] for _model in _solutions])",

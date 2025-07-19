@@ -81,7 +81,7 @@
       "desc": "{get_p(_sym[0][0], 'names')}的课或者是第{_sym[1][0] + 1}天，或者是第{_sym[1][1] + 1}天；"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "如果{names[query_student]}的课安排在第{query_days[0] + 1}天，则以下哪个学生的课一定安排在第{query_days[1] + 1}天？",
       "opt_num": 4,

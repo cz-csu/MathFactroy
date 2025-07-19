@@ -55,7 +55,7 @@ conditions:
     desc: "{'同时，' if _index > 0 else ''}这{exam_num}门科目中的某门考试只有发挥{'' if _sym[0][0]\
       \ else '不'}正常的人{'' if _sym[0][1] else '没有'}通过；"
 max_solution: 500
-query:
+queries:
   q1:
     desc: 请问{'哪个' if num_performed_well == 1 else '哪些'}人是发挥正常的人？
     ans_formula: to_unique([[p for p in names if get_value(_model, performed_well[p])]

@@ -190,7 +190,7 @@
     }
   },
   "max_solution": 200,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请问：喝{drinks[query_idx]}的是哪位小姐？",
       "ans_formula": "to_unique([[n for n in names if get_value(_model, p_s[n].get('drink')) == query_idx][0] for _model in _solutions])",

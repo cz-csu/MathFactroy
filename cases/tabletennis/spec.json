@@ -40,7 +40,7 @@
       "desc": "第{_index + 1}盘对局情况是：{boys[_sym[0][0]]}和{girls[_sym[1][0]]}对{boys[_sym[0][1]]}和{girls[_sym[1][1]]}。"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请根据题干的条件，确定以下哪项为真？",
       "opt_num": 4,
@@ -57,5 +57,5 @@
       "opt_text": "{','.join([boys[_opt[1][i]] + '和' + girls[i] for i in range(pair_num)])}各是兄妹。"
     }
   },
-  "desc": "{'、'.join(boys)} {pair_num}个男同学各有一个妹妹，这天，{pair_num * 2}个人一起打乒乓球，举行的是男女混合双打，并且规定，兄妹两人不搭伴。{e1} {query}"
+  "desc": "{'、'.join(boys)} {pair_num}个男同学各有一个妹妹，这天，{pair_num * 2}个人一起打乒乓球，举行的是男女混合双打，并且规定，兄妹两人不搭伴。{e1} {queries}"
 }

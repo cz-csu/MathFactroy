@@ -31,7 +31,7 @@ conditions:
   extra2:
     formula: "[Implies(names_s[names[i]], Not(speeches_s[i])) for i in range(p_num)]"
     desc: 且打破花瓶那{broken_vase_num}个孩子一定在撒谎
-query:
+queries:
   q1:
     desc: 请问，他们中到底谁打碎了花瓶？{'请用逗号分隔输出孩子的名字。' if broken_vase_num > 1 else ''}
     ans_formula: get_p(get_TF_events_for_each_solution(names_s, _solutions, True),

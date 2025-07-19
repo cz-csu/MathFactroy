@@ -65,7 +65,7 @@ conditions:
       - 0
       constraint: 'lambda l:  all([students[item2[0][0][0]] != item1[0][0] for item1
         in e1.data for item2 in l])'
-query:
+queries:
   q1:
     desc: 如果题干的断定为真，则去{cities[query_city]}的人中不可能同时包含哪两位？
     opt_num: 4
@@ -79,4 +79,4 @@ query:
     opt_text: "{_opt[0][0]}和{_opt[0][1]}"
 desc: "{local_student_num}个中国学生{'、'.join(students[:local_student_num])}和{student_num\
   \ - local_student_num}位外国留学生{'、'.join(students[local_student_num:student_num])}暑假外出旅游。可供选择的旅游地有{'、'.join(cities)}。已经知道：{conditions}\
-  \ {query}"
+  \ {queries}"

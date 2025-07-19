@@ -66,7 +66,7 @@
     }
   },
   "max_solution": 2000,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "根据题干所述, 以下哪项是关于他们{stu_num}人的年龄次序(由大到小)的正确表述？",
       "opt_num": 5,
@@ -83,5 +83,5 @@
       "opt_text": "{'、'.join(_opt[1])}"
     }
   },
-  "desc": "{names_desc}是同班同学，住在同一宿舍。其中，{places_desc}。{e1} {query}"
+  "desc": "{names_desc}是同班同学，住在同一宿舍。其中，{places_desc}。{e1} {queries}"
 }

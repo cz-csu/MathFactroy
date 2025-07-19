@@ -40,7 +40,7 @@ conditions:
     desc: 第{_index + 1}次，{_sym[0]}给其余所有人的糖豆数分别等于其余每人现在各有的糖豆数{'的' + str(_sym[1] - 1)
       + '倍' if _sym[1] > 2 else ''}{'加' + str(_sym[2]) + '颗' if _sym[2] > 0 else '少'
       + str(-_sym[2]) + '颗' if _sym[2] < 0 else ''}；
-query:
+queries:
   q1:
     desc: 原来{name_desc}各有糖豆多少粒？将对应的数用逗号分隔输出。
     ans_formula: "[get_value(_solutions[0], num[(n, steps[0])]) for n in names]"

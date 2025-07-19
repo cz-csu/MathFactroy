@@ -76,7 +76,7 @@
     }
   },
   "max_solution": 500,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请问{'哪个' if num_performed_well == 1 else '哪些'}人是发挥正常的人？",
       "ans_formula": "to_unique([[p for p in names if get_value(_model, performed_well[p])] for _model in _solutions])",

@@ -60,7 +60,7 @@
     }
   },
   "max_solution": 10,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "那么，满足上述要求的排法共有几种？",
       "ans_formula": "len(_solutions)",

@@ -37,7 +37,7 @@ conditions:
     formula: gen_event_count_condition(speeches_s, 'equal', _sym[0])
     desc: 以上说法中有{_sym[0]}句话说对了
 max_solution: 1
-query:
+queries:
   q1:
     desc: 请问，他们中到底谁做对了？
     ans_formula: get_p(get_TF_events_for_each_solution(names_s, _solutions, True),

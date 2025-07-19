@@ -45,7 +45,7 @@ conditions:
   teacher_condition:
     formula: gen_multi_event_count_condition(speech_s, 'wc', correct_num)
     desc: "{student_num}人判断满足：{correct_num_desc}"
-query:
+queries:
   q1:
     desc: 根据以上条件，你知道这矿石是什么吗？
     ans_formula: get_p(get_TF_events_for_each_solution(stones_s, _solutions, True),

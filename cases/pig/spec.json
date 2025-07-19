@@ -49,7 +49,7 @@
       "formula": "Or([And([ pigs[pig_id[pig_pair[0]]] + pigs[pig_id[pig_pair[1]]] == perm[idx] for idx, pig_pair in enumerate(pair_indices[:-1]) ]) for perm in remaining_pair_weight_sum_combinations])"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "那么，这两头猪中重量较重那头有多重？",
       "ans_formula": "to_unique([pair_max(get_value(_model, pigs[pig_id[p_num - 2]]), get_value(_model, pigs[pig_id[p_num - 1]])) for _model in _solutions])",
@@ -57,5 +57,5 @@
       "ans_assertion": "len(_ans) == 1"
     }
   },
-  "desc": "有{p_num}头猪，这{p_num}头猪的重量都是整千克数，把这{p_num}头猪两两合称体重，共称{pair_num - 1}次，分别是{'、'.join([str(i) for i in remaining_pair_weight_sum])}，其中有两头猪没有一起称过。{query}"
+  "desc": "有{p_num}头猪，这{p_num}头猪的重量都是整千克数，把这{p_num}头猪两两合称体重，共称{pair_num - 1}次，分别是{'、'.join([str(i) for i in remaining_pair_weight_sum])}，其中有两头猪没有一起称过。{queries}"
 }

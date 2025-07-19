@@ -82,7 +82,7 @@
       "desc": "如果某名医生负责治疗1名儿童患者，那么他必须负责与这个患儿性别相同的1名成人患者的治疗工作；"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "根据上面的条件，以下哪项肯定为真？",
       "opt_num": 4,
@@ -131,5 +131,5 @@
       "opt_text": "{(doctors[_opt[0][0]] + '至少负责治疗一名' + ('男' if _opt[1][0] else '女') + '性患者') if _opt[2][0] else (doctors[_opt[0][0]] + '至少负责治疗一名' + ('成年' if _opt[1][0] else '儿童') + '患者')}"
     }
   },
-  "desc": "有{patient_num}名心脏病患者{','.join(patients)}要分配给{doctor_num}名医生负责治疗，他们是{','.join(doctors)}。每名患者只能由1位医生负责，每位医生最多负责两名患者的治疗。患者中{','.join(children)}是儿童，其余{patient_num - len(children)}个是成年人；{','.join(males)}是男性，其余{patient_num - len(males)}人是女性。以下条件必须满足：{e1} {e2} {e3}\n{query}"
+  "desc": "有{patient_num}名心脏病患者{','.join(patients)}要分配给{doctor_num}名医生负责治疗，他们是{','.join(doctors)}。每名患者只能由1位医生负责，每位医生最多负责两名患者的治疗。患者中{','.join(children)}是儿童，其余{patient_num - len(children)}个是成年人；{','.join(males)}是男性，其余{patient_num - len(males)}人是女性。以下条件必须满足：{e1} {e2} {e3}\n{queries}"
 }

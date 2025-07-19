@@ -151,7 +151,7 @@ conditions:
     formula: p_s[_sym[0]].get('fruit') == _sym[1]
     desc: "{_sym[0]}在吃{fruits[_sym[1]]}。"
 max_solution: 200
-query:
+queries:
   q1:
     desc: 请问：喝{drinks[query_idx]}的是哪位小姐？
     ans_formula: to_unique([[n for n in names if get_value(_model, p_s[n].get('drink'))

@@ -60,7 +60,7 @@ post_generation:
     ans_c: "[j for j in range(13) if col_dup[j] and (ans_r[0], j) in ans_mat and sum([1\
       \ if row_dup[i2] and (i2, j) in ans_mat else 0 for i2 in range(4)]) == 1]"
 calc_solution: false
-query:
+queries:
   q1:
     desc: 请问：这张牌是什么牌？
     ans_formula: colors[ans_r[0]] + values[ans_c[0]]

@@ -25,7 +25,7 @@ symbols:
 conditions:
   cond:
     formula: And(*(build_system(cond_formulae_complete, vars, var_names)['z3_expr']))
-query:
+queries:
   q1:
     desc: 解方程：{build_system(cond_formulae_complete, vars, var_names)['latex_str']},
       依次输出变量{', '.join(var_names)}的值，用','分隔。

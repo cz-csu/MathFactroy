@@ -116,7 +116,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请问：{p_num}个女孩各饲养着什么宠物？输出一个包含{p_num}个元素的二维数组，每个元素为一数组，分别表示{'、'.join(names)}饲养的宠物，如[[\\\"小猫\\\", \\\"小狗\\\"], ...]。",
       "ans_formula": "[[pet for pet in pets if get_value(_solutions[0], raise_s[(name, pet)])] for name in names]",

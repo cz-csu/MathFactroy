@@ -42,7 +42,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "你能根据以上信息，猜出小巧写的{digit_num}位数是多少吗？",
       "ans_formula": "to_unique([get_value(_model, list(vars)) for _model in _solutions])",

@@ -37,7 +37,7 @@
     }
   },
   "calc_solution": false,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "则共有多少种不同的总分？",
       "ans_formula": "score_num",

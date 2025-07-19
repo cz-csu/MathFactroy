@@ -46,7 +46,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "那么，这款游戏机的价格是多少呢？",
       "ans_formula": "get_value(_solutions[0], price['x'])",

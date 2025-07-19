@@ -48,7 +48,7 @@ conditions:
       == correct_num
     desc: ({_index+1}) 是一位姓{names[_sym[0]]}的{ages[_sym[1]]}{genders[_sym[2]]}老师，教{subjects[_sym[3]]}课；
 max_solution: 1
-query:
+queries:
   q1:
     desc: 由此可知，该老师是姓___的___年___老师，教___课。（用逗号分隔输出每空答案，如\"张,中,男,数学\"）
     ans_formula: get_value(_solutions[0], list(vars))

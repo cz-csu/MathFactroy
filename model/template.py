@@ -540,7 +540,7 @@ class PuzzleTemplate(BaseModel):
     optimize: Optional[Optimize] = None
     """Optimization target (for optimization problems only)."""
 
-    query: Optional[Dict[str, Union[QuerySelectionWithMultipleTemplates, QuerySelectionWithSingleTemplate, Query]]] = None
+    queries: Optional[Dict[str, Union[QuerySelectionWithMultipleTemplates, QuerySelectionWithSingleTemplate, Query]]] = None
     """Dictionary of question definitions."""
 
     desc: str

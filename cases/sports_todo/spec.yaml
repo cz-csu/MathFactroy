@@ -58,7 +58,7 @@ conditions:
     domain: "[1, N]"
     formula: res_s[(names[_sym[0]], matches[_sym[1]])] == results[_sym[0] * N + _sym[1]]
     desc: "{_sym[0] + 1}号在{sports[_sym[1]]}中取得第{results[_sym[0] * N + _sym[1]]}名；"
-query:
+queries:
   q1:
     desc: N的值是多少？
     ans_formula: to_unique([get_value(_model, vars['N']) for _model in _solutions])

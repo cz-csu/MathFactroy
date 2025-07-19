@@ -61,7 +61,7 @@
       "desc": "{_sym[0][0]}在第{_sym[1][0]}位置上。"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "如果上述陈述为真，那么，以下哪项也为真？",
       "opt_num": 5,
@@ -78,5 +78,5 @@
       "opt_text": "{_opt[0][0]}在第{_opt[1][0]}位置上。"
     }
   },
-  "desc": "在超市购物后，张林把{p_num}件商品放在超市的传送带上，{conditions} {query}\n"
+  "desc": "在超市购物后，张林把{p_num}件商品放在超市的传送带上，{conditions} {queries}\n"
 }

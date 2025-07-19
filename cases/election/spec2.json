@@ -74,7 +74,7 @@
       "desc": "如果事实上{_sym[0][0]}得票比{_sym[0][1]}多，并且{_sym[0][2]}没有当选，"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "以下哪项一定是真的？",
       "opt_num": 5,
@@ -91,5 +91,5 @@
       "opt_text": "{_opt[0][0]}的票数{'不' if not _opt[1][0] else ''}比{_opt[0][1]}多。"
     }
   },
-  "desc": "基于以下题干：{p_num}位侯选人{','.join(names)}竞选厂长。选举的过程满足以下条件：  {conditions} {query}\n"
+  "desc": "基于以下题干：{p_num}位侯选人{','.join(names)}竞选厂长。选举的过程满足以下条件：  {conditions} {queries}\n"
 }

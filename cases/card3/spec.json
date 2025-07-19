@@ -74,7 +74,7 @@
     }
   },
   "calc_solution": false,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "Question: What is the selected card?",
       "ans_formula": "colors[ans_r[0]] + ' ' + values[ans_c[0]]",

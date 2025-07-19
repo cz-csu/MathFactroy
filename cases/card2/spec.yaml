@@ -59,7 +59,7 @@ conditions:
       constraint: 'lambda l: all([(item[0][0][0] < pair_num and item[0][0][1] < pair_num)
         or (item[0][0][0] >= pair_num and item[0][0][1] >= pair_num) for item in l])'
 max_solution: 1
-query:
+queries:
   q1:
     desc: 那么{'、'.join(names[:pair_num])}的妻子分别为：
     ans_formula: to_unique([[names[get_value(_model, m_s[i])] for i in names[:pair_num]]

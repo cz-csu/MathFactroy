@@ -80,7 +80,7 @@
       "desc": "除非这个密码文字中有{_sym[0][1]}，否则{_sym[0][0]}不可能是第{_sym[1][0] + 1}个字母。"
     }
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "下列哪一组是一个符合条件的密码?",
       "opt_num": 5,
@@ -104,5 +104,5 @@
       "ans_assertion": "len(_solutions) <= 100"
     }
   },
-  "desc": "一种密码只由数字{'、'.join([str(i) for i in range(1, p_num + 1)])}组成，这些数字由左至右写成且符合下列条件才能组成密码。已知：甲．密码长度为{p_len}，可以重复；乙．{extra1}丙．{extra2}丁．{extra3}戊．{extra4}己．{extra5}问题：{query}\n"
+  "desc": "一种密码只由数字{'、'.join([str(i) for i in range(1, p_num + 1)])}组成，这些数字由左至右写成且符合下列条件才能组成密码。已知：甲．密码长度为{p_len}，可以重复；乙．{extra1}丙．{extra2}丁．{extra3}戊．{extra4}己．{extra5}问题：{queries}\n"
 }

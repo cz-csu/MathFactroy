@@ -45,7 +45,7 @@
     "type": "{'minimize' if target_optimize_type else 'maximize'}",
     "formula": "build_system(target_formula, vars)['z3_expr'][0]"
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "已知：{', '.join(['|' + x + '| <= ' + str(max_domain[i]) for i, x in enumerate(var_names)])}, {build_system(cond_formulae, vars, var_names)['latex_str']}, 求{build_system(target_formula, vars, var_names)['latex_str']}的{'最小值' if target_optimize_type else '最大值'}，结果保留两位小数。",
       "ans_formula": "get_formula_value(target_formula[0], [get_value(_solutions, v) for v in vars])",

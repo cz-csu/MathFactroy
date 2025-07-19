@@ -152,7 +152,7 @@
     }
   },
   "max_solution": 1,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请您推算出{p_num}对父女之间的关系和年龄。请输出一个二维数组，包含{p_num}个长度为3的一维数组，分别表示{'、'.join(f_names)}的年龄、女儿及女儿年龄，如[[51, \\\"小红\\\", 21], ....]。",
       "ans_formula": "[[get_value(_solutions[0], fathers[v].get('age')), d_names[get_value(_solutions[0], fathers[v].get('daughter'))], get_value(_solutions[0], daughters_age[d_names[get_value(_solutions[0], fathers[v].get('daughter'))]])] for v in f_names]",

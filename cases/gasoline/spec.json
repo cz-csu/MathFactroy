@@ -82,7 +82,7 @@
     "type": "minimize",
     "formula": "profit_per_100km * Sum([prices[i] * events[stations_id[i]].get('g_added') for i in range(p_num)])"
   },
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请问他送货最多能获得多少利润？最终答案请保留两位小数。",
       "ans_formula": "profit_per_100km * total_distance - sum([prices[i] * get_value(_solutions, events[stations_id[i]].get('g_added')) for i in range(p_num)])",

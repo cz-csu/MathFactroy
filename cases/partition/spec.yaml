@@ -19,7 +19,7 @@ conditions:
 optimize:
   type: minimize
   formula: Sum([If(v[items[i]], price[i], -price[i]) for i in range(item_num)])
-query:
+queries:
   q1:
     desc: 请问最终获得遗产较少的那个继承人获得了哪些物品？用逗号分隔输出这些物品的价值（仅数字）。
     ans_formula: "[price[i] for i in range(item_num) if not get_value(_solutions,\

@@ -1,0 +1,36 @@
+{
+  "problem": "在10个毕业生Laura、Corey、Austin、Micheal、Julie、Brad、Ryan、Gina、Cody、Lori中，将选派6个人参加毕业典礼。选派必须满足以下条件：\nBrad和Micheal至少选派一个，但不能都选派。Austin和Micheal至少选派一个，但不能都选派。\n除非选派Gina，否则不能选派Julie。除非选派Julie，否则不能选派Austin。除非选派Brad，否则不能选派Laura。\n1. 以下哪项可以是符合条件的人选？\nA. Micheal、Julie、Ryan、Gina、Cody、Lori\nB. Austin、Micheal、Julie、Ryan、Cody、Lori\nC. Laura、Corey、Micheal、Julie、Cody、Lori\nD. Laura、Austin、Micheal、Brad、Gina、Cody\nE. Laura、Corey、Austin、Micheal、Ryan、Gina\n\n2. 被选派的人中一定包括：\nA. Brad或Lori或二者都被选派。\nB. Laura或Julie或二者都被选派。\nC. Julie或Gina或二者都被选派。\nD. Corey或Cody或二者都被选派。\n\n3. 以下哪两个人不可能被同时选派？\nA. Julie和Ryan\nB. Laura和Gina\nC. Julie和Lori\nD. Corey和Gina\nE. Laura和Micheal\n\n\n",
+  "answer": "A====C====E",
+  "parameters": {
+    "cond_num": 6,
+    "sym_num": 10,
+    "sym_type": [
+      "Bool"
+    ]
+  },
+  "config": {
+    "p_num": 10,
+    "select_num": 6,
+    "names": ["Laura", "Corey", "Austin", "Micheal", "Julie", "Brad", "Ryan", "Gina", "Cody", "Lori"],
+    "name_desc": "Laura、Corey、Austin、Micheal、Julie、Brad、Ryan、Gina、Cody、Lori",
+    "s1_and_s2_cannot_be_selected_together": {
+      "domain": 2,
+      "pool": [[["__5__", "__3__"]], [["__2__", "__3__"]]]
+    },
+    "s1_cannot_be_selected_unless_s2_is_selected": {
+      "domain": 3,
+      "pool": [[["__7__", "__4__"]], [["__4__", "__2__"]], [["__5__", "__0__"]]]
+    },
+    "_queries": {
+      "q1": {
+        "pool": [[["__3__","__4__","__6__","__7__","__8__","__9__"]],[["__2__","__3__","__4__","__6__","__8__","__9__"]],[["__0__","__1__","__3__","__4__","__8__","__9__"]],[["__0__","__2__","__3__","__5__","__7__","__8__"]],[["__0__","__1__","__2__","__3__","__6__","__7__"]]]
+      },
+      "q2": {
+        "pool": [[["__5__","__9__"]],[["__0__","__4__"]],[["__4__","__7__"]],[["__1__","__8__"]]]
+      },
+      "q3": {
+        "pool": [[["__4__","__6__"]],[["__0__","__7__"]],[["__4__","__9__"]],[["__1__","__7__"]],[["__0__","__3__"]]]
+      }
+    }
+  }
+}

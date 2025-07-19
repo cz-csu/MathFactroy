@@ -74,7 +74,7 @@
     }
   },
   "calc_solution": false,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "请问：这张牌是什么牌？",
       "ans_formula": "colors[ans_r[0]] + values[ans_c[0]]",

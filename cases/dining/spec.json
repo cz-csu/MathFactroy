@@ -37,7 +37,7 @@
     }
   },
   "calc_solution": false,
-  "query": {
+  "queries": {
     "q1": {
       "desc": "问，他们一共买了多少套餐具？",
       "ans_formula": "correct_x",

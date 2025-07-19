@@ -31,7 +31,7 @@ conditions:
       c2 in enumerate(cards) if idx1 > idx2])
     desc: "{students[_index]}取的两张牌之{'和' if _sym[0][0] == 'add' else '差' if _sym[0][0]\
       \ == 'sub' else '积' if _sym[0][0] == 'mul' else '商'}是{_sym[1][0]}；"
-query:
+queries:
   q1:
     desc: 请说出剩下的一张是什么牌？
     ans_formula: to_unique([[i + 1 for i in range(card_num) if get_value(_model, card_s[cards[i]])
@@ -39,4 +39,4 @@ query:
     ans_text: _ans[0]
     ans_assertion: len(_ans) == 1
 desc: 有{card_num}张纸牌，分别为1至{card_num}，{'、'.join(students)}共{p_num}人取牌，每人取2张。现已知{conditions}
-  {query}
+  {queries}
