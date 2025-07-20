@@ -9,7 +9,8 @@ def ext(s):
     """
     在s前后加空格以适应f" " "环境
     """
-    # return ('\"' if s[0] == '\"' else '') + s + ('\"' if s[-1] == '\"' else '')
+    if s == "" or s == None:
+        return ""
     return ('\\\"' if s[0] == '\"' else s[0]) + s[1:-1] + ('\\\"' if s[-1] == '\"' else s[-1])
 
 symlist = {}
@@ -495,7 +496,8 @@ config["{sym}"] = {sym}
                 codesol2 += f"""
 {item} = f\"{ext(Dict["post_gen_conditions"][item]['desc'])}\"
 _post_gen_conditions.append({Dict["post_gen_conditions"][item]['formula']})
-post_gen_conditions += {item} + ';'
+if {item} != '':
+    post_gen_conditions += {item} + ';'
 """
             codegen += codesol2
             codeval += codesol2

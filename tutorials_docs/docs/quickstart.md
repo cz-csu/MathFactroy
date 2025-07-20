@@ -2,39 +2,7 @@ Ready to become a puzzle-making wizard? This tutorial will guide you through the
 
 ## Step 1: Find Your Seed Puzzle
 
-Every great creation starts with an idea. For us, that's a "seed puzzle" that will act as the blueprint for our generated puzzles. Let's start with a classic logic puzzle.
-
-Here is the original puzzle in Chinese:
-```
-在 7 个毕业生 J、K、L、M、N、P 和 Q 中，将选派 4 人参加毕业典礼。
-选派必须满足以下条件：
-J 和 K 至少选派一个，但不能都选派。
-N 和 P 至少选派一个，但不能都选派。
-除非选派 L，否则不能选派 N。
-除非选派 K，否则不能选派 Q。
-以下哪项可以是符合条件的人选？
-A.J、K、M、P
-B.J、L、N、Q
-C.J、M、N、Q
-D.K、M、P、Q
-E.L、M、N、P
-
-被选派的人中一定包括：
-A.K 或 Q 或二者都被选派。
-B.L 或 M 或二者都被选派
-C.N 或 M 或二者都被选派
-D.N 或 Q 或二者都被选派
-E.P 或 Q 或二者都被选派
-
-以下哪两个人不可能被同时选派？
-A.J 和 N
-B.J 和 Q
-C.K 和 L
-D.K 和 N
-E.N 和 Q
-```
-
-And here is the English translation, which describes a common [Boolean Satisfiability Problem](https://en.wikipedia.org/wiki/Boolean_satisfiability_problem) (SAT):
+Every great creation starts with an idea. For us, that's a "seed puzzle" that will act as the blueprint for our generated puzzles. Let's start with a classic logic puzzle, which describes a common [Boolean Satisfiability Problem](https://en.wikipedia.org/wiki/Boolean_satisfiability_problem) (SAT):
 
 > From a group of 7 graduates—J, K, L, M, N, P, and Q—exactly 4 will be selected for a graduation ceremony.
 > The selection must satisfy the following conditions:
