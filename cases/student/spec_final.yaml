@@ -27,12 +27,12 @@ symbols:
     desc: 有人说："{get_p(_sym[0], "names")}做{"对" if _sym[1] else "错"}了"
 conditions:
   extra1:
-    init:
+    source:
     - range(p_num // 2 - 1, p_num // 2 + 2)
     formula: gen_event_count_condition(names_s, 'equal', _sym[0])
     desc: 你们{p_num}个人中有{_sym[0]}个人做对了
   extra2:
-    init:
+    source:
     - range(max(speech_num // 2 - 1, 1), speech_num // 2 + 2)
     formula: gen_event_count_condition(speeches_s, 'equal', _sym[0])
     desc: 以上说法中有{_sym[0]}句话说对了
