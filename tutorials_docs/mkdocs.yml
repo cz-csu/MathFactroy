@@ -8,3 +8,9 @@ nav:
   - Randomization: randomization.md
   - Configurations: configurations.md
   - Operators: operators.md
+
+theme:
+  name: material
+  palette:
+    primary: indigo
+    accent: pink

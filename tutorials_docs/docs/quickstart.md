@@ -173,7 +173,7 @@ desc: >
     {s1_and_s2_have_one_selected}\n{s1_cannot_be_selected_unless_s2_is_selected}\n{queries}\n"
 ```
 
-## Step 3: Bake a Sample Puzzle
+## Step 3: Make a Sample Puzzle
 
 With our recipe (`spec.yaml`) complete, let's generate a single sample puzzle to see how it looks. Run the following command in your terminal:
 
