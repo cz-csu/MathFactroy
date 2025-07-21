@@ -4,7 +4,7 @@
 
 **PuzzleClone** is an open-source data synthesis framework and comprehensive dataset for logical reasoning problems. It features:
 
-- 📊 **Expansive and Diverse Coverage:** Contains over **86,000** unique logical reasoning tasks procedurally generated from 86 seed questions. The dataset spans:
+- 📊 **Expansive and Diverse Coverage:** Contains over **83,592** unique logical reasoning tasks procedurally generated from 86 seed questions. The dataset spans:
     * Various applications of Satisfiability Modulo Theories (SMT) and SMT-like puzzles,
     * Classic logical puzzles like Sudoku, the Knapsack problem, and linear optimization (LP).
     * Diverse mathematical problems of varying difficulties.
