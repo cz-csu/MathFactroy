@@ -3,12 +3,14 @@ from random import randint, uniform
 from model.template import PuzzleTemplate
 import json, os
 import argparse
+import yaml
 
 def ext(s):
     """
     在s前后加空格以适应f" " "环境
     """
-    # return ('\"' if s[0] == '\"' else '') + s + ('\"' if s[-1] == '\"' else '')
+    if s == "" or s == None:
+        return ""
     return ('\\\"' if s[0] == '\"' else s[0]) + s[1:-1] + ('\\\"' if s[-1] == '\"' else s[-1])
 
 symlist = {}
@@ -41,12 +43,12 @@ def resolve_rand(domain_str: str, isint: bool):
         exec(f"a = uniform({eval(domain_data[0], symlist)}, {eval(domain_data[1], symlist)})", symlist)
         return symlist["a"]
      
-def process_defined_vars(Dict: dict):
+def process_vars(Dict: dict):
     codegen = ""
     codeval = ""
     for var in Dict:
         codesol = ""
-        if Dict[var]["formula"]:
+        if Dict[var].get("formula"):
             if 'generate_random_list' in Dict[var]["formula"]:
                 codesol += "set_local_context(locals())\n"
             codesol += f"{var} = {Dict[var]['formula']}\n"
@@ -60,7 +62,7 @@ def process_defined_vars(Dict: dict):
             elif Dict[var]['type'] in ['bool', 'enum']:
                 if Dict[var]['type'] == 'bool' and Dict[var]['domain'] is None:
                     domain_data = ['True', 'False']
-                else: 
+                else:
                     domain_data = Dict[var]['domain'][1:-1].split(',')
                 if len(domain_data) == 1:
                     codesol += f"{var} = {domain_data[0].strip()}\n"
@@ -104,63 +106,20 @@ def process_custom_operator(Dict: dict):
         res += f"{var} = {Dict[var]}\n"
     return res + '\n\n', res + '\n\n'
 
-def process_derived_vars(Dict: dict):
-    codegen = ""
-    codeval = ""
-    for var in Dict:
-        if 'generate_random_list' in Dict[var]:
-            codegen += "set_local_context(locals())\n"
-            codeval += "set_local_context(locals())\n"
-        codesol = ""
-        codesol += f"{var} = {Dict[var]}\n"
-        codesol += f"config[\"{var}\"] = {var}\n"
-        codegen += codesol
-        codeval += f"{var} = config[\"{var}\"]\n" if var not in use_spec_vars else codesol
-    return codegen + '\n\n', codeval + '\n\n'
-
-
-def process_defined_symbols(Dict: dict):
+def process_defined_symbols(sym: str, template: dict):
     res = ""
-    for sym in Dict:
-        if 'init' in Dict[sym]:
-            types = Dict[sym]["type"]
-            type_text = '[' + ', '.join([f"\"{item}\"" for item in types]) + ']' if isinstance(types, list) else f"\"{types}\""
-            descs = Dict[sym]["desc"]
-            desc_text = '[' + ', '.join([f"\"{ext(item)}\"" for item in descs]) + ']' if isinstance(descs, list) else f"\"{descs}\""
-            init = Dict[sym]['init']
-            init_text = '{' + ', '.join([f"\"{s}\": {s}" for s in init]) + '}'
-            attr = Dict[sym]['attr']
-            attr_text = None if attr is None else '[' + ', '.join([f"\"{item}\"" for item in attr]) + ']'
-            # res += f"{var} = {{{type_text}(str(item)) for item in {Dict[var]['init'][1:-1] if len(init) == 1 else 'product(' + Dict[var]['init'][1:-1] + ')'}}}\n"
-
-            res += f"{sym} = CustomSym(\"{sym}\", {init_text}, {attr_text}, {type_text}, {desc_text})\n"
-        # elif 'type' in Dict[sym]:
-        #     if 'formula' in Dict[sym]:
-        #         print(f"Warning: The 'formula' field of symbol {sym} is ignored.")
-        #     if Dict[sym]["type"] not in ["int", "bool", "real"]:
-        #         raise Exception(f"{sym}: Type {Dict[sym]["type"]} is not supported")
-        #     type_text = "Int" if Dict[sym]["type"] == 'int' else "Bool" if Dict[sym]["type"] == 'bool' else 'Real'
-        #     res += f"{sym} = {type_text}(\"{sym}\")\n"
-        # elif 'formula' in Dict[sym]:
-        #     res += f"{sym} = {Dict[sym]['formula']}\n"
-        # else:
-        #     raise Exception(f"Error: Failed to parse {sym}")
-
+    if template is None or 'source' not in template:
+        return res, res
+    types = template["type"]
+    type_text = '[' + ', '.join([f"\"{item}\"" for item in types]) + ']' if isinstance(types, list) else f"\"{types}\""
+    descs = template["desc"]
+    desc_text = '[' + ', '.join([f"\"{ext(item)}\"" for item in descs]) + ']' if isinstance(descs, list) else f"\"{descs}\""
+    source = template['source']
+    source_text = '{' + ', '.join([f"\"{s}\": {s}" for s in source]) + '}'
+    attr = template['attr']
+    attr_text = None if attr is None else '[' + ', '.join([f"\"{item}\"" for item in attr]) + ']'
+    res += f"{sym} = CustomSym(\"{sym}\", {source_text}, {attr_text}, {type_text}, {desc_text})\n"
     return res + '\n\n', res + '\n\n'
-
-def process_derived_symbols(Dict: dict):
-    codegen = ""
-    codeval = ""
-    if Dict is None:
-        return codegen, codeval
-    for sym in Dict:
-        if "total" in Dict[sym] and "templates" in Dict[sym]:
-            tmp_code = process_multiple_derived_symbols(sym, Dict[sym])
-        else:
-            tmp_code = process_single_derived_symbols(sym, Dict[sym])
-        codegen += tmp_code[0]
-        codeval += tmp_code[1]
-    return codegen, codeval
 
 def process_multiple_derived_symbols(sym: str, templates: str):
     codegen = ""
@@ -190,11 +149,11 @@ _domain_cond = {template['domain_cond']}
 _dim = {template['dim']}
 _dim_cond = {template['dim_cond']}
 _custom_cond = {template['custom_cond']}
-_pool_len = [{', '.join('len(' + str(i) + ')' for i in template['init'])}]
+_pool_len = [{', '.join('len(' + str(i) + ')' for i in template['source'])}]
 _pool_amount = [{', '.join(str(i) for i in template['amount']) if template["amount"] else "1 for _ in range(len(_pool_len))"}]
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, domain_cond=_domain_cond, dim=_dim, dim_cond=_dim_cond, custom_cond=_custom_cond, order={template['order']}, init_cond={template['init_cond']}, env=globals())
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, domain_cond=_domain_cond, dim=_dim, dim_cond=_dim_cond, custom_cond=_custom_cond, order={template['order']}, duplicate={template['duplicate']}, env=globals())
 config["{sym}"]["pool"].append(_pool_indices_str)
-_pool_sources = [{', '.join(template['init'])}]
+_pool_sources = [{', '.join(template['source'])}]
 """
         if template['dim'] == 1:
             codegen += f"""
@@ -214,7 +173,7 @@ for _ind, _sym in zip(_pool_indices, _pool_vals):
 # Generate Symbols for Template #{i}
 _domain = _pool_domain[{i}]
 _pool_indices = config["{sym}"]["pool"][{i}]
-_pool_sources = [{', '.join(template['init'])}]
+_pool_sources = [{', '.join(template['source'])}]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 for _ind, _sym in zip(_pool_indices, _pool_vals):
     {'_sym = [item[0] for item in _sym]' if not template['amount'] else ''}
@@ -249,7 +208,7 @@ for _pool_vals_domain in _pool_vals:
 # Generate Symbols for Template #{i}
 _domain = _pool_domain[{i}]
 _pool_indices = config["{sym}"]["pool"]["{i}"]
-_pool_sources = [{', '.join(template['init'])}]
+_pool_sources = [{', '.join(template['source'])}]
 _pool_vals = [[[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, _idx_dim) ] for _idx_dim in _idx_domain ] for _idx_domain in _pool_indices ]
 for  _index, _pool_vals_domain in enumerate(_pool_vals):
     _ss = []
@@ -288,16 +247,16 @@ _domain_cond = {template['domain_cond']}
 _dim = {template['dim']}
 _dim_cond = {template['dim_cond']}
 _custom_cond = {template['custom_cond']}
-_pool_len = [{', '.join('len(' + str(i) + ')' for i in template['init'])}]
+_pool_len = [{', '.join('len(' + str(i) + ')' for i in template['source'])}]
 """
     if template['amount']:
         codegen += f"_pool_amount = [{', '.join(str(i) for i in template['amount'])}]\n"
     else:
         codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
     codegen += f"""
-_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, domain_cond=_domain_cond, dim=_dim, dim_cond=_dim_cond, custom_cond=_custom_cond, order={template['order']}, init_cond={template['init_cond']}, env=globals())
+_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _domain, domain_cond=_domain_cond, dim=_dim, dim_cond=_dim_cond, custom_cond=_custom_cond, order={template['order']}, duplicate={template['duplicate']}, env=globals())
 config["{sym}"] = {{"pool": _pool_indices_str}}
-_pool_sources = [{', '.join(template['init'])}]
+_pool_sources = [{', '.join(template['source'])}]
 {sym} = []
 _desc = []
 """
@@ -318,7 +277,7 @@ for _index, _sym in enumerate({sym}):
         codeval += f"""
 _domain = {template['domain']}
 _pool_indices = config[\"{sym}\"][\"pool\"]
-_pool_sources = [{', '.join(template['init'])}]
+_pool_sources = [{', '.join(template['source'])}]
 _pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]
 {sym} = []
 _desc = []
@@ -356,7 +315,7 @@ for _idx_domain, _sym_d in enumerate({sym}):
         codeval += f"""
 _domain = {template['domain']}
 _pool_indices = config[\"{sym}\"][\"pool\"]
-_pool_sources = [{', '.join(template['init'])}]
+_pool_sources = [{', '.join(template['source'])}]
 {sym} = []
 _desc = []
 _pool_vals = [[[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, _idx_dim) ] for _idx_dim in _idx_domain ] for _idx_domain in _pool_indices ]
@@ -381,74 +340,105 @@ for _idx_domain, _sym_d in enumerate({sym}):
     
     return codegen + '\n\n', codeval + '\n\n'
 
-def process_base_conditions(Dict: dict):
-    res = ""
-    res += "_base_conditions = []\n"
-    res += "base_conditions = \"\"\n"
-    for item in Dict:
-        if Dict[item]['desc']:
-            res += f"{item} = f\"{ext(Dict[item]['desc'])}\"\n"
-        else:
-            res += f"{item} = ''\n"
-        res += f"base_conditions += {item}\n"
-        res += f"_base_conditions.append({Dict[item]['formula']})\n"
-    return res + '\n\n', res + '\n\n'
-
-def process_extra_conditions(Dict: dict):
+def process_symbols(Dict: dict):
     codegen = ""
     codeval = ""
-    codegen += "extra_conditions = \"\"\n"
-    codeval += "extra_conditions = \"\"\n"
-    codegen += "_extra_conditions = []\n"
-    codeval += "_extra_conditions = []\n"
     for item in Dict:
-        if Dict[item]['init'] is None:
-            codesol = f"""{item} = CustomCond(desc = f\"{ext(Dict[item]['desc'])}\")
-_extra_conditions.append({Dict[item]['formula']})
-extra_conditions += ({item}.desc if {item}.desc else '')
-"""
-            codegen += codesol
-            codeval += codesol
-            continue
+        if "type" in Dict[item]: # DefinedSymbol
+            codesol = process_defined_symbols(item, Dict[item])
+            codegen += codesol[0]
+            codeval += codesol[1]
+        elif "total" in Dict[item] and "templates" in Dict[item]: # DerivedSymbols
+            codesol = process_multiple_derived_symbols(item, Dict[item])
+            codegen += codesol[0]
+            codeval += codesol[1]
+        else: # DerivedSymbol
+            codesol = process_single_derived_symbols(item, Dict[item])
+            codegen += codesol[0]
+            codeval += codesol[1]
+    return codegen + '\n\n', codeval + '\n\n'
 
-        # 生成随机domain
-        if Dict[item]['domain']:
-            codegen += f"_num = randint({Dict[item]['domain'][1:-1]})\n"
-        else:
-            codegen += f"_num = 1\n"
-        codegen += f"config[\"{item}\"] = {{\"domain\": _num}}\n"
-        codeval += f"_num = config[\"{item}\"][\"domain\"]\n"
-        # 生成随机下标
-        codegen += f"_pool_len = [{', '.join('len(' + str(i) + ')' for i in Dict[item]['init'])}]\n"
-        if Dict[item]['amount']:
-            codegen += f"_pool_amount = [{', '.join(str(i) for i in Dict[item]['amount'])}]\n"
-        else:
-            codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
-        codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _num, domain_cond={Dict[item]['domain_cond']}, custom_cond={Dict[item]['custom_cond']}, env=globals())\n"
-        codegen += f"config[\"{item}\"][\"pool\"] = _pool_indices_str\n"
-        codeval += f"_pool_indices = config[\"{item}\"][\"pool\"]\n"
-        codegen += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
-        codeval += f"_pool_sources = [{', '.join(Dict[item]['init'])}]\n"
-        codegen += "_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
-        codeval += "_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
-        codegen += f"{item} = CustomCond(domain=_num, data=_pool_vals)\n"
-        codeval += f"{item} = CustomCond(domain=_num, data=_pool_vals)\n"
 
-        codegen += f"""for _index, _sym in enumerate(_pool_vals):\n
-    {'_sym = [item[0] for item in _sym]' if Dict[item]['amount'] is None else ''}
-    {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
-    _extra_conditions.append({Dict[item]['formula']})
-    {item}.desc += f\"{ext(Dict[item]['desc'])}\"
-extra_conditions += ({item}.desc if {item}.desc else '')
+def process_base_conditions(sym: str, template: dict):
+    res = ""
+    if template['desc']:
+        res += f"{sym} = f\"{ext(template['desc'])}\"\n"
+    else:
+        res += f"{sym} = ''\n"
+    res += f"conditions += {sym}\n"
+    res += f"_conditions.append({template['formula']})\n"
+    return res + '\n\n', res + '\n\n'
+
+def process_extra_conditions(sym: str, template: dict):
+    codegen = ""
+    codeval = ""
+    if template['source'] is None:
+        codesol = f"""{sym} = CustomCond(desc = f\"{ext(template['desc'])}\")
+_conditions.append({template['formula']})
+conditions += ({sym}.desc if {sym}.desc else '')
 """
-        codeval += f"""for _index, _sym in enumerate(_pool_vals):\n
-    {'_sym = [item[0] for item in _sym]' if Dict[item]['amount'] is None else ''}
-    {'_ind = [item[0] for item in _pool_indices[_index]]' if Dict[item]['amount'] is None else '_ind = _pool_indices[_index]'}
-    {'_ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]' if Dict[item]['amount'] is None else '_ind = [[int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx  for idx in item] for item in _ind]'}
-    _extra_conditions.append({Dict[item]['formula']})
-    {item}.desc += f\"{ext(Dict[item]['desc'])}\"
-extra_conditions += ({item}.desc if {item}.desc else '')
+        codegen += codesol
+        codeval += codesol
+        return codegen + '\n\n', codeval + '\n\n'
+
+    # 生成随机domain
+    if template['domain']:
+        codegen += f"_num = randint({template['domain'][1:-1]})\n"
+    else:
+        codegen += f"_num = 1\n"
+    codegen += f"config[\"{sym}\"] = {{\"domain\": _num}}\n"
+    codeval += f"_num = config[\"{sym}\"][\"domain\"]\n"
+    # 生成随机下标
+    codegen += f"_pool_len = [{', '.join('len(' + str(i) + ')' for i in template['source'])}]\n"
+    if template['amount']:
+        codegen += f"_pool_amount = [{', '.join(str(i) for i in template['amount'])}]\n"
+    else:
+        codegen += f"_pool_amount = [1 for _ in range(len(_pool_len))]\n"
+    codegen += f"_pool_indices, _pool_indices_str = generate_random_indices(_pool_len, _pool_amount, _num, domain_cond={template['domain_cond']}, custom_cond={template['custom_cond']}, env=globals())\n"
+    codegen += f"config[\"{sym}\"][\"pool\"] = _pool_indices_str\n"
+    codeval += f"_pool_indices = config[\"{sym}\"][\"pool\"]\n"
+    codegen += f"_pool_sources = [{', '.join(template['source'])}]\n"
+    codeval += f"_pool_sources = [{', '.join(template['source'])}]\n"
+    codegen += "_pool_vals = [[[list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
+    codeval += "_pool_vals = [[[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in idx_tuple] for src, idx_tuple in zip(_pool_sources, item) ] for item in _pool_indices ]\n"
+    codegen += f"{sym} = CustomCond(domain=_num, data=_pool_vals)\n"
+    codeval += f"{sym} = CustomCond(domain=_num, data=_pool_vals)\n"
+
+    codegen += f"""for _index, _sym in enumerate(_pool_vals):\n
+    {'_sym = [item[0] for item in _sym]' if template['amount'] is None else ''}
+    {'_ind = [item[0] for item in _pool_indices[_index]]' if template['amount'] is None else '_ind = _pool_indices[_index]'}
+    _conditions.append({template['formula']})
+    {sym}.desc += f\"{ext(template['desc'])}\"
+conditions += ({sym}.desc if {sym}.desc else '')
 """
+    codeval += f"""for _index, _sym in enumerate(_pool_vals):\n
+    {'_sym = [item[0] for item in _sym]' if template['amount'] is None else ''}
+    {'_ind = [item[0] for item in _pool_indices[_index]]' if template['amount'] is None else '_ind = _pool_indices[_index]'}
+    {'_ind = [int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx for idx in _ind]' if template['amount'] is None else '_ind = [[int(m.group(1)) if (m := INDEX_PATTERN.match(str(idx))) else idx  for idx in item] for item in _ind]'}
+    _conditions.append({template['formula']})
+    {sym}.desc += f\"{ext(template['desc'])}\"
+conditions += ({sym}.desc if {sym}.desc else '')
+"""
+    return codegen + '\n\n', codeval + '\n\n'
+
+def process_conditions(Dict: dict):
+    codegen = ""
+    codeval = ""
+    codesol = """
+_conditions = []
+conditions = ""
+"""
+    codegen += codesol
+    codeval += codesol
+    for item in Dict:
+        if "source" in Dict[item]: # ExtraCondition
+            codesol = process_extra_conditions(item, Dict[item])
+            codegen += codesol[0]
+            codeval += codesol[1]
+        else: # BaseCondition
+            codesol = process_base_conditions(item, Dict[item])
+            codegen += codesol[0]
+            codeval += codesol[1]
     return codegen + '\n\n', codeval + '\n\n'
 
 def process_post_generation(Dict: dict, calc_solution=True):
@@ -456,9 +446,7 @@ def process_post_generation(Dict: dict, calc_solution=True):
     codeval = ""
     # 随机选取一个解，作为生成问题的基准
     codesol = """_solver = Solver()
-for cond in _base_conditions:
-    _solver.add(cond)
-for cond in _extra_conditions:
+for cond in _conditions:
     _solver.add(cond)
 _solver_size = len(_solver.assertions())
 _solutions = []
@@ -508,16 +496,15 @@ config["{sym}"] = {sym}
                 codesol2 += f"""
 {item} = f\"{ext(Dict["post_gen_conditions"][item]['desc'])}\"
 _post_gen_conditions.append({Dict["post_gen_conditions"][item]['formula']})
-post_gen_conditions += {item} + ';'
+if {item} != '':
+    post_gen_conditions += {item} + ';'
 """
             codegen += codesol2
             codeval += codesol2
                 
         codesol3 = """
 _solver.reset()
-for cond in _base_conditions:
-    _solver.add(cond)
-for cond in _extra_conditions:
+for cond in _conditions:
     _solver.add(cond)
 for cond in _post_gen_conditions:
     _solver.add(cond)
@@ -547,9 +534,7 @@ def process_optimize(Dict: dict):
     optimize_type = Dict["type"]
     optimize_formula = Dict["formula"]
     codesol = f"""_solver = Optimize()
-for cond in _base_conditions:
-    _solver.add(cond)
-for cond in _extra_conditions:
+for cond in _conditions:
     _solver.add(cond)
 _optimize_type = f\"{optimize_type}\"
 _optimize_formula = {optimize_formula}
@@ -575,27 +560,27 @@ if _solver.check() == sat:
         raise Exception("最优解不唯一！")
 assert(len(_solutions) == 1)
 _solutions = _solutions[0]
-print(_solutions, _value)
+# print(_solutions, _value)
 """
     codegen += codesol
     codeval += codesol
-    codegen += "print(\"solution number:\", len(_solutions)) \n"
+    codegen += "print(\"Number of solutions:\", len(_solutions)) \n"
     return codegen, codeval
 def process_query(Dict: dict):
     codegen = ""
     codeval = ""
-    codesol = """query = ''
+    codesol = """queries = ''
 ans = []
 """
     codegen += codesol
-    codegen += "config['_query'] = {}\n"
+    codegen += "config['_queries'] = {}\n"
     codeval += codesol
     cnt = 0
     for q in Dict:
         cnt += 1
         
         
-        if "init" in Dict[q] or "templates" in Dict[q]: # 选择题
+        if "source" in Dict[q] or "templates" in Dict[q]: # 选择题
             codegen += f"{q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')\n"
             codeval += f"{q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')\n"
             if "templates" not in Dict[q]:
@@ -616,7 +601,7 @@ except Exception as e:
     print("Answer assertion failed")
     raise e
 {q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')
-query += \"{cnt}. \" + {q}.desc
+queries += \"{cnt}. \" + {q}.desc
 ans.append(str({Dict[q]['ans_text']}))
 """
             codeval += f"""
@@ -627,7 +612,7 @@ except Exception as e:
     print("Answer assertion failed")
     raise e
 {q} = CustomCond(desc=f\"{ext(Dict[q]['desc'])}\" + '\\n')
-query += \"{cnt}. \" + {q}.desc
+queries += \"{cnt}. \" + {q}.desc
 ans.append(str({Dict[q]['ans_text']}))
 """
     codegen += "ans = '===='.join([str(v) for v in ans])\n"
@@ -640,11 +625,11 @@ def process_single_query(q: str, qconfig: str, cnt: int):
     codeval = ""
     # 生成随机数池
     codegen += f"""
-_init = [{', '.join(qconfig['init'])}]
-_amount = [{', '.join(qconfig['amount']) if qconfig['amount'] else ', '.join(['1' for i in range(len(qconfig['init']))])}]
+_source = [{', '.join(qconfig['source'])}]
+_amount = [{', '.join(qconfig['amount']) if qconfig['amount'] else ', '.join(['1' for i in range(len(qconfig['source']))])}]
 _correct_num = {1 if qconfig['select_type'] else qconfig['opt_num'] - 1}
 _incorrect_num = {1 if not qconfig['select_type'] else qconfig['opt_num'] - 1}
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _correct_num, _incorrect_num, _solutions, "{qconfig['opt_formula']}", cond = "{qconfig['cond']}", event_num = _amount, order = {qconfig['order']}, init_cond = {qconfig['init_cond']}, custom_cond = {qconfig['custom_cond']}, env = globals())
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_source, _correct_num, _incorrect_num, _solutions, "{qconfig['opt_formula']}", cond = "{qconfig['cond']}", event_num = _amount, order = {qconfig['order']}, duplicate = {qconfig['duplicate']}, custom_cond = {qconfig['custom_cond']}, env = globals())
 """         
 
     # 生成选项
@@ -654,7 +639,7 @@ opt_num = {qconfig['opt_num']}
 _ans_index = randint(0, opt_num - 1)
 _opts = _unsatisfied[:_ans_index] + _satisfied + _unsatisfied[_ans_index:]
 _configs = _unsatisfied_configs[:_ans_index] + _satisfied_configs + _unsatisfied_configs[_ans_index:]
-config["_query"]["{q}"] = {{"pool": _configs}}
+config["_queries"]["{q}"] = {{"pool": _configs}}
 """
     else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
         codegen += f"""
@@ -662,14 +647,14 @@ opt_num = {qconfig['opt_num']}
 _ans_index = randint(0, opt_num - 1)
 _opts = _satisfied[:_ans_index] + _unsatisfied + _satisfied[_ans_index:]
 _configs = _satisfied_configs[:_ans_index] + _unsatisfied_configs + _satisfied_configs[_ans_index:]
-config["_query"]["{q}"] = {{"pool": _configs}}
+config["_queries"]["{q}"] = {{"pool": _configs}}
 """
     codeval += f"""
-_init = [{', '.join(qconfig['init'])}]
-_config_opts = config["_query"][\"{q}\"]["pool"]
+_source = [{', '.join(qconfig['source'])}]
+_config_opts = config["_queries"][\"{q}\"]["pool"]
 _opts = []
 for _opt in _config_opts:
-    _opts.append([[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip (_init, _opt)])
+    _opts.append([[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip (_source, _opt)])
 
 _ans_index = ""
 for _ind, _opt in enumerate(_opts):
@@ -692,8 +677,8 @@ for _index, _opt in enumerate(_opts):
 """
 
 
-    codegen += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
-    codeval += f"query += \"{cnt}. \" + {q}.desc + '\\n'\n"
+    codegen += f"queries += \"{cnt}. \" + {q}.desc + '\\n'\n"
+    codeval += f"queries += \"{cnt}. \" + {q}.desc + '\\n'\n"
 
     # 生成答案
     codegen += f"ans.append(chr(_ans_index + 65))\n"
@@ -706,25 +691,25 @@ def process_multiple_query(q: str, qconfig: str, cnt: int):
 opt_num = {qconfig["opt_num"]}
 _num_of_templates = {len(qconfig["templates"])}
 _pool_domain = generate_random_list_with_total(_num_of_templates, [0, opt_num], opt_num, {[eval(template["domain"]) if "domain" in template else None for template in qconfig["templates"]]})
-config["_query"]["{q}"] = {{"pool_domain": _pool_domain, "pool": []}}
+config["_queries"]["{q}"] = {{"pool_domain": _pool_domain, "pool": []}}
 """
     if qconfig["select_type"]: # 问的是正确选项：1个正确项 + （opt_num - 1)个错误项
         codegen += f"""
 _pool_incorrect_num = generate_random_list_with_total(_num_of_templates,  [0, opt_num - 1], opt_num - 1, [[0, v] for v in _pool_domain])
 _pool_correct_num = [x - y for x, y in zip(_pool_domain, _pool_incorrect_num)]
-config["_query"]["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
+config["_queries"]["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
 """
     else:
         codegen += f"""
 _pool_correct_num = generate_random_list_with_total(_num_of_templates, [0, opt_num - 1], opt_num - 1, [[0, v] for v in _pool_domain])
 _pool_incorrect_num = [x - y for x, y in zip(_pool_domain, _pool_correct_num)]
-config["_query"]["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
+config["_queries"]["{q}"] = {{"pool_domain": _pool_domain, "pool_correct_num": _pool_correct_num, "pool_incorrect_num": _pool_incorrect_num, "pool": []}}
 """
 
     codeval += f"""
-_pool_domain = config["_query"]["{q}"]["pool_domain"]
-_pool_correct_num = config["_query"]["{q}"]["pool_correct_num"]
-_pool_incorrect_num = config["_query"]["{q}"]["pool_incorrect_num"]
+_pool_domain = config["_queries"]["{q}"]["pool_domain"]
+_pool_correct_num = config["_queries"]["{q}"]["pool_correct_num"]
+_pool_incorrect_num = config["_queries"]["{q}"]["pool_incorrect_num"]
 """
     
     codegen += f"""
@@ -740,11 +725,11 @@ _pool_unsatisfied = []
         codegen += f"""
 # Generate Options for Template #{i}
 _domain = _pool_domain[{i}]
-_init = [{', '.join(template['init'])}]
-_amount = [{', '.join(template['amount']) if template['amount'] else ', '.join(['1' for i in range(len(template['init']))])}]
+_source = [{', '.join(template['source'])}]
+_amount = [{', '.join(template['amount']) if template['amount'] else ', '.join(['1' for i in range(len(template['source']))])}]
 _correct_num = _pool_correct_num[{i}]
 _incorrect_num = _pool_incorrect_num[{i}]
-_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_init, _correct_num, _incorrect_num, _solutions, "{template['opt_formula']}", cond = "{template['cond']}", event_num = _amount, order = {template['order']}, init_cond = {template['init_cond']}, custom_cond = {template['custom_cond']}, env = globals())
+_satisfied_configs, _unsatisfied_configs, _satisfied, _unsatisfied = find_required_event_groups(_source, _correct_num, _incorrect_num, _solutions, "{template['opt_formula']}", cond = "{template['cond']}", event_num = _amount, order = {template['order']}, duplicate = {template['duplicate']}, custom_cond = {template['custom_cond']}, env = globals())
 _pool_satisfied_configs.extend(map(lambda item: {{"template_id": {i}, "config": item}}, _satisfied_configs))
 _pool_unsatisfied_configs.extend(map(lambda item: {{"template_id": {i}, "config": item}}, _unsatisfied_configs))
 _pool_satisfied.extend(_satisfied)
@@ -757,14 +742,14 @@ _pool_unsatisfied.extend(_unsatisfied)
 _ans_index = randint(0, opt_num - 1)
 _opts = _pool_unsatisfied[:_ans_index] + _pool_satisfied + _pool_unsatisfied[_ans_index:]
 _configs = _pool_unsatisfied_configs[:_ans_index] + _pool_satisfied_configs + _pool_unsatisfied_configs[_ans_index:]
-config["_query"]["{q}"]["pool"] = _configs
+config["_queries"]["{q}"]["pool"] = _configs
 """
     else: # 问的是错误选项：1个错误项 + （opt_num - 1)个正确项
         codegen += f"""
 _ans_index = randint(0, opt_num - 1)
 _opts = _pool_satisfied[:_ans_index] + _pool_unsatisfied + _pool_satisfied[_ans_index:]
 _configs = _pool_satisfied_configs[:_ans_index] + _pool_unsatisfied_configs + _pool_satisfied_configs[_ans_index:]
-config["_query"]["{q}"]["pool"] = _configs
+config["_queries"]["{q}"]["pool"] = _configs
 """
         
     codegen += f"""
@@ -775,22 +760,21 @@ for _index, _opt in enumerate(_opts):
     _opt_text_template = "f\\\"" + _opt_texts[_opt_template_id] + "\\\""
     _opt_text.append(chr(_index + 65) + '. ' + eval(_opt_text_template))
 {q}.desc += '\\n'.join(_opt_text) + '\\n'
-query += \"{cnt}. \" + {q}.desc + '\\n'
+queries += \"{cnt}. \" + {q}.desc + '\\n'
 ans.append(chr(_ans_index + 65))
 """
 
-    # _inits = [[','.join(template["init"])] for template in qconfig["templates"]]
-    _inits = []
+    _sources = []
     for template in qconfig["templates"]:
-        _inits.append('[' + ','.join(template["init"]) + ']')
+        _sources.append('[' + ','.join(template["source"]) + ']')
     codeval += f"""
-_config_opts = config["_query"][\"{q}\"]["pool"]
+_config_opts = config["_queries"][\"{q}\"]["pool"]
 _opts = []
-_inits = [{', '.join(_inits)}]
+_sources = [{', '.join(_sources)}]
 for _opt in _config_opts:
     _opt_template_id = _opt["template_id"]
     _opt_config = _opt["config"]
-    _opts.append([[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_inits[_opt_template_id], _opt_config)])
+    _opts.append([[list(src)[int(m.group(1))] if (m := INDEX_PATTERN.match(str(idx))) else list(src)[idx] for idx in idx_tuple] for src, idx_tuple in zip(_sources[_opt_template_id], _opt_config)])
 
 _opt_text = []
 _opt_texts = {[template["opt_text"] for template in qconfig["templates"]]}
@@ -806,7 +790,7 @@ for _ind, (_opt_config, _opt) in enumerate(zip(_config_opts, _opts)):
     _conds = {[template["cond"] for template in qconfig["templates"]]}
     if is_option_valid(_opt, _opt_formulas[_opt_template_id], _conds[_opt_template_id], {qconfig["select_type"]}, globals()):
         _ans_index += chr(_ind + 65)
-query += \"{cnt}. \" + {q}.desc + '\\n'
+queries += \"{cnt}. \" + {q}.desc + '\\n'
 ans.append(_ans_index)
 """
 
@@ -814,62 +798,39 @@ ans.append(_ans_index)
 def translator(spec: dict):
     codegen, codeval = init_program() # the result program
     
-    # process defined_vars
-    if 'defined_vars' in spec:
-        res = process_defined_vars(spec['defined_vars'])
+    # process variables
+    if spec.get('vars'):
+        res = process_vars(spec['vars'])
         codegen += res[0]
         codeval += res[1]
     
     # process custom operator
-    # if 'custom_operator' in spec :
     if spec.get('custom_operator'):
         res = process_custom_operator(spec['custom_operator'])
         codegen += res[0]
         codeval += res[1]
 
-    # process derived vars
-    if 'derived_vars' in spec:
-        res = process_derived_vars(spec['derived_vars'])
+    if spec.get('symbols'):
+        res = process_symbols(spec['symbols'])
         codegen += res[0]
         codeval += res[1]
 
-    # process defined symbols
-    if 'defined_symbols' in spec:
-        res = process_defined_symbols(spec['defined_symbols'])
+    if spec.get('conditions'):
+        res = process_conditions(spec['conditions'])
         codegen += res[0]
         codeval += res[1]
 
-    # process derived symbols
-    if 'derived_symbols' in spec:
-        res = process_derived_symbols(spec['derived_symbols'])
-        codegen += res[0]
-        codeval += res[1]
-
-    # process base conditions
-    if 'base_conditions' in spec:
-        res = process_base_conditions(spec['base_conditions'])
-        codegen += res[0]
-        codeval += res[1]
-
-    # process extra conditions
-    if 'extra_conditions' in spec:
-        res = process_extra_conditions(spec['extra_conditions'])
-        codegen += res[0]
-        codeval += res[1]
-
-    if spec['post_generation']:
+    if spec.get('post_generation'):
         res = process_post_generation(spec['post_generation'], calc_solution=spec['calc_solution'])
         codegen += res[0]
         codeval += res[1]
-    elif spec['optimize']:
+    elif spec.get('optimize'):
         res = process_optimize(spec['optimize'])
         codegen += res[0]
         codeval += res[1]
-    elif spec['calc_solution']:
+    elif spec.get('calc_solution'):
         codesol = f"""_solver = Solver()
-for cond in _base_conditions:
-    _solver.add(cond)
-for cond in _extra_conditions:
+for cond in _conditions:
     _solver.add(cond)
 _solver_size = len(_solver.assertions())
 _solutions = []
@@ -900,9 +861,9 @@ if len(_solutions) == 0:
         codegen += codesol
         codeval += codesol
 
-    # process query
-    if 'defined_vars' in spec:
-        res = process_query(spec['query'])
+    # process queries
+    if spec.get('queries'):
+        res = process_query(spec['queries'])
         codegen += res[0]
         codeval += res[1]
 
@@ -941,11 +902,13 @@ def process(puzzle_template, mode):
     problem = symlist_code["problem"]
     answer = symlist_code["ans"]
     sym_num = 0
-    for var in puzzle_template["defined_symbols"]:
+    symbols = puzzle_template.get("symbols", {})
+    defined_symbols = {k: v for k, v in symbols.items() if 'type' in v}
+    for var in defined_symbols:
         sym_num += len(symlist_code[var])
     sym_type = list(set(
         item 
-        for v in puzzle_template["defined_symbols"].values() 
+        for v in defined_symbols.values() 
         for item in (v["type"] if isinstance(v["type"], list) else [v["type"]])
     ))
     cond_num = int(symlist_code["_solver_size"])
@@ -969,7 +932,12 @@ def repeat_process(puzzle_spec_path, output_path, new_puzzles_num=100, mode = "-
     try:
         with open(puzzle_spec_path, "r", encoding="utf-8") as file:
             content = file.read()
-            puzzle_template = PuzzleTemplate.model_validate_json(content)
+            # for yaml files
+            if puzzle_spec_path.endswith(".yaml"):
+                content = yaml.load(content, Loader=yaml.FullLoader)
+                puzzle_template = PuzzleTemplate.model_validate(content)
+            else: 
+                puzzle_template = PuzzleTemplate.model_validate_json(content)
             # puzzle_template_json = puzzle_template.model_dump_json(indent=2)  # 转换为 JSON str
             puzzle_template = puzzle_template.model_dump()  # 转换为 JSON Data
     except Exception as e:

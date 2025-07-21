@@ -1,49 +1,55 @@
 {
-    "defined_vars": {
-        "pair_num": {
-            "type": "int",
-            "domain": "[3, 8]"
-        },
-        "query_pair_indices": {
-            "formula": "generate_random_list(pair_num, 'bool', [False, True], [f\"lambda l: sum(l) > 0 and sum(l) <= {pair_num}\"])"
-        }
+  "vars": {
+    "pair_num": {
+      "type": "int",
+      "domain": "[3, 8]"
     },
-    "derived_vars": {
-        "boys": "get_faker(pair_num, 'name_male')",
-        "girls": "get_faker(pair_num, 'name_female')"
+    "query_pair_indices": {
+      "formula": "generate_random_list(pair_num, 'bool', [False, True], [f\"lambda l: sum(l) > 0 and sum(l) <= {pair_num}\"])"
     },
-    "defined_symbols": {
-        "pair_s": {
-            "init": ["girls"],
-            "type": "int"
-        }
+    "boys": {
+      "formula": "get_faker(pair_num, 'name_male')"
     },
-    "derived_symbols": {
+    "girls": {
+      "formula": "get_faker(pair_num, 'name_female')"
+    }
+  },
+  "symbols": {
+    "pair_s": {
+      "source": [
+        "girls"
+      ],
+      "type": "int"
+    }
+  },
+  "conditions": {
+    "pair_domain": {
+      "formula": "And([And(x >= 0, x < pair_num) for x in pair_s])"
     },
-    "base_conditions": {
-        "pair_domain": {
-            "formula": "And([And(x >= 0, x < pair_num) for x in pair_s])"
-        },
-        "pair_distinct": {
-            "formula": "gen_event_count_condition(pair_s, 'distinct')"
-        }
+    "pair_distinct": {
+      "formula": "gen_event_count_condition(pair_s, 'distinct')"
     },
-    "extra_conditions": {
-        "e1": {
-            "init": ["range(pair_num)", "range(pair_num)"],
-            "amount": ["2", "2"],
-            "domain":"[1, pair_num]",
-            "formula": "And(pair_s[girls[_sym[1][0]]] != _sym[0][0], pair_s[girls[_sym[1][1]]] != _sym[0][1])",
-            "desc": "第{_index + 1}盘对局情况是：{boys[_sym[0][0]]}和{girls[_sym[1][0]]}对{boys[_sym[0][1]]}和{girls[_sym[1][1]]}。"
-        }
-    },
-    "query": {
-        "q1": {
-            "desc": "请根据题干的条件，确定{'，'.join([g for g, q in zip(girls, query_pair_indices) if q])}的哥哥分别有多少种可能？请按顺序用逗号分隔输出每个人哥哥的所有可能数。",
-            "ans_formula": "[len(to_unique([get_value(_model, pair_s[g]) for _model in _solutions])) for g, q in zip(girls, query_pair_indices) if q]",
-            "ans_text": "','.join([str(v) for v in _ans])",
-            "ans_assertion": "True"
-        }
-    },
-    "desc": "{'、'.join(boys)} {pair_num}个男同学各有一个妹妹，这天，{pair_num * 2}个人一起打乒乓球，举行的是男女混合双打，并且规定，兄妹两人不搭伴。{e1} {q1}"
+    "e1": {
+      "source": [
+        "range(pair_num)",
+        "range(pair_num)"
+      ],
+      "amount": [
+        "2",
+        "2"
+      ],
+      "domain": "[1, pair_num]",
+      "formula": "And(pair_s[girls[_sym[1][0]]] != _sym[0][0], pair_s[girls[_sym[1][1]]] != _sym[0][1])",
+      "desc": "第{_index + 1}盘对局情况是：{boys[_sym[0][0]]}和{girls[_sym[1][0]]}对{boys[_sym[0][1]]}和{girls[_sym[1][1]]}。"
+    }
+  },
+  "queries": {
+    "q1": {
+      "desc": "请根据题干的条件，确定{'，'.join([g for g, q in zip(girls, query_pair_indices) if q])}的哥哥分别有多少种可能？请按顺序用逗号分隔输出每个人哥哥的所有可能数。",
+      "ans_formula": "[len(to_unique([get_value(_model, pair_s[g]) for _model in _solutions])) for g, q in zip(girls, query_pair_indices) if q]",
+      "ans_text": "','.join([str(v) for v in _ans])",
+      "ans_assertion": "True"
+    }
+  },
+  "desc": "{'、'.join(boys)} {pair_num}个男同学各有一个妹妹，这天，{pair_num * 2}个人一起打乒乓球，举行的是男女混合双打，并且规定，兄妹两人不搭伴。{e1} {q1}"
 }

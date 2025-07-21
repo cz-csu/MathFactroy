@@ -1,0 +1,10 @@
+site_name: PuzzleClone Tutorials
+
+nav:
+  - Home: index.md
+  - Quick Start: quickstart.md
+  - Optimization: optimization.md
+  - Symbols/Conditions/Queries: symbols.md
+  - Randomization: randomization.md
+  - Configurations: configurations.md
+  - Operators: operators.md

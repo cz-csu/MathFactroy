@@ -1,24 +1,23 @@
 
 
 <!DOCTYPE html>
-<html class="writer-html5" lang="zh-CN" data-content_root="../../">
+<html class="writer-html5" lang="en" data-content_root="../../">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>model.template &mdash; PuzzleClone v0.0.1 文档</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+  <title>model.template &mdash; PuzzleClone v0.0.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=92fd9be5" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=7cf98a4c"></script>
-      <script src="../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../_static/documentation_options.js?v=2fea6348"></script>
+      <script src="../../_static/doctools.js?v=9a2dae69"></script>
       <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
-      <script src="../../_static/translations.js?v=beaddf03"></script>
     <script src="../../_static/js/theme.js"></script>
-    <link rel="index" title="索引" href="../../genindex.html" />
-    <link rel="search" title="搜索" href="../../search.html" /> 
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -34,12 +33,12 @@
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
-    <input type="text" name="q" placeholder="搜索文档" aria-label="搜索文档" />
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
     <input type="hidden" name="check_keywords" value="yes" />
     <input type="hidden" name="area" value="default" />
   </form>
 </div>
-        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="导航菜单">
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../modules.html">smt-master</a></li>
@@ -49,17 +48,17 @@
       </div>
     </nav>
 
-    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="移动版导航菜单" >
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
           <a href="../../index.html">PuzzleClone</a>
       </nav>
 
       <div class="wy-nav-content">
         <div class="rst-content">
-          <div role="navigation" aria-label="页面导航">
+          <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
-          <li class="breadcrumb-item"><a href="../index.html">模块代码</a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
       <li class="breadcrumb-item active">model.template</li>
       <li class="wy-breadcrumbs-aside">
       </li>
@@ -69,15 +68,15 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <h1>model.template 源代码</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Optional</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">model_validator</span><span class="p">,</span> <span class="n">GetCoreSchemaHandler</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic_core</span><span class="w"> </span><span class="kn">import</span> <span class="n">core_schema</span>
+  <h1>Source code for model.template</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">List</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Optional</span>
+<span class="kn">from</span> <span class="nn">pydantic</span> <span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">model_validator</span><span class="p">,</span> <span class="n">GetCoreSchemaHandler</span>
+<span class="kn">from</span> <span class="nn">pydantic_core</span> <span class="kn">import</span> <span class="n">core_schema</span>
 
-<div class="viewcode-block" id="DefinedVar">
-<a class="viewcode-back" href="../../model.html#model.template.DefinedVar">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">DefinedVar</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Base class for defining variables in puzzles.</span>
+<div class="viewcode-block" id="Variable">
+<a class="viewcode-back" href="../../model.html#model.template.Variable">[docs]</a>
+<span class="k">class</span> <span class="nc">Variable</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Unified class for defining variables in puzzles.</span>
 
 <span class="sd">    This class supports two mutually exclusive ways of defining variables:</span>
 <span class="sd">    </span>
@@ -114,10 +113,10 @@
 <span class="sd">        - If `formula` is defined, `type` and `domain` must not be defined.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-<div class="viewcode-block" id="DefinedVar.validate_exclusive_fields">
-<a class="viewcode-back" href="../../model.html#model.template.DefinedVar.validate_exclusive_fields">[文档]</a>
+<div class="viewcode-block" id="Variable.validate_exclusive_fields">
+<a class="viewcode-back" href="../../model.html#model.template.Variable.validate_exclusive_fields">[docs]</a>
     <span class="nd">@model_validator</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s1">&#39;after&#39;</span><span class="p">)</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">validate_exclusive_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">validate_exclusive_fields</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Validates the mutually exclusive constraints between fields.</span>
 
 <span class="sd">        Raises:</span>
@@ -143,29 +142,29 @@
 
 
 <div class="viewcode-block" id="DefinedSymbol">
-<a class="viewcode-back" href="../../model.html#model.template.DefinedSymbol">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">DefinedSymbol</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.DefinedSymbol">[docs]</a>
+<span class="k">class</span> <span class="nc">DefinedSymbol</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Base class for defining symbol templates used in puzzle generation.</span>
 
 <span class="sd">    This class provides the fundamental structure for creating basic symbol elements in puzzles.</span>
 
-<span class="sd">    Note: The base data structure is a dictionary, where the keys are the symbol names (or tuples when len(init) &gt; 1) and the values are the Z3 symbols.</span>
+<span class="sd">    Note: The base data structure is a dictionary, where the keys are the symbol names (or tuples when len(source) &gt; 1) and the values are the Z3 symbols.</span>
 
 <span class="sd">    If only the list of Z3 symbols are needed, use `&lt;dict_name&gt;.to_list()` or `list(&lt;dict_name&gt;)` method to convert the dictionary values to a list.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">init</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">source</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialization expressions for the symbol, serving as primary keys.</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        - When length is 1: The primary key is a string.</span>
 
-<span class="sd">          Example: init = [&quot;children&quot;] with children = [&quot;Alice&quot;, &quot;Bob&quot;] will generate two symbols </span>
+<span class="sd">          Example: source = [&quot;children&quot;] with children = [&quot;Alice&quot;, &quot;Bob&quot;] will generate two symbols </span>
 <span class="sd">          with primary keys &quot;Alice&quot; and &quot;Bob&quot;.</span>
 <span class="sd">          </span>
 <span class="sd">        - When length &gt; 1: The primary key is a tuple.</span>
 <span class="sd">        </span>
-<span class="sd">          Example: init = [&quot;children&quot;, &quot;adults&quot;] with children = [&quot;Alice&quot;, &quot;Bob&quot;], adults = [&quot;Chris&quot;]</span>
+<span class="sd">          Example: source = [&quot;children&quot;, &quot;adults&quot;] with children = [&quot;Alice&quot;, &quot;Bob&quot;], adults = [&quot;Chris&quot;]</span>
 <span class="sd">          will generate symbols with primary keys (&quot;Alice&quot;, &quot;Chris&quot;) and (&quot;Bob&quot;, &quot;Chris&quot;).</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
@@ -199,9 +198,9 @@
 <span class="sd">    &quot;&quot;&quot;</span>
 
 <div class="viewcode-block" id="DefinedSymbol.validate_type_desc_based_on_attr">
-<a class="viewcode-back" href="../../model.html#model.template.DefinedSymbol.validate_type_desc_based_on_attr">[文档]</a>
+<a class="viewcode-back" href="../../model.html#model.template.DefinedSymbol.validate_type_desc_based_on_attr">[docs]</a>
     <span class="nd">@model_validator</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s1">&#39;before&#39;</span><span class="p">)</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">validate_type_desc_based_on_attr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">validate_type_desc_based_on_attr</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Validates consistency between attributes, types and descriptions.</span>
 
 <span class="sd">        Raises:</span>
@@ -213,8 +212,8 @@
 <span class="sd">                - The format of ``desc`` does not match the presence of ``attr``.</span>
 
 <span class="sd">        Examples:</span>
-<span class="sd">            &gt;&gt;&gt; DefinedSymbol(init=[&quot;A&quot;], attr=[&quot;color&quot;], type=&quot;Str&quot;)  # Raises ValueError</span>
-<span class="sd">            &gt;&gt;&gt; DefinedSymbol(init=[&quot;A&quot;], desc=[&quot;desc1&quot;, &quot;desc2&quot;])  # Raises ValueError</span>
+<span class="sd">            &gt;&gt;&gt; DefinedSymbol(source=[&quot;A&quot;], attr=[&quot;color&quot;], type=&quot;Str&quot;)  # Raises ValueError</span>
+<span class="sd">            &gt;&gt;&gt; DefinedSymbol(source=[&quot;A&quot;], desc=[&quot;desc1&quot;, &quot;desc2&quot;])  # Raises ValueError</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">attr</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;attr&#39;</span><span class="p">)</span>
         <span class="n">type_val</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;type&#39;</span><span class="p">)</span>
@@ -238,18 +237,18 @@
 
 
 <div class="viewcode-block" id="DerivedSymbol">
-<a class="viewcode-back" href="../../model.html#model.template.DerivedSymbol">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">DerivedSymbol</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.DerivedSymbol">[docs]</a>
+<span class="k">class</span> <span class="nc">DerivedSymbol</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Class defining rules for generating derived symbols from existing ones.</span>
 <span class="sd">    </span>
-<span class="sd">    The derivation works by first randomly selecting a number of values from the `init` list and creating new symbols with the selected values.</span>
+<span class="sd">    The derivation works by first randomly selecting a number of values from the `source` list and creating new symbols with the selected values.</span>
 
 <span class="sd">    Selection Process (before optimization):</span>
 <span class="sd">    </span>
 <span class="sd">    1. For each domain (total count specified by ``domain``):</span>
 <span class="sd">        a. For each dimension (count specified by ``dim``):</span>
-<span class="sd">            i. For each data source in ``init``:</span>
-<span class="sd">                - Select ``amount[k]`` items from ``init[k]`` following ``order`` and ``init_cond`` rules</span>
+<span class="sd">            i. For each data source in ``source``:</span>
+<span class="sd">                - Select ``amount[k]`` items from ``source[k]`` following ``order`` and ``duplicate`` rules</span>
 <span class="sd">        b. Verify dimension-level conditions (``dim_cond`` and custom conditions with scope=&#39;dim&#39;)</span>
 <span class="sd">    2. Verify domain-level conditions (``domain_cond`` and custom conditions with scope=&#39;domain&#39;)</span>
 
@@ -258,7 +257,7 @@
 <span class="sd">    .. code-block:: python</span>
 
 <span class="sd">        &quot;max_num&quot;: {</span>
-<span class="sd">            &quot;init&quot;: [&quot;range(p_num)&quot;, &quot;range(2, 11)&quot;],</span>
+<span class="sd">            &quot;source&quot;: [&quot;range(p_num)&quot;, &quot;range(2, 11)&quot;],</span>
 <span class="sd">            &quot;domain&quot;: &quot;3&quot;,</span>
 <span class="sd">            &quot;custom_cond&quot;: [{</span>
 <span class="sd">                &quot;scope&quot;: &quot;domain&quot;,</span>
@@ -275,7 +274,7 @@
 
 <span class="sd">    - Each symbol has 1 dimension (default ``dim = 1``)</span>
 
-<span class="sd">    - Each dimension uses 2 data sources (``len(init) = 2``)</span>
+<span class="sd">    - Each dimension uses 2 data sources (``len(source) = 2``)</span>
 
 <span class="sd">    - The first source provides integers from 0 to ``p_num - 1``</span>
 
@@ -286,7 +285,7 @@
 <span class="sd">    - Applies custom domain-level constraint on the selected values</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">init</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">source</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Data sources for the selection. </span>
 
 <span class="sd">    Each element must be a string representing either:</span>
@@ -305,7 +304,7 @@
 <span class="sd">        - None: Select exactly 1 item from each source (default)</span>
 
 <span class="sd">    Note:</span>
-<span class="sd">        - Length must match ``init``</span>
+<span class="sd">        - Length must match ``source``</span>
 
 <span class="sd">        - Each value must be a string (literal or variable name)</span>
 <span class="sd">    &quot;&quot;&quot;</span>
@@ -323,10 +322,10 @@
 <span class="sd">        All True (order matters for all sources)</span>
 
 <span class="sd">    Note:</span>
-<span class="sd">        Length must match ``init``</span>
+<span class="sd">        Length must match ``source``</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">init_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">duplicate</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Selection repetition rules per data source during selection.</span>
 <span class="sd">    </span>
 <span class="sd">    Controls whether duplicates are allowed:</span>
@@ -339,10 +338,10 @@
 <span class="sd">        All False (no duplicates allowed)</span>
 
 <span class="sd">    Note:</span>
-<span class="sd">        Length must match ``init``</span>
+<span class="sd">        Length must match ``source``</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">domain</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">domain</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Total number of selections.</span>
 
 <span class="sd">    Examples:</span>
@@ -377,13 +376,13 @@
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Inter-dimensional constraints (list of conditions).</span>
 
 <span class="sd">    Example: </span>
-<span class="sd">        - [[0, 1], [2]] means values from `init[0]` and `init[1]` cannot be identical at the same time AND values from `init[2]` cannot be identical.</span>
+<span class="sd">        - [[0, 1], [2]] means values from `source[0]` and `source[1]` cannot be identical at the same time AND values from `source[2]` cannot be identical.</span>
 
 <span class="sd">    Note: </span>
 <span class="sd">        - Cannot contain duplicate indices.</span>
 
 <span class="sd">    Default: </span>
-<span class="sd">        - [[0, 1, ..., `len(init)`]] (i.e., all selections must be different in at least one source).</span>
+<span class="sd">        - [[0, 1, ..., `len(source)`]] (i.e., all selections must be different in at least one source).</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">custom_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
@@ -391,11 +390,11 @@
 <span class="sd">    </span>
 <span class="sd">    - scope: Application level (&#39;domain&#39;/&#39;dim&#39;)</span>
 
-<span class="sd">    - fields: List of field indices from init</span>
+<span class="sd">    - fields: List of field indices from source</span>
 
 <span class="sd">    - constraint: Constraint logic expression. Must be a valid Python lambda function string. </span>
-<span class="sd">        - When scope=&quot;domain&quot;, the input is a 4-dimensional list, where the selected values can be fetched by `l[domain_index][dim_index][init_index (in &#39;fields&#39;)][amount_index]`.</span>
-<span class="sd">        - When scope=&quot;dim&quot;, the input is a 3-dimensional list, where the selected values can be fetched by `l[dim_index][init_index (in &#39;fields&#39;)][amount_index]`.</span>
+<span class="sd">        - When scope=&quot;domain&quot;, the input is a 4-dimensional list, where the selected values can be fetched by `l[domain_index][dim_index][source_index (in &#39;fields&#39;)][amount_index]`.</span>
+<span class="sd">        - When scope=&quot;dim&quot;, the input is a 3-dimensional list, where the selected values can be fetched by `l[dim_index][source_index (in &#39;fields&#39;)][amount_index]`.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="n">formula</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
@@ -407,8 +406,8 @@
 
 
 <div class="viewcode-block" id="DerivedSymbols">
-<a class="viewcode-back" href="../../model.html#model.template.DerivedSymbols">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">DerivedSymbols</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.DerivedSymbols">[docs]</a>
+<span class="k">class</span> <span class="nc">DerivedSymbols</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Container for multiple derived symbol templates with random counts.&quot;&quot;&quot;</span>
 
     <span class="n">total</span><span class="p">:</span> <span class="nb">str</span>
@@ -420,8 +419,8 @@
 
 
 <div class="viewcode-block" id="BaseCondition">
-<a class="viewcode-back" href="../../model.html#model.template.BaseCondition">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">BaseCondition</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.BaseCondition">[docs]</a>
+<span class="k">class</span> <span class="nc">BaseCondition</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Base constraint definition for puzzle rules.&quot;&quot;&quot;</span>
 
     <span class="n">formula</span><span class="p">:</span> <span class="nb">str</span>
@@ -438,11 +437,11 @@
 
 
 <div class="viewcode-block" id="ExtraCondition">
-<a class="viewcode-back" href="../../model.html#model.template.ExtraCondition">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">ExtraCondition</span><span class="p">(</span><span class="n">BaseCondition</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.ExtraCondition">[docs]</a>
+<span class="k">class</span> <span class="nc">ExtraCondition</span><span class="p">(</span><span class="n">BaseCondition</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Extended constraints with multi-dimensional parameters.&quot;&quot;&quot;</span>
 
-    <span class="n">init</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">source</span><span class="p">:</span> <span class="nb">list</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Data sources (same format as DerivedSymbol).&quot;&quot;&quot;</span>
 
     <span class="n">amount</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
@@ -451,7 +450,7 @@
     <span class="n">order</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Permutation configuration (default all True).&quot;&quot;&quot;</span>
 
-    <span class="n">init_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">duplicate</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Repetition rule configuration (default all False).&quot;&quot;&quot;</span>
 
     <span class="n">domain</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
@@ -469,12 +468,12 @@
 
 
 <div class="viewcode-block" id="PostGen">
-<a class="viewcode-back" href="../../model.html#model.template.PostGen">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">PostGen</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.PostGen">[docs]</a>
+<span class="k">class</span> <span class="nc">PostGen</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Initialization after computing the problem solution for the first time. (Applicable for scenarios where parameters in the actual problem need to be computed using z3)</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">post_gen_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">post_gen_vars</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Extracting the values of symbols from _sol (the selected solution) as new variables.</span>
 <span class="sd">    </span>
 <span class="sd">    Key: The new variable name.</span>
@@ -482,7 +481,7 @@
 <span class="sd">    Value: The expression to compute the variable value, which can be a string of a Python expression.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">post_gen_conditions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">BaseCondition</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">post_gen_conditions</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">BaseCondition</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;New constraints to add after initial solution.</span>
 <span class="sd">    </span>
 <span class="sd">    Key: The new constraint name.</span>
@@ -491,8 +490,8 @@
 <span class="sd">    &quot;&quot;&quot;</span></div>
 
 <div class="viewcode-block" id="Optimize">
-<a class="viewcode-back" href="../../model.html#model.template.Optimize">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">Optimize</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.Optimize">[docs]</a>
+<span class="k">class</span> <span class="nc">Optimize</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Optimization target definition (for optimization problems only).&quot;&quot;&quot;</span>
 
     <span class="nb">type</span><span class="p">:</span> <span class="nb">str</span>
@@ -503,8 +502,8 @@
 
 
 <div class="viewcode-block" id="QueryBase">
-<a class="viewcode-back" href="../../model.html#model.template.QueryBase">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">QueryBase</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.QueryBase">[docs]</a>
+<span class="k">class</span> <span class="nc">QueryBase</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Base class for question definitions.&quot;&quot;&quot;</span>
 
     <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span>
@@ -515,8 +514,8 @@
 
 
 <div class="viewcode-block" id="QuerySelectionBase">
-<a class="viewcode-back" href="../../model.html#model.template.QuerySelectionBase">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">QuerySelectionBase</span><span class="p">(</span><span class="n">QueryBase</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.QuerySelectionBase">[docs]</a>
+<span class="k">class</span> <span class="nc">QuerySelectionBase</span><span class="p">(</span><span class="n">QueryBase</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Multiple-choice question definition.&quot;&quot;&quot;</span>
 
     <span class="n">query_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;single_choice&quot;</span>
@@ -538,15 +537,15 @@
 
 
 <div class="viewcode-block" id="QuerySelectionTemplate">
-<a class="viewcode-back" href="../../model.html#model.template.QuerySelectionTemplate">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">QuerySelectionTemplate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.QuerySelectionTemplate">[docs]</a>
+<span class="k">class</span> <span class="nc">QuerySelectionTemplate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Template for multiple-choice options.</span>
 <span class="sd">    </span>
-<span class="sd">    The option generation process works by randomly selecting a number of values from the `init` list to create options.</span>
+<span class="sd">    The option generation process works by randomly selecting a number of values from the `source` list to create options.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">init</span><span class="p">:</span> <span class="nb">list</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Data source. (Same format as DerivedSymbol.init)&quot;&quot;&quot;</span>
+    <span class="n">source</span><span class="p">:</span> <span class="nb">list</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Data source. (Same format as DerivedSymbol.source)&quot;&quot;&quot;</span>
 
     <span class="n">amount</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Number of selections per source. (Same format as DerivedSymbol.amount)&quot;&quot;&quot;</span>
@@ -554,7 +553,7 @@
     <span class="n">order</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Permutation configuration (default first dimension False, others True).&quot;&quot;&quot;</span>
 
-    <span class="n">init_cond</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">duplicate</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Repetition rule configuration. (default all False)&quot;&quot;&quot;</span>
 
     <span class="n">cond</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">&#39;any&#39;</span>
@@ -585,16 +584,16 @@
 
 
 <div class="viewcode-block" id="QuerySelectionWithSingleTemplate">
-<a class="viewcode-back" href="../../model.html#model.template.QuerySelectionWithSingleTemplate">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">QuerySelectionWithSingleTemplate</span><span class="p">(</span><span class="n">QuerySelectionBase</span><span class="p">,</span> <span class="n">QuerySelectionTemplate</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.QuerySelectionWithSingleTemplate">[docs]</a>
+<span class="k">class</span> <span class="nc">QuerySelectionWithSingleTemplate</span><span class="p">(</span><span class="n">QuerySelectionBase</span><span class="p">,</span> <span class="n">QuerySelectionTemplate</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Single template for multiple-choice questions.&quot;&quot;&quot;</span>
     <span class="k">pass</span></div>
 
 
 
 <div class="viewcode-block" id="QuerySelectionWithMultipleTemplates">
-<a class="viewcode-back" href="../../model.html#model.template.QuerySelectionWithMultipleTemplates">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">QuerySelectionWithMultipleTemplates</span><span class="p">(</span><span class="n">QuerySelectionBase</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.QuerySelectionWithMultipleTemplates">[docs]</a>
+<span class="k">class</span> <span class="nc">QuerySelectionWithMultipleTemplates</span><span class="p">(</span><span class="n">QuerySelectionBase</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Multiple templates for multiple-choice questions.&quot;&quot;&quot;</span>
 
     <span class="n">templates</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">QuerySelectionTemplate</span><span class="p">]</span>
@@ -602,8 +601,8 @@
 
 
 <div class="viewcode-block" id="Query">
-<a class="viewcode-back" href="../../model.html#model.template.Query">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">Query</span><span class="p">(</span><span class="n">QueryBase</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.Query">[docs]</a>
+<span class="k">class</span> <span class="nc">Query</span><span class="p">(</span><span class="n">QueryBase</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Open-ended question definition.&quot;&quot;&quot;</span>
 
     <span class="n">ans_formula</span><span class="p">:</span> <span class="nb">str</span>
@@ -618,15 +617,12 @@
 
 
 <div class="viewcode-block" id="PuzzleTemplate">
-<a class="viewcode-back" href="../../model.html#model.template.PuzzleTemplate">[文档]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">PuzzleTemplate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a class="viewcode-back" href="../../model.html#model.template.PuzzleTemplate">[docs]</a>
+<span class="k">class</span> <span class="nc">PuzzleTemplate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Main puzzle template structure integrating all components.&quot;&quot;&quot;</span>
 
-    <span class="n">defined_vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">DefinedVar</span><span class="p">]</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of base variable definitions (name: definition).&quot;&quot;&quot;</span>
-
-    <span class="n">derived_vars</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of derived variable calculation rules (name: formula).&quot;&quot;&quot;</span>
+    <span class="nb">vars</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Variable</span><span class="p">]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of variable definitions (name: definition).&quot;&quot;&quot;</span>
 
     <span class="n">custom_operator</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of custom operators.</span>
@@ -638,17 +634,11 @@
 <span class="sd">    Example: {&quot;double&quot;: &quot;lambda x: x * 2&quot;, &quot;reformat&quot;: &quot;customs/mathexpr_generator.py&quot;}</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">defined_symbols</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">DefinedSymbol</span><span class="p">]</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of base symbol definitions.&quot;&quot;&quot;</span>
+    <span class="n">symbols</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">DefinedSymbol</span><span class="p">,</span> <span class="n">DerivedSymbols</span><span class="p">,</span> <span class="n">DerivedSymbol</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of symbol definitions (name: definition).&quot;&quot;&quot;</span>
 
-    <span class="n">derived_symbols</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">DerivedSymbol</span><span class="p">,</span> <span class="n">DerivedSymbols</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of derived symbol rules (direct or nested templates).&quot;&quot;&quot;</span>
-
-    <span class="n">base_conditions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">BaseCondition</span><span class="p">]</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of base constraints.&quot;&quot;&quot;</span>
-
-    <span class="n">extra_conditions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ExtraCondition</span><span class="p">]</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of extended constraints.&quot;&quot;&quot;</span>
+    <span class="n">conditions</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">BaseCondition</span><span class="p">,</span> <span class="n">ExtraCondition</span><span class="p">]]</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of conditions.&quot;&quot;&quot;</span>
 
     <span class="n">calc_solution</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Whether to compute solutions (default True).&quot;&quot;&quot;</span>
@@ -671,7 +661,7 @@
     <span class="n">optimize</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Optimize</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Optimization target (for optimization problems only).&quot;&quot;&quot;</span>
 
-    <span class="n">query</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">QuerySelectionWithMultipleTemplates</span><span class="p">,</span> <span class="n">QuerySelectionWithSingleTemplate</span><span class="p">,</span> <span class="n">Query</span><span class="p">]]</span>
+    <span class="n">query</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Union</span><span class="p">[</span><span class="n">QuerySelectionWithMultipleTemplates</span><span class="p">,</span> <span class="n">QuerySelectionWithSingleTemplate</span><span class="p">,</span> <span class="n">Query</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Dictionary of question definitions.&quot;&quot;&quot;</span>
 
     <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span>
@@ -687,12 +677,12 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; 版权所有 2025, Hexin Flush。</p>
+    <p>&#169; Copyright 2025, Hexin Flush.</p>
   </div>
 
-  利用 <a href="https://www.sphinx-doc.org/">Sphinx</a> 构建，使用的 
-    <a href="https://github.com/readthedocs/sphinx_rtd_theme">主题</a>
-    由 <a href="https://readthedocs.org">Read the Docs</a> 开发.
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
    
 
 </footer>
