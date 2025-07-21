@@ -14,7 +14,7 @@
 - 🚀 **State-of-the-Art Performance:** Achieves SOTA results among open-source datasets, outperforming the next-best public dataset by [X] points on the BIG-Bench Hard (BBH) benchmark.
 
 ## Tutorials
-Please visit [here](/tutorials) to learn how to batch generate puzzles with PuzzleClone. 
+Please visit [here](quickstart.md) to learn how to batch generate puzzles with PuzzleClone. 
 
 ## API document
 Please visit [here](http://localhost:8001/) for detailed information on the APIs.
