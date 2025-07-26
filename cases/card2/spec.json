@@ -86,5 +86,5 @@
       "ans_assertion": "len(_ans) == 1"
     }
   },
-  "desc": "{'、'.join(names[:pair_num])}和他们的妻子玩扑克。这种扑克游戏有一种规则，夫妇两个不能一组。{conditions} {q1}"
+  "desc": "{'、'.join(names[:pair_num])}和他们的妻子玩扑克，他们的妻子是{'、'.join(names[pair_num:])}，但是不知道谁和谁为夫妇。这种扑克游戏有一种规则，夫妇两个不能一组。{conditions} {q1}"
 }

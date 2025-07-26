@@ -126,4 +126,4 @@ queries:
       \ fathers[v].get('daughter'))], get_value(_solutions[0], daughters_age[d_names[get_value(_solutions[0],\
       \ fathers[v].get('daughter'))]])] for v in f_names]"
     ans_text: _ans
-desc: 办公室里有{p_num}位已婚男士，他们的年龄分别相差一岁，各有一个女儿，年龄恰好也都相差一岁。已知：{conditions}{q1}
+desc: 办公室里有{p_num}位已婚男士，他们的年龄分别相差一岁，各有一个女儿，年龄恰好也都相差一岁。所有男士的名字为{'、'.join(f_names)}，所有女儿的名字为{'、'.join(d_names)}。已知：{conditions}{q1}
