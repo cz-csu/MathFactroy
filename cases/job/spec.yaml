@@ -35,7 +35,7 @@ conditions:
     formula: And(make_expr(_sym[3][0], make_expr(_sym[2][0], job_s[_sym[0][0]], _sym[1][0]),
       make_expr(_sym[2][1], job_s[_sym[0][1]], _sym[1][1])))
     desc: "{'如果' if _sym[3][0] == 'implies' else '或者'}{_sym[0][0]}{'不' if _sym[2][0]\
-      \ == 'neq' else ''}是{jobs[_sym[1][0]]}，{'那么' if _sym[3][0] == 'implies' else\
+      \ == 'neq' else ''}是{jobs[_sym[1][0]]}，{'那么' if _sym[3][1] == 'implies' else\
       \ '或者'}{_sym[0][1]}{'不' if _sym[2][1] == 'neq' else ''}是{jobs[_sym[1][1]]};"
 queries:
   q1:
@@ -64,4 +64,4 @@ queries:
       - 0
       - 1
       constraint: _opt[0][0] != names[query_p] and _opt[1][0] != query_job
-desc: "有以下几个条件成立：{extra1} {q1}\n"
+desc: "现有{'、'.join(names)+str(len(names))}个人，关于他们的职业有以下几个条件成立：{extra1} {q1}\n"
