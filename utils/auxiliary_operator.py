@@ -659,12 +659,18 @@ def generate_random_indices(choose, amount, domain, domain_cond=True, dim=1, dim
                 l = copy.deepcopy(combs)
             if 'constraint' in cond:
                 if isinstance(env, dict):
-                    func = eval(cond['constraint'], {**env, **globals()})
+                    constraint = eval(cond['constraint'], {**env, **globals()})
                 else:  
-                    func = eval(cond['constraint'])  
+                    constraint = eval(cond['constraint'])
+                
+                # Handle both function and boolean cases
+                if isinstance(constraint, bool):
+                    func = lambda l: constraint  # Create a function that always returns the boolean
+                else:
+                    func = constraint  # It's already a function
             else:
                 func = lambda l: len(l) == len(set(l))
-            if func(to_hashable(l)) == False:
+            if not func(to_hashable(l)):
                 return False
         return True
     

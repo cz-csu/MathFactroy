@@ -34,7 +34,7 @@
       ],
       "domain": "[p_num // 2, p_num]",
       "formula": "Or(pos[_sym[0][0]] - pos[_sym[0][1]] == _sym[1][0], pos[_sym[0][1]] - pos[_sym[0][0]] == _sym[1][0])",
-      "desc": "{_sym[0][0]}和{_sym[0][1]}之间有{_sym[1][0]}件商品。"
+      "desc": "{_sym[0][0]}和{_sym[0][1]}之间{'没有' if _sym[1][0] == 1 else '有' + str(_sym[1][0] - 1) + '件'}商品。"
     },
     "extra2": {
       "source": [
