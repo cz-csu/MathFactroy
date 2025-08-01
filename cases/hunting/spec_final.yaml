@@ -1,4 +1,4 @@
-vars:
+variables:
   p_num:
     type: int
     domain: "[4, 12]"

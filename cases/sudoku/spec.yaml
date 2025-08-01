@@ -1,7 +1,7 @@
 custom_operator:
   generate_sudoku: customs/sudoku.py
   generate_sudoku_positions: customs/sudoku.py
-vars:
+variables:
   blank_num:
     type: int
     domain: "[55, 58]"

@@ -1,7 +1,7 @@
 custom_operator:
   gcd: 'lambda a, b: a if b == 0 else gcd(b, a%b)'
   lcm: 'lambda a, b: int(a * b / gcd(a,b))'
-vars:
+variables:
   tableware_num:
     type: int
     domain: "[2, 7]"

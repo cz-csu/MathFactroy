@@ -9,7 +9,7 @@ custom_operator:
     gres)[0]}个数字，而且位置{''都正确'' if cmp(ans_num, gres)[1] == cmp(ans_num, gres)[0] else
     ''都不正确'' if cmp(ans_num, gres)[1] == 0 else ''有'' + str(cmp(ans_num, gres)[1])
     + ''个正确''}''。" '
-vars:
+variables:
   digit_num:
     type: int
     domain: "[4, 7]"

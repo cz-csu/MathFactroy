@@ -6,7 +6,7 @@ custom_operator:
     % 7)]) + (5 * salary + half_salary) * (days // 7)'
   calculate_target_date: 'lambda m, d, days: (__import__(''datetime'').datetime(2021,
     m, d) + __import__(''datetime'').timedelta(days=days)).strftime(''%m/%d'')'
-vars:
+variables:
   half_salary:
     type: int
     domain: "[3, 8]"

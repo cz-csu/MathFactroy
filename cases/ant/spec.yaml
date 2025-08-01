@@ -1,6 +1,6 @@
 custom_operator:
   find_nth_meeting: customs/ant.py
-vars:
+variables:
   distance:
     type: int
     domain: "[6, 20]"

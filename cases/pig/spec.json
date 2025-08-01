@@ -2,7 +2,7 @@
   "custom_operator": {
     "pair_max": "lambda x, y: x if x > y else y"
   },
-  "vars": {
+  "variables": {
     "p_num": {
       "type": "int",
       "domain": "[4, 4]"

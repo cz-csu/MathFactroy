@@ -1,4 +1,4 @@
-vars:
+variables:
   x1:
     type: int
     domain: "[2, 50]"

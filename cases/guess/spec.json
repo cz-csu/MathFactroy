@@ -5,7 +5,7 @@
     "gen_str": "lambda a: ''.join([str(a[-(i+1)]) for i in range(len(a))])",
     "gen_desc": "lambda ans_num, gres: f\"小亚问：'是{gen_str(gres)}吗？'小巧说：'猜对{cmp(ans_num, gres)[0]}个数字，而且位置{'都正确' if cmp(ans_num, gres)[1] == cmp(ans_num, gres)[0] else '都不正确' if cmp(ans_num, gres)[1] == 0 else '有' + str(cmp(ans_num, gres)[1]) + '个正确'}'。\" "
   },
-  "vars": {
+  "variables": {
     "digit_num": {
       "type": "int",
       "domain": "[4, 7]"

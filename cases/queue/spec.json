@@ -2,7 +2,7 @@
   "custom_operator": {
     "cal_group_num": "lambda g: (g.get('start') + g.get('start') + g.get('len') - 1) * g.get('len')"
   },
-  "vars": {
+  "variables": {
     "total_num": {
       "type": "int",
       "domain": "[80, 1500]"

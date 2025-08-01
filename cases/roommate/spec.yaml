@@ -1,4 +1,4 @@
-vars:
+variables:
   half_p_num:
     type: int
     domain: "[1, 4]"

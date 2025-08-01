@@ -1,5 +1,5 @@
 {
-  "vars": {
+  "variables": {
     "p_num": {
       "type": "int",
       "domain": "[4, 10]"
@@ -85,14 +85,16 @@
         {
           "scope": "domain",
           "fields": [
-            0, 1
+            0,
+            1
           ],
           "constraint": "lambda l: all([any([get_value(_model, job_s[names[item[0][0][0]]]) != item[0][1][0] for _model in _solutions]) for item in l])"
         },
         {
           "scope": "domain",
           "fields": [
-            0, 1
+            0,
+            1
           ],
           "constraint": "lambda l: all([any([get_value(_model, job_s[names[item[0][0][0]]]) == item[0][1][0] for _model in _solutions]) for item in l])"
         },

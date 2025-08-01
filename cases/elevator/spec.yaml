@@ -1,4 +1,4 @@
-vars:
+variables:
   f_num:
     type: int
     domain: "[10, 50]"

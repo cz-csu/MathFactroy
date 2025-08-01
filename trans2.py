@@ -20,8 +20,12 @@ def convert(directory_path):
                 json_file_path = os.path.join(root, file)
                 with open(json_file_path, 'r', encoding='utf-8') as f:
                     data = json.load(f)
-                if "queries" in data and "desc" in data:
-                    data = {**{k: v for k, v in data.items() if k not in ["queries", "desc"]}, "queries": data["queries"], "desc": data["desc"]}
+                if "vars" in data:
+                    data["variables"] = data.pop("vars")
+                    if "custom_operator" in data:
+                        data = {"custom_operator": data.get("custom_operator"), "variables": data["variables"], **{k: v for k, v in data.items() if k not in ["variables", 'custom_operator']}}
+                    else:
+                        data = {"variables": data["variables"], **{k: v for k, v in data.items() if k != "variables"}}
                 with open(json_file_path, 'w', encoding='utf-8') as f:
                     json.dump(data, f, ensure_ascii=False, indent=2)
 

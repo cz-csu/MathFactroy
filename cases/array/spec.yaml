@@ -1,6 +1,6 @@
 custom_operator:
   calc: 'lambda x, params, max_dim: sum([params[i] * (x ** i) for i in range(max_dim)])'
-vars:
+variables:
   p_num:
     type: int
     domain: "[8, 10]"

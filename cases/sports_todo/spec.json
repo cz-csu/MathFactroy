@@ -1,5 +1,5 @@
 {
-  "vars": {
+  "variables": {
     "max_N": {
       "type": "int",
       "domain": "[10, 10]"

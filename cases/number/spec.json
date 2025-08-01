@@ -1,5 +1,5 @@
 {
-  "vars": {
+  "variables": {
     "name": {
       "formula": "get_faker(1, 'name')[0]"
     }

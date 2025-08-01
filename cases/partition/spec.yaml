@@ -1,4 +1,4 @@
-vars:
+variables:
   item_num:
     type: int
     domain: "[7, 14]"

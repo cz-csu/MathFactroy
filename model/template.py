@@ -500,7 +500,7 @@ class Query(QueryBase):
 class PuzzleTemplate(BaseModel):
     """Main puzzle template structure integrating all components."""
 
-    vars: Dict[str, Variable]
+    variables: Dict[str, Variable]
     """Dictionary of variable definitions (name: definition)."""
 
     custom_operator: Optional[Dict[str, str]] = None

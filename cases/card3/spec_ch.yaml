@@ -1,4 +1,4 @@
-vars:
+variables:
   total_cards:
     type: int
     domain: "[10, 20]"

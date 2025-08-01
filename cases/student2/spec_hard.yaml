@@ -1,4 +1,4 @@
-vars:
+variables:
   student_num:
     type: int
     domain: "[6, 8]"

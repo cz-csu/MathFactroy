@@ -1,4 +1,4 @@
-vars:
+variables:
   p_num_div_2:
     type: int
     domain: "[3, 6]"

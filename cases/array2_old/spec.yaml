@@ -1,7 +1,7 @@
 custom_operator:
   calc: 'lambda a0, ind, params, max_dim: sum([params[i] * ((calc(a0, ind - 1, params,
     max_dim) if ind > 0 else a0) ** i) for i in range(max_dim)])'
-vars:
+variables:
   formula_num:
     type: int
     domain: "[3, 5]"

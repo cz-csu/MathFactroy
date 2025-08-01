@@ -1,5 +1,5 @@
 {
-  "vars": {
+  "variables": {
     "place_num": {
       "type": "int",
       "domain": "[3, 9]"

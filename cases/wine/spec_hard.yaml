@@ -1,4 +1,4 @@
-vars:
+variables:
   wine_num:
     type: int
     domain: "[6, 12]"

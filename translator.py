@@ -799,8 +799,8 @@ def translator(spec: dict):
     codegen, codeval = init_program() # the result program
     
     # process variables
-    if spec.get('vars'):
-        res = process_vars(spec['vars'])
+    if spec.get('variables'):
+        res = process_vars(spec['variables'])
         codegen += res[0]
         codeval += res[1]
     

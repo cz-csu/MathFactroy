@@ -2,7 +2,7 @@
   "custom_operator": {
     "count_possible_scores": "customs/score.py"
   },
-  "vars": {
+  "variables": {
     "total_option_questions": {
       "type": "int",
       "domain": "[5, 12]"

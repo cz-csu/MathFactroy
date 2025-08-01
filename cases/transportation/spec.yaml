@@ -1,4 +1,4 @@
-vars:
+variables:
   truck_type_num:
     type: int
     domain: "[2, 3]"

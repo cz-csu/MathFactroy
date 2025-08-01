@@ -4,7 +4,7 @@
     "calc_salary": "lambda start_day, days, month_start_weekday, half_salary, salary: sum([0 if (month_start_weekday + start_day - 1 + i) % 7 == 0 else half_salary if (month_start_weekday + start_day - 1 + i) % 7 == 6 else salary for i in range(days % 7)]) + (5 * salary + half_salary) * (days // 7)",
     "calculate_target_date": "lambda m, d, days: (__import__('datetime').datetime(2021, m, d) + __import__('datetime').timedelta(days=days)).strftime('%m/%d')"
   },
-  "vars": {
+  "variables": {
     "half_salary": {
       "type": "int",
       "domain": "[3, 8]"

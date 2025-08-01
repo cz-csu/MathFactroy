@@ -1,5 +1,5 @@
 {
-  "vars": {
+  "variables": {
     "family_num": {
       "type": "int",
       "domain": "[4, 9]"

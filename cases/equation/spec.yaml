@@ -1,4 +1,4 @@
-vars:
+variables:
   vars_num:
     type: int
     domain: "[2, 8]"

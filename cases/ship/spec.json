@@ -1,5 +1,5 @@
 {
-  "vars": {
+  "variables": {
     "ship_num": {
       "type": "int",
       "domain": "[3, 5]"

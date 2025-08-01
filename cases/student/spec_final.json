@@ -1,5 +1,5 @@
 {
-  "vars": {
+  "variables": {
     "p_num": {
       "type": "int",
       "domain": "[4, 10]",
@@ -38,12 +38,16 @@
   },
   "conditions": {
     "extra1": {
-      "source": ["range(p_num // 2 - 1, p_num // 2 + 2)"],
+      "source": [
+        "range(p_num // 2 - 1, p_num // 2 + 2)"
+      ],
       "formula": "gen_event_count_condition(names_s, 'equal', _sym[0])",
       "desc": "你们{p_num}个人中有{_sym[0]}个人做对了"
     },
     "extra2": {
-      "source": ["range(max(speech_num // 2 - 1, 1), speech_num // 2 + 2)"],
+      "source": [
+        "range(max(speech_num // 2 - 1, 1), speech_num // 2 + 2)"
+      ],
       "formula": "gen_event_count_condition(speeches_s, 'equal', _sym[0])",
       "desc": "以上说法中有{_sym[0]}句话说对了"
     }

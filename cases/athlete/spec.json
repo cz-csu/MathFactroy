@@ -2,7 +2,7 @@
   "custom_operator": {
     "find_nth_meeting": "customs/athlete.py"
   },
-  "vars": {
+  "variables": {
     "distance": {
       "type": "int",
       "domain": "[50, 150]"

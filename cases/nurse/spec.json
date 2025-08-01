@@ -3,7 +3,7 @@
     "count_substitute_days": "customs/nurse.py",
     "calculate_target_date": "lambda y, m, d, days: (__import__('datetime').datetime(y, m, d) + __import__('datetime').timedelta(days=days)).strftime('%Y-%m-%d')"
   },
-  "vars": {
+  "variables": {
     "p_num": {
       "type": "int",
       "domain": "[2, 5]"

@@ -2,7 +2,7 @@
   "custom_operator": {
     "mo": "lambda x, y, z, k_min = -1, k_max = 2: Or([x == i * y + z for i in range(k_min, k_max)])"
   },
-  "vars": {
+  "variables": {
     "pair_num": {
       "type": "int",
       "domain": "[3, 8]"
