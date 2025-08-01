@@ -500,9 +500,6 @@ class Query(QueryBase):
 class PuzzleTemplate(BaseModel):
     """Main puzzle template structure integrating all components."""
 
-    variables: Dict[str, Variable]
-    """Dictionary of variable definitions (name: definition)."""
-
     custom_operator: Optional[Dict[str, str]] = None
     """Dictionary of custom operators.
 
@@ -513,10 +510,13 @@ class PuzzleTemplate(BaseModel):
     Example: {"double": "lambda x: x * 2", "reformat": "customs/mathexpr_generator.py"}
     """
 
+    variables: Dict[str, Variable]
+    """Dictionary of variable definitions (name: definition)."""
+
     symbols: Optional[Dict[str, Union[DefinedSymbol, DerivedSymbols, DerivedSymbol]]] = None
     """Dictionary of symbol definitions (name: definition)."""
 
-    conditions: Dict[str, Union[BaseCondition, ExtraCondition]]
+    conditions: Optional[Dict[str, Union[BaseCondition, ExtraCondition]]] = None
     """Dictionary of conditions."""
 
     calc_solution: bool = True

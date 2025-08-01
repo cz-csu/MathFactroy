@@ -93,5 +93,5 @@ def convert(directory_path):
 
 if __name__ == "__main__":
     # Replace 'directory_path' with your target directory
-    directory_path = "cases"
+    directory_path = "specs-mark"
     convert(directory_path)
