@@ -1,4 +1,5 @@
 site_name: PuzzleClone Tutorials
+site_url: https://puzzleclone.github.io/PuzzleClone/tutorial/
 
 nav:
   - Home: index.md
