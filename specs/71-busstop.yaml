@@ -1,6 +1,6 @@
 custom_operator:
-  generate_buses_list: /mnt/omni/user_workspace/gengmaosi/smt-master/py_and_json/busstop.py
-  generate_move_list: /mnt/omni/user_workspace/gengmaosi/smt-master/py_and_json/busstop.py
+  generate_buses_list: customs/busstop.py
+  generate_move_list: customs/busstop.py
 variables:
   num_busstop:
     type: int

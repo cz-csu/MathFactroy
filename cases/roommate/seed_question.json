@@ -1,7 +1,0 @@
-{
-  "question": "张涛、李明和赵亮三人住在三个相邻的房间内，他们之间满足这样的条件：（1）每个人喜欢一种宠物，一种饮料，一种啤酒，不是兔就是猫，不是果粒橙就是葡萄汁，不是青岛就是哈尔滨；（2）张涛住在喝哈尔滨者的隔壁；（3）李明住在爱兔者的隔壁；（4）赵亮住在喝果粒橙者的隔壁；（5）没有一个喝青岛者喝果粒橙；（6）至少有一个爱猫者喜欢喝青岛啤酒；（7）至少有一个喝葡萄汁者住在一个爱兔者的隔壁；（8）任何两人的相同爱好不超过一种。住中间房间的人是谁？",
-  "answer": "赵亮",
-  "is_smt": "是",
-  "code": "from z3 import *\n\n# 定义变量\npeople = [Int('张涛'), Int('李明'), Int('赵亮')]\npets = [Int('兔'), Int('猫')]\ndrinks = [Int('果粒橙'), Int('葡萄汁')]\nbeers = [Int('青岛'), Int('哈尔滨')]\n\n# 定义范围\ns = Solver()\nfor p in people:\n    s.add(Or(p == 1, p == 2, p == 3))\nfor pet in pets:\n    s.add(Or(pet == 1, pet == 2))\nfor drink in drinks:\n    s.add(Or(drink == 1, drink == 2))\nfor beer in beers:\n    s.add(Or(beer == 1, beer == 2))\n\n# 添加约束条件\ns.add(Abs(people[0] - beers[1]) == 1)  # 张涛住在喝哈尔滨者的隔壁\ns.add(Abs(people[1] - pets[0]) == 1)  # 李明住在爱兔者的隔壁\ns.add(Abs(people[2] - drinks[0]) == 1)  # 赵亮住在喝果粒橙者的隔壁\ns.add(Not(And(beers[0], drinks[0])))  # 没有一个喝青岛者喝果粒橙\ns.add(Or(And(pets[1], beers[0]), And(pets[1], beers[1])))  # 至少有一个爱猫者喜欢喝青岛啤酒\ns.add(Or(And(drinks[1], pets[0]), And(drinks[1], pets[1])))  # 至少有一个喝葡萄汁者住在一个爱兔者的隔壁\ns.add(Distinct(people[0], people[1], people[2]))  # 任何两人的相同爱好不超过一种\n\n# 求解\nif s.check() == sat:\n    m = s.model()\n    print('中间房间的人是：', [m[people[0]], m[people[1]], m[people[2]]].index(2) + 1)\nelse:\n    print('无解')",
-  "reason": "问题满足SMT问题特征：\na) 包含明确的逻辑约束条件，如张涛住在喝哈尔滨者的隔壁等。\nb) 涉及可量化的变量关系，如房间位置、宠物、饮料和啤酒的选择。\nc) 需要求解满足条件的解或证明无解。\n问题需要复杂推理链和组合理论，如算术（房间位置）和集合论（爱好组合）。"
-}

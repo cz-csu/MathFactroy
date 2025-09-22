@@ -1,8 +1,0 @@
-{
-  "question": "在校篮球队中，赵宜和钱尔的身高不如孙珊；全队最高的是李思；赵宜比王海高。\n除了以下哪项外，其余各项都能从上述信息推出?\n(A) 孙珊的身高不如李思。\n(B) 王海的身高不如孙珊。\n(C) 校篮球队队长陈磊的身不如李思。\n(D) 王海的身高不如钱尔。",
-  "answer": "B",
-  "is_sat": "是",
-  "is_smt": "是",
-  "reason": "该问题可以通过逻辑关系的比较来解决，可以转化为SAT或SMT问题。通过定义变量表示每个人的身高关系，并使用Z3求解器来验证每个选项是否可以从已知条件中推导出来。",
-  "code": "from z3 import *\n\n# 定义变量\nzhao_yi, qian_er, sun_shan, li_si, wang_hai, chen_lei = Ints('zhao_yi qian_er sun_shan li_si wang_hai chen_lei')\n\n# 创建求解器\ns = Solver()\n\n# 添加已知条件\ns.add(zhao_yi < sun_shan)\ns.add(qian_er < sun_shan)\ns.add(li_si > zhao_yi)\ns.add(li_si > qian_er)\ns.add(li_si > sun_shan)\ns.add(zhao_yi > wang_hai)\n\n# 检查每个选项\noptions = [\n    (A, sun_shan < li_si),\n    (B, wang_hai < sun_shan),\n    (C, chen_lei < li_si),\n    (D, wang_hai < qian_er)\n]\n\nresults = {}\nfor label, condition in options:\n    s.push()\n    s.add(condition)\n    if s.check() == sat:\n        results[label] = '能推出'\n    else:\n        results[label] = '不能推出'\n    s.pop()\n\n# 输出结果\nprint(results)"
-}

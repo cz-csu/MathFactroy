@@ -1,7 +1,0 @@
-{
-  "question": "有以下几个条件成立：（1）如果小王是工人，那么小张不是医生；（2）或者小李是工人，或者小王是工人；（3）如果小张不是医生，那么小赵不是学生；（4）或者小赵是学生，或者小周不是经理。\n以下哪项如果为真，可得出“小李是工人”的结论？\nA.小周不是经理         B.小王是工人\nC.小赵不是学生         D.小周是经理",
-  "answer": "D",
-  "is_smt": "是",
-  "code": "from z3 import *\n\n# 定义布尔变量\nxiao_wang_worker = Bool('xiao_wang_worker')\nxiao_zhang_doctor = Bool('xiao_zhang_doctor')\nxiao_li_worker = Bool('xiao_li_worker')\nxiao_zhao_student = Bool('xiao_zhao_student')\nxiao_zhou_manager = Bool('xiao_zhou_manager')\n\n# 定义约束条件\nconstraints = [\n    Implies(xiao_wang_worker, Not(xiao_zhang_doctor)),  # 条件1\n    Or(xiao_li_worker, xiao_wang_worker),  # 条件2\n    Implies(Not(xiao_zhang_doctor), Not(xiao_zhao_student)),  # 条件3\n    Or(xiao_zhao_student, Not(xiao_zhou_manager))  # 条件4\n]\n\n# 定义求解器\nsolver = Solver()\nsolver.add(constraints)\n\n# 检查每个选项\noptions = [\n    Not(xiao_zhou_manager),  # A. 小周不是经理\n    xiao_wang_worker,  # B. 小王是工人\n    Not(xiao_zhao_student),  # C. 小赵不是学生\n    xiao_zhou_manager  # D. 小周是经理\n]\n\n# 检查每个选项是否能推出小李是工人\nresults = []\nfor option in options:\n    solver.push()\n    solver.add(option)\n    if solver.check(xiao_li_worker) == sat:\n        results.append('True')\n    else:\n        results.append('False')\n    solver.pop()\n\nprint(results)",
-  "reason": "问题中的逻辑要素包括多个条件和选项，这些条件可以被形式化为布尔逻辑表达式。约束条件包括条件1到条件4，这些条件可以被转化为布尔逻辑中的蕴含和析取关系。需要的理论支持主要是布尔逻辑。通过Z3求解器，我们可以验证每个选项是否能推出“小李是工人”的结论。"
-}

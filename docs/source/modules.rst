@@ -1,5 +1,5 @@
-smt-master
-==========
+PuzzleClone
+===========
 
 .. toctree::
    :maxdepth: 4

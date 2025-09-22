@@ -1,8 +1,0 @@
-{
-  "question": "有一个大家庭，父母共养有7个子女，从大到小分别是ABCDEFG，这7个孩子的情况是这样的：(1)A有3个妹妹；(2)B有1个哥哥；(3)C是老三，她有2个妹妹；(4)E有2个弟弟。 从以上情况可以得出，这7个孩子的性别分别是什么？\nA. 男男男女女男男\nB. 男男女女女男男\nC. 男女女女女男男\nD. 男女男女女男男",
-  "answer": "B",
-  "is_sat": "是",
-  "is_smt": "否",
-  "reason": "该问题可以通过定义每个孩子的性别为布尔变量（男或女），并根据题目条件建立逻辑表达式，转化为SAT问题求解。",
-  "code": "from z3 import *\n\n# 定义变量，True表示男性，False表示女性\nA, B, C, D, E, F, G = Bools('A B C D E F G')\n\n# 创建求解器\ns = Solver()\n\n# 添加约束条件\ns.add(Not(A),  # A有3个妹妹，所以A是男性\n     B,       # B有1个哥哥，所以B是女性\n     Not(C),  # C是老三，她有2个妹妹，所以C是女性\n     Not(E),  # E有2个弟弟，所以E是女性\n     Sum([If(x, 1, 0) for x in [D, F, G]]) == 2,  # E有2个弟弟\n     Sum([If(x, 0, 1) for x in [B, D, E, F, G]]) == 3,  # A有3个妹妹\n     Sum([If(x, 0, 1) for x in [C, D, E, F, G]]) == 2)  # C有2个妹妹\n\n# 求解\nif s.check() == sat:\n    m = s.model()\n    result = [m.evaluate(x) for x in [A, B, C, D, E, F, G]]\n    print('解为：', ['男' if x else '女' for x in result])\nelse:\n    print('无解')"
-}

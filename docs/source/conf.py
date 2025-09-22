@@ -3,7 +3,7 @@
 
 import os
 import sys
-sys.path.insert(0, os.path.abspath('../../../smt-master'))
+sys.path.insert(0, os.path.abspath('../..'))
 
 
 # For the full list of built-in configuration values, see the documentation:
@@ -13,8 +13,8 @@ sys.path.insert(0, os.path.abspath('../../../smt-master'))
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = 'PuzzleClone'
-copyright = '2025, Hexin Flush'
-author = 'Hexin Flush'
+copyright = '2025, Anonymous Authors'
+author = 'Anonymous Authors'
 release = 'v0.0.1'
 
 # -- General configuration ---------------------------------------------------

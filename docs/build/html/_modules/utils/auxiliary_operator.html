@@ -6,14 +6,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>utils.auxiliary_operator &mdash; PuzzleClone v0.0.1 documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=92fd9be5" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../../_static/documentation_options.js?v=2fea6348"></script>
-      <script src="../../_static/doctools.js?v=9a2dae69"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -41,7 +41,7 @@
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../modules.html">smt-master</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">PuzzleClone</a></li>
 </ul>
 
         </div>
@@ -78,21 +78,21 @@
 <span class="sd">3. Utility functions for generating random indices, evaluating conditions, and managing symbol metadata.</span>
 <span class="sd">&quot;&quot;&quot;</span>
 
-<span class="kn">import</span> <span class="nn">string</span>
-<span class="kn">import</span> <span class="nn">itertools</span>
-<span class="kn">import</span> <span class="nn">random</span>
-<span class="kn">from</span> <span class="nn">z3</span> <span class="kn">import</span> <span class="o">*</span>
-<span class="kn">import</span> <span class="nn">re</span>
-<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-<span class="kn">import</span> <span class="nn">ast</span>
-<span class="kn">import</span> <span class="nn">contextvars</span>
-<span class="kn">from</span> <span class="nn">typing</span> <span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span>
-<span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">product</span>
-<span class="kn">import</span> <span class="nn">copy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">string</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">z3</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">contextvars</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">product</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 
 <div class="viewcode-block" id="CustomSym">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.CustomSym">[docs]</a>
-<span class="k">class</span> <span class="nc">CustomSym</span><span class="p">(</span><span class="nb">dict</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CustomSym</span><span class="p">(</span><span class="nb">dict</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Symbol wrapper class supporting structured symbol modeling and Z3 variable integration</span>
 
@@ -109,7 +109,7 @@
 
 <span class="sd">        type (Union[str, List[str]]): Variable type definition, supports:</span>
 
-<span class="sd">            - &#39;Int&#39; (default)/&#39;Bool&#39;/&#39;Real&#39;/&#39;BitVec&#39;</span>
+<span class="sd">            - &#39;Int&#39; (default)/&#39;Bool&#39;/&#39;Real&#39;/&#39;Float&#39;/&#39;BitVec&#39;</span>
 
 <span class="sd">            - Type list (needs equal length when attr exists)</span>
 
@@ -128,7 +128,7 @@
 <span class="sd">        ... )</span>
 <span class="sd">        &gt;&gt;&gt; grade_system[(&quot;A&quot;)][&quot;Score&quot;]  # Returns Int(&#39;Grade_A_Score&#39;)</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">source</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">List</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]],</span>
@@ -176,7 +176,7 @@
                     <span class="c1"># 分属性存储元数据</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_store_var_config</span><span class="p">(</span><span class="n">var_name</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_store_var_config</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">var_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_store_var_config</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">var_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Store variable configuration metadata</span>
 <span class="sd">        Parameters:</span>
@@ -237,7 +237,7 @@
             <span class="n">config</span>
         <span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_get_var_desc</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_var_desc</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Extract variable description template</span>
 <span class="sd">        Returns:</span>
@@ -259,7 +259,7 @@
             <span class="n">attr_index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_attr</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">attr</span><span class="p">)</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_desc</span><span class="p">[</span><span class="n">attr_index</span><span class="p">]</span> <span class="k">if</span> <span class="n">attr_index</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_desc</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
 
-    <span class="k">def</span> <span class="nf">_key_to_str</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_key_to_str</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Key value serialization method</span>
 <span class="sd">        Rules:</span>
@@ -272,7 +272,7 @@
             <span class="k">return</span> <span class="s2">&quot;_&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="nf">_get_key_variants</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_key_variants</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Get standardized key representation</span>
 <span class="sd">        Methods:</span>
@@ -283,7 +283,7 @@
             <span class="k">return</span> <span class="p">[</span><span class="n">k</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span><span class="p">]</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_keys</span>
 
-    <span class="k">def</span> <span class="nf">_create_z3_var</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">type_str</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_create_z3_var</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">type_str</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Z3 variable generation</span>
 
@@ -291,7 +291,7 @@
 <span class="sd">            type_str: Type identifier (case-insensitive)</span>
 <span class="sd">                - &#39;int&#39; → z3.Int</span>
 <span class="sd">                - &#39;bool&#39; → z3.Bool</span>
-<span class="sd">                - &#39;real&#39; → z3.Real</span>
+<span class="sd">                - &#39;real&#39; / &#39;float&#39; → z3.Real</span>
 <span class="sd">                - &#39;bv*&#39; → Bit vector (e.g., bv16 → 16-bit)</span>
 
 <span class="sd">        Returns:</span>
@@ -305,7 +305,7 @@
             <span class="k">return</span> <span class="n">Int</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">type_str</span> <span class="o">==</span> <span class="s2">&quot;bool&quot;</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Bool</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">type_str</span> <span class="o">==</span> <span class="s2">&quot;real&quot;</span><span class="p">:</span>
+        <span class="k">elif</span> <span class="n">type_str</span> <span class="o">==</span> <span class="s2">&quot;real&quot;</span> <span class="ow">or</span> <span class="n">type_str</span> <span class="o">==</span> <span class="s2">&quot;float&quot;</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Real</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">type_str</span> <span class="o">==</span> <span class="s2">&quot;bitvec&quot;</span> <span class="ow">or</span> <span class="n">type_str</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;bv&quot;</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">type_str</span> <span class="o">==</span> <span class="s2">&quot;bitvec&quot;</span><span class="p">:</span>
@@ -320,15 +320,15 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported Z3 type: </span><span class="si">{</span><span class="n">type_str</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_keys</span><span class="p">)</span>
 
-    <span class="k">def</span> <span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>
 
 <div class="viewcode-block" id="CustomSym.get">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.CustomSym.get">[docs]</a>
-    <span class="k">def</span> <span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">attr</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Batch retrieve all variable instances of the specified attribute.</span>
 
@@ -352,7 +352,7 @@
 
 <div class="viewcode-block" id="CustomSym.to_list">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.CustomSym.to_list">[docs]</a>
-    <span class="k">def</span> <span class="nf">to_list</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]]]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_list</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">List</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="n">Any</span><span class="p">]]]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Output a list of Z3 symbols.</span>
 
@@ -377,7 +377,7 @@
         <span class="p">]</span></div>
 
 
-    <span class="k">def</span> <span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Enhanced accessing values by key in dict</span>
 
@@ -402,7 +402,7 @@
 
 <div class="viewcode-block" id="CustomCond">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.CustomCond">[docs]</a>
-<span class="k">class</span> <span class="nc">CustomCond</span><span class="p">(</span><span class="nb">str</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CustomCond</span><span class="p">(</span><span class="nb">str</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Condition wrapper class for structured condition modeling</span>
 
@@ -423,7 +423,7 @@
 <span class="sd">        &gt;&gt;&gt; print(cond)  # &quot;Score should be greater than 60&quot;</span>
 <span class="sd">        &gt;&gt;&gt; cond.domain  # 1</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="k">def</span> <span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">domain</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">domain</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">desc</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
         <span class="c1"># 确保字符串实例化正确</span>
         <span class="n">instance</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">desc</span><span class="p">)</span>
         <span class="n">instance</span><span class="o">.</span><span class="n">domain</span> <span class="o">=</span> <span class="n">domain</span>
@@ -432,26 +432,26 @@
         <span class="k">return</span> <span class="n">instance</span>
     
     <span class="nd">@property</span>
-    <span class="k">def</span> <span class="nf">desc</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">desc</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;str: Natural langauge description&quot;&quot;&quot;</span>
         <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
     
     <span class="nd">@desc</span><span class="o">.</span><span class="n">setter</span>
-    <span class="k">def</span> <span class="nf">desc</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">desc</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_desc</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>  <span class="c1"># 由于str是不可变类型，这里需要重新创建实例</span>
 
     <span class="c1"># 核心字符串协议实现</span>
-    <span class="k">def</span> <span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_desc</span>
     
-    <span class="k">def</span> <span class="fm">__add__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__add__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">CustomCond</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_desc</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">other</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span>
     
-    <span class="k">def</span> <span class="fm">__iadd__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iadd__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_desc</span> <span class="o">+=</span> <span class="nb">str</span><span class="p">(</span><span class="n">other</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span>
     
-    <span class="k">def</span> <span class="fm">__radd__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__radd__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">CustomCond</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">other</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_desc</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span></div>
 
 
@@ -462,7 +462,7 @@
 
 <div class="viewcode-block" id="store_sym_config">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.store_sym_config">[docs]</a>
-<span class="k">def</span> <span class="nf">store_sym_config</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">store_sym_config</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
         <span class="n">_sym_config</span><span class="p">[</span><span class="n">_convert_to_hashable</span><span class="p">(</span><span class="n">key</span><span class="p">)]</span> <span class="o">=</span> <span class="n">value</span>
     <span class="k">else</span><span class="p">:</span>
@@ -471,19 +471,19 @@
 
 <div class="viewcode-block" id="set_global_context">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.set_global_context">[docs]</a>
-<span class="k">def</span> <span class="nf">set_global_context</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_global_context</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
     <span class="k">global</span> <span class="n">_user_context_global</span>
     <span class="n">_user_context_global</span> <span class="o">=</span> <span class="n">ctx</span></div>
 
 
 <div class="viewcode-block" id="set_local_context">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.set_local_context">[docs]</a>
-<span class="k">def</span> <span class="nf">set_local_context</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_local_context</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
     <span class="k">global</span> <span class="n">_user_context_local</span>
     <span class="n">_user_context_local</span> <span class="o">=</span> <span class="n">ctx</span></div>
 
 
-<span class="k">def</span> <span class="nf">_convert_to_hashable</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_convert_to_hashable</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Recursively convert lists/tuples to tuples to ensure hashability.&quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">_convert_to_hashable</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">obj</span><span class="p">)</span>
@@ -491,7 +491,7 @@
         <span class="k">return</span> <span class="n">obj</span>
 <div class="viewcode-block" id="get_p">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_p">[docs]</a>
-<span class="k">def</span> <span class="nf">get_p</span><span class="p">(</span><span class="n">sym</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_p</span><span class="p">(</span><span class="n">sym</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the value of the binded variable named &#39;p&#39; for the symbol &#39;sym&#39;; if &#39;sym&#39; is a list, do this for each element.&quot;&quot;&quot;</span>
     <span class="c1"># if isinstance(sym, (list, tuple)):</span>
     <span class="c1">#     return type(sym)(get_p(item, p) for item in sym)</span>
@@ -507,7 +507,7 @@
 
 <div class="viewcode-block" id="get_desc">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_desc">[docs]</a>
-<span class="k">def</span> <span class="nf">get_desc</span><span class="p">(</span><span class="n">sym</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_desc</span><span class="p">(</span><span class="n">sym</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the description of the symbol &#39;sym&#39;; if &#39;sym&#39; is a list, do this for each element.&quot;&quot;&quot;</span>
     <span class="c1"># if isinstance(sym, (list, tuple)):</span>
     <span class="c1">#     return type(sym)(get_desc(item) for item in sym)</span>
@@ -523,7 +523,7 @@
 
 <div class="viewcode-block" id="get_data">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_data">[docs]</a>
-<span class="k">def</span> <span class="nf">get_data</span><span class="p">(</span><span class="n">cond</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_data</span><span class="p">(</span><span class="n">cond</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the random data bound to the condition &#39;sym&#39;; if &#39;sym&#39; is a list, do this for each element.&quot;&quot;&quot;</span>
     <span class="c1"># if isinstance(sym, (list, tuple)):</span>
     <span class="c1">#     return type(sym)(get_desc(item) for item in sym)</span>
@@ -539,7 +539,7 @@
     
 <div class="viewcode-block" id="get_value">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_value">[docs]</a>
-<span class="k">def</span> <span class="nf">get_value</span><span class="p">(</span><span class="n">sol</span><span class="p">,</span> <span class="nb">vars</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_value</span><span class="p">(</span><span class="n">sol</span><span class="p">,</span> <span class="nb">vars</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&#39;&#39;&#39;</span>
 <span class="sd">    Return the values of &#39;vars&#39; in the solution &#39;sol&#39; of the z3-solver.</span>
 <span class="sd">    &#39;&#39;&#39;</span>
@@ -567,7 +567,7 @@
 
 <div class="viewcode-block" id="get_var_name">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.get_var_name">[docs]</a>
-<span class="k">def</span> <span class="nf">get_var_name</span><span class="p">(</span><span class="n">z3_var</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_var_name</span><span class="p">(</span><span class="n">z3_var</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return the string representation of the variable name of the z3 variable.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
@@ -576,7 +576,7 @@
 
 <div class="viewcode-block" id="is_option_valid">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.is_option_valid">[docs]</a>
-<span class="k">def</span> <span class="nf">is_option_valid</span><span class="p">(</span><span class="n">opt</span><span class="p">,</span> <span class="n">formula</span><span class="p">,</span> <span class="n">cond</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_option_valid</span><span class="p">(</span><span class="n">opt</span><span class="p">,</span> <span class="n">formula</span><span class="p">,</span> <span class="n">cond</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
     <span class="n">compiled_formula</span> <span class="o">=</span> <span class="nb">compile</span><span class="p">(</span><span class="n">formula</span><span class="p">,</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span> <span class="s2">&quot;eval&quot;</span><span class="p">)</span>
     <span class="n">check</span> <span class="o">=</span> <span class="nb">all</span> <span class="k">if</span> <span class="n">cond</span> <span class="o">==</span> <span class="s1">&#39;all&#39;</span> <span class="k">else</span> <span class="nb">any</span>
     <span class="k">try</span><span class="p">:</span>
@@ -590,7 +590,7 @@
 
 <div class="viewcode-block" id="generate_random_indices">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_random_indices">[docs]</a>
-<span class="k">def</span> <span class="nf">generate_random_indices</span><span class="p">(</span><span class="n">choose</span><span class="p">,</span> <span class="n">amount</span><span class="p">,</span> <span class="n">domain</span><span class="p">,</span> <span class="n">domain_cond</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">dim_cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">custom_cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">order</span><span class="o">=</span><span class="p">[],</span> <span class="n">duplicate</span><span class="o">=</span><span class="p">[],</span> <span class="n">env</span><span class="o">=</span><span class="p">{}):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_random_indices</span><span class="p">(</span><span class="n">choose</span><span class="p">,</span> <span class="n">amount</span><span class="p">,</span> <span class="n">domain</span><span class="p">,</span> <span class="n">domain_cond</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">dim_cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">custom_cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">order</span><span class="o">=</span><span class="p">[],</span> <span class="n">duplicate</span><span class="o">=</span><span class="p">[],</span> <span class="n">env</span><span class="o">=</span><span class="p">{}):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Generate random index combinations.</span>
 
@@ -643,7 +643,7 @@
     <span class="n">subdim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">choose</span><span class="p">)</span>
 
     <span class="c1"># 定义生成选项池的辅助函数</span>
-    <span class="k">def</span> <span class="nf">generate_pool</span><span class="p">(</span><span class="n">j</span><span class="p">,</span> <span class="n">amount_j</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">generate_pool</span><span class="p">(</span><span class="n">j</span><span class="p">,</span> <span class="n">amount_j</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">order</span><span class="p">[</span><span class="n">j</span><span class="p">]:</span>
             <span class="k">if</span> <span class="n">duplicate</span><span class="p">[</span><span class="n">j</span><span class="p">]:</span>
                 <span class="n">pool</span> <span class="o">=</span> <span class="n">itertools</span><span class="o">.</span><span class="n">product</span><span class="p">(</span><span class="n">ran</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">repeat</span><span class="o">=</span><span class="n">amount_j</span><span class="p">)</span>
@@ -704,7 +704,7 @@
     <span class="n">custom_dim_cond</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s1">&#39;scope&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;dim&#39;</span><span class="p">,</span> <span class="n">custom_cond</span><span class="p">))</span>
     <span class="n">custom_domain_cond</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s1">&#39;scope&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;domain&#39;</span><span class="p">,</span> <span class="n">custom_cond</span><span class="p">))</span>
     <span class="n">custom_option_cond</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="k">lambda</span> <span class="n">item</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="s1">&#39;scope&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;option&#39;</span><span class="p">,</span> <span class="n">custom_cond</span><span class="p">))</span>
-    <span class="k">def</span> <span class="nf">source_filter</span><span class="p">(</span><span class="n">candidate_comb</span><span class="p">):</span> <span class="c1"># 先对已经能判断的dim类custom condition进行一遍预过滤</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">source_filter</span><span class="p">(</span><span class="n">candidate_comb</span><span class="p">):</span> <span class="c1"># 先对已经能判断的dim类custom condition进行一遍预过滤</span>
         <span class="n">ok</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="c1"># print(candidate_comb)</span>
         <span class="k">for</span> <span class="n">cond</span> <span class="ow">in</span> <span class="n">custom_dim_cond</span><span class="p">:</span>
@@ -761,7 +761,7 @@
         <span class="n">combs_new</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">filter</span><span class="p">(</span><span class="n">source_filter</span><span class="p">,</span> <span class="n">combs_new</span><span class="p">))</span> <span class="c1"># 4维 product_num&#39; * dim * subdim * amount</span>
 
     <span class="c1"># 第三步：随机选取domain组，并将剩余未随机的部分随机化</span>
-    <span class="k">def</span> <span class="nf">is_valid</span><span class="p">(</span><span class="n">combs</span><span class="p">,</span> <span class="n">conds</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_valid</span><span class="p">(</span><span class="n">combs</span><span class="p">,</span> <span class="n">conds</span><span class="p">):</span>
         <span class="c1"># 判断选出的部分是否满足custom domain condition</span>
         <span class="k">for</span> <span class="n">cond</span> <span class="ow">in</span> <span class="n">conds</span><span class="p">:</span>
             <span class="n">l</span> <span class="o">=</span> <span class="p">[]</span>
@@ -771,12 +771,18 @@
                 <span class="n">l</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">combs</span><span class="p">)</span>
             <span class="k">if</span> <span class="s1">&#39;constraint&#39;</span> <span class="ow">in</span> <span class="n">cond</span><span class="p">:</span>
                 <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-                    <span class="n">func</span> <span class="o">=</span> <span class="nb">eval</span><span class="p">(</span><span class="n">cond</span><span class="p">[</span><span class="s1">&#39;constraint&#39;</span><span class="p">],</span> <span class="p">{</span><span class="o">**</span><span class="n">env</span><span class="p">,</span> <span class="o">**</span><span class="nb">globals</span><span class="p">()})</span>
+                    <span class="n">constraint</span> <span class="o">=</span> <span class="nb">eval</span><span class="p">(</span><span class="n">cond</span><span class="p">[</span><span class="s1">&#39;constraint&#39;</span><span class="p">],</span> <span class="p">{</span><span class="o">**</span><span class="n">env</span><span class="p">,</span> <span class="o">**</span><span class="nb">globals</span><span class="p">()})</span>
                 <span class="k">else</span><span class="p">:</span>  
-                    <span class="n">func</span> <span class="o">=</span> <span class="nb">eval</span><span class="p">(</span><span class="n">cond</span><span class="p">[</span><span class="s1">&#39;constraint&#39;</span><span class="p">])</span>  
+                    <span class="n">constraint</span> <span class="o">=</span> <span class="nb">eval</span><span class="p">(</span><span class="n">cond</span><span class="p">[</span><span class="s1">&#39;constraint&#39;</span><span class="p">])</span>
+                
+                <span class="c1"># Handle both function and boolean cases</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">constraint</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
+                    <span class="n">func</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">l</span><span class="p">:</span> <span class="n">constraint</span>  <span class="c1"># Create a function that always returns the boolean</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">func</span> <span class="o">=</span> <span class="n">constraint</span>  <span class="c1"># It&#39;s already a function</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">func</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">l</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">l</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">l</span><span class="p">))</span>
-            <span class="k">if</span> <span class="n">func</span><span class="p">(</span><span class="n">to_hashable</span><span class="p">(</span><span class="n">l</span><span class="p">))</span> <span class="o">==</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">func</span><span class="p">(</span><span class="n">to_hashable</span><span class="p">(</span><span class="n">l</span><span class="p">)):</span>
                 <span class="k">return</span> <span class="kc">False</span>
         <span class="k">return</span> <span class="kc">True</span>
     
@@ -842,7 +848,7 @@
         <span class="k">for</span> <span class="n">idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">res_combs</span><span class="p">)):</span>
             <span class="n">res_combs</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">=</span> <span class="n">res_combs</span><span class="p">[</span><span class="n">idx</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
 
-    <span class="k">def</span> <span class="nf">res_to_str</span><span class="p">(</span><span class="n">arr</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">res_to_str</span><span class="p">(</span><span class="n">arr</span><span class="p">):</span>
         <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="o">==</span> <span class="nb">list</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">[</span><span class="n">res_to_str</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="n">idx</span><span class="p">])</span> <span class="k">for</span> <span class="n">idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">arr</span><span class="p">))]</span>
         <span class="k">else</span><span class="p">:</span>
@@ -858,7 +864,7 @@
 
 <div class="viewcode-block" id="generate_letters">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_letters">[docs]</a>
-<span class="k">def</span> <span class="nf">generate_letters</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s1">&#39;en&#39;</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_letters</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="s1">&#39;en&#39;</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Generate a set of letter identifiers.</span>
 
@@ -892,7 +898,7 @@
 
 <div class="viewcode-block" id="generate_var_names">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_var_names">[docs]</a>
-<span class="k">def</span> <span class="nf">generate_var_names</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_var_names</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return an array of default variable names with a length of n. </span>
 
@@ -910,7 +916,7 @@
 
 <div class="viewcode-block" id="generate_random_list">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_random_list">[docs]</a>
-<span class="k">def</span> <span class="nf">generate_random_list</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">ele_type</span><span class="p">,</span> <span class="n">ele_domain</span><span class="p">,</span> <span class="n">cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">per_ele_domain</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_random_list</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">ele_type</span><span class="p">,</span> <span class="n">ele_domain</span><span class="p">,</span> <span class="n">cond</span><span class="o">=</span><span class="p">[],</span> <span class="n">per_ele_domain</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return a random array with element-level range control.</span>
 
@@ -1005,11 +1011,11 @@
             <span class="k">return</span> <span class="n">lst</span></div>
 
         
-<span class="kn">import</span> <span class="nn">random</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
 
 <div class="viewcode-block" id="generate_random_list_with_total">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.generate_random_list_with_total">[docs]</a>
-<span class="k">def</span> <span class="nf">generate_random_list_with_total</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">ele_domain</span><span class="p">,</span> <span class="n">total</span><span class="p">,</span> <span class="n">per_ele_domain</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">generate_random_list_with_total</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">ele_domain</span><span class="p">,</span> <span class="n">total</span><span class="p">,</span> <span class="n">per_ele_domain</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Return a random integer array with a total sum of total, supporting element-level range control.</span>
 
@@ -1113,7 +1119,7 @@
 
 <div class="viewcode-block" id="choose">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.choose">[docs]</a>
-<span class="k">def</span> <span class="nf">choose</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">group_size</span><span class="p">,</span> <span class="n">group_num</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">choose</span><span class="p">(</span><span class="n">candidates</span><span class="p">,</span> <span class="n">group_size</span><span class="p">,</span> <span class="n">group_num</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&#39;&#39;&#39;</span>
 <span class="sd">    Select group_num tuples of length group_size from a set of symbols/events (candidates).</span>
 <span class="sd">    &#39;&#39;&#39;</span>
@@ -1170,19 +1176,19 @@
 
 <div class="viewcode-block" id="SafeTemplate">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.SafeTemplate">[docs]</a>
-<span class="k">class</span> <span class="nc">SafeTemplate</span><span class="p">:</span>
-    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">template</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SafeTemplate</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">template</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">template</span> <span class="o">=</span> <span class="n">template</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_parsed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_validate_syntax</span><span class="p">()</span>
 
-    <span class="k">def</span> <span class="nf">_get_call_func_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_call_func_name</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;解析被调用函数名称&quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Name</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">node</span><span class="o">.</span><span class="n">id</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Attribute</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">node</span><span class="o">.</span><span class="n">attr</span>
         <span class="k">return</span> <span class="s1">&#39;unknown&#39;</span>
-    <span class="k">def</span> <span class="nf">_validate_syntax</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_syntax</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;通过AST验证模板语法安全性&quot;&quot;&quot;</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">tree</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;f</span><span class="si">{</span><span class="nb">repr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">template</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;eval&#39;</span><span class="p">)</span>
@@ -1200,7 +1206,7 @@
 
 <div class="viewcode-block" id="SafeTemplate.render">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.SafeTemplate.render">[docs]</a>
-    <span class="k">def</span> <span class="nf">render</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">render</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parsed</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">template</span>
         
@@ -1298,7 +1304,7 @@
 
 <div class="viewcode-block" id="make_expr">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.make_expr">[docs]</a>
-<span class="k">def</span> <span class="nf">make_expr</span><span class="p">(</span><span class="n">op</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="n">operands</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_expr</span><span class="p">(</span><span class="n">op</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="n">operands</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Construct a Z3 expression.</span>
 
@@ -1379,7 +1385,7 @@
 
 <div class="viewcode-block" id="to_hashable">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.to_hashable">[docs]</a>
-<span class="k">def</span> <span class="nf">to_hashable</span><span class="p">(</span><span class="n">element</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">to_hashable</span><span class="p">(</span><span class="n">element</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Recursively convert nested structures to hashable types.</span>
 
@@ -1404,7 +1410,7 @@
 
 <div class="viewcode-block" id="to_unique">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.to_unique">[docs]</a>
-<span class="k">def</span> <span class="nf">to_unique</span><span class="p">(</span><span class="n">l</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">to_unique</span><span class="p">(</span><span class="n">l</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Remove duplicates from a list (preserving order).</span>
 
@@ -1432,7 +1438,7 @@
 
 <div class="viewcode-block" id="sort_solutions">
 <a class="viewcode-back" href="../../utils.html#utils.auxiliary_operator.sort_solutions">[docs]</a>
-<span class="k">def</span> <span class="nf">sort_solutions</span><span class="p">(</span><span class="n">solutions</span><span class="p">,</span> <span class="n">key_func</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sort_solutions</span><span class="p">(</span><span class="n">solutions</span><span class="p">,</span> <span class="n">key_func</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Sort the list of solutions obtained from the Z3 solver.</span>
 
@@ -1447,7 +1453,7 @@
         <span class="c1"># 提取所有变量并按名称排序</span>
         <span class="nb">vars</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">solutions</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">name</span><span class="p">())</span>
         
-        <span class="k">def</span> <span class="nf">default_key</span><span class="p">(</span><span class="n">model</span><span class="p">):</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">default_key</span><span class="p">(</span><span class="n">model</span><span class="p">):</span>
             <span class="n">key</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="nb">vars</span><span class="p">:</span>
                 <span class="n">val</span> <span class="o">=</span> <span class="n">model</span><span class="p">[</span><span class="n">var</span><span class="p">]</span>
@@ -1477,7 +1483,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2025, Hexin Flush.</p>
+    <p>&#169; Copyright 2025, Anonymous Authors.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

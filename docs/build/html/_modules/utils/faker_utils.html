@@ -6,14 +6,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>utils.faker_utils &mdash; PuzzleClone v0.0.1 documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=92fd9be5" />
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=e59714d7" />
 
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
       <script src="../../_static/documentation_options.js?v=2fea6348"></script>
-      <script src="../../_static/doctools.js?v=9a2dae69"></script>
+      <script src="../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -41,7 +41,7 @@
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="../../modules.html">smt-master</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../modules.html">PuzzleClone</a></li>
 </ul>
 
         </div>
@@ -69,8 +69,8 @@
            <div itemprop="articleBody">
              
   <h1>Source code for utils.faker_utils</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span> <span class="nn">faker</span> <span class="kn">import</span> <span class="n">Faker</span>
-<span class="kn">from</span> <span class="nn">faker.providers</span> <span class="kn">import</span> <span class="n">DynamicProvider</span>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">faker</span><span class="w"> </span><span class="kn">import</span> <span class="n">Faker</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">faker.providers</span><span class="w"> </span><span class="kn">import</span> <span class="n">DynamicProvider</span>
 
 <span class="n">providers</span> <span class="o">=</span> <span class="p">[</span><span class="n">DynamicProvider</span><span class="p">(</span>
     <span class="n">provider_name</span><span class="o">=</span><span class="s2">&quot;major&quot;</span><span class="p">,</span>
@@ -247,11 +247,11 @@
         <span class="s1">&#39;移动硬盘&#39;</span><span class="p">,</span> <span class="s1">&#39;充电器&#39;</span><span class="p">,</span> <span class="s1">&#39;墨水&#39;</span><span class="p">,</span> <span class="s1">&#39;文件夹&#39;</span><span class="p">,</span> <span class="s1">&#39;便利贴&#39;</span>
     <span class="p">]</span>
 <span class="p">)]</span>
-<span class="kn">from</span> <span class="nn">faker</span> <span class="kn">import</span> <span class="n">Faker</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">faker</span><span class="w"> </span><span class="kn">import</span> <span class="n">Faker</span>
 
 <div class="viewcode-block" id="get_faker">
 <a class="viewcode-back" href="../../utils.html#utils.faker_utils.get_faker">[docs]</a>
-<span class="k">def</span> <span class="nf">get_faker</span><span class="p">(</span><span class="n">num</span><span class="p">,</span> <span class="n">provider_name</span><span class="p">,</span> <span class="n">locale</span><span class="o">=</span><span class="s1">&#39;zh_CN&#39;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_faker</span><span class="p">(</span><span class="n">num</span><span class="p">,</span> <span class="n">provider_name</span><span class="p">,</span> <span class="n">locale</span><span class="o">=</span><span class="s1">&#39;zh_CN&#39;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Generate a specified number of unique fake data entries using Faker.</span>
 
@@ -315,7 +315,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2025, Hexin Flush.</p>
+    <p>&#169; Copyright 2025, Anonymous Authors.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
