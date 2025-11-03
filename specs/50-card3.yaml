@@ -53,8 +53,7 @@ conditions:
 calc_solution: false
 post_generation:
   post_gen_vars:
-    ans_mat: "[(i, j) for i in range(4) for j in range(13) if get_value(_sol, matrix[(rids[i],cids[j])])\
-      \ ]"
+    ans_mat: "[(i, j) for i in range(4) for j in range(13) if get_value(_sol, matrix[(rids[i],cids[j])])]"
     row_dup: get_value(_sol, is_row_duplicate)
     col_dup: get_value(_sol, is_col_duplicate)
     ans_r: "[i for i in range(4) if row_dup[i] and sum([1 if col_dup[j] and (i,j)\

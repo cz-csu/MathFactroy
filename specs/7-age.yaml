@@ -10,19 +10,19 @@ variables:
     type: int
     domain: "[6, 16]"
     diff_factor: 1
-  single_skill_num:
+  single_skill_num:  # 总共的技能总数
     type: int
     domain: "[4, 6]"
   select_gender:
     formula: random.choice([True, False])
-  skill_list:
+  skill_list:   # 每个人拥有的技能数量
     formula: generate_random_list(child_num, 'int', [1, single_skill_num])
-  total_skill_num:
+  total_skill_num:  
     formula: sum(skill_list)
     diff_factor: 1
-  gender_list:
-    formula: 'generate_random_list(child_num, ''bool'', [False, True], cond=[''lambda
-      l: 1 < sum(l) < child_num-1''])'
+  gender_list:  # 随机出每个人的性别，True表示男，False表示女
+    formula: "generate_random_list(child_num, 'bool', [False, True], cond=['lambda
+      l: 1 < sum(l) < child_num-1'])"  # l指生成出来的数组，要求至少2个女的，至少两个男的
   names:
     formula: generate_letters(child_num, 'cn')
 symbols:
@@ -33,8 +33,8 @@ symbols:
     - gender
     - skill
     type:
-    - bool
-    - int
+    - bool   # 1代表男，0代表女
+    - int   # 表示擅长技能个数
     desc:
     - "{_sym[0]}的性别是{'男' if _value else '女'}"
     - "{_sym[0]}的擅长{_value}个技能"
@@ -48,8 +48,8 @@ conditions:
   e1:
     source:
     - range(0, child_num)
-    - "[False, True]"
-    - "[False, True]"
+    - "[False, True]"   # 性别
+    - "[False, True]"  # 年龄大还是小，True为年龄大
     domain: "[child_num // 3, child_num // 2]"
     formula: And(Sum([If(child_s[ci].get('gender') == _sym[1], 1, 0) for ci in young_old_list(names,
       _sym[0], _sym[2])]) == young_old_list(gender_list, _sym[0], _sym[2]).count(_sym[1]),
