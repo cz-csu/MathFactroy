@@ -272,17 +272,13 @@ def save_conversation_history(messages, filename, output_folder):
 
 async def evaluate_problem_validity(translator_output, model_client, messages_list, output_folder, eval_attempt):
     """评估生成的数学问题及答案是否合理"""
-    evaluation_prompt = {
-        "role": "user",
-        "content": f"""大模型生成了一个数学问题：{translator_output}，不需要评估答案的正确性，只评估生成的数学问题题面和答案是否清晰，无歧义，合理，有意义，只回答是或否。
+    evaluation_prompt = f"""大模型生成了一个数学问题：{translator_output}，不需要评估答案的正确性，只评估生成的数学问题题面和答案是否清晰，无歧义，合理，有意义，只回答是或否。
         以下述格式回答：
         # anlysis begin
         合理性: <是/否>
         原因：<原因>
         # anlysis end
         """
-    }
-    
     # 创建新的对话历史，避免修改原始数据
     #evaluation_conversation = messages_list.copy()
     #evaluation_conversation.append(evaluation_prompt)
@@ -445,6 +441,7 @@ async def process_single_question(question_content, model_client, output_folder,
             code_generation_prompt = f"""
             <question>{question_content}</question>
             我想生成多道类似的题目，但是随意设置题目中的数据不一定会存在合理且有实际意义的解。因此，请你将上述题目中的所有数字用规范命名的变量替换(代码中进行注释)，为每个变量赋予合理的取值范围用random库随机取值，生成python代码解出两组各变量的合理赋值，中间结果和问题在这个赋值下的最终答案。如果问题有多个小问，需先仔细判断各小问间是否相互独立或者相互联系。
+            请注意设置最大尝试时间，避免代码陷入死循环。
             生成规范注释的python代码以下述格式返回：
             # code begin
             <生成的python代码>
@@ -518,7 +515,7 @@ async def process_single_question(question_content, model_client, output_folder,
             <question>{question_content}</question>
             <code output>{code_output}</code output>
             <The code for generating the answer>{python_code}</The code for generating the answer>
-            如果python代码输出表示未找到满足条件的解或代码运行存在问题则回答否，否则评估由上述python代码输出的数学问题的各变量取值中是否存在一组合理且有实际意义的取值，中间结果及答案，只回答是或否。
+            如果python代码输出表示未在最大尝试时间内找到满足条件的解或代码运行存在问题则回答否，否则评估由上述python代码输出的数学问题的各变量取值中，是否存在一组合理且有实际意义的取值（包含题目参数，中间结果及答案），只回答是或否。
             以下述格式回答：
             # anlysis begin
             合理性: <是/否>
