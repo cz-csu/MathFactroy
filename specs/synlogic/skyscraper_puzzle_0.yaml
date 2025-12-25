@@ -1,0 +1,71 @@
+custom_operator:
+# yaml custom_operator:
+  function_1: customs/skyscraper_puzzle_0.py
+  function_2: customs/skyscraper_puzzle_0.py
+  pick_difficulty: customs/skyscraper_puzzle_0.py
+
+variables:
+  # 棋盘大小
+  n:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+  # 随机种子
+  seed:
+    type: int
+    domain: "[1, 1000000000]"
+  # 目标难度
+  difficulty:
+    formula: pick_difficulty(seed)
+  # 生成谜题核心逻辑
+  puzzle:
+    formula: function_1(n, seed, difficulty)
+
+  # 提取输出变量
+  top_clues:
+    formula: "puzzle['clues']['top']"
+  bottom_clues:
+    formula: "puzzle['clues']['bottom']"
+  left_clues:
+    formula: "puzzle['clues']['left']"
+  right_clues:
+    formula: "puzzle['clues']['right']"
+  final_difficulty:
+    formula: "puzzle['final_difficulty']"
+  clue_count:
+    formula: "puzzle['clue_count']"
+  node_count:
+    formula: "puzzle['node_count']"
+  
+  # 格式化输出
+  placeholder:
+    formula: "'X'"
+  # 顶部线索行
+  top_str:
+    formula: "'   '.join([str(x) if x is not None else ' ' for x in top_clues])"
+  # 中间网格行（包含左右线索）
+  rows_str:
+    formula: "[str(left_clues[r] if left_clues[r] is not None else ' ') + '     ' + '   '.join([placeholder for _ in range(n)]) + '     ' + str(right_clues[r] if right_clues[r] is not None else ' ') for r in range(n)]"
+  rows_block:
+    formula: "'\\n'.join(rows_str)"
+  # 底部线索行
+  bottom_str:
+    formula: "'   '.join([str(x) if x is not None else ' ' for x in bottom_clues])"
+  # 元信息字符串
+  meta_str:
+    formula: "'难度: ' + final_difficulty + '；线索数: ' + str(clue_count) + '；搜索节点: ' + str(node_count)"
+
+symbols: {}
+
+conditions: {}
+
+calc_solution: false
+
+queries:
+  q1:
+    desc: "请将完成的网格以Python二维列表格式（列表的列表）输出，每个子列表代表网格的一行。"
+    ans_formula: function_2(n, top_clues, bottom_clues, left_clues, right_clues)
+    ans_text: str(_ans)
+    ans_assertion: "(puzzle['unique'] == True) and (_ans == puzzle['solution'])"
+
+desc: "在这个 {n}×{n} 的摩天楼谜题中，每个格子需填入 1 到 {n} 的数字，代表摩天楼高度。每行每列的数字不能重复。边缘数字指示从该方向看进去能看到的摩天楼数量（高楼会挡住矮楼）。\n1. 输入:\n\n      {top_str}\n{rows_block}\n      {bottom_str}\n\n{q1}"
