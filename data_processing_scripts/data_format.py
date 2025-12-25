@@ -4,15 +4,25 @@ from typing import Dict, Any, List, Tuple
 import argparse
 
 QTYPE_LIST = ["简答题", "单选题", "多选题", "填空题", "计算题"]
-EVAL_TYPE_LIST = ["nominal", "numeral", "option", "ordered array", "unordered array"]
+EVAL_TYPE_LIST = ["nominal", "strict_nominal", "numeral", "option", "multi_options", "ordered array", "unordered array"]
+
+def validate_nest_array_format(type_str):
+    ou, ele_type = type_str.split("a_")
+    if set(ou).issubset({'u', 'o'}) and ele_type in ["nominal", "numeral"]:
+        return True
+    return False
 
 def validate_type(record, type: str) -> bool:
-    for ti in record[type].split(','):
-        val_list = QTYPE_LIST if type == 'qtype' else EVAL_TYPE_LIST
-        if ti not in val_list:
-            if (type == 'eval_type' and len(ti) != 11) or (type == 'qtype'):
-                print(f"File {type} validation error: {ti} is invalid, {type} is {record[type]}")
-                return False
+    try:
+        for ti in record[type].split(','):
+            val_list = QTYPE_LIST if type == 'qtype' else EVAL_TYPE_LIST
+            if ti not in val_list:
+                if (type == 'eval_type' and not validate_nest_array_format(ti)) or (type == 'qtype'):
+                    print(f"File {type} validation error: {ti} is invalid, {type} is {record[type]}")
+                    return False
+    except Exception as e:
+        print(f"Error: {e}\nFile {type} validation error: {record} is invalid.")
+        return False
     return True
 
 
@@ -80,7 +90,7 @@ def process_jsonl_files(input_dir: str, output_dir: str, dsl_dir: str = None, ad
             qtype_value = input("Please enter qtype value for this file: ")
             while not validate_type({"qtype": qtype_value}, 'qtype'):
                 qtype_value = input("Please enter qtype value for this file again: ")
-            print("\nValid eval_type: ", ', '.join(EVAL_TYPE_LIST), " and other types like ooa_numeral, ooa_nominal, and oua_nominal.")
+            print("\nValid eval_type: ", ', '.join(EVAL_TYPE_LIST), "and \"x*a_y\" like ooa_numeral, ooa_nominal, and oua_nominal.")
             eval_type_value = input("Please enter eval_type value for this file: ")
             while not validate_type({"eval_type": eval_type_value}, 'eval_type'):
                 eval_type_value = input("Please enter eval_type value for this file again: ")
@@ -139,11 +149,18 @@ def process_jsonl_files(input_dir: str, output_dir: str, dsl_dir: str = None, ad
             
             # Calculate min and max values for each variable
             var_min_max: Dict[str, Tuple[float, float]] = {}
+            warning_flag = False
             for var in vars:
                 values: List[float] = []
                 for data in all_data:
                     if "config" in data and var in data["config"]:
+                        if isinstance(data["config"], str):
+                            if warning_flag == False:
+                                warning_flag = True
+                                print(f"Warning: config field is string in {input_path} (record {data.get('id', '')}), attempting to parse as JSON")
+                            data["config"] = json.loads(data["config"])
                         value = data["config"][var]
+
                         if isinstance(value, (int, float)):
                             values.append(float(value))
                 
