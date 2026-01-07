@@ -3,35 +3,32 @@ import re
 import string
 
 # ==========================================
-# 1. 真实的高级词汇库 (提供“质感”和“长度”)
+# 1. 基础词库配置
 # ==========================================
+
 REAL_COMPLEX_WORDS = [
-    "absquatulate", "anachronism", "boulevard", "cacophony", "chrysanthemum",
-    "defenestration", "ephemeral", "flabbergasted", "gobbledygook", "hippopotamus",
-    "iconoclast", "juxtaposition", "kaleidoscope", "lackadaisical", "magnanimous",
-    "nonsequitur", "obfuscation", "pandemonium", "quizzical", "rambunctious",
-    "schadenfreude", "tintinnabulation", "ubiquitous", "ventriloquist", "wunderkind",
-    "xenophobia", "ylang-ylang", "zeitgeist", "algorithm", "bioluminescence",
-    "cryptography", "dodecahedron", "etymology", "photosynthesis", "quantum",
-    "thermodynamics", "vertebrate", "xylophone", "yachtsmanship", "zoology",
-    "ambidextrous", "circumlocution", "idiosyncrasy", "onomatopoeia", "superfluous",
-    "acquiesce", "bourgeoisie", "connoisseur", "demagogue", "epiphany"
+    "Absquatulate", "Anachronism", "Boulevard", "Cacophony", "Chrysanthemum",
+    "Defenestration", "Ephemeral", "Flabbergasted", "Gobbledygook", "Hippopotamus",
+    "Iconoclast", "Juxtaposition", "Kaleidoscope", "Lackadaisical", "Magnanimous",
+    "Nonsequitur", "Obfuscation", "Pandemonium", "Quizzical", "Rambunctious",
+    "Schadenfreude", "Tintinnabulation", "Ubiquitous", "Ventriloquist", "Wunderkind",
+    "Xenophobia", "Ylang-ylang", "Zeitgeist", "Algorithm", "Bioluminescence",
+    "Cryptography", "Dodecahedron", "Etymology", "Photosynthesis", "Quantum",
+    "Thermodynamics", "Vertebrate", "Xylophone", "Yachtsmanship", "Zoology",
+    "Ambidextrous", "Circumlocution", "Idiosyncrasy", "Onomatopoeia", "Superfluous",
+    "Acquiesce", "Bourgeoisie", "Connoisseur", "Demagogue", "Epiphany"
 ]
 
-# ==========================================
-# 2. 扩充的构词组件 (提供“无限数量”)
-# ==========================================
 PREFIXES = [
     "ad", "anti", "astro", "auto", "bi", "bio", "circum", "con", "contra", "cyber",
     "de", "dis", "dys", "endo", "epi", "exo", "extra", "fore", "geo", "hemi",
     "hetero", "homo", "hyper", "hypo", "in", "infra", "inter", "intra", "iso",
     "kilo", "macro", "mal", "meta", "micro", "mid", "mis", "mono", "multi",
     "neo", "non", "omni", "out", "over", "pan", "para", "per", "peri", "poly",
-    "post", "pre", "pro", "proto", "pseudo", "quadri", "quasi", "re", "retro",
+    "post", "pre", "pro", "proto", "pseudo", "quadri", "re", "retro",
     "semi", "sub", "super", "supra", "syn", "tele", "trans", "tri", "ultra", "un", "uni"
 ]
 
-# 包含了更多稀有字母 (z, x, q, v) 和复杂拼写的词根
 ROOTS = [
     "anthrop", "arch", "aud", "bell", "brev", "capit", "cede", "cent", "chron",
     "cide", "clam", "clud", "cogn", "cord", "corp", "cred", "cur", "cycl",
@@ -58,127 +55,123 @@ ROOTS = [
 ]
 
 SUFFIXES = [
-    "ability", "able", "ac", "acean", "aceous", "ad", "ade", "age", "aholic",
+    "ability", "able", "ac", "acean", "aceous", "ade", "age", "aholic",
     "al", "algia", "an", "ance", "ant", "ar", "ard", "arian", "arium", "ary",
     "ate", "ation", "ative", "cide", "cracy", "crat", "cule", "cy", "cycle",
     "dom", "dox", "ed", "ee", "eer", "emia", "en", "ence", "ency", "ent", "er",
     "ern", "escence", "ese", "esque", "ess", "est", "etic", "ette", "ful",
     "fy", "gam", "gamy", "gon", "gonic", "hood", "ial", "ian", "iasis", "iatry",
     "ible", "ic", "ice", "icle", "ics", "id", "ide", "ile", "ine", "ing", "ion",
-    "ior", "ious", "iq", "ique", "is", "ise", "ish", "isk", "ism", "ist", "ite",
+    "ior", "ious", "ique", "ise", "ish", "ism", "ist", "ite",
     "itis", "ity", "ium", "ive", "ize", "less", "let", "like", "ling", "log",
     "logy", "ly", "ment", "ness", "oid", "ology", "oma", "onym", "opia", "opsy",
     "or", "ory", "osis", "ous", "path", "pathy", "phile", "phobia", "phone",
-    "phyte", "plegia", "plegic", "pnea", "s", "scopy", "scope", "ship", "sion",
-    "some", "sophy", "th", "tion", "tome", "tomy", "tude", "ty", "ular", "uous",
-    "ure", "ward", "ware", "wise", "y", "zure"
+    "phyte", "plegia", "plegic", "pnea", "scopy", "scope", "ship", "sion",
+    "some", "sophy", "tion", "tome", "tomy", "tude", "ty", "ular", "uous",
+    "ure", "ward", "ware", "wise", "zure"
 ]
 
 # ==========================================
-# 3. 核心生成逻辑
+# 2. 内部辅助函数
 # ==========================================
 
-def lex_key(s: str):
-    return s.lower()
-
-def _mutate_case(w: str, ratio: float = 0.3):
-    """大小写混合，增加随机性"""
-    chars = list(w)
-    if random.random() < 0.6: # 提高首字母大写的概率，看起来更像专有名词
-        chars[0] = chars[0].upper()
-    for i in range(len(chars)):
-        if random.random() < ratio and chars[i].isalpha():
-            chars[i] = chars[i].upper()
-    return ''.join(chars)
+def _clean_format(w: str):
+    """
+    格式化：仅保留字母，移除连字符等，并首字母大写
+    """
+    clean_w = ''.join([c for c in w if c.isalpha()])
+    return clean_w.capitalize()
 
 def _introduce_typo(w: str):
-    """引入形近字、易错字干扰"""
+    """
+    仅允许字母替换的干扰
+    """
     if len(w) < 4: return w
     chars = list(w)
     idx = random.randint(1, len(w) - 2)
     char = chars[idx].lower()
     
-    # 扩展的混淆表
+    # 纯字母混淆表
     typo_map = {
-        'a': ['e', 'o', '4', '@'], 'b': ['d', '8', '6'], 'c': ['k', 's', '('],
-        'e': ['3', 'a'], 'g': ['q', '9'], 'i': ['1', 'l', '!'], 'l': ['1', 'i'],
-        'o': ['0', 'a', 'e'], 's': ['5', 'z', '$'], 't': ['+', '7'], 'z': ['2', 's'],
-        'm': ['rn', 'nn'], 'w': ['vv'], 'ph': ['f'], 'qu': ['kw'], 'x': ['ks']
+        'a': ['e', 'o'], 'b': ['d', 'p'], 'c': ['k', 's'], 
+        'e': ['a', 'i'], 'g': ['q'], 'i': ['l', 'e'], 
+        'l': ['i'], 'o': ['a', 'e'], 's': ['z', 'c'], 
+        't': ['f'], 'z': ['s'], 'm': ['n'], 'n': ['m'],
+        'p': ['b', 'q'], 'q': ['g', 'p']
     }
     
     if char in typo_map:
         rep = random.choice(typo_map[char])
     else:
-        rep = random.choice(string.ascii_letters) # 随机字母
+        rep = random.choice(string.ascii_lowercase)
         
-    # 保持原有大小写倾向，但如果是符号则无视
-    if rep.isalpha() and chars[idx].isupper():
+    if chars[idx].isupper():
         rep = rep.upper()
     
     chars[idx] = rep
     return ''.join(chars)
 
 def _generate_procedural_word():
-    """结构化生成：前缀+词根+后缀"""
     r = random.random()
     if r < 0.2:
-        # 双词根合成 (e.g., bio-graphy)
-        return random.choice(ROOTS) + random.choice(ROOTS) + random.choice(SUFFIXES)
+        raw = random.choice(ROOTS) + random.choice(ROOTS) + random.choice(SUFFIXES)
     elif r < 0.5:
-        # 标准结构
-        return random.choice(PREFIXES) + random.choice(ROOTS) + random.choice(SUFFIXES)
+        raw = random.choice(PREFIXES) + random.choice(ROOTS) + random.choice(SUFFIXES)
     elif r < 0.8:
-        # 简单结构
-        return random.choice(ROOTS) + random.choice(SUFFIXES)
+        raw = random.choice(ROOTS) + random.choice(SUFFIXES)
     else:
-        # 复杂结构
-        return random.choice(PREFIXES) + random.choice(PREFIXES) + random.choice(ROOTS)
+        raw = random.choice(PREFIXES) + random.choice(PREFIXES) + random.choice(ROOTS)
+    
+    return _clean_format(raw)
+
+def lex_key(s: str):
+    return s.lower()
+
+# ==========================================
+# 3. YAML 调用的核心接口函数
+# ==========================================
 
 def make_words(n: int, seed: int):
+    """
+    对应 YAML: formula: make_words(word_num, seed)
+    """
     random.seed(seed)
     words = set()
     attempts = 0
     
-    # 策略：混合 40% 真实难词 + 60% 程序生成词
-    # 这样既有真实感，又有无限的变化
-    
-    while len(words) < n and attempts < n * 50:
+    while len(words) < n and attempts < n * 100:
         attempts += 1
-        
-        # 决定词源
-        roll = random.random()
-        if roll < 0.4:
-            base = random.choice(REAL_COMPLEX_WORDS)
+        if random.random() < 0.3:
+            base = _clean_format(random.choice(REAL_COMPLEX_WORDS))
         else:
             base = _generate_procedural_word()
             
-        # 决定是否变异 (拼写错误/干扰) - 30% 概率
-        if random.random() < 0.3:
+        if random.random() < 0.15:
             base = _introduce_typo(base)
             
-        # 决定大小写混乱程度
-        final_word = _mutate_case(base, ratio=0.2)
-        
-        words.add(final_word)
-        
+        if base.isalpha():
+            words.add(base)
+            
     return list(words)
 
 
-# ==========================================
-# 4. 推理过程生成 (逻辑保持不变)
-# ==========================================
 def make_thoughts(words, error_type: str, err_step: int, seed: int):
-    random.seed(seed + 7)
+    """
+    对应 YAML: formula: make_thoughts(words, error_type, err_step, seed)
+    """
+    random.seed(seed)
     arr = list(words)
     thoughts = []
     sorted_list = [arr[0]] 
     
-    # 生成一个非常明显的错误词
-    illegal_word = "ERROR_" + "".join(random.choices(string.ascii_uppercase, k=5))
+    # 纯字母非法词
+    illegal_word = "ERROR" + "".join(random.choices(string.ascii_uppercase, k=3))
 
     for k in range(1, len(arr)):
         to_insert = arr[k]
         before = list(sorted_list)
+        
+        # 寻找正确插入位置
         pos = 0
         while pos < len(sorted_list) and lex_key(sorted_list[pos]) <= lex_key(to_insert):
             pos += 1
@@ -186,11 +179,10 @@ def make_thoughts(words, error_type: str, err_step: int, seed: int):
         planned_pos = pos
         result = sorted_list[:pos] + [to_insert] + sorted_list[pos:]
 
-        # 错误注入逻辑
+        # 错误注入
         if err_step == k and error_type != 'none':
             if error_type == 'not_in_list':
-                result = sorted_list[:pos] + [illegal_word] + sorted_list[pos:] # 插入非法词
-                planned_pos = pos
+                result = sorted_list[:pos] + [illegal_word] + sorted_list[pos:]
             elif error_type == 'misorder':
                 new_pos = pos - 1 if pos > 0 else pos + 1
                 planned_pos = new_pos
@@ -200,7 +192,7 @@ def make_thoughts(words, error_type: str, err_step: int, seed: int):
             elif error_type == 'duplicate':
                 result = sorted_list[:pos] + [to_insert, to_insert] + sorted_list[pos:]
             elif error_type == 'case_misunderstanding':
-                # ASCII 比较错误
+                # ASCII 排序错误模拟
                 pos_wrong = 0
                 while pos_wrong < len(sorted_list) and sorted_list[pos_wrong] <= to_insert:
                     pos_wrong += 1
@@ -208,19 +200,21 @@ def make_thoughts(words, error_type: str, err_step: int, seed: int):
                 result = sorted_list[:pos_wrong] + [to_insert] + sorted_list[pos_wrong:]
 
         sorted_list = list(result)
+        
+        # 生成思考文本
         line = f"思考 {k}: 已排序=[{','.join(before)}]; 待插入={to_insert}; 计划位置={planned_pos}; 结果=[{','.join(result)}]"
         thoughts.append(line)
 
     return thoughts
 
-# ==========================================
-# 5. 校验器 (逻辑保持不变)
-# ==========================================
+
 def parse_step(line: str):
+    """
+    解析思考步骤的辅助函数
+    """
     m_k = re.search(r"思考\s+(\d+)\s*:", line)
     k = int(m_k.group(1)) if m_k else -1
     
-    # 增强正则，防止单词中包含符号导致解析失败
     m_before = re.search(r"已排序=\[(.*?)\];", line)
     before_list = m_before.group(1).split(",") if m_before and m_before.group(1) else []
     
@@ -235,60 +229,47 @@ def parse_step(line: str):
     
     return k, before_list, to_insert, planned_pos, result_list
 
+
 def check_first_error(words, thoughts):
+    """
+    对应 YAML: formula: check_first_error(words, thoughts)
+    """
     word_set = set(w for w in words)
     sorted_ref = [words[0]]
 
     for line in thoughts:
         k, before, to_insert, planned_pos, result = parse_step(line)
         
-        # 必须过滤空字符串（split产生的）
+        # 清洗空字符串
         before = [x for x in before if x]
         result = [x for x in result if x]
 
-        if before != sorted_ref: return k if k != -1 else "No"
+        # 检查 1: 初始状态是否匹配
+        if before != sorted_ref: 
+            return k if k != -1 else "No"
         
+        # 检查 2: 结果中是否包含非法词
         for x in result:
-            if x not in word_set and "ERROR" not in x: # 允许注入的非法词作为特例检测
+            if x not in word_set and "ERROR" not in x: # 允许注入的非法词通过后续逻辑判定
                 return k if k != -1 else "No"
         
-        # 模拟正确步骤
+        # 计算正确的下一步
         if 0 <= k < len(words):
             expected = words[k]
         else:
-            expected = to_insert
+            expected = to_insert # Fallback
             
         pos = 0
         while pos < len(sorted_ref) and lex_key(sorted_ref[pos]) <= lex_key(expected):
             pos += 1
         correct = sorted_ref[:pos] + [expected] + sorted_ref[pos:]
         
-        # 比较
-        if len(result) != len(correct): return k # 长度不对(漏/多)
-        if sorted(result, key=lex_key) != sorted(correct, key=lex_key): return k # 集合不对
-        if result != correct: return k # 顺序不对
+        # 检查 3: 比较结果
+        if len(result) != len(correct): return k 
+        if sorted(result, key=lex_key) != sorted(correct, key=lex_key): return k 
+        if result != correct: return k 
         
+        # 更新参考状态
         sorted_ref = list(result)
         
     return "No"
-
-# ==========================================
-# 主运行
-# ==========================================
-if __name__ == "__main__":
-    SEED = 999
-    # 生成 10 个词，查看丰富度
-    words = make_words(n=10, seed=SEED)
-    print("【生成的单词列表 (混合了真实词、合成词、变异)】:")
-    print(words)
-    print("-" * 50)
-    
-    # 生成一道包含“遗漏”错误的题
-    thoughts = make_thoughts(words, error_type='omission', err_step=4, seed=SEED)
-    
-    for t in thoughts:
-        print(t)
-        
-    print("-" * 50)
-    err = check_first_error(words, thoughts)
-    print(f"检测到的错误步骤: {err}")

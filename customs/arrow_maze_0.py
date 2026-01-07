@@ -122,8 +122,8 @@ def generate_arrow_maze(num_of_questions: int = 100, max_attempts: int = 10000,
         # 验证一下是否有解（虽然构造法保证了至少有 solution 这个解）
         # 使用你之前的严格 get_solution_count 确保万无一失
         try:
-            count = get_solution_count(grid, max_count=100)
-            if count == 0:
+            count = get_solution_count(grid, max_count=11)
+            if count == 0 or count == 11:
                 continue
         except Exception:
             # 如果求解器报错，保守起见跳过
@@ -197,7 +197,7 @@ def prompt_arrow_maze(maze, n, m, include_example):
 # ==========================================
 # 严格解计数器 (包含完美分割约束)
 # ==========================================
-def get_solution_count(initial_grid: List[List[str]], max_count: int = 100) -> int:
+def get_solution_count(initial_grid: List[List[str]], max_count: int = 10) -> int:
     """
     计算箭头迷宫所有可能的解的数量（严格模式：所有箭头必须有源头）。
     """

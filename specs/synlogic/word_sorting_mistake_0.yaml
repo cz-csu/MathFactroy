@@ -50,7 +50,7 @@ calc_solution: false
 
 queries:
   q1:
-    desc: "这个排序过程中有错误吗？如果没有错误，请回答No；如果有错误，请写出第一个错误出现在第几个思考步骤。"
+    desc: "这个排序过程中有错误吗？如果没有错误，请回答No；如果有错误，请写出第一个错误出现在第几个思考步骤,回答数字序号即可。"
     ans_formula: check_first_error(words, thoughts)
     ans_text: "str(_ans)"
     ans_assertion: "str(_ans) == str(expected_ans)"

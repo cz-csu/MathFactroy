@@ -1,8 +1,8 @@
 custom_operator:
   # 生成箭头迷宫的函数 (沿用原生成逻辑，但不再强制唯一)
-  generate_arrow_maze: arrow_maze_0.py
+  generate_arrow_maze: customs/arrow_maze_0.py
   # 新增：计算解的数量的函数
-  get_solution_count: arrow_maze_0.py
+  get_solution_count: customs/arrow_maze_0.py
 
 variables:
   # 迷宫尺寸
