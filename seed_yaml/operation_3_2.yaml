@@ -1,0 +1,163 @@
+# =================================================================
+# 自定义操作符：随机权重、生成一致的和约束、推导解与附加条件描述
+# =================================================================
+custom_operator:
+  pick_weight_set: operation_3_2.py
+  gen_consistent_sum_target: operation_3_2.py
+  compute_xy_from_SK: operation_3_2.py
+  choose_type_code: operation_3_2.py
+  choose_ineq_dir: operation_3_2.py
+  make_ranges: operation_3_2.py
+  choose_mod_params: operation_3_2.py
+  format_extra_desc: operation_3_2.py
+
+# =================================================================
+# 变量定义：随机权重、四元组参数、可整除的和约束、隐藏解与附加条件参数
+# =================================================================
+variables:
+  # x、y 的标识名称，用于生成整型符号键
+  names:
+    formula: '["x", "y"]'
+
+  # 随机权重集合，按顺序对应四元组⟨a,b,c,d⟩中的权重
+  weights_list:
+    formula: 'pick_weight_set()'
+  w1:
+    formula: 'weights_list[0]'
+  w2:
+    formula: 'weights_list[1]'
+  w3:
+    formula: 'weights_list[2]'
+  w4:
+    formula: 'weights_list[3]'
+
+  # 四元组左侧固定部分（可变范围）
+  b1:
+    type: int
+    domain: "[1, 14]"
+  c1:
+    type: int
+    domain: "[6, 18]"
+  d1:
+    type: int
+    domain: "[1, 14]"
+
+  # 四元组右侧固定部分（可变范围）
+  a2:
+    type: int
+    domain: "[1, 14]"
+  c2:
+    type: int
+    domain: "[5, 17]"
+  d2:
+    type: int
+    domain: "[4, 16]"
+
+  # 关键常量 K = w1*a2 - w2*b1 + w3*(c2 - c1) + w4*(d2 - d1)
+  delta:
+    formula: 'w1 * a2 - w2 * b1 + w3 * (c2 - c1) + w4 * (d2 - d1)'
+
+  # 和约束目标值 S，确保整数解存在
+  sum_target:
+    formula: 'gen_consistent_sum_target(delta, w1, w2)'
+    diff_factor: 1
+
+  # 由 S 与 K 推导的唯一整数解（仅用于生成附加条件参数）
+  x_ref:
+    formula: 'compute_xy_from_SK(delta, w1, w2, sum_target)[0]'
+  y_ref:
+    formula: 'compute_xy_from_SK(delta, w1, w2, sum_target)[1]'
+
+  # 附加约束类型与参数（不生成差值型与线性锚定型，避免显见线索）
+  type_code:
+    formula: 'choose_type_code()'  # 0: 不等式；1: 范围；3: 同余
+  ineq_lt:
+    formula: 'choose_ineq_dir()'   # 1: x<y；0: x>y
+  ranges_tuple:
+    formula: 'make_ranges(x_ref, y_ref)'
+  Lx:
+    formula: 'ranges_tuple[0]'
+  Hx:
+    formula: 'ranges_tuple[1]'
+  Ly:
+    formula: 'ranges_tuple[2]'
+  Hy:
+    formula: 'ranges_tuple[3]'
+
+  # 线性同余参数（仅在 type_code==3 使用）
+  mod_tuple:
+    formula: 'choose_mod_params(x_ref, y_ref)'
+  alpha:
+    formula: 'mod_tuple[0]'
+  beta:
+    formula: 'mod_tuple[1]'
+  mod_m:
+    formula: 'mod_tuple[2]'
+  mod_r:
+    formula: 'mod_tuple[3]'
+
+  # 附加条件的中文描述片段，用于题面文本
+  extra_desc:
+    formula: 'format_extra_desc(type_code, x_ref, y_ref, Lx, Hx, Ly, Hy, ineq_lt, alpha, beta, mod_m, mod_r)'
+
+# =================================================================
+# 符号定义：x、y 为待求整型符号
+# =================================================================
+symbols:
+  pair_s:
+    source:
+    - names
+    type: int
+    desc: '{_names}为整数'
+
+# =================================================================
+# 约束条件：规则相等、和约束、附加约束以按需启用的形式给出
+# =================================================================
+conditions:
+  # 四元组规则值相等：w1*x + w2*b1 + w3*c1 + w4*d1 = w1*a2 + w2*y + w3*c2 + w4*d2
+  eq_rule:
+    formula: 'w1 * pair_s[names[0]] + w2 * b1 + w3 * c1 + w4 * d1 == w1 * a2 + w2 * pair_s[names[1]] + w3 * c2 + w4 * d2'
+    desc: '按权重规则对两侧四元组求值并令其相等'
+
+  # 和约束：x + y = sum_target
+  sum_cond:
+    formula: 'pair_s[names[0]] + pair_s[names[1]] == sum_target'
+    desc: 'x与y之和为{sum_target}'
+
+  # 附加约束模板1：不等式（仅在 type_code == 0 时生效）
+  extra_ineq:
+    formula: 'Implies(type_code == 0, If(ineq_lt == 1, pair_s[names[0]] < pair_s[names[1]], pair_s[names[0]] > pair_s[names[1]]))'
+
+  # 附加约束模板2：范围（仅在 type_code == 1 时生效）
+  extra_range:
+    formula: 'Implies(type_code == 1, And(pair_s[names[0]] >= Lx, pair_s[names[0]] <= Hx, pair_s[names[1]] >= Ly, pair_s[names[1]] <= Hy))'
+
+  # 附加约束模板3：线性同余（仅在 type_code == 3 时生效）
+  extra_mod:
+    formula: 'Implies(type_code == 3, (alpha * pair_s[names[0]] + beta * pair_s[names[1]]) % mod_m == mod_r)'
+
+# =================================================================
+# 问题与答案：输出唯一整数解与共享规则值
+# =================================================================
+queries:
+  q1:
+    desc: '求x与y的值，答案以列表形式[x, y]提交，例如[1,2]'
+    ans_formula: '[get_value(_solutions[0], pair_s[names[0]]), get_value(_solutions[0], pair_s[names[1]])]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '按权重规则计算两侧四元组的共同值，答案以整数提交，例如12'
+    ans_formula: 'w1 * get_value(_solutions[0], pair_s[names[0]]) + w2 * b1 + w3 * c1 + w4 * d1'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 求解与枚举限制
+# =================================================================
+calc_solution: true
+max_solution: 2000
+
+# =================================================================
+# 总体题面描述：包含规则、具体四元组、和约束与随机附加条件的说明
+# =================================================================
+desc: '项目平衡规则如下：四元组⟨a,b,c,d⟩的值定义为{w1}a+{w2}b+{w3}c+{w4}d。设x与y均为整数，可取负值。已知按照该规则，⟨x,{b1},{c1},{d1}⟩与⟨{a2},y,{c2},{d2}⟩的值相等；另知x与y满足一条附加条件：{extra_desc}；且x与y之和为{sum_target}。取模的含义为对给定正整数m，取一个数除以m所得的非负余数。如果题干出现取模字样，则以此定义为准。请计算x与y，并给出两侧的共同规则值。答案格式说明如下：第一问以列表形式[x, y]提交，例如[1,2]；第二问以整数提交，例如12。\n{q1}\n{q2}'

@@ -1,0 +1,81 @@
+# =========================
+# 引入自定义运算符
+# =========================
+custom_operator:
+  compute_turn_labels_v: puzzle_22_3.py
+  format_grid: puzzle_22_3.py
+  gen_random_grid: puzzle_22_3.py
+  rules_text: puzzle_22_3.py
+  sample_format: puzzle_22_3.py
+  visualize_grid: puzzle_22_3.py
+  grid_to_text: puzzle_22_3.py
+  compute_turn_count: puzzle_22_3.py
+  verify_unique_grid: puzzle_22_3.py
+  count_ice: puzzle_22_3.py
+
+# =========================
+# 变量定义
+# =========================
+variables:
+  rows:
+    type: int
+    domain: '[5, 7]'
+    diff_factor: 1
+  cols:
+    type: int
+    domain: '[4, 6]'
+    diff_factor: 1
+  allow_diag:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  turn_on_E:
+    type: bool
+    domain: '[False, True]'
+    diff_factor: 1
+  min_turns:
+    type: int
+    domain: '[2, 2]'
+    diff_factor: 1
+  max_turns:
+    type: int
+    domain: '[3, 7]'
+    diff_factor: 1
+  grid:
+    formula: 'gen_random_grid(rows, cols, allow_diag, min_turns, max_turns, turn_on_E)'
+  grid_vis:
+    formula: 'visualize_grid(grid)'
+  grid_text:
+    formula: 'grid_to_text(grid_vis)'
+  rule_text:
+    formula: 'rules_text(allow_diag, turn_on_E)'
+  format_ex:
+    formula: 'sample_format(rows, cols)'
+  ice_count:
+    formula: 'count_ice(grid)'
+    diff_factor: 1
+
+# =========================
+# 直接计算模式（无需Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 提问与答案
+# =========================
+queries:
+  q1:
+    desc: '请按规则标注拐点的序号 非路径格与所有冰面格以及路径上的非拐点均填0 仅拐点格填写从1开始按到达顺序连续编号 每个编号恰好出现一次 输出为按行以空格分隔的整数矩阵 答案需为{rows}行{cols}列 每行用空格分隔 行与行之间用换行分隔 格式示例如下\n{format_ex}'
+    ans_formula: 'format_grid(compute_turn_labels_v(rows, cols, grid, turn_on_E))'
+    ans_text: '_ans'
+    ans_assertion: 'verify_unique_grid(rows, cols, grid, allow_diag, turn_on_E, min_turns, max_turns)'
+  q2:
+    desc: '请给出拐点的总个数 只需输出一个整数 示例 3'
+    ans_formula: 'compute_turn_count(rows, cols, grid, turn_on_E)'
+    ans_text: '_ans'
+    ans_assertion: 'verify_unique_grid(rows, cols, grid, allow_diag, turn_on_E, min_turns, max_turns)'
+
+# =========================
+# 题面描述
+# =========================
+desc: '冰原疾行高阶变体 你将看到一个由箭头与冰面组成的网格 需要从S出发到达E 并记录路径上的拐点序号\n网格大小为{rows}行{cols}列 S为起点带方向 E为终点 I为冰面 普通格为箭头 格子上的箭头决定非冰面落地后的行进方向\n规则说明 {rule_text}\n答案格式\n问题一 输出一个{rows}行{cols}列的整数矩阵 非路径格与冰面格以及路径上的非拐点填0 仅拐点格填写从1开始的连续编号 每行以空格分隔 行与行之间以换行分隔 示例\n{format_ex}\n问题二 输出一个整数 表示拐点总数 示例 3\n下面是本题网格\n{grid_text}\n请分别回答问题一与问题二'

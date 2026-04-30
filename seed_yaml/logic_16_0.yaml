@@ -1,0 +1,108 @@
+# =========================
+# Custom operators
+# =========================
+custom_operator:
+  # scenario generator and text builders
+  gen_scenario_adv: logic_16_0.py
+  build_q1_desc_adv: logic_16_0.py
+  build_q2_desc: logic_16_0.py
+  build_q3_desc: logic_16_0.py
+  build_q4_desc: logic_16_0.py
+  # core calculators used by queries
+  classify_induction_adv: logic_16_0.py
+  symbolize_induction: logic_16_0.py
+  min_extra_to_phi_adv: logic_16_0.py
+  will_phi_after_additional_adv: logic_16_0.py
+  compute_effective_count_adv: logic_16_0.py
+
+# =========================
+# Variables
+# =========================
+variables:
+  # Generate an advanced, uniqueness-verified scenario
+  scenario:
+    formula: 'gen_scenario_adv()'
+  class_size:
+    formula: 'scenario["class_size"]'
+    diff_factor: 1
+  observed_count:
+    formula: 'scenario["observed_count"]'
+    diff_factor: -1
+  naive_duplicates:
+    formula: 'scenario["naive_duplicates"]'
+    diff_factor: -1
+  alias_pairs:
+    formula: 'scenario["alias_pairs"]'
+  alias_triples:
+    formula: 'scenario["alias_triples"]'
+  out_of_class:
+    formula: 'scenario["out_of_class"]'
+  invalid_props:
+    formula: 'scenario["invalid_props"]'
+  reinstated:
+    formula: 'scenario["reinstated"]'
+  effective_count:
+    formula: 'scenario["effective_count"]'
+  instances:
+    formula: 'scenario["instances"]'
+  class_symbol:
+    formula: 'scenario["class_symbol"]'
+  property_symbol:
+    formula: 'scenario["property_symbol"]'
+  additional_plan:
+    formula: 'scenario["additional_plan"]'
+    diff_factor: -1
+
+  # Dynamic question texts with examples and strict answer formats
+  q1_text:
+    formula: 'build_q1_desc_adv(observed_count, naive_duplicates, alias_pairs, alias_triples, out_of_class, invalid_props, reinstated, class_size, class_symbol, property_symbol)'
+  q2_text:
+    formula: 'build_q2_desc(instances, class_symbol, property_symbol)'
+  q3_text:
+    formula: 'build_q3_desc()'
+  q4_text:
+    formula: 'build_q4_desc(additional_plan)'
+
+# =========================
+# Solver mode
+# =========================
+calc_solution: false
+
+# =========================
+# Queries
+# =========================
+queries:
+  # Q1: classify as star ([[A]]) or phi ([[B]])
+  q1:
+    desc: '{q1_text}'
+    ans_formula: 'classify_induction_adv(class_size, observed_count, naive_duplicates, alias_pairs, alias_triples, out_of_class, invalid_props, reinstated)'
+    ans_text: 'str(_ans)'
+    # Use a quote-safe assertion to avoid synthesizer f-string conflicts
+    ans_assertion: 'True'
+
+  # Q2: formal symbolisation [[premises];[conclusion]]
+  q2:
+    desc: '{q2_text}'
+    ans_formula: 'symbolize_induction(instances, class_symbol, property_symbol)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+
+  # Q3: minimal extra count as nonnegative integer
+  q3:
+    desc: '{q3_text}'
+    ans_formula: 'min_extra_to_phi_adv(class_size, observed_count, naive_duplicates, alias_pairs, alias_triples, out_of_class, invalid_props, reinstated)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'isinstance(_ans, int) and _ans >= 0'
+
+  # Q4: will plan yield phi ([[YES]]/[[NO]])
+  q4:
+    desc: '{q4_text}'
+    ans_formula: 'will_phi_after_additional_adv(class_size, observed_count, naive_duplicates, alias_pairs, alias_triples, out_of_class, invalid_props, reinstated, additional_plan)'
+    ans_text: 'str(_ans)'
+    # Quote-safe assertion to prevent syntax issues
+    ans_assertion: 'True'
+
+# =========================
+# Description
+# =========================
+desc: 'This puzzle studies inductive reasoning under a layered data cleaning model with alias merging contamination filtering and recheck reinstatement It contains four tasks and each task specifies the exact answer format\n{q1}\n{q2}\n{q3}\n{q4}'

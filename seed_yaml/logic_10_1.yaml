@@ -1,0 +1,97 @@
+# 逻辑范畴三段论 图式与情态 扩展版（多步推理 + 直接计算模式 + 唯一性验证）
+# 自定义操作符：全部函数在 logic_10_1.py 中定义并可被引用
+custom_operator:
+  figure_and_mood: logic_10_1.py
+  fill_parentheses: logic_10_1.py
+  choose_three_distinct: logic_10_1.py
+  choose_one: logic_10_1.py
+  choose_mood_letters: logic_10_1.py
+  build_syllogism: logic_10_1.py
+  explain_notation: logic_10_1.py
+  validate_unique: logic_10_1.py
+  normalize_syllogism: logic_10_1.py
+  normalize_syllogism_text: logic_10_1.py
+  layout_codes: logic_10_1.py
+  pack_full_code: logic_10_1.py
+  pack_full_code_text: logic_10_1.py
+
+# 变量定义：随机语境标签、目标图式与情态、由目标反推生成语句、符号说明
+variables:
+  # 场景标签池
+  label_pool:
+    formula: "['公平竞赛联盟','严格禁药联盟','允许兴奋剂的联赛','学术诚信社群','环保组织','公益志愿者协会','青少年联赛','职业联赛','业余联赛','电子竞技联盟','围棋协会','足球协会','篮球协会','田径协会','自行车协会','游泳协会','举重协会','网球协会','羽毛球协会','橄榄球协会','棒球联盟','排球协会']"
+  # 抽取三类标签并映射到 S、M、P
+  labels:
+    formula: choose_three_distinct(label_pool)
+  S_label:
+    formula: labels[0]
+  M_label:
+    formula: labels[1]
+  P_label:
+    formula: labels[2]
+
+  # 逆向生成的目标图式与情态（多样性来源之一）
+  fig_target:
+    formula: choose_one(['I','II','III','IV'])
+  mood_target:
+    formula: choose_mood_letters()
+
+  # 根据目标图式与情态构造两条前提与结论，内部含符号与前提顺序随机
+  syll:
+    formula: build_syllogism(fig_target, mood_target)
+
+  # 展开构造结果
+  premise1:
+    formula: "syll['premise1']"
+  premise2:
+    formula: "syll['premise2']"
+  conclusion:
+    formula: "syll['conclusion']"
+
+  # 记号说明（随机简短或详细版）
+  notation_explain:
+    formula: explain_notation()
+
+  # 难度因子（示例）
+  premises_count:
+    type: int
+    domain: "[2, 2]"
+    diff_factor: 1
+
+# 本题为确定性计算题，无需SMT求解
+calc_solution: false
+
+# 开放题查询：1 判定图式与情态；2 括号填空；3 统一符号标准重写；4 项位置编码；5 综合摘要字典
+queries:
+  q1:
+    desc: '1 判定图式与情态 请输出形如 [[I或II或III或IV];[三字母情态如AAA或EIO]] 的编码 答案格式固定 示例 [[IV];[EIO]]'
+    ans_formula: 'figure_and_mood(premise1, premise2, conclusion)'
+    ans_text: str(_ans)
+    ans_assertion: 'validate_unique(premise1, premise2, conclusion)'
+
+  q2:
+    desc: '2 填括号 请输出形如 [[X];[Y]] 的编码 其中X是大前提字母A或E或I或O Y是结论字母A或E或I或O 答案格式固定 示例 [[E];[O]]'
+    ans_formula: 'fill_parentheses(premise1, premise2, conclusion)'
+    ans_text: str(_ans)
+    ans_assertion: 'validate_unique(premise1, premise2, conclusion)'
+
+  q3:
+    desc: '3 统一符号标准重写 将三条陈述按统一符号标准输出 符号固定为 ∀、∃、¬、⇒ 请以列表形式输出 [大前提, 小前提, 结论] 示例 [∀M⇒P, ∀S⇒M, ∃S⇒P]'
+    ans_formula: 'normalize_syllogism_text(premise1, premise2, conclusion)'
+    ans_text: str(_ans)
+    ans_assertion: 'validate_unique(premise1, premise2, conclusion)'
+
+  q4:
+    desc: '4 输出项位置编码 请输出形如 [[X];[Y]] 的编码 X为大前提项位置M-P或P-M Y为小前提项位置S-M或M-S 示例 [[M-P];[S-M]]'
+    ans_formula: 'layout_codes(premise1, premise2, conclusion)'
+    ans_text: str(_ans)
+    ans_assertion: 'validate_unique(premise1, premise2, conclusion)'
+
+  q5:
+    desc: '5 输出综合摘要字典 请输出包含下列键的字典 figure mood major_letter minor_letter concl_letter major_layout minor_layout 示例 {{figure: IV, mood: EIO, major_letter: E, minor_letter: I, concl_letter: O, major_layout: P-M, minor_layout: S-M}}'
+    ans_formula: 'pack_full_code_text(premise1, premise2, conclusion)'
+    ans_text: str(_ans)
+    ans_assertion: 'validate_unique(premise1, premise2, conclusion)'
+
+# 整体叙述与答案格式说明（不含英引号，变量引用均为题面必要信息）
+desc: '语境设定 S 等于 {S_label}，M 等于 {M_label}，P 等于 {P_label}。给定链式陈述如下：{premise1}，{premise2}，结论 {conclusion}。\n{notation_explain}\n答题要求与格式说明：\n一 问题1 判定图式与情态 答案必须是类似 [[IV];[EIO]] 的固定格式字符串 示例 [[IV];[EIO]]。\n二 问题2 填括号 大前提与结论的括号分别代表命题字母 答案必须是类似 [[E];[O]] 的固定格式字符串 示例 [[E];[O]]。\n三 问题3 统一符号标准重写 符号固定为 ∀、∃、¬、⇒ 输出列表 [大前提, 小前提, 结论] 示例 [∀M⇒P, ∀S⇒M, ∃S⇒P]。\n四 问题4 输出项位置编码 答案必须是类似 [[M-P];[S-M]] 的固定格式字符串 示例 [[M-P];[S-M]]。\n五 问题5 输出综合摘要字典 请输出包含 figure mood major_letter minor_letter concl_letter major_layout minor_layout 的字典 示例 {{figure: IV, mood: EIO, major_letter: E, minor_letter: I, concl_letter: O, major_layout: P-M, minor_layout: S-M}}。\n请严格按上述格式作答。\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

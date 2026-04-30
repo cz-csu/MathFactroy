@@ -1,0 +1,141 @@
+# =========================
+# Custom operator functions
+# =========================
+custom_operator:
+  # 随机选择与格式化
+  choose_from_list: operation_5_0.py
+  gen_rand_list: operation_5_0.py
+  format_list: operation_5_0.py
+  render_pairs: operation_5_0.py
+  # 基本与扩展运算
+  inf_op: operation_5_0.py
+  scaled_inf_op: operation_5_0.py
+  pair_op_list: operation_5_0.py
+  # 反解与校验（含 λ）
+  solve_x_from_k_T_scaled: operation_5_0.py
+  solve_squares_from_sums_scaled: operation_5_0.py
+  solve_triple_from_sums_scaled: operation_5_0.py
+  validate_triple_sums_scaled: operation_5_0.py
+  # 唯一性校验与进阶推理
+  assert_unique_x_scaled: operation_5_0.py
+  assert_unique_triple_scaled: operation_5_0.py
+  derive_lam_from_pair: operation_5_0.py
+  assert_unique_lam_from_pair: operation_5_0.py
+  solve_c_from_mix_hints_scaled: operation_5_0.py
+  assert_unique_c_solution: operation_5_0.py
+
+# =========================
+# Variables: 参数设置与派生量
+# =========================
+variables:
+  # 运算符号与系数的随机化
+  op_symbol:
+    formula: "choose_from_list(['∞','⊕','★','◇'])"
+  lam:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+
+  # 三问核心参数，正整数
+  a:
+    type: int
+    domain: '[4, 20]'
+    diff_factor: 1
+  b:
+    type: int
+    domain: '[3, 20]'
+  c:
+    type: int
+    domain: '[2, 20]'
+    diff_factor: 1
+  k:
+    type: int
+    domain: '[2, 12]'
+    diff_factor: 1
+  x:
+    type: int
+    domain: '[2, 20]'
+
+  # 派生观测值，基于泛化运算
+  Sab:
+    formula: 'scaled_inf_op(a, b, lam)'
+  Sbc:
+    formula: 'scaled_inf_op(b, c, lam)'
+  Sac:
+    formula: 'scaled_inf_op(a, c, lam)'
+  target:
+    formula: 'scaled_inf_op(x, k, lam)'
+
+  # 第5问的批量随机参数
+  m:
+    type: int
+    domain: '[2, 5]'
+  P:
+    formula: 'gen_rand_list(m, 2, 12)'
+  Q:
+    formula: 'gen_rand_list(m, 2, 12)'
+  batch_res:
+    formula: 'pair_op_list(P, Q, lam)'
+  pairs_text:
+    formula: 'render_pairs(P, Q, op_symbol)'
+
+  # 第6问混合线索：U2 = (a+c)⊙(b+c)
+  mix_hint:
+    formula: 'scaled_inf_op(a + c, b + c, lam)'
+
+# =========================
+# Solver mode
+# =========================
+# 直接计算模式，不使用符号求解
+calc_solution: false
+
+# =========================
+# Queries: 问题与答案（先求 lam，再做其他题）
+# =========================
+queries:
+  q1:
+    # 新第1问：先反求系数 lam，后续小问可直接使用
+    desc: '第1问已知 Sab 的数值为 {Sab} 且 a 等于 {a} b 等于 {b} 自定义运算 a{op_symbol}b 定义为 lam 乘以 a 的平方加 b 的平方 求系数 lam。答案格式为 [[数值]] 例如 [[2]]。'
+    ans_formula: 'derive_lam_from_pair(Sab, a, b)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'assert_unique_lam_from_pair(Sab, a, b, _ans)'
+
+  q2:
+    # 调整后的第2问：计算 a⊙k（避免与 Sab 重复为显见线索）
+    desc: '第2问在与第1问相同的参数下计算 {a}{op_symbol}{k} 你可以结合第1问求得的 lam。答案格式为 [[数值]] 例如 [[12]]。'
+    ans_formula: 'scaled_inf_op(a, k, lam)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'True'
+
+  q3:
+    # 第3问：已知 X⊙k=target 求 X（唯一正解，可用第1问的 lam）
+    desc: '第3问若 X{op_symbol}{k} 等于 {target} 求正整数 X 你可以结合第1问求得的 lam。答案格式为 [[数值]] 例如 [[7]]。'
+    ans_formula: 'solve_x_from_k_T_scaled(target, k, lam)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'scaled_inf_op(_ans, k, lam) == target and assert_unique_x_scaled(target, k, lam)'
+
+  q4:
+    # 第4问：多步推理，从三个和恢复三元组（唯一正解，基于同一 lam）
+    desc: '第4问设对任意正整数 a b c 有 Sab 等于 a{op_symbol}b Sbc 等于 b{op_symbol}c Sac 等于 a{op_symbol}c 且 a{op_symbol}b 的定义为 lam 乘以 a 的平方加 b 的平方。现给出 Sab 为 {Sab} Sbc 为 {Sbc} Sac 为 {Sac} 求按顺序对应的三元组 [a,b,c]。答案需按严格列表格式输出为 [[a,b,c]] 不含空格例如 [[3,4,5]]。'
+    ans_formula: 'solve_triple_from_sums_scaled(Sab, Sbc, Sac, lam)'
+    ans_text: "'[['+','.join([str(x) for x in _ans])+']]'"
+    ans_assertion: 'validate_triple_sums_scaled(_ans, Sab, Sbc, Sac, lam) and assert_unique_triple_scaled(Sab, Sbc, Sac, lam)'
+
+  q5:
+    # 第5问：批量计算（使用同一 lam）
+    desc: '第5问给出 {m} 对正整数对如下所示每一对以 {op_symbol} 表示同一自定义运算定义为 a{op_symbol}b 等于 lam 乘以 a 的平方加 b 的平方各对分别为 {pairs_text} 请依次计算每一对的运算结果并将所有结果按顺序组合为严格列表 [[v1,v2,...]] 例如 [[5,10]]。'
+    ans_formula: 'format_list(batch_res)'
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  q6:
+    # 第6问：混合线索反推 c（需结合前述信息，唯一正解）
+    desc: '第6问给出两条观测：U1 为 Sab 即 a{op_symbol}b 的数值等于 {Sab} U2 为 (a+c){op_symbol}(b+c) 的数值等于 {mix_hint} 均基于自定义运算 a{op_symbol}b 等于 lam 乘以 a 的平方加 b 的平方。请结合前述信息推导正整数 c。答案格式为 [[数值]] 例如 [[5]]。'
+    ans_formula: 'solve_c_from_mix_hints_scaled(Sab, mix_hint, a, b, lam)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'assert_unique_c_solution(Sab, mix_hint, a, b, lam, _ans)'
+
+# =========================
+# Problem description
+# =========================
+desc: '你将面对一个包含随机定义的自定义运算题集。设运算 a{op_symbol}b 定义为 lam 乘以 a 的平方加 b 的平方其中 lam 为正整数且所有变量均为正整数。以下六个小问共享同一组参数允许在小问之间相互利用信息不要求按顺序作答。所有答案必须使用双中括号格式且不含空格例如 [[12]] 或 [[3,4,5]]。\n第1问先由 Sab 与 a b 反求系数 lam 以便后续使用。\n第2问计算 {a}{op_symbol}{k}。\n第3问若 X{op_symbol}{k} 等于 {target} 求正整数 X。\n第4问给出 Sab Sbc Sac 的数值分别为 {Sab} {Sbc} {Sac} 求 [a,b,c]。\n第5问给出 {m} 对整数对分别为 {pairs_text} 依定义计算各对的运算值并将结果按顺序输出为严格列表 [[v1,v2,...]]。\n第6问给出 U1 为 Sab 的数值与 U2 为 (a+c){op_symbol}(b+c) 的数值结合前述信息推导正整数 c。\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}'

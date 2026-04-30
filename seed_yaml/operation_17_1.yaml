@@ -1,0 +1,90 @@
+# =================================================================
+# Custom operators: build canonical texts and compute Wronskian components
+# =================================================================
+custom_operator:
+  wronskian_pair_flex: operation_17_1.py
+  wronskian_guard: operation_17_1.py
+  wronskian_xy: operation_17_1.py
+  wronskian_guard_xy: operation_17_1.py
+  build_t_text: operation_17_1.py
+  build_phi_text: operation_17_1.py
+  build_g_text: operation_17_1.py
+  build_expr2_template: operation_17_1.py
+
+# =================================================================
+# Variables: randomized parameters and canonical g(x), phi, t texts
+# =================================================================
+variables:
+  a:
+    type: int
+    domain: "[-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7]"
+  b:
+    type: int
+    domain: "[-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7]"
+  c:
+    type: int
+    domain: "[1, 6]"
+    diff_factor: 1
+  A_amp:
+    type: int
+    domain: "[-4, -3, -2, -1, 1, 2, 3, 4]"
+  B_amp:
+    type: int
+    domain: "[-4, -3, -2, -1, 1, 2, 3, 4]"
+  m_exp:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+  n_k:
+    type: int
+    domain: "[1, 4]"
+  k_mult:
+    type: int
+    domain: "[1, 8]"
+  mode_sel:
+    type: int
+    domain: "[0, 2]"
+  use_exp:
+    type: bool
+    domain: "[True, False]"
+  swap_trig:
+    type: bool
+    domain: "[True, False]"
+  phi_q:
+    type: int
+    domain: "[0, 3]"
+  point2_text:
+    formula: build_t_text(n_k, k_mult, c, mode_sel)
+  phi_text:
+    formula: build_phi_text(phi_q)
+  g_text:
+    formula: build_g_text(b, A_amp, B_amp, c, use_exp, swap_trig, phi_q)
+  expr2_template_exp:
+    formula: build_expr2_template(b, point2_text, a, m_exp, True)
+  expr2_template_noexp:
+    formula: build_expr2_template(b, point2_text, a, m_exp, False)
+
+# =================================================================
+# Direct computation mode (no SMT)
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# Queries: two questions with strict formats and unified X/Y definitions
+# =================================================================
+queries:
+  q1:
+    desc: '请按如下严格格式给出答案 即 (expr1,expr2) 示例 (1,2) 规范 一 两个 expr 内部不包含空格 二 不进行任何化简或展开 且所有括号必须完整保留 三 采用弧度制 其中 pi 表示圆周率常数 四 记 t 等于 {point2_text} 令 g x 等于 {g_text} 其中 b 等于 {b} c 等于 {c} A 等于 {A_amp} B 等于 {B_amp} 相位 φ 等于 {phi_text} 定义 G 为 g 的无指数部分 即当 g x 含有 exp 项时 G 等于 exp 项外的三角组合 否则 G 等于 g 本身 定义 Y 等于 G 在 x 等于 t 处的整数值 定义 Gprime 等于 G 的导数在 x 等于 t 处的整数值 定义 X 当 g x 含有 exp 项时 X 等于 {b} 乘 Y 加 Gprime 当 g x 不含 exp 项时 X 等于 Gprime 五 将整数 X 与 Y 直接代入 expr2 对应位置后输出最终表达式 expr2 的标准结构在含 exp 时必须逐字符等于 {expr2_template_exp} 不含 exp 时必须逐字符等于 {expr2_template_noexp} 六 expr1 为 W 在 x 等于 0 处 expr2 为 W 在 x 等于 t 处 expr1 必须为整数 若结果为 0 则写 0 七 若幂次为 0 必须按示例保留为 ((...))**(0) 不得化简为 1'
+    ans_formula: wronskian_pair_flex(a, b, c, A_amp, B_amp, m_exp, n_k, k_mult, mode_sel, use_exp, swap_trig, phi_q)
+    ans_text: "'(' + str(_ans[0]) + ',' + str(_ans[1]) + ')'"
+    ans_assertion: 'wronskian_guard(a, b, c, A_amp, B_amp, m_exp, n_k, k_mult, mode_sel, use_exp, swap_trig, phi_q, _ans)'
+  q2:
+    desc: '请输出用于 expr2 的系数对 即 (X,Y) 示例 (1,-2) 规范 一 括号内不包含空格 二 采用弧度制 其中 pi 表示圆周率常数 三 定义与上文一致 记 t 等于 {point2_text} g x 等于 {g_text} 其中 b 等于 {b} c 等于 {c} A 等于 {A_amp} B 等于 {B_amp} 相位 φ 等于 {phi_text} 令 G 为 g 的无指数部分 Y 为 G 在 x 等于 t 处的整数值 Gprime 为 G 的导数在 x 等于 t 处的整数值 当 g x 含有 exp 项时 X 等于 {b} 乘 Y 加 Gprime 当 g x 不含 exp 项时 X 等于 Gprime'
+    ans_formula: wronskian_xy(a, b, c, A_amp, B_amp, m_exp, n_k, k_mult, mode_sel, use_exp, swap_trig, phi_q)
+    ans_text: "'(' + str(_ans[0]) + ',' + str(_ans[1]) + ')'"
+    ans_assertion: 'wronskian_guard_xy(a, b, c, A_amp, B_amp, m_exp, n_k, k_mult, mode_sel, use_exp, swap_trig, phi_q, _ans)'
+
+# =================================================================
+# Description: standardized statement with unified environment definitions
+# =================================================================
+desc: '设 f x 等于 ln 左括号 1 加 {a} 乘 x 的 {m_exp} 次方 右括号 其导数 fprime x 等于 左括号 {a} 乘 {m_exp} 乘 x 的 左括号 {m_exp - 1} 右括号 次方 右括号 除以 左括号 1 加 {a} 乘 x 的 {m_exp} 次方 右括号 采用弧度制 并记 pi 为圆周率常数 g x 等于 {g_text} 其中 b 等于 {b} c 等于 {c} A 等于 {A_amp} B 等于 {B_amp} 相位 φ 等于 {phi_text} 定义 W x 等于 f x 乘 g 的导数 在 x 处 减去 f 的导数 在 x 处 乘 g x 令 t 等于 {point2_text} 定义 G 为 g 的无指数部分 即当 g x 含有 exp 项时 G 等于 exp 项外的三角组合 否则 G 等于 g 本身 定义 Y 等于 G 在 x 等于 t 处的整数值 由于所选 t 与 φ 使得三角函数取值于 -1 0 1 因此 Y 与 Gprime 都为整数 定义 Gprime 等于 G 的导数在 x 等于 t 处的整数值 定义 X 当 g x 含有 exp 项时 X 等于 {b} 乘 Y 加 Gprime 当 g x 不含 exp 项时 X 等于 Gprime 计算 W 在 x 等于 0 与 x 等于 t 处的值 并按下方格式作答\n{q1}\n{q2}'

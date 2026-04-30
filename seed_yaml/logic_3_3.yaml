@@ -1,0 +1,139 @@
+# 逻辑规则与组合范式的参数化生成配置（直算模式，含一致性验证）
+# ------------------------------------------------------------
+# 自定义操作符：所有函数在 logic_3_3.py 中定义
+custom_operator:
+  gen_var_order: logic_3_3.py
+  gen_paired_conj: logic_3_3.py
+  gen_paired_disj: logic_3_3.py
+  gen_pdnf_terms: logic_3_3.py
+  gen_pcnf_terms: logic_3_3.py
+  gen_classify_term: logic_3_3.py
+  gen_pdnf_mixed: logic_3_3.py
+  gen_nf_expr: logic_3_3.py
+  ans_q1: logic_3_3.py
+  ans_q2: logic_3_3.py
+  ans_q3: logic_3_3.py
+  ans_q4: logic_3_3.py
+  ans_q5: logic_3_3.py
+  ans_q6: logic_3_3.py
+  ans_q7: logic_3_3.py
+  ans_q8: logic_3_3.py
+  unique_validate: logic_3_3.py
+
+# ------------------------------------------------------------
+# 基础变量定义与随机生成
+variables:
+  # 三或四元场景选择（用于增强整体变化）
+  var_count:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  # 三元命题变量顺序（用于 q1、q2、q3）
+  var_order3:
+    formula: gen_var_order(3)
+  var_order3_text:
+    formula: '",".join(var_order3)'
+  # 四元命题变量顺序（用于 q5、q6，及可能用于 q4、q7）
+  var_order4:
+    formula: gen_var_order(4)
+  var_order4_text:
+    formula: '",".join(var_order4)'
+  # 范式类小题使用的变量顺序（受 var_count 控制）
+  var_order_nf:
+    formula: var_order3 if var_count == 3 else var_order4
+  var_order_nf_text:
+    formula: '",".join(var_order_nf)'
+  # q1 生成配对合取项（按最右变量取反规则，题面仅展示第一项）
+  pair_conj:
+    formula: gen_paired_conj(var_order3)
+  pair_conj_first_text:
+    formula: "pair_conj['first_text']"
+  # q2 生成配对析取项（按最右变量取反规则，题面仅展示第一项）
+  pair_disj:
+    formula: gen_paired_disj(var_order3)
+  pair_disj_first_text:
+    formula: "pair_disj['first_text']"
+  # q3 随机选择一个需要分类的合取基本项
+  classify_term:
+    formula: gen_classify_term(var_order3)
+  classify_text:
+    formula: "classify_term['text']"
+  # q4 生成主析取/主合取/非规范表达式（使用 pdnf_k 作为尺寸提示，按 var_order_nf）
+  pdnf_k:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  nf_expr:
+    formula: gen_nf_expr(var_order_nf, pdnf_k)
+  nf_text:
+    formula: "nf_expr['text']"
+  # q6 使用的变量个数 n=4 保持与题面一致
+  n_four:
+    type: int
+    domain: "[4, 4]"
+    diff_factor: 1
+  # q7 生成混合奇偶支持的主析取范式（按 var_order_nf）
+  pdnf_mixed:
+    formula: gen_pdnf_mixed(var_order_nf)
+  pdnf_mixed_text:
+    formula: "pdnf_mixed['text']"
+
+# ------------------------------------------------------------
+# 直接计算模式：不使用 Z3，答案由 Python 自定义函数确定
+calc_solution: false
+
+# ------------------------------------------------------------
+# 提问与答案设置：所有答案需严格遵循题面说明格式
+queries:
+  # 问题1：配对合取项与记号（题面只给出第一项，需按最右变量取反规则求另一项）
+  q1:
+    desc: '1 已知合取项为 {pair_conj_first_text} 本小题采用变量顺序 {var_order3_text} 请按照配对规则求出与其配对的另一合取项并给出两者的记号 配对规则 按当前三元变量顺序的最右变量取反 其他文字保持不变 要求 项1必须为题面所给合取项 项2为按规则所得配对项 记号中的两个m索引严格按项1后项2的顺序书写 不得交换或排序 答案格式为 [[pairedconjunctiveterms:项1,项2];[denoted:m索引1∨m索引2]] 示例 [[pairedconjunctiveterms:¬p^q^r,¬p^q^¬r];[denoted:m3∨m2]]'
+    ans_formula: ans_q1(var_order3, pair_conj)
+    ans_text: '_ans'
+    ans_assertion: 'unique_validate(var_order3, var_order4, var_order_nf, pair_conj, pair_disj, classify_term, nf_expr, pdnf_mixed, n_four)'
+  # 问题2：配对析取项与记号（题面只给出第一项，需按最右变量取反规则求另一项）
+  q2:
+    desc: '2 已知析取项为 {pair_disj_first_text} 本小题采用变量顺序 {var_order3_text} 请按照配对规则求出与其配对的另一析取项并给出两者的记号 配对规则 按当前三元变量顺序的最右变量取反 其他文字保持不变 要求 项1必须为题面所给析取项 项2为按规则所得配对项 记号中的两个M索引严格按项1后项2的顺序书写 不得交换或排序 答案格式为 [[paireddisjunctiveterms:项1,项2];[denoted:M索引1^M索引2]] 示例 [[paireddisjunctiveterms:p∨q∨r,p∨q∨¬r];[denoted:M0^M1]]'
+    ans_formula: ans_q2(var_order3, pair_disj)
+    ans_text: '_ans'
+    ans_assertion: 'unique_validate(var_order3, var_order4, var_order_nf, pair_conj, pair_disj, classify_term, nf_expr, pdnf_mixed, n_four)'
+  # 问题3：分类判断（A..F）
+  q3:
+    desc: '3 本小题采用变量顺序 {var_order3_text} 判断 {classify_text} 属于哪些类型 可多选 选项为 A永真式 B永假式 C基本式 D全偶式 E全奇式 F以上皆非 答案格式为 [[AB...]] 示例 [[CD]]'
+    ans_formula: ans_q3(var_order3, classify_term)
+    ans_text: '_ans'
+    ans_assertion: 'unique_validate(var_order3, var_order4, var_order_nf, pair_conj, pair_disj, classify_term, nf_expr, pdnf_mixed, n_four)'
+  # 问题4：主析取范式与主合取范式判断与记号（固定标记：PDNF/PCNF/Neither）
+  q4:
+    desc: '4 判断 {nf_text} 是否为主析取范式或主合取范式 若为主析取范式请给出其m记号 若为主合取范式请给出其M记号 否则输出Neither 本小题采用变量顺序 {var_order_nf_text} 要求 若为主析取范式或主合取范式 记号中的索引按升序排列 主合取范式中的每个最大项使用括号包围 答案格式 若为主析取范式输出 [[PDNF];[m连接式]] 若为主合取范式输出 [[PCNF];[M连接式]] 否则为 [[Neither]] 示例1 [[PDNF];[m0∨m1]] 示例2 [[PCNF];[M1^M3]] 示例3 [[Neither]]'
+    ans_formula: ans_q4(var_order_nf, nf_expr)
+    ans_text: '_ans'
+    ans_assertion: 'unique_validate(var_order3, var_order4, var_order_nf, pair_conj, pair_disj, classify_term, nf_expr, pdnf_mixed, n_four)'
+  # 问题5：四元永真且基本式的主析取范式记号
+  q5:
+    desc: '5 已知公式A含4个命题变量 若其既是永真式又是基本式 请给出其主析取范式的记号 索引采用十六进制大写 答案格式为 [[]] 示例 [[m0∨m1∨m2∨...∨mF]]'
+    ans_formula: ans_q5(var_order4)
+    ans_text: '_ans'
+    ans_assertion: 'unique_validate(var_order3, var_order4, var_order_nf, pair_conj, pair_disj, classify_term, nf_expr, pdnf_mixed, n_four)'
+  # 问题6：四元同时满足基本式与全偶式的公式个数（基本式不允许空析取）
+  q6:
+    desc: '6 已知公式A含4个命题变量 基本式定义为由最小项组成的析取且至少包含一个最小项 不允许空析取 同时满足基本式与全偶式的公式共有多少个 答案为单个数字 格式为 [[]] 示例 [[255]]'
+    ans_formula: ans_q6(n_four)
+    ans_text: '_ans'
+    ans_assertion: 'unique_validate(var_order3, var_order4, var_order_nf, pair_conj, pair_disj, classify_term, nf_expr, pdnf_mixed, n_four)'
+  # 问题7：混合奇偶的主析取范式分类与记号（A..F）
+  q7:
+    desc: '7 本小题采用变量顺序 {var_order_nf_text} 已知表达式为 {pdnf_mixed_text} 该式为主析取范式 求其记号并判断其类别 要求 记号中的m索引按升序排列 多选项为 A永真式 B永假式 C基本式 D全偶式 E全奇式 F以上皆非 答案格式为 [[denoted expression];[选项]] 示例 [[m1∨m2∨m5];[C]]'
+    ans_formula: ans_q7(var_order_nf, pdnf_mixed)
+    ans_text: '_ans'
+    ans_assertion: 'unique_validate(var_order3, var_order4, var_order_nf, pair_conj, pair_disj, classify_term, nf_expr, pdnf_mixed, n_four)'
+  # 问题8：由第4题的PCNF推得等价PDNF的m记号，否则输出[[None]]
+  q8:
+    desc: '8 设第4题给出的表达式为E 若E为主合取范式 请给出与E等价的主析取范式的m记号 若E不是主合取范式 则输出 [[None]] 本小题采用变量顺序 {var_order_nf_text} 要求 索引按升序排列 答案格式为 [[]] 示例1 若E为 (p∨q∨¬r)^(p∨¬q∨r) 则可能输出 [[m0∨m1]] 示例2 若E不是主合取范式 输出 [[None]]'
+    ans_formula: ans_q8(var_order_nf, nf_expr)
+    ans_text: '_ans'
+    ans_assertion: 'unique_validate(var_order3, var_order4, var_order_nf, pair_conj, pair_disj, classify_term, nf_expr, pdnf_mixed, n_four)'
+
+# ------------------------------------------------------------
+# 题面描述：名词约定、索引编码、答案格式与示例
+desc: '名词与规则约定 合取项 指每个变量或其否定均出现的联结式 使用 ^ 表示合取 例如 ¬p^q^r 析取项 指每个变量或其否定均出现的式子的析取 使用 ∨ 表示析取 配对合取项或配对析取项 在本题中采用配对规则 即将所给项中按当前三元变量顺序的最右变量取反得到的项 仅该位取反 其他文字保持不变 配对项示例 合取项 ¬p^q^r 的配对项为 ¬p^q^¬r 析取项 p∨¬q∨r 的配对项为 p∨¬q∨¬r 主析取范式 指若干个最小项的析取 主合取范式 指若干个最大项的合取 主合取范式中的每个最大项用括号包围 例如 (p∨q∨¬r)^(p∨¬q∨r) 分类规则 A永真式 真值表恒为1 B永假式 真值表恒为0 C基本式 指由最小项组成的析取且至少包含一个最小项 不允许空析取 D全偶式 只包含偶数索引的最小项 E全奇式 只包含奇数索引的最小项 F以上皆非 索引编码与记号 当前三元变量顺序为 {var_order3_text} 四元变量顺序为 {var_order4_text} 索引采用十六进制大写表示 0..9 A..F 变量按当前顺序从左到右依次为高位到低位 m记号对应唯一使某最小项为真的赋值的索引 M记号对应唯一使某析取项为假的赋值的索引 答案格式为严格固定字符串或数字 将按等值比较判定 正确示例如下\n示例1 [[pairedconjunctiveterms:¬p^q^r,¬p^q^¬r];[denoted:m1∨m0]]\n示例2 [[paireddisjunctiveterms:p∨¬q∨r,p∨¬q∨¬r];[denoted:M5^M4]]\n示例3 [[CD]]\n示例4-1 [[PDNF];[m0∨m1]]\n示例4-2 [[PCNF];[M1^M3]]\n示例4-3 [[Neither]]\n示例5 [[m0∨m1∨m2∨...∨mF]]\n示例6 [[255]]\n示例7 [[m1∨m2∨m5];[C]]\n示例8 若第4题为PCNF 则输出其等价PDNF的m记号 如 [[m0∨m1]] 若第4题不是PCNF 输出 [[None]]\n各小题如下\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}\n{q8}'

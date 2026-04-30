@@ -1,0 +1,168 @@
+# -------------------------------
+# 火星农场栅格标注（强化泛化版，修订）
+# 3×3 字母方阵：行列匹配与扩展结构规则（主对角线对称、可选副对角线回文、可选中心元音、可选中列互异、可选四角一对相同、可选边框编码和为偶数）
+# 使用自定义算子逆向生成场景，Z3 校验并保证唯一解
+# 修订要点：采用标准字母编码 A为0 B为1 … Z为25；答案改为字母编码整数矩阵，题面示例与内部一致
+# -------------------------------
+
+# 自定义算子：外部 Python 文件
+custom_operator:
+  gen_word_square3: puzzle_24_2.py
+
+# -------------------------------
+# 变量定义
+# -------------------------------
+variables:
+  # 栅格大小（固定为3，可进一步扩展）
+  size:
+    type: int
+    domain: '[3, 3]'
+    diff_factor: 1
+
+  # 生成一个随机场景（行词、列词、字母集合、规则键与规则中文文本）
+  square_info:
+    formula: 'gen_word_square3()'
+
+  # 去重并保序的字母列表（仅用于展示）
+  letters:
+    formula: "square_info['letters']"
+
+  # 标准字母编码映射 A->0 … Z->25
+  letter2code:
+    formula: '{ch: i for i, ch in enumerate(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))}'
+
+  # 行单词与列单词（各自随机顺序呈现）
+  words_across:
+    formula: "square_info['across']"
+  words_down:
+    formula: "square_info['down']"
+
+  # 规则键与中文描述文本
+  rules:
+    formula: "square_info['rules']"
+  rules_text:
+    formula: "square_info['rules_text']"
+  rules_desc:
+    formula: "'; '.join(rules_text)"
+
+  # 辅助：单词数量与行列索引
+  word_count:
+    formula: 'len(words_across)'
+  rows:
+    formula: 'list(range(size))'
+  cols:
+    formula: 'list(range(size))'
+
+  # 行列索引转字符串（作为符号字典键）
+  rows_str:
+    formula: "[f'r{i}' for i in range(size)]"
+  cols_str:
+    formula: "[f'c{j}' for j in range(size)]"
+
+  # 将单词转换为标准编码序列
+  words_across_codes:
+    formula: '[[letter2code[ch] for ch in w] for w in words_across]'
+  words_down_codes:
+    formula: '[[letter2code[ch] for ch in w] for w in words_down]'
+
+  # 元音列表与对应编码（按标准编码）
+  vowels:
+    formula: "['A','E','I','O','U']"
+  vowel_codes:
+    formula: '[letter2code[ch] for ch in vowels]'
+
+  # 规则激活布尔（依据规则键列表）
+  use_diag_sym:
+    formula: "'diag_sym' in rules"
+  use_anti_pal:
+    formula: "'anti_pal' in rules"
+  use_center_vowel:
+    formula: "'center_vowel' in rules"
+  use_midcol_distinct:
+    formula: "'midcol_distinct' in rules"
+  use_corners_one_pair:
+    formula: "'corners_one_pair' in rules"
+  use_border_even:
+    formula: "'border_even' in rules"
+
+  # 展示用文本（避免 desc 内出现英文引号）
+  across_desc:
+    formula: "', '.join(words_across)"
+  down_desc:
+    formula: "', '.join(words_down)"
+
+  # 边框位置键（外圈八格）
+  border_keys:
+    formula: '[(rows_str[0], cols_str[0]), (rows_str[0], cols_str[1]), (rows_str[0], cols_str[2]), (rows_str[1], cols_str[0]), (rows_str[1], cols_str[2]), (rows_str[2], cols_str[0]), (rows_str[2], cols_str[1]), (rows_str[2], cols_str[2])]'
+
+# -------------------------------
+# 符号定义：每个格子为一个整型编码（标准字母编码）
+# -------------------------------
+symbols:
+  grid:
+    source:
+    - rows_str
+    - cols_str
+    type: int
+    desc: '栅格单元行列位置对应的字母编码'
+
+# -------------------------------
+# 约束条件
+# -------------------------------
+conditions:
+  # 行覆盖与互斥：每一行匹配且只匹配一个 across 单词；每个 across 单词被且只被一行使用
+  rows_cover_once:
+    formula: 'And([ Sum([ If(And([ grid[(rows_str[i], cols_str[k])] == words_across_codes[w][k] for k in range(size) ]), 1, 0) for w in range(word_count) ]) == 1 for i in range(size) ])'
+    desc: '每一行必须且只能匹配 across 集合中的一个单词'
+  each_across_used_once:
+    formula: 'And([ Sum([ If(And([ grid[(rows_str[i], cols_str[k])] == words_across_codes[w][k] for k in range(size) ]), 1, 0) for i in range(size) ]) == 1 for w in range(word_count) ])'
+    desc: 'across 集合中的每个单词被且只被一行使用一次'
+
+  # 列覆盖与互斥：每一列匹配且只匹配一个 down 单词；每个 down 单词被且只被一列使用
+  cols_cover_once:
+    formula: 'And([ Sum([ If(And([ grid[(rows_str[k], cols_str[j])] == words_down_codes[w][k] for k in range(size) ]), 1, 0) for w in range(word_count) ]) == 1 for j in range(size) ])'
+    desc: '每一列必须且只能匹配 down 集合中的一个单词'
+  each_down_used_once:
+    formula: 'And([ Sum([ If(And([ grid[(rows_str[k], cols_str[j])] == words_down_codes[w][k] for k in range(size) ]), 1, 0) for j in range(size) ]) == 1 for w in range(word_count) ])'
+    desc: 'down 集合中的每个单词被且只被一列使用一次'
+
+  # 结构约束（按需激活）
+  # 主对角线对称（可选）
+  diag_symmetry_opt:
+    formula: 'And([ grid[(rows_str[i], cols_str[j])] == grid[(rows_str[j], cols_str[i])] for i in range(size) for j in range(size) ]) if use_diag_sym else And(True)'
+    desc: '字母方阵沿主对角线对称'
+  # 副对角线回文（可选，3×3 情况下等价于两端相等）
+  anti_diag_palindrome_opt:
+    formula: 'grid[(rows_str[0], cols_str[size - 1])] == grid[(rows_str[size - 1], cols_str[0])] if use_anti_pal else And(True)'
+    desc: '副对角线需要构成回文'
+  # 中心格为元音（可选）
+  center_is_vowel_opt:
+    formula: 'Sum([ If(grid[(rows_str[size // 2], cols_str[size // 2])] == vc, 1, 0) for vc in vowel_codes ]) >= 1 if use_center_vowel else And(True)'
+    desc: '中心格必须为元音'
+  # 中列三格互不相同（可选）
+  midcol_distinct_opt:
+    formula: 'Distinct([ grid[(rows_str[i], cols_str[1])] for i in range(size) ]) if use_midcol_distinct else And(True)'
+    desc: '中列三格的字母互不相同'
+  # 四角恰好出现一对相同（可选）
+  corners_one_pair_opt:
+    formula: 'Sum([ If(grid[(rows_str[0], cols_str[0])] == grid[(rows_str[0], cols_str[2])], 1, 0), If(grid[(rows_str[0], cols_str[0])] == grid[(rows_str[2], cols_str[0])], 1, 0), If(grid[(rows_str[0], cols_str[0])] == grid[(rows_str[2], cols_str[2])], 1, 0), If(grid[(rows_str[0], cols_str[2])] == grid[(rows_str[2], cols_str[0])], 1, 0), If(grid[(rows_str[0], cols_str[2])] == grid[(rows_str[2], cols_str[2])], 1, 0), If(grid[(rows_str[2], cols_str[0])] == grid[(rows_str[2], cols_str[2])], 1, 0) ]) == 1 if use_corners_one_pair else And(True)'
+    desc: '四个角中恰好有一对相同字母'
+  # 边框字母编码和为偶数（可选，使用标准编码 A为0 B为1 … Z为25）
+  border_sum_even_opt:
+    formula: 'Mod(Sum([ grid[key] for key in border_keys ]), 2) == 0 if use_border_even else And(True)'
+    desc: '边框字母的字母编码之和为偶数'
+
+# -------------------------------
+# 问题与答案
+# -------------------------------
+queries:
+  q1:
+    desc: '请给出满足条件的3行3列字母栅格 答案为字母编码的嵌套整数列表 采用标准编码 A为0 B为1 … Z为25 示例 [[6,21,22], [21,0,1], [22,1,25]]'
+    ans_formula: '[[get_value(_solutions[0], grid[(rows_str[i], cols_str[j])]) for j in range(size)] for i in range(size)]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -------------------------------
+# 描述
+# -------------------------------
+desc: '在一个3行3列的字母栅格中填入大写字母 每一行必须且只能匹配一次 across 集合中的单词 每一列必须且只能匹配一次 down 集合中的单词 across为 {across_desc} down为 {down_desc} 另外需要满足以下结构规则 {rules_desc} 本题采用标准字母编码 A为0 B为1 … Z为25 请按嵌套整数列表形式作答 示例 [[6,21,22], [21,0,1], [22,1,25]] {q1}'

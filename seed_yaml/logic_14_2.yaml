@@ -1,0 +1,144 @@
+# ================================
+# 逻辑信念传播：全局信徒列表问答（优化版，含二跳屏蔽）
+# ================================
+
+# 自定义运算符：由 logic_14_2.py 提供
+custom_operator:
+  pick_other_index: logic_14_2.py
+  pick_from_list: logic_14_2.py
+  all_pairs_excl_self: logic_14_2.py
+  gen_trust_pairs_v2: logic_14_2.py
+  false_pairs: logic_14_2.py
+  closure_up_toK: logic_14_2.py
+  closure_up_toK_blocked: logic_14_2.py
+  non_reach_agents: logic_14_2.py
+  edges_text: logic_14_2.py
+  list_len: logic_14_2.py
+  answer_status: logic_14_2.py
+  pick_blockers: logic_14_2.py
+
+# ================================
+# 变量：代理、命题、传播深度、屏蔽列表、信赖图与可达集合
+# ================================
+variables:
+  agent_num:
+    type: int
+    domain: '[3, 5]'
+    diff_factor: 1
+  agents:
+    formula: generate_letters(agent_num)
+  agents2:
+    formula: 'agents'
+  use_two_hop:
+    formula: 'randint(0, 1) == 1'
+  propagate_text:
+    formula: "'仅一跳' if not use_two_hop else '一跳与二跳'"
+  prop:
+    formula: "pick_from_list(['p', 'q', 'r', 'u', 'v'])"
+  props:
+    formula: '[prop]'
+  seed_index:
+    formula: 'randint(0, agent_num - 1)'
+  target_index:
+    formula: 'pick_other_index(agent_num, seed_index)'
+  seed_agent:
+    formula: 'agents[seed_index]'
+  target_agent:
+    formula: 'agents[target_index]'
+  reach_target:
+    formula: 'randint(0, 1) == 1'
+  noise_level:
+    type: int
+    domain: '[0, 3]'
+    diff_factor: 1
+  # 屏蔽列表：仅在允许二跳时可能非空，二跳传播经过屏蔽中间点将失效
+  blockers:
+    formula: 'pick_blockers(agents, seed_index, use_two_hop)'
+  blockers_text:
+    formula: "'无' if len(blockers) == 0 else '、'.join(blockers)"
+  trust_true_pairs:
+    formula: 'gen_trust_pairs_v2(agents, seed_index, target_index, reach_target, use_two_hop, noise_level)'
+  trust_false_pairs:
+    formula: 'false_pairs(agents, trust_true_pairs)'
+  # 闭包：按是否允许二跳与屏蔽列表计算
+  closure:
+    formula: 'closure_up_toK_blocked(agents, trust_true_pairs, seed_index, 2 if use_two_hop else 1, blockers)'
+  non_reach:
+    formula: 'non_reach_agents(agents, closure)'
+  non_reach_num:
+    formula: 'list_len(non_reach)'
+  agents_text:
+    formula: "'、'.join(agents)"
+  trust_text:
+    formula: 'edges_text(trust_true_pairs)'
+
+# ================================
+# 符号：信念与理性信赖关系
+# ================================
+symbols:
+  B:
+    source:
+    - agents
+    - props
+    type: bool
+    desc: '代理 {_agents} 对命题 {_props} 的信念为真'
+  R:
+    source:
+    - agents
+    - agents2
+    type: bool
+    desc: '存在信赖边 {_agents}->{_agents2} 表示代理 {_agents2} 理性信赖代理 {_agents}'
+
+# ================================
+# 条件：前提与传播规则与唯一性约束
+# ================================
+conditions:
+  # 固定理性信赖关系真与假，完全消除自由度
+  r_true:
+    formula: 'And([R[(a, b)] == True for (a, b) in trust_true_pairs])'
+    desc: '理性信赖关系包含题面所示全部真边'
+  r_false:
+    formula: 'And([R[(a, b)] == False for (a, b) in trust_false_pairs])'
+    desc: '除题面所示真边之外的其他有序对均不成立'
+  # 不存在自环（与图生成一致），避免隐含自由度
+  r_no_self:
+    formula: 'And([R[(a, a)] == False for a in agents])'
+    desc: '不存在自我信赖关系'
+  # 起始信念
+  base_b_seed:
+    formula: 'B[(seed_agent, props[0])] == True'
+    desc: '起始代理对命题的信念为真'
+  # 信赖传播：一跳（始终启用）
+  # 语义：存在边 a->b 表示 b 理性信赖 a 若 a 相信命题则 b 相信该命题
+  propagate_1:
+    formula: 'And([Implies(And(R[(a, b)], B[(a, p)]), B[(b, p)]) for a in agents for b in agents2 for p in props])'
+    desc: '若存在 a->b 且 a 相信命题则 b 相信该命题'
+  # 信赖传播：二跳（仅在允许二跳时启用，否则该条件恒真）
+  # 语义：存在 a->b 且 b->c 且 a 相信命题 且 b 不在屏蔽列表 则 c 相信该命题
+  propagate_2:
+    formula: 'And([Implies(And(R[(a, b)], R[(b, c)], B[(a, p)], (b not in blockers)), B[(c, p)]) for a in agents for b in agents2 for c in agents2 for p in props]) if use_two_hop else True'
+    desc: '若允许二跳 则存在 a->b 且 b->c 且 a 相信命题且 b 不在屏蔽列表 则 c 相信该命题'
+  # 闭包之外不信，消除任意性（按传播范围与屏蔽计算）
+  no_beyond_closure:
+    formula: 'And([B[(a, props[0])] == False for a in non_reach])'
+    desc: '不在传播闭包内的代理不相信该命题'
+
+# ================================
+# 查询：开放问答（输出全体信徒列表）
+# ================================
+queries:
+  q1:
+    desc: '请输出最终相信命题 {props[0]} 的代理列表 按名称升序 用[[A1,A3]]格式输出 示例 [[{seed_agent}]]'
+    ans_formula: "[a for a in agents if get_value(_solutions[0], B[(a, props[0])]) == True]"
+    ans_text: "'[[' + ','.join(_ans) + ']]'"
+    ans_assertion: 'len(_solutions) == 1'
+
+# ================================
+# 求解设置
+# ================================
+calc_solution: true
+
+# ================================
+# 题面描述
+# ================================
+desc: '有若干代理：{agents_text} 命题为 {props[0]} 起始代理 {seed_agent} 相信该命题 理性信赖关系如下：{trust_text} 传播范围为 {propagate_text} 屏蔽代理列表仅影响二跳传播 当前为：{blockers_text} 约定 信赖边 a->b 表示代理 b 理性信赖代理 a 规则说明：1 一跳传播 若存在 a->b 且 a 相信命题则 b 相信该命题 2 二跳传播 若允许二跳 则存在 a->b 且 b->c 且 a 相信命题且 b 不在屏蔽列表 则 c 相信该命题 3 不在传播闭包内的代理不相信该命题 4 理性信赖不包含自我信赖 即不存在任一代理到自身的边 请根据以上信息推理并给出最终相信该命题的代理列表 作答格式 [[A1,A3]] 示例 [[{seed_agent}]]\n{q1}'

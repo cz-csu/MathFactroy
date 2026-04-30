@@ -1,0 +1,84 @@
+# =========================
+# Gallery Heist Cipher - 高阶版参数化逆向生成造题框架（公开候选词列表版）
+# 直接计算模式，公开候选词并澄清答案格式与选择来源，保持唯一性验证
+# =========================
+
+# 引入自定义操作符（全部在 puzzle_3_1.py 中定义）
+custom_operator:
+  build_unique_puzzle: puzzle_3_1.py
+  get_answer: puzzle_3_1.py
+  get_constraints_lines: puzzle_3_1.py
+  join_space: puzzle_3_1.py
+  join_semicolon: puzzle_3_1.py
+  format_bracketed: puzzle_3_1.py
+  is_unique: puzzle_3_1.py
+  get_note: puzzle_3_1.py
+  get_candidate_pools: puzzle_3_1.py
+
+# 变量定义（先生成全局难度，再用Python生成完整题面参数）
+variables:
+  # 难度因子，控制约束数量与强度（至少一个变量带diff_factor）
+  difficulty_level:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+
+  # 通过逆向生成函数构造题面参数（字母集合、词长、必含字母、禁止结尾字母、动态约束、标准答案）
+  puzzle:
+    formula: build_unique_puzzle(difficulty_level)
+
+  # 展示用的字母集合（大写且用空格分隔）
+  letters:
+    formula: "puzzle['letters']"
+  letters_desc:
+    formula: join_space(letters)
+
+  # 目标词长
+  lengths:
+    formula: "puzzle['lengths']"
+
+  # 必含字母与禁止结尾字母（均为大写）
+  must_include:
+    formula: "puzzle['must_include']"
+  banned_end:
+    formula: "puzzle['banned_end']"
+
+  # 额外约束的自然语言描述列表与串接文本
+  constraints_lines:
+    formula: get_constraints_lines(puzzle)
+  constraints_desc:
+    formula: join_semicolon(constraints_lines)
+
+  # 候选词列表（仅按单词内约束过滤 不应用跨词约束）
+  candidate_pools:
+    formula: get_candidate_pools(puzzle)
+  pool0:
+    formula: "candidate_pools[0]"
+  pool1:
+    formula: "candidate_pools[1]"
+  pool2:
+    formula: "candidate_pools[2]"
+  pool0_desc:
+    formula: join_space(pool0)
+  pool1_desc:
+    formula: join_space(pool1)
+  pool2_desc:
+    formula: join_space(pool2)
+
+  # 术语与规则说明
+  note_desc:
+    formula: get_note(puzzle)
+
+# 直接计算模式
+calc_solution: false
+
+# 问题与答案
+queries:
+  q1:
+    desc: '请从给定字母集合中构造三个英文单词 按顺序长度分别为 {lengths[0]} {lengths[1]} {lengths[2]} 每个词必须包含字母{must_include} 且任何词不允许以{banned_end}结尾 还需满足以下约束：\n{constraints_desc}\n候选词列表（分别对应第1至第3个单词）：\n第1组：{pool0_desc}\n第2组：{pool1_desc}\n第3组：{pool2_desc}\n{note_desc}\n答案格式为将三个单词依次输出并用空格连接 并将整体用双重方括号包裹 例如 [[alpha bravo charlie]] 答案必须全部小写 且三个单词分别来自第1组第2组第3组'
+    ans_formula: get_answer(puzzle)
+    ans_text: format_bracketed(_ans)
+    ans_assertion: 'is_unique(puzzle) and len(_ans) == 3'
+
+# 整体描述（不暴露生成逻辑与唯一性验证细节）
+desc: 'Gallery Heist Cipher 给定字母集合 {letters_desc} 需要构造三个英文单词 长度依次为 {lengths[0]} {lengths[1]} {lengths[2]} 每个单词必须包含字母{must_include} 且任何单词不允许以{banned_end}结尾 还需满足以下约束：\n{constraints_desc}\n候选词列表（分别对应第1至第3个单词）：\n第1组：{pool0_desc}\n第2组：{pool1_desc}\n第3组：{pool2_desc}\n{note_desc}\n答案格式为将三个单词以空格相连并整体用双重方括号包裹 例如 [[alpha bravo charlie]] 答案必须全部小写 且三个单词分别来自第1组第2组第3组\n{q1}'

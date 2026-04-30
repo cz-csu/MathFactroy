@@ -1,0 +1,125 @@
+# ================================
+# 自定义操作符：引用外部Python文件
+# ================================
+custom_operator:
+  encrypt_chain: cipher_10_1.py
+  verify_cipher: cipher_10_1.py
+  compute_reel_shift: cipher_10_1.py
+  gen_special_letters: cipher_10_1.py
+  gen_plaintext: cipher_10_1.py
+  gen_rule_pack: cipher_10_1.py
+  format_rules_text: cipher_10_1.py
+  compute_trace: cipher_10_1.py
+  trace_stats: cipher_10_1.py
+  verify_uniqueness: cipher_10_1.py
+  format_stats_dict: cipher_10_1.py
+  format_trace_dict: cipher_10_1.py
+
+# ================================
+# 变量部分：任务参数与难度因子
+# ================================
+variables:
+  # 转盘起点范围参数化
+  reel_min:
+    type: int
+    domain: "[1, 60]"
+  reel_span:
+    type: int
+    domain: "[20, 120]"
+  start_reel_index:
+    formula: 'randint(reel_min, reel_min + reel_span)'
+  start_reel:
+    formula: "'Reel' + str(start_reel_index)"
+
+  # 步进与规则参数
+  step_step:
+    type: int
+    domain: "[1, 3]"
+  extra_step:
+    type: int
+    domain: "[0, 3]"
+  segment_len:
+    type: int
+    domain: "[3, 8]"
+  jump_offset:
+    type: int
+    domain: "[0, 4]"
+  initial_dir:
+    type: bool
+    domain: "[True, False]"
+  direction_label:
+    formula: "'顺时针' if initial_dir else '逆时针'"
+
+  # 触发字母集合大小
+  special_k:
+    type: int
+    domain: "[1, 3]"
+  toggle_k:
+    type: int
+    domain: "[1, 3]"
+  # 特殊推进字母集合与翻转方向字母集合
+  special_letters:
+    formula: 'gen_special_letters(special_k)'
+  toggle_letters:
+    formula: 'gen_special_letters(toggle_k)'
+  special_desc:
+    formula: "', '.join(special_letters)"
+  toggle_desc:
+    formula: "', '.join(toggle_letters)"
+
+  # 明文长度与内容
+  min_len:
+    type: int
+    domain: "[10, 14]"
+  max_len:
+    formula: 'min_len + randint(4, 10)'
+  plaintext:
+    formula: 'gen_plaintext(min_len, max_len, special_letters, toggle_letters)'
+  pt_len:
+    formula: 'len(plaintext)'
+    diff_factor: 1
+
+  # 规则包与文字描述
+  rule_pack:
+    formula: 'gen_rule_pack()'
+  rules_desc:
+    formula: 'format_rules_text(rule_pack, start_reel, direction_label, step_step, extra_step, segment_len, jump_offset, special_desc, toggle_desc)'
+
+  # 探测位置：从1开始计数，避开首尾，增强信息量
+  pos_probe:
+    formula: 'randint(2, pt_len - 1) if pt_len > 3 else 2'
+
+# ================================
+# 计算模式：纯计算，无Z3符号求解
+# ================================
+calc_solution: false
+
+# ================================
+# 题目查询：三问
+# ================================
+queries:
+  # Q1：输出密文（大写）
+  q1:
+    desc: '请根据题面规则输出对应密文。答案格式为全大写英文字符串例如 ABCD'
+    ans_formula: 'encrypt_chain(plaintext, start_reel, special_letters, step_step, extra_step, toggle_letters, segment_len, jump_offset, initial_dir, rule_pack)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_cipher(plaintext, start_reel, special_letters, step_step, extra_step, toggle_letters, segment_len, jump_offset, initial_dir, _ans, rule_pack) and verify_uniqueness(plaintext, start_reel, special_letters, step_step, extra_step, toggle_letters, segment_len, jump_offset, initial_dir, _ans, rule_pack) and len(_ans) == pt_len'
+
+  # Q2：输出触发统计字典（不含引号、true/false小写）
+  q2:
+    desc: '请输出本次加密的触发统计信息，答案为python字典字符串，键依次为 gear_hits mirror_hits toggle_flips special_hits mid_reset final_index final_dir，其中布尔值使用小写true或false，final_dir取值为CW或CCW且不加引号，CW表示顺时针，CCW表示逆时针。示例为 {{gear_hits:2, mirror_hits:1, toggle_flips:3, special_hits:1, mid_reset:true, final_index:57, final_dir:CW}}'
+    ans_formula: 'trace_stats(plaintext, start_reel, special_letters, step_step, extra_step, toggle_letters, segment_len, jump_offset, initial_dir, rule_pack)'
+    ans_text: 'format_stats_dict(_ans)'
+    ans_assertion: 'trace_stats(plaintext, start_reel, special_letters, step_step, extra_step, toggle_letters, segment_len, jump_offset, initial_dir, rule_pack) == _ans'
+
+  # Q3：给出第 pos_probe 个字符的局部过程摘要（不含引号、true/false小写）
+  q3:
+    desc: '设位置从1开始计数，请给出第{pos_probe}个字符的局部过程摘要，答案为python字典字符串，键包含 i ch_in ch_out idx_before dir_before shift mirrored gear，布尔值使用小写true或false，各字段不加引号。示例为 {{i:5, ch_in:A, ch_out:B, idx_before:42, dir_before:CW, shift:16, mirrored:false, gear:false}}'
+    ans_formula: 'compute_trace(plaintext, start_reel, special_letters, step_step, extra_step, toggle_letters, segment_len, jump_offset, initial_dir, rule_pack)[pos_probe - 1]'
+    ans_text: 'format_trace_dict(_ans)'
+    ans_assertion: 'compute_trace(plaintext, start_reel, special_letters, step_step, extra_step, toggle_letters, segment_len, jump_offset, initial_dir, rule_pack)[pos_probe - 1] == _ans'
+
+# ================================
+# 题面描述：整体说明（避免英文引号）
+# ================================
+desc: '深海加密链进阶任务。{rules_desc}明文为{plaintext}。本题包含三问，答案格式严格如下：Q1 输出密文为全大写英文字母且长度与明文相同，示例 ABCD；Q2 输出触发统计为python字典字符串，键为 gear_hits mirror_hits toggle_flips special_hits mid_reset final_index final_dir，其中布尔值为小写true或false，final_dir为CW或CCW且不加引号，示例 {{gear_hits:2, mirror_hits:1, toggle_flips:3, special_hits:1, mid_reset:true, final_index:57, final_dir:CW}}；Q3 设位置从1开始计数，输出第{pos_probe}个字符的局部过程摘要为python字典字符串，键包含 i ch_in ch_out idx_before dir_before shift mirrored gear，布尔值为小写true或false且不加引号，示例 {{i:5, ch_in:A, ch_out:B, idx_before:42, dir_before:CW, shift:16, mirrored:false, gear:false}}。请按题目中对每一问的格式要求分别作答，其中Q1 Q2 Q3的答案分别对应\n{queries}'

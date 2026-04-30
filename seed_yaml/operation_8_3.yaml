@@ -1,0 +1,110 @@
+# =================================================================
+# 自定义操作符：Python外部函数（operation_8_3.py）用于计算与规则文本
+# =================================================================
+custom_operator:
+  compute_q1_general: operation_8_3.py
+  solve_for_X_general: operation_8_3.py
+  check_q1_unique: operation_8_3.py
+  check_q2_unique: operation_8_3.py
+  rule_text_q1: operation_8_3.py
+  rule_text_q2: operation_8_3.py
+  gen_b1: operation_8_3.py
+  gen_b2: operation_8_3.py
+  derive_d_from_km: operation_8_3.py
+
+# =================================================================
+# 变量设定：规则类型与参数的随机化，增强两问联动与逻辑深度
+# 注意：严格避免前向引用，保证依赖顺序正确
+# =================================================================
+variables:
+  # --- 第一问参数（正向生成） ---
+  sqrt_a1:
+    type: int
+    domain: '[3, 30]'
+    diff_factor: 1
+  a1:
+    formula: 'sqrt_a1 * sqrt_a1'
+    diff_factor: 0
+  op1_type:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  k1:
+    type: int
+    domain: '[2, 5]'
+    diff_factor: 1
+  # 固定 ② 为乘入被开方（便于生成 gcd(k, m) >= 2）
+  op2_type:
+    type: int
+    domain: '[1, 1]'
+    diff_factor: 1
+  b1:
+    formula: 'gen_b1(sqrt_a1, op1_type, k1)'
+    diff_factor: 1
+  b2:
+    formula: 'gen_b2(a1, b1, op1_type, k1, op2_type)'
+    diff_factor: 1
+  q1_rule_text:
+    formula: 'rule_text_q1(op1_type, k1, op2_type)'
+    diff_factor: 0
+
+  # 为第二问联动准备：预先计算第一问的(k, m)，仅用于生成，不在题面泄露数值
+  km_link:
+    formula: 'compute_q1_general(a1, b1, b2, op1_type, k1, op2_type)'
+    diff_factor: 0
+
+  # --- 第二问参数（联动生成） ---
+  sqrt_c1:
+    type: int
+    domain: '[2, 20]'
+    diff_factor: 1
+  c1:
+    formula: 'sqrt_c1 * sqrt_c1'
+    diff_factor: 0
+  inner_1:
+    formula: 'derive_d_from_km(km_link[0], km_link[1], "gcd")'
+    diff_factor: 1
+  q2_op1_type:
+    type: int
+    domain: '[0, 1]'
+    diff_factor: 1
+  q2_mul_s:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  sqrtX:
+    type: int
+    domain: '[0, 20]'
+    diff_factor: 1
+  target:
+    formula: 'sqrt_c1 * (sqrtX + inner_1 * inner_1) * q2_mul_s if q2_op1_type == 0 else sqrt_c1 * (sqrtX + inner_1) * q2_mul_s'
+    diff_factor: 0
+  q2_rule_text:
+    formula: 'rule_text_q2(q2_op1_type, q2_mul_s, "gcd")'
+    diff_factor: 0
+
+# =================================================================
+# 不进行符号求解，直接调用自定义函数（calc_solution: false）
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 两个开放式问题：答案通过自定义函数生成；包含唯一性校验；第二问联动第一问(k, m)的gcd
+# =================================================================
+queries:
+  q1:
+    desc: '第一问规则说明：{q1_rule_text}\n计算表达式 ( {a1}①{b1} )②{b2}。答案格式为双方括号包裹的两个整数[[k, m]]其中m为平方因子化简后的剩余不含平方因子示例 [[4, 10]]'
+    ans_formula: 'compute_q1_general(a1, b1, b2, op1_type, k1, op2_type)'
+    ans_text: '[[_ans[0], _ans[1]]]'
+    ans_assertion: 'check_q1_unique(a1, b1, b2, op1_type, k1, op2_type)'
+
+  q2:
+    desc: '第二问规则说明：{q2_rule_text}\n设 根号{c1}乘以( X①d )再乘以{q2_mul_s}等于{target} 其中 d 等于第一问答案中 k 与 m 的最大公约数 求非负整数X答案格式为双方括号包裹的整数[[X]]例如 [[25]]'
+    ans_formula: 'solve_for_X_general(c1, inner_1, target, q2_op1_type, q2_mul_s)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'check_q2_unique(c1, inner_1, target, q2_op1_type, q2_mul_s)'
+
+# =================================================================
+# 总体描述：运算规则与作答要求；明确第二问与第一问的联动关系（d=gcd(k, m)）
+# =================================================================
+desc: '本题包含两问①与②为自定义运算符其具体规则在每问的题干中已说明所有开方均指算术平方根作答格式统一采用双方括号包裹第一问使用列表形式 [[k, m]] 表示 k 乘以根号 m 且 m 不含平方因子第二问填写 [[X]] 第二问中的给定整数 d 等于第一问答案中 k 与 m 的最大公约数\n{q1}\n{q2}'

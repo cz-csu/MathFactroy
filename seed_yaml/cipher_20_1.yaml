@@ -1,0 +1,149 @@
+# -------------------------------
+# 自定义操作符：全部函数定义在 cipher_20_1.py 中
+# -------------------------------
+custom_operator:
+  random_upper_text: cipher_20_1.py
+  make_perm: cipher_20_1.py
+  rotate_perm: cipher_20_1.py
+  inverse_perm: cipher_20_1.py
+  derive_perm: cipher_20_1.py
+  pick_mode: cipher_20_1.py
+  make_plain_list: cipher_20_1.py
+  make_seq_list: cipher_20_1.py
+  make_mode_list: cipher_20_1.py
+  grid_encrypt: cipher_20_1.py
+  grid_encrypt_zigzag: cipher_20_1.py
+  grid_encrypt2: cipher_20_1.py
+  grid_encrypt_zigzag2: cipher_20_1.py
+  compute_multi_segment_answer: cipher_20_1.py
+  compute_multi_segment_answer2: cipher_20_1.py
+  join_outputs: cipher_20_1.py
+  join_outputs_multi: cipher_20_1.py
+  validate_answer_structure: cipher_20_1.py
+  mode_desc: cipher_20_1.py
+  seq_to_text: cipher_20_1.py
+  build_segment_desc: cipher_20_1.py
+  build_segment_desc2: cipher_20_1.py
+  third_plaintext_desc: cipher_20_1.py
+  make_format_desc: cipher_20_1.py
+  format_example: cipher_20_1.py
+  make_ops_list: cipher_20_1.py
+  derive_perm_chain: cipher_20_1.py
+  ops_desc: cipher_20_1.py
+  ensure_nontrivial: cipher_20_1.py
+  answer_roundtrip_ok: cipher_20_1.py
+  algo_desc_text: cipher_20_1.py
+  ensure_pad_reasonable: cipher_20_1.py
+  nontrivial_rule_text: cipher_20_1.py
+
+# -------------------------------
+# 变量定义：规则抽象与随机化
+# -------------------------------
+variables:
+  # 列数（难度正相关，列数越大越复杂）
+  col_num:
+    type: int
+    domain: "[5, 9]"
+    diff_factor: 1
+
+  # 段数（两段或三段）
+  seg_num:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+
+  # 三段明文：分别在不同区间随机长度的大写英文
+  plaintext_1:
+    formula: "random_upper_text(12, 28)"
+  plaintext_2:
+    formula: "random_upper_text(10, 30)"
+  plaintext_3:
+    formula: "random_upper_text(8, 26)"
+
+  # 旋转位数：当操作链中包含rotate时生效（右循环）
+  rot_k:
+    type: int
+    domain: "[1, col_num - 1]"
+    diff_factor: 1
+
+  # 第一段的列转置序列生成策略（加入rot_k以增强多样性）
+  perm_policy_1:
+    formula: "pick_mode(['random', 'identity', 'reverse', 'rot_k'])"
+
+  # 第一段的列转置序列：按策略生成
+  seq_perm_1:
+    formula: "make_perm(col_num, perm_policy_1, rot_k)"
+
+  # 第二段操作链：从候选集中随机选择1至2个操作（至少包含一个非identity）
+  ops_2:
+    formula: "make_ops_list(['identity', 'reverse', 'inverse', 'rotate'], 1, 2)"
+
+  # 第三段操作链：从候选集中随机选择1至2个操作（至少包含一个非identity）
+  ops_3:
+    formula: "make_ops_list(['identity', 'reverse', 'inverse', 'rotate'], 1, 2)"
+
+  # 第二段读取模式：四选一
+  mode_2:
+    formula: "pick_mode(['cols', 'cols_rev', 'cols_inverse', 'zigzag'])"
+
+  # 第二段的列转置序列：对第一段序列作用操作链
+  seq_perm_2:
+    formula: "derive_perm_chain(seq_perm_1, ops_2, rot_k)"
+
+  # 第三段读取模式：四选一
+  mode_3:
+    formula: "pick_mode(['cols', 'cols_rev', 'cols_inverse', 'zigzag'])"
+
+  # 第三段的列转置序列：对第一段序列作用操作链
+  seq_perm_3:
+    formula: "derive_perm_chain(seq_perm_1, ops_3, rot_k)"
+
+  # 组装前 seg_num 段的明文/序列/模式列表
+  plaintexts_list:
+    formula: "make_plain_list(plaintext_1, plaintext_2, plaintext_3, seg_num)"
+  seqs_list:
+    formula: "make_seq_list(seq_perm_1, seq_perm_2, seq_perm_3, seg_num)"
+  modes_list:
+    formula: "make_mode_list('cols', mode_2, mode_3, seg_num)"
+
+  # 填充字符随机化
+  pad_char:
+    formula: "pick_mode(['$', '#', '@'])"
+
+  # 输出格式说明与示例
+  format_desc:
+    formula: "make_format_desc(seg_num)"
+  ans_example:
+    formula: "format_example(seg_num)"
+
+  # 分段规则说明与第三段明文说明（按段数动态，隐藏后续段数值列序列，保留操作链与模式）
+  segment_desc:
+    formula: "build_segment_desc2(col_num, seqs_list, modes_list, rot_k, seg_num, ops_2, ops_3)"
+  third_desc:
+    formula: "third_plaintext_desc(seg_num, plaintext_3)"
+
+  # 规则总述文本（统一流程解释）与非平凡性约束说明
+  algo_desc:
+    formula: "algo_desc_text()"
+  nontrivial_desc:
+    formula: "nontrivial_rule_text()"
+
+# -------------------------------
+# 直接计算模式：无需Z3符号求解
+# -------------------------------
+calc_solution: false
+
+# -------------------------------
+# 问题与答案：调用自定义函数进行多段加密并按指定格式输出
+# -------------------------------
+queries:
+  q1:
+    desc: '请依据题面所述的列数 第一段基础列序列 以及针对第二段与第三段给出的操作链与读取模式 自行推导后续列序列 按指定的栅格加密流程计算并以固定格式输出最终结果'
+    ans_formula: 'compute_multi_segment_answer2(plaintexts_list, col_num, seqs_list, modes_list, seg_num, pad_char)'
+    ans_text: "_ans"
+    ans_assertion: 'validate_answer_structure(_ans, seg_num) and ensure_nontrivial(seqs_list, modes_list, seg_num) and answer_roundtrip_ok(_ans, plaintexts_list, col_num, seqs_list, modes_list, seg_num, pad_char) and ensure_pad_reasonable(_ans, col_num, seg_num)'
+
+# -------------------------------
+# 整体描述：场景说明、规则总述、列号说明、分段规则、明文与答案格式示例
+# -------------------------------
+desc: '深空通信中心将状态帧按{col_num}列进行栅格加密传输 本次处理为{seg_num}段 每段均先按列数进行填充并采用同一填充字符 然后依题面给定的列序列与读取方式进行读取 规则总述：{algo_desc} 列号说明：列序列中的数字均指从左到右以0至{col_num - 1}编号的列号 填充数说明：每段填充数为0至{col_num - 1}之间的整数 为将明文右侧补齐到总长度为列数的倍数所需字符数 约束说明：{nontrivial_desc} 具体分段规则如下：{segment_desc} 本题填充字符为{pad_char} 明文1为{plaintext_1} 明文2为{plaintext_2}{third_desc} 输出格式为{format_desc} 示例{ans_example} 注意示例不对应本题数据 请在答案中严格按照示例格式依次给出所有密文段再依次给出各段填充数 最终答案位置见问题部分 {q1}'

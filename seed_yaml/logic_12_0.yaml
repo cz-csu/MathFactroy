@@ -1,0 +1,136 @@
+# ================================================================
+# Custom operators: external Python functions used by variables and queries
+# ================================================================
+custom_operator:
+  gen_prop_pool: logic_12_0.py
+  pick_two_distinct: logic_12_0.py
+  compose_duty_text: logic_12_0.py
+  build_lexicon: logic_12_0.py
+  lex_to_desc: logic_12_0.py
+  build_mapping_notes: logic_12_0.py
+  build_rulebook: logic_12_0.py
+  build_relation_legend: logic_12_0.py
+  build_format_examples: logic_12_0.py
+  make_q1: logic_12_0.py
+  make_q2: logic_12_0.py
+  make_q3: logic_12_0.py
+  make_q4: logic_12_0.py
+  make_q5: logic_12_0.py
+
+# ================================================================
+# Variables: case id, difficulty, symbol dictionary, rulebook, prompts and answers
+# ================================================================
+variables:
+  case_id:
+    type: int
+    domain: "[1001, 9999]"
+    diff_factor: 1
+  difficulty:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+
+  prop_pool:
+    formula: gen_prop_pool(case_id)
+  pq_pair:
+    formula: pick_two_distinct(prop_pool, case_id)
+  p_text:
+    formula: "pq_pair[0]"
+  q_text:
+    formula: "pq_pair[1]"
+  duty_text:
+    formula: compose_duty_text(prop_pool, case_id)
+
+  lex:
+    formula: build_lexicon(case_id)
+  lex_desc:
+    formula: lex_to_desc(lex)
+  mapping_notes:
+    formula: build_mapping_notes(lex)
+
+  rulebook:
+    formula: build_rulebook(case_id)
+  rules_desc:
+    formula: "rulebook['rules_desc']"
+  catalog_text:
+    formula: "rulebook['catalog_text']"
+
+  legend_text:
+    formula: build_relation_legend()
+  format_examples:
+    formula: build_format_examples(lex)
+
+  q1_pack:
+    formula: make_q1(case_id, p_text, q_text, lex)
+  q1_prompt:
+    formula: "q1_pack['prompt']"
+  ans_q1:
+    formula: "q1_pack['answer']"
+
+  q2_pack:
+    formula: make_q2(case_id, prop_pool, difficulty)
+  q2_prompt:
+    formula: "q2_pack['prompt']"
+  ans_q2:
+    formula: "q2_pack['answer']"
+
+  q3_pack:
+    formula: make_q3(case_id, prop_pool, rulebook)
+  q3_prompt:
+    formula: "q3_pack['prompt']"
+  ans_q3:
+    formula: "q3_pack['answer']"
+
+  q4_pack:
+    formula: make_q4(case_id, duty_text, rulebook)
+  q4_prompt:
+    formula: "q4_pack['prompt']"
+  ans_q4:
+    formula: "q4_pack['answer']"
+
+  q5_pack:
+    formula: make_q5(case_id, rulebook)
+  q5_prompt:
+    formula: "q5_pack['prompt']"
+  ans_q5:
+    formula: "q5_pack['answer']"
+
+# ================================================================
+# Direct computation mode: deterministic functions compute answers
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# Queries: five sub-questions using prompts and precomputed answers
+# ================================================================
+queries:
+  q1:
+    desc: '{q1_prompt}'
+    ans_formula: ans_q1
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q2:
+    desc: '{q2_prompt}'
+    ans_formula: ans_q2
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q3:
+    desc: '{q3_prompt}'
+    ans_formula: ans_q3
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q4:
+    desc: '{q4_prompt}'
+    ans_formula: ans_q4
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q5:
+    desc: '{q5_prompt}'
+    ans_formula: ans_q5
+    ans_text: '_ans'
+    ans_assertion: 'True'
+
+# ================================================================
+# Overall description: rules, numbering, symbol legend, mappings, formats and embedded queries
+# ================================================================
+desc: '案例编号 {case_id}\n为便于推理 本题在题面中统一说明符号字典 语言到符号映射规则 规则集与公式编号 关系字母含义 以及答案格式示例\n符号字典\n{lex_desc}\n语言到符号映射规则\n{mapping_notes}\n规则集与公式编号对照\n{rules_desc}\n{catalog_text}\n{legend_text}\n格式要求与示例\n{format_examples}\n请作答\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

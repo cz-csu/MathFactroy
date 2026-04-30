@@ -1,0 +1,323 @@
+# -----------------------------
+# External helper functions
+# -----------------------------
+custom_operator:
+  base_pairs_greedy: puzzle_23_3.py
+  choose_clue_pairs: puzzle_23_3.py
+  choose_forbidden_pairs: puzzle_23_3.py
+  pairs_sorted: puzzle_23_3.py
+  parse_pair_keys: puzzle_23_3.py
+  pick_layout: puzzle_23_3.py
+  pick_rule_flags: puzzle_23_3.py
+  safe_min: puzzle_23_3.py
+  safe_max: puzzle_23_3.py
+  format_pairs_naked: puzzle_23_3.py
+  z3_mod2_eq: puzzle_23_3.py
+
+# -----------------------------
+# Variables: grid, layout, base tiling, quotas, rule flags, clues
+# -----------------------------
+variables:
+  rows:
+    type: int
+    domain: "[5, 7]"
+    diff_factor: 1
+  cols:
+    formula: "rows"
+    diff_factor: 0
+
+  # 随机布局
+  grid_labels:
+    formula: "pick_layout(rows, cols)"
+
+  # 单元格与区域映射
+  cell_ids:
+    formula: "['r' + str(i) + 'c' + str(j) for i in range(rows) for j in range(cols)]"
+  cell_regions:
+    formula: "dict([(cid, grid_labels[int(cid[1:cid.index('c')])][int(cid[cid.index('c')+1:])]) for cid in cell_ids])"
+  region_labels:
+    formula: "sorted(list(set([grid_labels[i][j] for i in range(rows) for j in range(cols)])))"
+
+  # 区域内相邻对（右与下，避免重复）
+  adj_pairs:
+    formula: "[(f'r{i}c{j}', f'r{i}c{j+1}') for i in range(rows) for j in range(cols-1) if grid_labels[i][j] == grid_labels[i][j+1]] + [(f'r{i}c{j}', f'r{i+1}c{j}') for i in range(rows-1) for j in range(cols) if grid_labels[i][j] == grid_labels[i+1][j]]"
+  adj_pairs_canon:
+    formula: "sorted(list(set([tuple(sorted(list(p))) for p in adj_pairs])))"
+
+  # 基准可行铺法与配额
+  base_domino_pairs:
+    formula: "base_pairs_greedy(cell_ids, rows, cols, cell_regions)"
+  quota:
+    formula: "dict([(r, 2 * sum(1 for (a, b) in base_domino_pairs if cell_regions[a] == r)) for r in region_labels])"
+  total_quota:
+    formula: "sum(quota.values())"
+  domino_expected:
+    formula: "len(base_domino_pairs)"
+  domino_candidates_num:
+    formula: "len(adj_pairs_canon)"
+    diff_factor: 1
+
+  # 基准横纵计数与派生的奇偶与差值
+  base_h_pairs:
+    formula: "[(a, b) for (a, b) in base_domino_pairs if int(a[1:a.index('c')]) == int(b[1:b.index('c')])]"
+  base_v_pairs:
+    formula: "[(a, b) for (a, b) in base_domino_pairs if int(a[1:a.index('c')]) != int(b[1:b.index('c')])]"
+  base_h_counts:
+    formula: "dict([(r, sum(1 for (a, b) in base_h_pairs if cell_regions[a] == r)) for r in region_labels])"
+  base_v_counts:
+    formula: "dict([(r, sum(1 for (a, b) in base_v_pairs if cell_regions[a] == r)) for r in region_labels])"
+  h_parity:
+    formula: "dict([(r, base_h_counts[r] % 2) for r in region_labels])"
+  v_parity:
+    formula: "dict([(r, base_v_counts[r] % 2) for r in region_labels])"
+  hv_diff_by_region:
+    formula: "dict([(r, base_h_counts[r] - base_v_counts[r]) for r in region_labels])"
+
+  # 线索数量下限与选择
+  clues_lb:
+    formula: "safe_max(3, domino_expected - 3)"
+  clues_ub:
+    formula: "safe_max(clues_lb, domino_expected - 1)"
+  clues_num:
+    type: int
+    domain: "[clues_lb, clues_ub]"
+    diff_factor: 1
+  clue_pairs:
+    formula: "choose_clue_pairs(base_domino_pairs, clues_num, cell_regions, region_labels)"
+  clue_pairs_str:
+    formula: "', '.join(['(' + p[0] + ',' + p[1] + ')' for p in clue_pairs])"
+  clue_pair_keys:
+    formula: "[(a + '|' + b) for (a, b) in clue_pairs]"
+
+  # 禁止覆盖线索（从未在基准解中使用的候选对里挑选）
+  non_base_pair_keys:
+    formula: "[a + '|' + b for (a, b) in adj_pairs_canon if (a, b) not in base_domino_pairs]"
+  forbid_max_cap:
+    formula: "safe_min(4, len(non_base_pair_keys))"
+  forbid_num:
+    type: int
+    domain: "[0, forbid_max_cap]"
+  forbid_pairs:
+    formula: "choose_forbidden_pairs(base_domino_pairs, adj_pairs_canon, clue_pairs, forbid_num)"
+  forbid_pair_keys:
+    formula: "[(a + '|' + b) for (a, b) in forbid_pairs]"
+  forbid_pairs_str:
+    formula: "', '.join(['(' + a + ',' + b + ')' for (a, b) in forbid_pairs])"
+
+  # 文本渲染辅助
+  layout_lines_str:
+    formula: "'. '.join([' '.join(r) for r in grid_labels])"
+  layout_indexed_str:
+    formula: "'. '.join(['r' + str(i) + ': ' + ' '.join(grid_labels[i]) for i in range(rows)])"
+  coord_schema_str:
+    formula: "'行列索引从0开始 行标签为 r0 到 r' + str(rows - 1) + ' 列标签为 c0 到 c' + str(cols - 1)"
+  quotas_str:
+    formula: "', '.join([k + ':' + str(quota[k]) for k in region_labels])"
+  horiz_counts_str:
+    formula: "', '.join([k + ':' + str(base_h_counts[k]) for k in region_labels])"
+  vert_counts_str:
+    formula: "', '.join([k + ':' + str(base_v_counts[k]) for k in region_labels])"
+  h_parity_str:
+    formula: "', '.join([k + ':' + str(h_parity[k]) for k in region_labels])"
+  v_parity_str:
+    formula: "', '.join([k + ':' + str(v_parity[k]) for k in region_labels])"
+  hv_diff_str:
+    formula: "', '.join([k + ':' + str(hv_diff_by_region[k]) for k in region_labels])"
+
+  # 行列映射与奇偶（增强规则）
+  row_pair_keys:
+    formula: "dict([(i, [a + '|' + b for (a, b) in adj_pairs_canon if (int(a[1:a.index('c')]) == int(b[1:b.index('c')]) and int(a[1:a.index('c')]) == i) or (int(a[1:a.index('c')]) != int(b[1:b.index('c')]) and min(int(a[1:a.index('c')]), int(b[1:b.index('c')])) == i)]) for i in range(rows)])"
+  col_pair_keys:
+    formula: "dict([(j, [a + '|' + b for (a, b) in adj_pairs_canon if (int(a[a.index('c')+1:]) == int(b[b.index('c')+1:]) and int(a[a.index('c')+1:]) == j) or (int(a[a.index('c')+1:]) != int(b[b.index('c')+1:]) and min(int(a[a.index('c')+1:]), int(b[b.index('c')+1:])) == j)]) for j in range(cols)])"
+  base_row_counts:
+    formula: "dict([(i, sum(1 for (a, b) in base_domino_pairs if (int(a[1:a.index('c')]) == int(b[1:b.index('c')]) and int(a[1:a.index('c')]) == i) or (int(a[1:a.index('c')]) != int(b[1:b.index('c')]) and min(int(a[1:a.index('c')]), int(b[1:b.index('c')])) == i))) for i in range(rows)])"
+  base_col_counts:
+    formula: "dict([(j, sum(1 for (a, b) in base_domino_pairs if (int(a[a.index('c')+1:]) == int(b[b.index('c')+1:]) and int(a[a.index('c')+1:]) == j) or (int(a[a.index('c')+1:]) != int(b[b.index('c')+1:]) and min(int(a[a.index('c')+1:]), int(b[b.index('c')+1:])) == j))) for j in range(cols)])"
+  base_row_parity:
+    formula: "dict([(i, base_row_counts[i] % 2) for i in range(rows)])"
+  base_col_parity:
+    formula: "dict([(j, base_col_counts[j] % 2) for j in range(cols)])"
+  row_parity_str:
+    formula: "', '.join(['r' + str(i) + ':' + str(base_row_parity[i]) for i in range(rows)])"
+  col_parity_str:
+    formula: "', '.join(['c' + str(j) + ':' + str(base_col_parity[j]) for j in range(cols)])"
+
+  # 边界触及计数（增强规则）
+  border_cells:
+    formula: "set([cid for cid in cell_ids if int(cid[1:cid.index('c')]) == 0 or int(cid[1:cid.index('c')]) == rows - 1 or int(cid[cid.index('c')+1:]) == 0 or int(cid[cid.index('c')+1:]) == cols - 1])"
+  border_pair_keys:
+    formula: "[(a + '|' + b) for (a, b) in adj_pairs_canon if (a in border_cells) or (b in border_cells)]"
+  border_touch_expected:
+    formula: "sum(1 for (a, b) in base_domino_pairs if (a in border_cells) or (b in border_cells))"
+
+  # 规范化字符串键映射
+  canon_pair_keys:
+    formula: "[a + '|' + b for (a, b) in adj_pairs_canon]"
+  cell_to_pairs:
+    formula: "dict([(c, [a + '|' + b for (a, b) in adj_pairs_canon if c == a or c == b]) for c in cell_ids])"
+  region_pair_keys:
+    formula: "dict([(r, [a + '|' + b for (a, b) in adj_pairs_canon if cell_regions[a] == r]) for r in region_labels])"
+  horiz_pair_keys:
+    formula: "dict([(r, [a + '|' + b for (a, b) in adj_pairs_canon if cell_regions[a] == r and int(a[1:a.index('c')]) == int(b[1:b.index('c')])]) for r in region_labels])"
+  vert_pair_keys:
+    formula: "dict([(r, [a + '|' + b for (a, b) in adj_pairs_canon if cell_regions[a] == r and int(a[1:a.index('c')]) != int(b[1:b.index('c')])]) for r in region_labels])"
+
+  # 规则开关（由外部函数随机选择，增强至少3条信息性规则）
+  rule_flags:
+    formula: "pick_rule_flags(domino_expected, region_labels)"
+  use_h_exact:
+    formula: "rule_flags['use_h_exact']"
+  use_v_exact:
+    formula: "rule_flags['use_v_exact']"
+  use_parity_h:
+    formula: "rule_flags['use_parity_h']"
+  use_parity_v:
+    formula: "rule_flags['use_parity_v']"
+  use_hv_diff:
+    formula: "rule_flags['use_hv_diff']"
+  use_total_count:
+    formula: "rule_flags['use_total_count']"
+  use_row_parity:
+    formula: "rule_flags['use_row_parity']"
+  use_col_parity:
+    formula: "rule_flags['use_col_parity']"
+  use_border_touch:
+    formula: "rule_flags['use_border_touch']"
+
+  # 将已启用规则组织为一段可读文本
+  rule_line_h_exact:
+    formula: "'横向骨牌数量固定如下 ' + horiz_counts_str if use_h_exact else ''"
+  rule_line_v_exact:
+    formula: "'纵向骨牌数量固定如下 ' + vert_counts_str if use_v_exact else ''"
+  rule_line_parity_h:
+    formula: "'横向骨牌数量的奇偶性如下 以0表示偶数1表示奇数 ' + h_parity_str if use_parity_h else ''"
+  rule_line_parity_v:
+    formula: "'纵向骨牌数量的奇偶性如下 以0表示偶数1表示奇数 ' + v_parity_str if use_parity_v else ''"
+  rule_line_diff:
+    formula: "'每个区域的横向数量减去纵向数量的差值如下 ' + hv_diff_str if use_hv_diff else ''"
+  rule_line_total:
+    formula: "'全局需要放置的骨牌总数等于 ' + str(domino_expected) if use_total_count else ''"
+  rule_line_forbid:
+    formula: "'以下相邻格子对禁止覆盖为骨牌 ' + (forbid_pairs_str if len(forbid_pairs) > 0 else '无')"
+  rule_line_row_parity:
+    formula: "'按行计数的骨牌数量奇偶如下 定义为横向计入所在行 竖向计入较小行号 ' + row_parity_str if use_row_parity else ''"
+  rule_line_col_parity:
+    formula: "'按列计数的骨牌数量奇偶如下 定义为竖向计入所在列 横向计入较小列号 ' + col_parity_str if use_col_parity else ''"
+  rule_line_border:
+    formula: "'触及外边界的骨牌总数等于 ' + str(border_touch_expected) if use_border_touch else ''"
+  rules_text:
+    formula: "' '.join([x for x in [rule_line_h_exact, rule_line_v_exact, rule_line_parity_h, rule_line_parity_v, rule_line_diff, rule_line_total, rule_line_forbid, rule_line_row_parity, rule_line_col_parity, rule_line_border] if len(x) > 0])"
+
+  # 补充线索上限（用于后续post_generation抽取）
+  bonus_cap:
+    formula: "safe_max(1, safe_min(3, domino_expected // 3))"
+
+# -----------------------------
+# Symbols: boolean for each canonical adjacent pair within regions
+# -----------------------------
+symbols:
+  domino_s:
+    source:
+    - canon_pair_keys
+    type: bool
+
+# -----------------------------
+# Conditions: non-overlap, quotas, optional rule bundles, clues, enhanced rules
+# -----------------------------
+conditions:
+  # 每个单元格最多被覆盖一次
+  cell_covering_no_overlap:
+    formula: 'And([Sum([If(domino_s[pk], 1, 0) for pk in cell_to_pairs[c]]) <= 1 for c in cell_ids])'
+    desc: 'each cell is covered by at most one domino'
+
+  # 各区域恰好覆盖 quota 个单元格
+  region_quotas_all:
+    formula: 'And([Sum([If(domino_s[pk], 2, 0) for pk in region_pair_keys[r]]) == quota[r] for r in region_labels])'
+    desc: 'each region must have exactly its quota cells covered'
+
+  # 条件化的横向精确计数
+  region_horizontal_counts_exact:
+    formula: 'And([Or(not use_h_exact, Sum([If(domino_s[pk], 1, 0) for pk in horiz_pair_keys[r]]) == base_h_counts[r]) for r in region_labels])'
+    desc: 'if horizontal exact counts are enabled they must equal the given numbers per region'
+
+  # 条件化的纵向精确计数
+  region_vertical_counts_exact:
+    formula: 'And([Or(not use_v_exact, Sum([If(domino_s[pk], 1, 0) for pk in vert_pair_keys[r]]) == base_v_counts[r]) for r in region_labels])'
+    desc: 'if vertical exact counts are enabled they must equal the given numbers per region'
+
+  # 条件化的横向奇偶性（使用自定义操作符避免直接引用 Mod）
+  region_horizontal_parity:
+    formula: 'And([Or(not use_parity_h, z3_mod2_eq(Sum([If(domino_s[pk], 1, 0) for pk in horiz_pair_keys[r]]), h_parity[r])) for r in region_labels])'
+    desc: 'if horizontal parity is enabled the parity per region must match the given parity'
+
+  # 条件化的纵向奇偶性（使用自定义操作符避免直接引用 Mod）
+  region_vertical_parity:
+    formula: 'And([Or(not use_parity_v, z3_mod2_eq(Sum([If(domino_s[pk], 1, 0) for pk in vert_pair_keys[r]]), v_parity[r])) for r in region_labels])'
+    desc: 'if vertical parity is enabled the parity per region must match the given parity'
+
+  # 条件化的横纵差值
+  region_hv_difference:
+    formula: 'And([Or(not use_hv_diff, Sum([If(domino_s[pk], 1, 0) for pk in horiz_pair_keys[r]]) - Sum([If(domino_s[pk], 1, 0) for pk in vert_pair_keys[r]]) == hv_diff_by_region[r]) for r in region_labels])'
+    desc: 'if hv difference is enabled the difference per region must match the given value'
+
+  # 线索对必须被覆盖
+  clue_pairs_must_be_used:
+    formula: 'And([domino_s[pk] for pk in clue_pair_keys])'
+    desc: 'the listed clue pairs must be covered'
+
+  # 禁止覆盖线索：这些对不可被使用
+  forbidden_pairs_must_not_be_used:
+    formula: 'And([Not(domino_s[pk]) for pk in forbid_pair_keys])'
+    desc: 'the listed forbidden pairs must not be covered'
+
+  # 条件化的总数约束
+  total_domino_count_optional:
+    formula: 'Or(not use_total_count, Sum([If(domino_s[pk], 1, 0) for pk in canon_pair_keys]) == domino_expected)'
+    desc: 'if the total domino count constraint is enabled it must equal the given total'
+
+  # 条件化的按行计数奇偶（使用自定义操作符避免直接引用 Mod）
+  grid_row_parity:
+    formula: 'And([Or(not use_row_parity, z3_mod2_eq(Sum([If(domino_s[pk], 1, 0) for pk in row_pair_keys[i]]), base_row_parity[i])) for i in range(rows)])'
+    desc: 'if row parity is enabled the parity per row must match the given parity'
+
+  # 条件化的按列计数奇偶（使用自定义操作符避免直接引用 Mod）
+  grid_col_parity:
+    formula: 'And([Or(not use_col_parity, z3_mod2_eq(Sum([If(domino_s[pk], 1, 0) for pk in col_pair_keys[j]]), base_col_parity[j])) for j in range(cols)])'
+    desc: 'if column parity is enabled the parity per column must match the given parity'
+
+  # 新增：条件化的边界触及总数
+  border_touch_total_exact:
+    formula: 'Or(not use_border_touch, Sum([If(domino_s[pk], 1, 0) for pk in border_pair_keys]) == border_touch_expected)'
+    desc: 'if border touch count constraint is enabled it must equal the given total'
+
+# -----------------------------
+# Post-generation: add bonus anchors from one solution and lock them
+# -----------------------------
+post_generation:
+  post_gen_vars:
+    bonus_anchor_keys: "[pk for pk in canon_pair_keys if get_value(_sol, domino_s[pk]) and (pk not in clue_pair_keys)][:bonus_cap]"
+    bonus_clue_pairs_str: "'无' if len(bonus_anchor_keys) == 0 else ', '.join(['(' + k.split('|')[0] + ',' + k.split('|')[1] + ')' for k in bonus_anchor_keys])"
+  post_gen_conditions:
+    bonus_anchor_must_be_used:
+      formula: "And([domino_s[pk] for pk in bonus_anchor_keys])"
+      desc: "additional anchor domino pairs must be covered"
+
+# -----------------------------
+# Queries: list all placed domino pairs (sorted canonical list)
+# -----------------------------
+queries:
+  q1:
+    desc: '请列出所有被放置的多米诺对采用规范有序列表输出格式严格为 [(r0c0,r0c1),(r1c2,r1c3)] 注意括号逗号次序固定且不要包含除逗号与括号之外的多余空格 单元对以字典序较小的单元在前 示例 [(r0c0,r0c1),(r2c3,r2c4)]'
+    ans_formula: 'format_pairs_naked(pairs_sorted(parse_pair_keys([pk for pk in canon_pair_keys if get_value(_solutions[0], domino_s[pk])])) )'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# Config: limit solution enumeration to ensure efficiency
+# -----------------------------
+max_solution: 2000
+
+# -----------------------------
+# Description: problem statement
+# -----------------------------
+desc: '珊瑚礁调查在一个方形网格上进行网格尺寸为 {rows} 行 {cols} 列 区域布局如下每行以空格分隔并以点号分隔显示 逐行标注如下 {layout_indexed_str} {coord_schema_str} 需要在每个区域内部放置多米诺骨牌每个骨牌覆盖同一区域内两个水平或竖直相邻的格子 骨牌不能跨区域且每个格子至多被一个骨牌覆盖 每个区域必须恰好覆盖其给定数量的格子覆盖配额如下 {quotas_str} 并且下列若干相邻格子对必定被一个骨牌覆盖 这些线索对如下 {clue_pairs_str} 此外还给出如下补充规则 {rules_text} 另外我们还提供若干补充线索这些相邻格子对也必须被覆盖 {bonus_clue_pairs_str} 按行计数的定义为横向骨牌计入其所在行竖向骨牌计入较小行号所在行 按列计数的定义为竖向骨牌计入其所在列横向骨牌计入较小列号 你的任务是确定全部需要放置的骨牌对 输出答案格式要求 严格输出为一个按字典序排序的规范对列表 字符串形式例如 [(r0c0,r0c1),(r1c2,r1c3)] 请注意使用小括号逗号与方括号且不要添加额外空格 现在请给出完整的多米诺对列表 {q1}'

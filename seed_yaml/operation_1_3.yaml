@@ -1,0 +1,85 @@
+# 自定义操作符：映射到外部 Python 文件 operation_1_3.py
+custom_operator:
+  sum_digits: operation_1_3.py
+  digital_root: operation_1_3.py
+  generate_unique_instance: operation_1_3.py
+  extract: operation_1_3.py
+  get_unique_answer: operation_1_3.py
+  validate_unique: operation_1_3.py
+
+# 变量定义：通过逆向生成一次性获取完整参数包，再逐一解包为标量变量与文本片段
+variables:
+  cfg:
+    formula: 'generate_unique_instance()'
+    diff_factor: 0
+  a1:
+    formula: 'extract(cfg, "a1")'
+    diff_factor: 0
+  a2:
+    formula: 'extract(cfg, "a2")'
+    diff_factor: 0
+  a3:
+    formula: 'extract(cfg, "a3")'
+    diff_factor: 0
+  a4:
+    formula: 'extract(cfg, "a4")'
+    diff_factor: 0
+  b1:
+    formula: 'extract(cfg, "b1")'
+    diff_factor: 0
+  b2:
+    formula: 'extract(cfg, "b2")'
+    diff_factor: 0
+  b3:
+    formula: 'extract(cfg, "b3")'
+    diff_factor: 0
+  x_min:
+    formula: 'extract(cfg, "x_min")'
+    diff_factor: -1
+  x_max:
+    formula: 'extract(cfg, "x_max")'
+    diff_factor: 1
+  target_sum:
+    formula: 'extract(cfg, "target_sum")'
+    diff_factor: 0
+  x_star:
+    formula: 'extract(cfg, "x_star")'
+    diff_factor: 0
+  span:
+    formula: 'x_max - x_min'
+    diff_factor: 1
+  op_char:
+    formula: 'extract(cfg, "op_char")'
+    diff_factor: 0
+  op_name:
+    formula: 'extract(cfg, "op_name")'
+    diff_factor: 0
+  op_def_text:
+    formula: 'extract(cfg, "op_def_text")'
+    diff_factor: 0
+  A_text:
+    formula: 'extract(cfg, "A_text")'
+    diff_factor: 0
+  B_text:
+    formula: 'extract(cfg, "B_text")'
+    diff_factor: 0
+  extra_rules_text:
+    formula: 'extract(cfg, "extra_rules_text")'
+    diff_factor: 1
+  rules_num:
+    formula: 'extract(cfg, "rules_num")'
+    diff_factor: 1
+
+# 直接计算模式：不引入 Z3 符号求解
+calc_solution: false
+
+# 问题与答案
+queries:
+  q1:
+    desc: '定义{op_name} x{op_char}y 的规则如下 {op_def_text} 设 A 为 {A_text} 设 B 为 {B_text} 已知 X 的取值范围为 [{x_min},{x_max}] 且 A 加 B 等于 {target_sum} {extra_rules_text} 请给出 X 的值 答案格式为单个整数例如 42'
+    ans_formula: 'get_unique_answer(cfg)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_unique(cfg, _ans)'
+
+# 描述：整体题面模板
+desc: '本题采用自定义二元运算并给出明确规则 请结合所有条件逐步推理并计算出唯一的 X {q1}'

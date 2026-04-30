@@ -1,0 +1,127 @@
+# =========================
+# Custom operators
+# =========================
+custom_operator:
+  gen_atoms: logic_4_3.py
+  gen_clause: logic_4_3.py
+  generate_instance: logic_4_3.py
+  resolvable: logic_4_3.py
+  compute_resolvents: logic_4_3.py
+  format_clause: logic_4_3.py
+  format_clause_set: logic_4_3.py
+  format_set_summary: logic_4_3.py
+  format_clause_list: logic_4_3.py
+  format_resolvents: logic_4_3.py
+  format_yes_no: logic_4_3.py
+  can_refute_within: logic_4_3.py
+  derive_canonical: logic_4_3.py
+  format_derivation: logic_4_3.py
+  format_names: logic_4_3.py
+  pick_one: logic_4_3.py
+
+# =========================
+# Variables
+# =========================
+variables:
+  # 主题场景（文本多样化）
+  theme:
+    formula: "pick_one(['无人机航迹冲突规避','通信协议冲突检测','电路故障诊断','访问控制策略一致性'])"
+  # 原子命题数量，题目难度正相关
+  atom_num:
+    type: int
+    domain: "[5, 8]"
+    diff_factor: 1
+  # 子句总数（包含 C1 与 C2），题目难度正相关
+  clause_num:
+    type: int
+    domain: "[4, 7]"
+    diff_factor: 1
+  # 子句最小大小
+  size_min:
+    type: int
+    domain: "[2, 3]"
+  # 子句最大大小（保证 size_max >= size_min）
+  size_max:
+    type: int
+    domain: "[size_min, 5]"
+  # 归结步数上限，题目难度正相关
+  max_steps:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+  # 是否尝试生成最短归结序列唯一的实例（仅在 target_unsat 为 True 时启用）
+  force_unique_derivation:
+    type: bool
+    domain: "[True, False]"
+  # 目标是否为在不超过 max_steps 步内可导出空子句的场景（内部控制生成重试）
+  target_unsat:
+    type: bool
+    domain: "[True, False]"
+  # 唯一性验证搜索时间限制（秒）
+  search_time_limit:
+    type: int
+    domain: "[120, 180]"
+  # 原子命名列表
+  atoms:
+    formula: 'gen_atoms(atom_num)'
+  # 名称列表字符串（避免在 desc 中拼接引号）
+  atoms_text:
+    formula: 'format_names(atoms)'
+  # 简短引导语（文本多样化）
+  intro:
+    formula: "pick_one(['以下基于命题逻辑的归结法，请按要求完成问题','为便于判定冲突一致性，采用布尔归结法进行分析','下面给出一组子句，请基于归结原理完成推理'])"
+  # 生成完整场景（正向）：包含 C1、C2 与附加子句，含唯一性验证筛选
+  instance:
+    formula: 'generate_instance(atoms, clause_num, size_min, size_max, max_steps, force_unique_derivation, target_unsat, search_time_limit)'
+  # 从场景中取各部分
+  C1_literals:
+    formula: 'instance["C1"]'
+  C2_literals:
+    formula: 'instance["C2"]'
+  extras:
+    formula: 'instance["extras"]'
+  # 子句集合逐条编号文本（C1、C2、C3…）
+  clauses_named:
+    formula: 'format_clause_list([C1_literals, C2_literals] + extras)'
+  # 子句集合摘要文本（备用）
+  set_summary:
+    formula: 'format_set_summary(C1_literals, C2_literals, extras)'
+
+# =========================
+# Solve mode
+# =========================
+calc_solution: false
+
+# =========================
+# Queries
+# =========================
+queries:
+  # 问1：二子句是否可直接归结（存在互补文字）
+  q1:
+    desc: '问1：判断两个子句 C1 与 C2 是否存在互补文字从而可以直接归结。答案格式：使用双中括号包裹选项，A 表示可归结，B 表示不可归结；示例：[[A]] 或 [[B]]'
+    ans_formula: 'format_yes_no(resolvable(C1_literals, C2_literals))'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 问2：给出 C1 与 C2 的所有可能归结子句
+  q2:
+    desc: '问2：给出 C1 与 C2 的所有可能归结子句。若某归结子句为永真式或空子句均记作 []。若不存在任何归结子句则输出 [[[]]]。答案格式：每个子句用中括号表示，多个子句用分号分隔，并整体再用一层中括号；示例：[[[]]] 或 [[[];[]]]。多条归结子句需去重后按子句字符串字典序排序；每个归结子句中的文字顺序为先取左父子句去除主元后的文字按出现顺序排列，再取右父子句去除主元后的文字按出现顺序排列，遇重复保留首见，不进行字母序重排'
+    ans_formula: 'format_resolvents(compute_resolvents(C1_literals, C2_literals))'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 问3：集合 S 是否能在不超过 max_steps 步内导出空子句
+  q3:
+    desc: '问3：设子句集合 S 由 C1、C2 及其余子句组成，是否能在不超过 {max_steps} 步的归结中导出空子句。答案格式：[[A]] 表示可以，[[B]] 表示不可以；示例：[[A]]'
+    ans_formula: 'format_yes_no(can_refute_within([C1_literals, C2_literals] + extras, max_steps))'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 问4：按字典序主元选择的一条最短归结序列
+  q4:
+    desc: '问4：给出一条按字典序选择父子句与主元的最短归结序列（若不存在则输出 [[None]]）。规则说明：父子句对按当前集合中子句编号升序选择，主元变量按字母序选择；每一步所用父子句必须来自初始集合或已在序列中出现的子句，每步必须产生一个此前未出现的新子句。答案格式：整体用双中括号包裹，步之间用分号分隔，每步形式为 Ci+Cj=>R，R 为空子句写为 []；示例：[[C1+C2=>[]]]'
+    ans_formula: 'format_derivation(derive_canonical([C1_literals, C2_literals] + extras, max_steps))'
+    ans_text: _ans
+    ans_assertion: 'True'
+
+# =========================
+# Description
+# =========================
+desc: '基于 {theme} 的布尔归结模型：设有原子命题集合，共 {atom_num} 个，名称为 {atoms_text}。符号 ¬ 表示取反。子句编号规则：按照出现顺序编号为 C1、C2、C3 等。给定子句集合 S 的逐条文本表示如下：{clauses_named}。{intro}。归结规则说明：两个子句若包含互补文字即可归结，归结结果为去除主元并合并其余文字形成的新子句，空子句记作 []。请严格遵守答案格式要求作答：问1与问3输出 [[A]] 或 [[B]]；问2输出所有归结子句，若遇永真式或空子句均记作 []，若不存在任何归结子句则输出 [[[]]]，形如 [[[]]] 或 [[[];[]]]；多条归结子句需去重并按子句字符串字典序排序；每个归结子句中的文字顺序为先取左父子句去除主元后的文字按出现顺序排列，再取右父子句去除主元后的文字按出现顺序排列，遇重复保留首见，不进行字母序重排；问4输出一条按字典序主元选择的最短归结序列（父子句对按编号升序、主元变量按字母序、父子句需已出现或来自初始集合、每步产生新子句），整体用双中括号包裹，步之间用分号分隔，示例 [[C1+C2=>[]]]。{q1}\n{q2}\n{q3}\n{q4}'

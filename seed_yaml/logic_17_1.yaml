@@ -1,0 +1,102 @@
+# ===============================
+# 自定义操作符：引用外部python文件（文件名需与题目名一致）
+# ===============================
+custom_operator:
+  pick_method_key: logic_17_1.py
+  gen_year_start: logic_17_1.py
+  gen_year_next: logic_17_1.py
+  gen_greenhouses: logic_17_1.py
+  gen_co2_pair: logic_17_1.py
+  assemble_scenario: logic_17_1.py
+  build_options: logic_17_1.py
+  infer_method: logic_17_1.py
+  compute_answers: logic_17_1.py
+  format_list: logic_17_1.py
+  format_numbers: logic_17_1.py
+  format_number: logic_17_1.py
+  validate_uniqueness: logic_17_1.py
+  make_intro_text: logic_17_1.py
+
+# ===============================
+# 变量定义（随机化与抽象化）
+# ===============================
+variables:
+  # 方法标识：A 控制变量法；B 随机分组对照；C 交叉对照法；D 差分中的差分；E 匹配法
+  method_key:
+    formula: pick_method_key()
+  # 起止年份
+  year1:
+    formula: gen_year_start()
+  year2:
+    formula: gen_year_next(year1)
+  # 温室标签
+  greenhouses:
+    formula: gen_greenhouses(2)
+  # CO2 低高水平
+  co2_pair:
+    formula: gen_co2_pair()
+  co2_low:
+    formula: co2_pair[0]
+  co2_high:
+    formula: co2_pair[1]
+  # 样本数（难度因子：样本数越大，信息推理细节越多）
+  plot_num:
+    type: int
+    domain: "[8, 20]"
+    diff_factor: 1
+  # 选项文本
+  options_text:
+    formula: build_options()
+  # 场景文本与元数据包
+  scenario_pack:
+    formula: assemble_scenario(method_key, greenhouses, year1, year2, co2_low, co2_high, plot_num)
+  # 场景文本
+  scenario_text:
+    formula: scenario_pack['text']
+  # 场景元数据
+  scenario_meta:
+    formula: scenario_pack['meta']
+  # 首句介绍文本（季数自适应）
+  intro_text:
+    formula: make_intro_text(scenario_meta)
+  # 多问答案打包
+  answers_pack:
+    formula: compute_answers(scenario_meta)
+
+# ===============================
+# 求解模式：直接计算（不生成_z3相关变量）
+# ===============================
+calc_solution: false
+
+# ===============================
+# 查询：多步推理四问（答案格式严格说明）
+# ===============================
+queries:
+  q1:
+    desc: '问题一 方法识别 请判断题面所采用的因果识别方法是哪一种 按[[A/B/C/D/E]]格式作答 示例[[C]]'
+    ans_formula: format_list([answers_pack['method']])
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(scenario_meta)'
+
+  q2:
+    desc: '问题二 特征四元组 以[[seasons, manipulated, random, crossover]]格式作答 其中seasons为季数1或2 manipulated为操控为1观察为0 random为是否随机分配1或0 crossover为是否跨季交换处理1或0 示例[[2,1,0,1]]'
+    ans_formula: format_numbers(answers_pack['traits'])
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(scenario_meta)'
+
+  q3:
+    desc: '问题三 若为两季 请计算差分中的差分估计值 定义为第二季两温室均值差减去第一季两温室均值差 其中每季均值差按文本叙述顺序以前述温室减后述温室 若为单季规定作答为[[0]] 示例[[0]]或[[12]]'
+    ans_formula: format_number(answers_pack['did'])
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(scenario_meta)'
+
+  q4:
+    desc: '问题四 每一季高CO2所在的温室标签 若未以温室为单位实施处理则填无 输出为按季排列的列表 示例[[甲, 乙]]或[[无]]'
+    ans_formula: format_list(answers_pack['high_assign'])
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(scenario_meta)'
+
+# ===============================
+# 整体叙述模板（单行字符串，使用\n换行）
+# ===============================
+desc: '{intro_text} 下述为实验与观测摘要 请仅依据可见信息推理 不要使用外部知识\n{scenario_text}\n可选方法如下 {options_text}\n作答须知 请严格按每问指定的格式作答并参考示例 字符大小写与空格需一致\n{q1}\n{q2}\n{q3}\n{q4}\n'

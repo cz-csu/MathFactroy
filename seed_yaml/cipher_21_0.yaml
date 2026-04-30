@@ -1,0 +1,162 @@
+# 自定义算子映射到外部文件（函数均在 cipher_21_0.py 中定义）
+custom_operator:
+  encrypt_text: cipher_21_0.py
+  decrypt_text: cipher_21_0.py
+  gen_random_bin8: cipher_21_0.py
+  gen_random_perm8: cipher_21_0.py
+  inv_perm: cipher_21_0.py
+  gen_upper_text: cipher_21_0.py
+  # 扩展算子
+  gen_round_keys: cipher_21_0.py
+  gen_perm_tables: cipher_21_0.py
+  inv_perm_list: cipher_21_0.py
+  gen_rotate_steps: cipher_21_0.py
+  gen_op_seq: cipher_21_0.py
+  encrypt_text_general: cipher_21_0.py
+  decrypt_text_general: cipher_21_0.py
+  format_keys: cipher_21_0.py
+  format_perms: cipher_21_0.py
+  format_inv_perms: cipher_21_0.py
+  format_rotates: cipher_21_0.py
+  ops_to_str: cipher_21_0.py
+  pick_stage_round: cipher_21_0.py
+  pick_stage_kind: cipher_21_0.py
+  pick_char_index: cipher_21_0.py
+  get_stage_output: cipher_21_0.py
+  sample_every_k: cipher_21_0.py
+  ensure_unique_recovery: cipher_21_0.py
+  is_bin_str: cipher_21_0.py
+  is_upper_text: cipher_21_0.py
+  trace_round_ends: cipher_21_0.py
+  # 新增辅助算子
+  bin_len: cipher_21_0.py
+  ops_alias_str: cipher_21_0.py
+
+# 变量定义（参数化）
+variables:
+  # 基本块参数
+  bit_width:
+    type: int
+    domain: "[8, 8]"
+    diff_factor: 0
+  # 轮数随机
+  rounds:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  # 明文长度范围
+  min_chars:
+    type: int
+    domain: "[8, 12]"
+    diff_factor: 1
+  max_chars:
+    type: int
+    domain: "[min_chars + 1, min_chars + 6]"
+    diff_factor: 1
+  n_chars:
+    type: int
+    domain: "[min_chars, max_chars]"
+    diff_factor: 1
+  # 每轮参数生成
+  round_keys:
+    formula: gen_round_keys(rounds)
+    diff_factor: 1
+  perm_tables:
+    formula: gen_perm_tables(rounds)
+    diff_factor: 1
+  inv_perm_tables:
+    formula: inv_perm_list(perm_tables)
+    diff_factor: 0
+  rotate_steps:
+    formula: gen_rotate_steps(rounds)
+    diff_factor: 1
+  # 每轮操作序列
+  op_seq:
+    formula: gen_op_seq(rounds)
+    diff_factor: 1
+  # 描述用字符串
+  round_keys_str:
+    formula: format_keys(round_keys)
+    diff_factor: 0
+  perm_tables_str:
+    formula: format_perms(perm_tables)
+    diff_factor: 0
+  inv_perm_tables_str:
+    formula: format_inv_perms(inv_perm_tables)
+    diff_factor: 0
+  rotate_steps_str:
+    formula: format_rotates(rotate_steps)
+    diff_factor: 0
+  op_seq_str:
+    formula: ops_to_str(op_seq)
+    diff_factor: 0
+  ops_alias:
+    formula: ops_alias_str()
+    diff_factor: 0
+  # 隐式生成明文与公开密文
+  plaintext:
+    formula: gen_upper_text(n_chars)
+    diff_factor: 1
+  ciphertext:
+    formula: encrypt_text_general(plaintext, round_keys, perm_tables, op_seq, rotate_steps)
+    diff_factor: 0
+  chunk_num:
+    formula: n_chars
+    diff_factor: 0
+  ciphertext_len:
+    formula: bin_len(ciphertext)
+    diff_factor: 0
+  # 抽样参数
+  sample_step:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  sample_offset:
+    type: int
+    domain: "[0, sample_step - 1]"
+    diff_factor: 0
+  # 中间探测参数
+  stage_round:
+    formula: pick_stage_round(op_seq)
+    diff_factor: 0
+  stage_kind:
+    formula: pick_stage_kind(op_seq, stage_round)
+    diff_factor: 0
+  char_index:
+    formula: pick_char_index(n_chars)
+    diff_factor: 0
+  char_index1:
+    formula: char_index + 1
+    diff_factor: 0
+
+# 一致性检查（直接计算模式下生成有效性约束）
+conditions:
+  cipher_validity:
+    formula: ensure_unique_recovery(ciphertext, round_keys, perm_tables, inv_perm_tables, op_seq, rotate_steps)
+
+# 直接计算模式
+calc_solution: false
+
+# 题目查询（三个问答）
+queries:
+  # 任务一：解密明文
+  q_decrypt_plain:
+    desc: '任务一 将给定密文按八位分块 解密时按轮次逆序并按每轮操作逆序执行 其中按位异或使用对应轮的八位密钥 置换在解密时需使用对应轮置换表的逆置换表 请根据题面给定的置换表自行构造逆置换表 左旋与右旋使用对应轮的旋转步数 按位取反不使用参数 得到原始明文 明文由大写英文字母组成 请输出解密后的明文并使用双方括号包裹 示例 [[ABC]]'
+    ans_formula: decrypt_text_general(ciphertext, round_keys, inv_perm_tables, op_seq, rotate_steps)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_upper_text(_ans) and encrypt_text_general(_ans, round_keys, perm_tables, op_seq, rotate_steps) == ciphertext and len(_ans) == n_chars'
+  # 任务二：重新加密并抽样中间轮次结束状态串
+  q_resample_bits:
+    desc: '任务二 将任务一得到的明文按题中给定的操作顺序 密钥 置换与旋转步数重新加密 在加密过程中对每个字符在每一轮结束时的八位状态按字符与轮次顺序拼接形成一条长比特串 然后从该长比特串的第 {sample_offset} 位开始每隔 {sample_step} 位取一个比特 组成新的二进制串 输出使用双方括号包裹 示例 [[010]]'
+    ans_formula: sample_every_k(trace_round_ends(decrypt_text_general(ciphertext, round_keys, inv_perm_tables, op_seq, rotate_steps), round_keys, perm_tables, op_seq, rotate_steps), sample_step, sample_offset)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_bin_str(_ans) and bin_len(_ans) > 0'
+  # 任务三：中间状态探测
+  q_stage:
+    desc: '任务三 在对任务一的明文重新进行加密的过程中 选择第 {stage_round + 1} 轮的操作 {stage_kind} 在处理第 {char_index1} 个字符后此字符的八位二进制状态 字符序号从1开始计数 请使用双方括号包裹 示例 [[00000000]]'
+    ans_formula: get_stage_output(decrypt_text_general(ciphertext, round_keys, inv_perm_tables, op_seq, rotate_steps), round_keys, perm_tables, op_seq, rotate_steps, stage_round, stage_kind, char_index)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_bin_str(_ans) and bin_len(_ans) == 8'
+
+# 题面描述（包含解题必要信息与格式要求）
+desc: '一种基于八位二进制块的多轮加密方案如下 每轮对每个字符的八位二进制依照该轮的操作顺序逐步处理 操作包括按位异或 固定置换 左旋或右旋 以及按位取反 按位异或使用对应轮的八位密钥 置换使用对应轮的置换表 左旋或右旋使用对应轮的旋转步数 按位取反不使用参数 解密时按轮次逆序并按每轮操作逆序执行 对置换需要使用对应的逆置换表 请根据给定的置换表自行构造逆置换表 明文由大写英文字母组成 给定密文仅由0和1组成 且长度为8的倍数 操作标记说明为 {ops_alias} 相关参数如下 比特宽度为 {bit_width} 轮数为 {rounds} 每轮操作顺序为 {op_seq_str} 每轮密钥为 {round_keys_str} 每轮置换表为 {perm_tables_str} 每轮旋转步数为 {rotate_steps_str} 密文分块数为 {chunk_num} 密文长度为 {ciphertext_len} 等于 8×{chunk_num} 抽样步长为 {sample_step} 抽样偏移为 {sample_offset} 置换表的下标范围为0到7 注意 偏移从零开始计数 即从长比特串的第 {sample_offset} 位起每隔 {sample_step} 位取一个比特并按题中说明取样\n为保证答案比较 在所有小问中请严格使用双方括号包裹答案示例 [[ABC]] [[01010101]] [[00000000]]\n给定密文为 {ciphertext}\n{q_decrypt_plain}\n{q_resample_bits}\n{q_stage}\n'

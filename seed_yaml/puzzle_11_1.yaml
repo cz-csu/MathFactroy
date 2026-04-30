@@ -1,0 +1,246 @@
+# =========================
+# 电网预算分配 高阶泛化版（修订：答案格式统一为嵌套列表，术语更清晰，唯一解校验更稳）
+# =========================
+
+# -------------------------
+# 自定义操作符
+# -------------------------
+custom_operator:
+  primes_upto: puzzle_11_1.py
+  choose_k: puzzle_11_1.py
+  pick_givens_positions: puzzle_11_1.py
+  format_givens: puzzle_11_1.py
+  format_example: puzzle_11_1.py
+  format_example_list: puzzle_11_1.py
+  gen_cages: puzzle_11_1.py
+  format_cages: puzzle_11_1.py
+  ring_positions: puzzle_11_1.py
+  format_ring: puzzle_11_1.py
+
+# -------------------------
+# 变量区
+# -------------------------
+variables:
+  r:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+  c:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+
+  # 动态设定 max_v 的下界，提升奇数非质数容量，保障“奇数行”与“非质数列”并存可满足
+  max_v_low:
+    formula: "13 if r <= 4 else (17 if r == 5 else 23)"
+  max_v:
+    type: int
+    domain: "[max_v_low, 41]"
+    diff_factor: 1
+
+  row_ids:
+    formula: "['R' + str(i + 1) for i in range(r)]"
+  col_ids:
+    formula: "['C' + str(j + 1) for j in range(c)]"
+  row_idx:
+    formula: "[i for i in range(r)]"
+  col_idx:
+    formula: "[j for j in range(c)]"
+
+  primes:
+    formula: "primes_upto(max_v)"
+  evens:
+    formula: "[x for x in range(2, max_v + 1, 2)]"
+  odds:
+    formula: "[x for x in range(1, max_v + 1, 2)]"
+
+  mono_words:
+    formula: "['严格递增', '严格递减']"
+
+  pc_max:
+    formula: "2 if c >= 3 else 1"
+  pc:
+    type: int
+    domain: "[1, pc_max]"
+  prime_cols:
+    formula: "choose_k(c, pc)"
+  nonprime_cols:
+    formula: "[j for j in range(c) if j not in prime_cols]"
+
+  prime_cols_text:
+    formula: "'、'.join(['第' + str(j + 1) + '列' for j in prime_cols])"
+  nonprime_cols_text:
+    formula: "'、'.join(['第' + str(j + 1) + '列' for j in nonprime_cols])"
+
+  g_num:
+    type: int
+    domain: "[r, r + c]"
+    diff_factor: -1
+
+  cage_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  cage_max:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+
+  fmt_ex_list:
+    formula: "format_example_list(r, c)"
+
+# -------------------------
+# 符号：每格一个整型符号
+# -------------------------
+symbols:
+  grid:
+    source:
+    - row_ids
+    - col_ids
+    type: int
+    desc: '单元格({_row_ids}, {_col_ids})的功率值'
+
+# -------------------------
+# 条件（首轮求解）
+# -------------------------
+conditions:
+  value_range:
+    formula: And([And(grid[(row_ids[i], col_ids[j])] >= 1, grid[(row_ids[i], col_ids[j])] <= max_v) for i in range(r) for j in range(c)])
+    desc: '每个单元格填入1到{max_v}之间的整数'
+
+  row_distinct:
+    formula: And([Distinct([grid[(row_ids[i], col_ids[j])] for j in range(c)]) for i in range(r)])
+    desc: '同一行中同一数字不得重复'
+
+  col_distinct:
+    formula: And([Distinct([grid[(row_ids[i], col_ids[j])] for i in range(r)]) for j in range(c)])
+    desc: '同一列中同一数字不得重复'
+
+  prime_restriction:
+    formula: And([And([Or([grid[(row_ids[i], col_ids[j])] == p for p in primes]) for j in prime_cols]) for i in range(r)] + [And([Not(Or([grid[(row_ids[i], col_ids[j])] == p for p in primes])) for j in nonprime_cols]) for i in range(r)])
+    desc: '指定质数列必须填入质数 指定非质数列不得填入质数'
+
+  # 行奇数（随机0..1行），同类规则内行索引唯一；仅生成“奇数行”
+  row_parity:
+    domain: "[0, 1]"
+    source:
+    - row_idx
+    - "[1]"
+    amount:
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[d][0][0][0] for d in range(len(l))])) == len(l)'
+    formula: And([Or([grid[(row_ids[_sym[0][0]], col_ids[j])] == e for e in odds]) for j in range(c)])
+    desc: '• 第{_sym[0][0] + 1}行全部为奇数\n'
+
+  # 列严格单调（随机0..1列），同类规则内列索引唯一
+  col_monotonic:
+    domain: "[0, 1]"
+    source:
+    - col_idx
+    - "[0, 1]"
+    amount:
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[d][0][0][0] for d in range(len(l))])) == len(l)'
+    formula: And([ (grid[(row_ids[i], col_ids[_sym[0][0]])] < grid[(row_ids[i + 1], col_ids[_sym[0][0]])]) for i in range(r - 1)]) if _sym[1][0] == 0 else And([ (grid[(row_ids[i], col_ids[_sym[0][0]])] > grid[(row_ids[i + 1], col_ids[_sym[0][0]])]) for i in range(r - 1)])
+    desc: '• 第{_sym[0][0] + 1}列自上而下为{mono_words[_sym[1][0]]}\n'
+
+  # 行等差（随机0..1行），同类规则内行索引唯一；公差限定为偶数以提升可满足性
+  row_ap:
+    domain: "[0, 1]"
+    source:
+    - row_idx
+    - "[2, 4]"
+    amount:
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[d][0][0][0] for d in range(len(l))])) == len(l)'
+    formula: And([grid[(row_ids[_sym[0][0]], col_ids[j + 1])] - grid[(row_ids[_sym[0][0]], col_ids[j])] == _sym[1][0] for j in range(c - 1)])
+    desc: '• 第{_sym[0][0] + 1}行为等差数列 公差为{_sym[1][0]}\n'
+
+  # 两格之和为质数（随机0..1对）
+  pair_sum_prime:
+    domain: "[0, 1]"
+    source:
+    - row_idx
+    - col_idx
+    - row_idx
+    - col_idx
+    amount:
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: dim
+      fields: [0, 1, 2, 3]
+      constraint: 'lambda l: not (l[0][0][0] == l[0][2][0] and l[0][1][0] == l[0][3][0])'
+    formula: Or([grid[(row_ids[_sym[0][0]], col_ids[_sym[1][0]])] + grid[(row_ids[_sym[2][0]], col_ids[_sym[3][0]])] == p for p in primes])
+    desc: '• 第{_sym[0][0] + 1}行第{_sym[1][0] + 1}列与第{_sym[2][0] + 1}行第{_sym[3][0] + 1}列之和为质数\n'
+
+# -------------------------
+# 二次生成：抽取数值并固化到第二阶段
+# -------------------------
+post_generation:
+  post_gen_vars:
+    row_t: "[sum([get_value(_sol, grid[(row_ids[i], col_ids[j])]) for j in range(c)]) for i in range(r)]"
+    col_t: "[sum([get_value(_sol, grid[(row_ids[i], col_ids[j])]) for i in range(r)]) for j in range(c)]"
+    giv_pos: "pick_givens_positions(r, c, g_num)"
+    giv_vals: "[get_value(_sol, grid[(row_ids[i], col_ids[j])]) for (i, j) in giv_pos]"
+    giv_desc: "format_givens(giv_pos, giv_vals)"
+    diag_len: "r if r <= c else c"
+    diag_sum: "sum([get_value(_sol, grid[(row_ids[i], col_ids[i])]) for i in range(r if r <= c else c)])"
+    cages: "gen_cages(r, c, cage_num, cage_max)"
+    cage_cnt: "len(cages)"
+    cage_sums: "[sum([get_value(_sol, grid[(row_ids[i], col_ids[j])]) for (i, j) in cage]) for cage in cages]"
+    cage_desc: "format_cages(cages, cage_sums)"
+    ring_pos: "ring_positions(r, c)"
+    ring_sum: "sum([get_value(_sol, grid[(row_ids[i], col_ids[j])]) for (i, j) in ring_pos])"
+    ring_desc: "format_ring(ring_pos, ring_sum)"
+  post_gen_conditions:
+    row_sums:
+      formula: And([Sum([grid[(row_ids[i], col_ids[j])] for j in range(c)]) == row_t[i] for i in range(r)])
+      desc: '每行之和等于对应行目标和'
+    col_sums:
+      formula: And([Sum([grid[(row_ids[i], col_ids[j])] for i in range(r)]) == col_t[j] for j in range(c)])
+      desc: '每列之和等于对应列目标和'
+    diag_sum_fixed:
+      formula: Sum([grid[(row_ids[i], col_ids[i])] for i in range(diag_len)]) == diag_sum
+      desc: '主对角线所有单元格的总和为固定值'
+    cages_fixed:
+      formula: And([Sum([grid[(row_ids[i], col_ids[j])] for (i, j) in cages[k]]) == cage_sums[k] for k in range(cage_cnt)])
+      desc: '以下围栏的总和为固定值'
+    ring_fixed:
+      formula: Sum([grid[(row_ids[i], col_ids[j])] for (i, j) in ring_pos]) == ring_sum
+      desc: '外圈所有单元格之和为固定值'
+    givens_fixed:
+      formula: And([grid[(row_ids[i], col_ids[j])] == giv_vals[idx] for idx, (i, j) in enumerate(giv_pos)])
+      desc: '以下单元格为固定给定值'
+
+# -------------------------
+# 计算与答案
+# -------------------------
+calc_solution: true
+max_solution: 1
+
+queries:
+  q1:
+    desc: '请输出满足所有条件的完整网格 答案格式为一个嵌套列表 共{r}个子列表 每个子列表含{c}个整数 示例：{fmt_ex_list}'
+    ans_formula: '[[get_value(_solutions[0], grid[(row_ids[i], col_ids[j])]) for j in range(c)] for i in range(r)]'
+    ans_text: "str(_ans)"
+    ans_assertion: 'len(_solutions) == 1'
+
+# -------------------------
+# 题面描述
+# -------------------------
+desc: '电网预算分配 请在一个{r}行{c}列的网格中为各变电站分配功率 每个单元格填入1到{max_v}之间的整数 同一行与同一列中数字不得重复 指定质数列为{prime_cols_text}这些列必须填入质数；指定非质数列为{nonprime_cols_text}这些列不得填入质数 以下单元格为固定给定值 {giv_desc}\n以下为本题实际启用的附加规则 若出现则逐条列出：\n{row_parity}{col_monotonic}{row_ap}{pair_sum_prime}另给出若干总和信息可用于推理：\n主对角线总和为{diag_sum}\n围栏约束如下：{cage_desc}\n外圈约束如下：{ring_desc}\n各行之和依次为{row_t} 各列之和依次为{col_t}\n请按照下述答案格式输出完整网格：\n{q1}'

@@ -1,0 +1,287 @@
+# ================================================================
+# n×n（n为5或7）Mountain Pass变体：拉丁方＋双对角唯一＋多类弱提示
+# 两阶段生成：先解完整盘面 -> 抽取并发布线索 -> 重新验证唯一解
+# ================================================================
+
+# -------------------------------
+# 自定义操作符
+# -------------------------------
+custom_operator:
+  gen_givens_pos: puzzle_17_3.py
+  gen_ineq_pairs: puzzle_17_3.py
+  gen_row_max_pos: puzzle_17_3.py
+  gen_col_min_pos: puzzle_17_3.py
+  gen_sum_pairs: puzzle_17_3.py
+  gen_ridge_arcs: puzzle_17_3.py
+  gen_valley_arcs: puzzle_17_3.py
+  gen_knight_pairs: puzzle_17_3.py
+  gen_block_balance: puzzle_17_3.py
+  gen_weight_rows: puzzle_17_3.py
+  format_ridge_text: puzzle_17_3.py
+  format_valley_text: puzzle_17_3.py
+  format_knight_text: puzzle_17_3.py
+  format_block_text: puzzle_17_3.py
+  format_weight_rows_text: puzzle_17_3.py
+  format_rowmax_text: puzzle_17_3.py
+  format_colmin_text: puzzle_17_3.py
+  format_sum_text: puzzle_17_3.py
+  format_givens_text: puzzle_17_3.py
+  format_ineq_text: puzzle_17_3.py
+
+# -------------------------------
+# 变量定义（参数化与风格控制）
+# -------------------------------
+variables:
+  # 只取奇数阶以保证双对角拉丁方的可满足性
+  n:
+    formula: '[5, 7][randint(0, 1)]'
+    diff_factor: 1
+
+  # 对称性破除：随机固定一个格子为1（公开给玩家）
+  fix_r:
+    type: int
+    domain: '[1, n]'
+    diff_factor: 0
+  fix_c:
+    type: int
+    domain: '[1, n]'
+    diff_factor: 0
+
+  # 已知数与不等式的目标数量（减少显见线索）
+  givens_target:
+    formula: 'randint(1, max(1, n // 2))'
+    diff_factor: -1
+  ineq_target:
+    formula: 'randint(n, 2 * n)'
+    diff_factor: -1
+
+  # 扩展提示模块的目标数量（可为0）
+  row_max_target:
+    formula: 'randint(0, n - 2)'
+    diff_factor: -1
+  col_min_target:
+    formula: 'randint(0, n - 2)'
+    diff_factor: -1
+  sum_target:
+    formula: 'randint(0, n)'
+    diff_factor: -1
+
+  # 复合线索目标数量
+  ridge_target:
+    formula: 'randint(0, n - 2)'
+    diff_factor: -1
+  valley_target:
+    formula: 'randint(0, n - 2)'
+    diff_factor: -1
+  knight_target:
+    formula: 'randint(0, n)'
+    diff_factor: -1
+  block_target:
+    formula: 'randint(0, n - 1)'
+    diff_factor: -1
+  weight_target:
+    formula: 'randint(0, 2)'
+    diff_factor: -1
+
+  # 线索分布控制
+  avoid_diag_givens:
+    formula: 'randint(0, 1) == 1'
+    diff_factor: 0
+  prefer_spread:
+    formula: 'randint(0, 1) == 1'
+    diff_factor: 0
+  prefer_knight_disjoint:
+    formula: 'randint(0, 1) == 1'
+    diff_factor: 0
+  avoid_first_row_col:
+    formula: 'True'
+    diff_factor: 0
+
+  # 数值与符号键索引
+  rows_idx:
+    formula: 'list(range(1, n + 1))'
+  cols_idx:
+    formula: 'list(range(1, n + 1))'
+  rows_s:
+    formula: '[str(i) for i in rows_idx]'
+  cols_s:
+    formula: '[str(i) for i in cols_idx]'
+
+  # 风格化引导语（中文模板随机）
+  intro_style:
+    formula: "['请在一个n×n棋盘中填入数字并遵守规则','给定一个n×n的数独式棋盘，请按照规则填入1到n'][randint(0,1)].replace('n', str(n))"
+
+# -------------------------------
+# 符号定义：每个格子一个整数符号（键为字符串）
+# -------------------------------
+symbols:
+  cell:
+    source:
+    - rows_s
+    - cols_s
+    type: int
+
+# -------------------------------
+# 第一阶段约束：拉丁方、双对角唯一与对称性破除
+# -------------------------------
+conditions:
+  cell_bounds:
+    formula: 'And([And(cell[(rows_s[r - 1], cols_s[c - 1])] >= 1, cell[(rows_s[r - 1], cols_s[c - 1])] <= n) for r in rows_idx for c in cols_idx])'
+    desc: '所有格子取值为1到{n}之间的整数'
+
+  row_uniqueness:
+    formula: 'And([Distinct([cell[(rows_s[r - 1], cols_s[c - 1])] for c in cols_idx]) for r in rows_idx])'
+    desc: '每一行的数字不重复'
+
+  col_uniqueness:
+    formula: 'And([Distinct([cell[(rows_s[r - 1], cols_s[c - 1])] for r in rows_idx]) for c in cols_idx])'
+    desc: '每一列的数字不重复'
+
+  main_diag_uniqueness:
+    formula: 'Distinct([cell[(rows_s[i - 1], cols_s[i - 1])] for i in rows_idx])'
+    desc: '主对角线包含1到{n}且无重复'
+
+  anti_diag_uniqueness:
+    formula: 'Distinct([cell[(rows_s[i - 1], cols_s[n - i])] for i in rows_idx])'
+    desc: '副对角线包含1到{n}且无重复'
+
+  symmetry_break_is_one:
+    formula: 'cell[(rows_s[fix_r - 1], cols_s[fix_c - 1])] == 1'
+    desc: '固定线索为r{fix_r}c{fix_c}等于1'
+
+# -------------------------------
+# 第一阶段：计算一个可行解
+# -------------------------------
+calc_solution: true
+max_solution: 3000
+
+# -------------------------------
+# 第二阶段：依据第一阶段的解，抽取线索并回填为最终约束
+# -------------------------------
+post_generation:
+  post_gen_vars:
+    # 抽取完整解为二维列表 sol[r-1][c-1]
+    sol: '[[get_value(_sol, cell[(rows_s[r - 1], cols_s[c - 1])]) for c in cols_idx] for r in rows_idx]'
+
+    # 已知数位置集合（不包含固定的那个格子，且避免首行/首列）
+    givens_pos: 'gen_givens_pos(n, givens_target, (fix_r, fix_c), avoid_diag_givens, avoid_first_row_col)'
+    givens_text: 'format_givens_text(givens_pos, sol)'
+
+    # 不等式成对位置（相邻格）
+    ineq_pairs: 'gen_ineq_pairs(n, sol, ineq_target, prefer_spread)'
+    ineq_signs: '[1 if sol[a[0]-1][a[1]-1] > sol[b[0]-1][b[1]-1] else -1 for (a, b) in ineq_pairs]'
+    ineq_idx: '[i for i in range(0, len(ineq_pairs))]'
+    ineq_desc: 'format_ineq_text(ineq_pairs, ineq_signs)'
+
+    # 行最大位置与列最小位置
+    row_max_pos: 'gen_row_max_pos(n, sol, row_max_target)'
+    col_min_pos: 'gen_col_min_pos(n, sol, col_min_target)'
+    row_max_idx: '[i for i in range(0, len(row_max_pos))]'
+    col_min_idx: '[i for i in range(0, len(col_min_pos))]'
+    rowmax_text: 'format_rowmax_text(row_max_pos)'
+    colmin_text: 'format_colmin_text(col_min_pos)'
+
+    # 相邻和提示：与不等式边不重叠
+    sum_pairs: 'gen_sum_pairs(n, sol, ineq_pairs, sum_target)'
+    sum_values: '[sol[a[0]-1][a[1]-1] + sol[b[0]-1][b[1]-1] for (a, b) in sum_pairs]'
+    sum_idx: '[i for i in range(0, len(sum_pairs))]'
+    sum_text: 'format_sum_text(sum_pairs, sum_values)'
+
+    # 行相邻趋势（整行）
+    ridge_arcs: 'gen_ridge_arcs(n, sol, row_max_pos, ridge_target)'
+    ridge_idx: '[i for i in range(0, len(ridge_arcs))]'
+    ridge_text: 'format_ridge_text(n, ridge_arcs)'
+
+    # 列相邻趋势（整列）
+    valley_arcs: 'gen_valley_arcs(n, sol, col_min_pos, valley_target)'
+    valley_idx: '[i for i in range(0, len(valley_arcs))]'
+    valley_text: 'format_valley_text(n, valley_arcs)'
+
+    # 骑士跳不等式（方向与阈值）
+    knight_triple: 'gen_knight_pairs(n, sol, knight_target, prefer_knight_disjoint)'
+    knight_pairs: 'knight_triple[0]'
+    knight_signs: 'knight_triple[1]'
+    knight_thresholds: 'knight_triple[2]'
+    knight_idx: '[i for i in range(0, len(knight_pairs))]'
+    knight_text: 'format_knight_text(knight_pairs, knight_signs, knight_thresholds)'
+
+    # 2×2对角差常量
+    block_pair: 'gen_block_balance(n, sol, block_target)'
+    block_pos: 'block_pair[0]'
+    block_diff: 'block_pair[1]'
+    block_idx: '[i for i in range(0, len(block_pos))]'
+    block_text: 'format_block_text(block_pos, block_diff)'
+
+    # 加权行和
+    weight_pack: 'gen_weight_rows(n, sol, weight_target)'
+    weight_rows: 'weight_pack[0]'
+    weight_vectors: 'weight_pack[1]'
+    weight_constants: 'weight_pack[2]'
+    weight_idx: '[i for i in range(0, len(weight_rows))]'
+    weight_rows_text: 'format_weight_rows_text(weight_rows, weight_vectors, weight_constants)'
+
+  post_gen_conditions:
+    # 回填已知数（避开首行/首列）
+    fix_givens:
+      formula: 'And([cell[(rows_s[r - 1], cols_s[c - 1])] == sol[r - 1][c - 1] for (r, c) in givens_pos])'
+      desc: '已知数位置如题面所示'
+
+    # 回填不等式（相邻边）
+    ineqs_cond:
+      formula: 'And([(ineq_signs[i] * (cell[(rows_s[ineq_pairs[i][0][0] - 1], cols_s[ineq_pairs[i][0][1] - 1])] - cell[(rows_s[ineq_pairs[i][1][0] - 1], cols_s[ineq_pairs[i][1][1] - 1])])) >= 1 for i in ineq_idx])'
+      desc: '不等式约束如题面所示'
+
+    # 行最大位置约束（严格最大）
+    row_max_cond:
+      formula: 'And([And([cell[(rows_s[row_max_pos[i][0] - 1], cols_s[row_max_pos[i][1] - 1])] > cell[(rows_s[row_max_pos[i][0] - 1], cols_s[k - 1])] for k in cols_idx if k != row_max_pos[i][1]]) for i in row_max_idx])'
+      desc: '行内最大值位置如题面所示'
+
+    # 列最小位置约束（严格最小）
+    col_min_cond:
+      formula: 'And([And([cell[(rows_s[col_min_pos[i][0] - 1], cols_s[col_min_pos[i][1] - 1])] < cell[(rows_s[k - 1], cols_s[col_min_pos[i][1] - 1])] for k in rows_idx if k != col_min_pos[i][0]]) for i in col_min_idx])'
+      desc: '列内最小值位置如题面所示'
+
+    # 相邻和约束
+    sum_pairs_cond:
+      formula: 'And([cell[(rows_s[sum_pairs[i][0][0] - 1], cols_s[sum_pairs[i][0][1] - 1])] + cell[(rows_s[sum_pairs[i][1][0] - 1], cols_s[sum_pairs[i][1][1] - 1])] == sum_values[i] for i in sum_idx])'
+      desc: '相邻两格之和如题面所示'
+
+    # 行相邻趋势约束（整行）
+    ridge_adj_cond:
+      formula: 'And([(ridge_arcs[i][2] * (cell[(rows_s[ridge_arcs[i][0] - 1], cols_s[ridge_arcs[i][1]])] - cell[(rows_s[ridge_arcs[i][0] - 1], cols_s[ridge_arcs[i][1] - 1])])) >= 1 for i in ridge_idx])'
+      desc: '行的列方向相邻比较如题面所示'
+
+    # 列相邻趋势约束（整列）
+    valley_adj_cond:
+      formula: 'And([(valley_arcs[i][2] * (cell[(rows_s[valley_arcs[i][1]], cols_s[valley_arcs[i][0] - 1])] - cell[(rows_s[valley_arcs[i][1] - 1], cols_s[valley_arcs[i][0] - 1])])) >= 1 for i in valley_idx])'
+      desc: '列的行方向相邻比较如题面所示'
+
+    # 骑士跳不等式约束
+    knight_move_cond:
+      formula: 'And([(knight_signs[i] * (cell[(rows_s[knight_pairs[i][0][0] - 1], cols_s[knight_pairs[i][0][1] - 1])] - cell[(rows_s[knight_pairs[i][1][0] - 1], cols_s[knight_pairs[i][1][1] - 1])])) >= knight_thresholds[i] for i in knight_idx])'
+      desc: '骑士跳不等式约束如题面所示'
+
+    # 2×2对角差常量约束
+    block_balance_cond:
+      formula: 'And([cell[(rows_s[block_pos[i][0] - 1], cols_s[block_pos[i][1] - 1])] + cell[(rows_s[block_pos[i][0]], cols_s[block_pos[i][1]])] - cell[(rows_s[block_pos[i][0] - 1], cols_s[block_pos[i][1]])] - cell[(rows_s[block_pos[i][0]], cols_s[block_pos[i][1] - 1])] == block_diff[i] for i in block_idx])'
+      desc: '2×2子块的对角差常量约束如题面所示'
+
+    # 加权行和约束
+    weight_rows_cond:
+      formula: 'And([Sum([weight_vectors[i][k - 1] * cell[(rows_s[weight_rows[i] - 1], cols_s[k - 1])] for k in cols_idx]) == weight_constants[i] for i in weight_idx])'
+      desc: '加权行和约束如题面所示'
+
+# -------------------------------
+# 查询（题目提问，唯一解验证）
+# -------------------------------
+queries:
+  q1:
+    desc: '右下角格子r{n}c{n}的数字是多少'
+    ans_formula: 'get_value(_solutions[0], cell[(rows_s[n - 1], cols_s[n - 1])])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -------------------------------
+# 题面描述（规则解释与答案格式说明）
+# -------------------------------
+desc: '{intro_style}。数字范围为1到{n}。每一行与每一列的数字不重复；两条对角线也必须各包含1到{n}且无重复。固定线索为r{fix_r}c{fix_c}等于1。其他线索如下：已知数为{givens_text}；不等式为{ineq_desc}（相邻两个格子的大小关系）；行最大位置为{rowmax_text}；列最小位置为{colmin_text}；相邻两格之和为{sum_text}；行的相邻比较为{ridge_text}；列的相邻比较为{valley_text}；骑士跳不等式为{knight_text}；2×2子块的对角差常量为{block_text}；加权行和为{weight_rows_text}。请依据以上线索唯一确定整盘。{q1}\n答案格式为一个整数，例如3'

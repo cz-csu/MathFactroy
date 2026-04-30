@@ -1,0 +1,164 @@
+# ------------------------------
+# Custom operators from puzzle_17_1.py
+# ------------------------------
+custom_operator:
+  build_rule_pack: puzzle_17_1.py
+  format_givens: puzzle_17_1.py
+  format_inequalities: puzzle_17_1.py
+  format_sum_constraints: puzzle_17_1.py
+  pick_givens_and_inequalities: puzzle_17_1.py
+  choose_question_cell: puzzle_17_1.py
+  format_blocks: puzzle_17_1.py
+  format_parity: puzzle_17_1.py
+  format_knight: puzzle_17_1.py
+
+# ------------------------------
+# Variables: size and helper mappings with full randomization knobs
+# ------------------------------
+variables:
+  # Grid size kept small for tractability while diverse
+  n:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+  # Numeric indices 1..n
+  idx:
+    formula: "list(range(1, n + 1))"
+  # String keys for rows and columns
+  rows_str:
+    formula: "[str(i) for i in idx]"
+  cols_str:
+    formula: "rows_str"
+  # Mapping numeric index to string key
+  num_to_key:
+    formula: "{i: rows_str[i - 1] for i in idx}"
+  # Randomized bounds for givens and inequalities based on n
+  g_min:
+    formula: "max(2, n - 2)"
+  g_max:
+    formula: "min(n * n - 1, n + randint(1, 3))"
+  ineq_min:
+    formula: "n + randint(2, 4)"
+  ineq_max:
+    formula: "min(n * (n - 1), ineq_min + randint(2, 6))"
+  # Allowed values by parity to avoid using Mod in constraint formulas
+  evens:
+    formula: "[i for i in idx if i % 2 == 0]"
+  odds:
+    formula: "[i for i in idx if i % 2 == 1]"
+
+# ------------------------------
+# Symbols: integer cell values indexed by (row_key, col_key)
+# ------------------------------
+symbols:
+  cell:
+    source:
+    - rows_str
+    - cols_str
+    type: 'int'
+    desc: 'Cell r{_rows_str} c{_cols_str}'
+
+# ------------------------------
+# Base conditions: domain, row and column uniqueness, and standardization
+# ------------------------------
+conditions:
+  # Domain 1..n
+  cell_domain:
+    formula: And([And(cell[(num_to_key[r], num_to_key[c])] >= 1, cell[(num_to_key[r], num_to_key[c])] <= n) for r in idx for c in idx])
+    desc: 'Each cell contains an integer from 1 to n'
+  # Row uniqueness
+  row_all_diff:
+    formula: And([Distinct([cell[(num_to_key[r], num_to_key[c])] for c in idx]) for r in idx])
+    desc: 'Each row contains numbers 1 to n with no repeats'
+  # Column uniqueness
+  col_all_diff:
+    formula: And([Distinct([cell[(num_to_key[r], num_to_key[c])] for r in idx]) for c in idx])
+    desc: 'Each column contains numbers 1 to n with no repeats'
+  # Standardization to remove symmetry: fix first row and first column
+  canon_row1:
+    formula: And([cell[(num_to_key[1], num_to_key[c])] == c for c in idx])
+    desc: 'Standardization the first row is 1 to n in order'
+  canon_col1:
+    formula: And([cell[(num_to_key[r], num_to_key[1])] == r for r in idx])
+    desc: 'Standardization the first column is 1 to n in order'
+
+# ------------------------------
+# Post-generation: extract a solution, build randomized rule pack, then lock it in
+# ------------------------------
+post_generation:
+  post_gen_vars:
+    # Extract the solved standardized grid from one solution _sol
+    grid: "[[get_value(_sol, cell[(num_to_key[r], num_to_key[c])]) for c in idx] for r in idx]"
+    rp: "build_rule_pack(grid, n, g_min, g_max, ineq_min, ineq_max)"
+    giv_r: "[x[0] for x in rp['givens']]"
+    giv_c: "[x[1] for x in rp['givens']]"
+    giv_v: "[x[2] for x in rp['givens']]"
+    ineqs: "rp['ineqs']"
+    diag_main: "rp['diag_main']"
+    diag_anti: "rp['diag_anti']"
+    row_sums: "rp['row_sums']"
+    col_sums: "rp['col_sums']"
+    parity_on: "rp['parity_on']"
+    parity_kind: "rp['parity_kind']"
+    knight_pairs: "rp['knight_pairs']"
+    blocks: "rp['blocks']"
+    ask_r: "rp['ask_rc'][0]"
+    ask_c: "rp['ask_rc'][1]"
+    giv_text: "rp['giv_text']"
+    ineq_text: "rp['ineq_text']"
+    sum_text: "rp['sum_text']"
+    block_text: "rp['block_text']"
+    parity_text: "rp['parity_text']"
+    knight_text: "rp['knight_text']"
+    rule_overview: "rp['rule_overview']"
+  post_gen_conditions:
+    # Fixed givens
+    givens_fix:
+      formula: And([cell[(num_to_key[giv_r[i]], num_to_key[giv_c[i]])] == giv_v[i] for i in range(len(giv_r))])
+      desc: 'Fixed givens are enforced'
+    # Inequality clues (adjacent or arbitrary pairs)
+    ineq_fix:
+      formula: And([cell[(num_to_key[ineqs[i][0]], num_to_key[ineqs[i][1]])] < cell[(num_to_key[ineqs[i][2]], num_to_key[ineqs[i][3]])] if ineqs[i][4] == "<" else cell[(num_to_key[ineqs[i][0]], num_to_key[ineqs[i][1]])] > cell[(num_to_key[ineqs[i][2]], num_to_key[ineqs[i][3]])] for i in range(len(ineqs))])
+      desc: 'All inequality clues are enforced'
+    # Randomized diagonal uniqueness (only applied when selected and compatible)
+    diag_main_rule:
+      formula: Distinct([cell[(num_to_key[i], num_to_key[i])] for i in idx]) if diag_main else True
+      desc: 'Main diagonal uniqueness if this rule is selected'
+    diag_anti_rule:
+      formula: Distinct([cell[(num_to_key[i], num_to_key[n + 1 - i])] for i in idx]) if diag_anti else True
+      desc: 'Anti diagonal uniqueness if this rule is selected'
+    # Row sum constraints
+    row_sum_fix:
+      formula: And([Sum([cell[(num_to_key[row_sums[i][0]], num_to_key[c])] for c in idx]) == row_sums[i][1] for i in range(len(row_sums))])
+      desc: 'Selected row sums are enforced'
+    # Column sum constraints
+    col_sum_fix:
+      formula: And([Sum([cell[(num_to_key[r], num_to_key[col_sums[i][0]])] for r in idx]) == col_sums[i][1] for i in range(len(col_sums))])
+      desc: 'Selected column sums are enforced'
+    # Parity mask rule applied only when compatible and selected
+    parity_fix:
+      formula: (And([ (Or([cell[(num_to_key[r], num_to_key[c])] == ev for ev in evens]) if ((r + c) % 2 == 0) else Or([cell[(num_to_key[r], num_to_key[c])] == od for od in odds])) for r in idx for c in idx]) if parity_kind == "checker" else (And([ (Or([cell[(num_to_key[r], num_to_key[c])] == ev for ev in evens]) if (r % 2 == 0) else Or([cell[(num_to_key[r], num_to_key[c])] == od for od in odds])) for r in idx for c in idx]) if parity_kind == "row" else And([ (Or([cell[(num_to_key[r], num_to_key[c])] == ev for ev in evens]) if (c % 2 == 0) else Or([cell[(num_to_key[r], num_to_key[c])] == od for od in odds])) for r in idx for c in idx]))) if parity_on else True
+      desc: 'Parity mask rule is enforced when present'
+    # Knight move difference constraints (pairs prefiltered to |diff| >= 2)
+    knight_fix:
+      formula: And([If(cell[(num_to_key[knight_pairs[i][0]], num_to_key[knight_pairs[i][1]])] - cell[(num_to_key[knight_pairs[i][2]], num_to_key[knight_pairs[i][3]])] >= 0, cell[(num_to_key[knight_pairs[i][0]], num_to_key[knight_pairs[i][1]])] - cell[(num_to_key[knight_pairs[i][2]], num_to_key[knight_pairs[i][3]])], cell[(num_to_key[knight_pairs[i][2]], num_to_key[knight_pairs[i][3]])] - cell[(num_to_key[knight_pairs[i][0]], num_to_key[knight_pairs[i][1]])]) >= 2 for i in range(len(knight_pairs))]) if len(knight_pairs) > 0 else True
+      desc: 'Selected knight pairs differ by at least 2'
+    # 2x2 block totals
+    block_sum_fix:
+      formula: And([cell[(num_to_key[blocks[i][0]], num_to_key[blocks[i][1]])] + cell[(num_to_key[blocks[i][0]], num_to_key[blocks[i][1] + 1])] + cell[(num_to_key[blocks[i][0] + 1], num_to_key[blocks[i][1]])] + cell[(num_to_key[blocks[i][0] + 1], num_to_key[blocks[i][1] + 1])] == blocks[i][2] for i in range(len(blocks))]) if len(blocks) > 0 else True
+      desc: 'Selected 2x2 block totals are enforced'
+
+# ------------------------------
+# Queries: ask for a single cell value, ensure unique solution
+# ------------------------------
+queries:
+  q1:
+    desc: 'What number is at row {ask_r} column {ask_c}'
+    ans_formula: get_value(_solutions[0], cell[(num_to_key[ask_r], num_to_key[ask_c])])
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ------------------------------
+# Description: final problem statement
+# ------------------------------
+desc: 'Fill a {n} by {n} Latin square using the numbers 1 to n where n equals {n}. Each row and each column contains numbers 1 to n without repeats. The first row is 1 to n in order and the first column is 1 to n in order. Extra rules are {rule_overview}. Givens are {giv_text}. Inequalities are {ineq_text}. Inequality notation example r1 c2<(r3,c4) means the cell at row 1 column 2 is less than the cell at row 3 column 4. Row and column totals are {sum_text}. Fixed 2x2 blocks are {block_text}. Parity rule is {parity_text}. Knight pairs are {knight_text}. All row and column indices are 1 based. Answer format output a single integer for example 3. {q1}'

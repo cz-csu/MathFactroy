@@ -1,0 +1,86 @@
+# =========================
+# 自定义操作符：所有在YAML中用到的函数均在cipher_12_2.py中定义
+# =========================
+custom_operator:
+  pick_redundancy_token: cipher_12_2.py
+  remove_redundant_token: cipher_12_2.py
+  reverse_after_clean: cipher_12_2.py
+  decode_pipeline: cipher_12_2.py
+  encode_pipeline: cipher_12_2.py
+  generate_random_digits: cipher_12_2.py
+  str_len: cipher_12_2.py
+  build_pipeline_desc: cipher_12_2.py
+  is_unique_plaintext: cipher_12_2.py
+
+# =========================
+# 变量定义：随机明文、冗余标记与间隔、噪声级别、掩码参数、管线模板、生成密文与说明文本
+# =========================
+variables:
+  # 冗余插入间隔（越大越难）
+  redundancy_interval:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+  # 明文长度（越长越难）
+  plaintext_len:
+    type: int
+    domain: "[12, 22]"
+    diff_factor: 1
+  # 噪声级别 0 无噪声 1 轻微 2 中等 3 较多（较多更难）
+  noise_level:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 1
+  # 冗余标记是否为数字（True 用0 False 用非数字符号）
+  token_is_digit:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  # 实际使用的冗余标记字符
+  redundancy_token:
+    formula: "pick_redundancy_token(token_is_digit)"
+  # 加密管线模板 0 先逆序后噪声再掩码再插入 1 先噪声后逆序再掩码再插入 2 逆序后仅首尾噪声再掩码再插入
+  rule_template:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 0
+  # 位移掩码参数（越大越难）
+  mask_key:
+    type: int
+    domain: "[1, 7]"
+    diff_factor: 1
+  mask_period:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 1
+  # 随机生成的纯数字明文
+  plaintext:
+    formula: "generate_random_digits(plaintext_len, True)"
+  # 依据规则生成密文（统一在插入冗余前执行位移掩码）
+  ciphertext:
+    formula: "encode_pipeline(plaintext, redundancy_interval, noise_level, redundancy_token, rule_template, mask_key, mask_period)"
+  # 供题面使用的管线说明文本（不含引号）
+  pipeline_text:
+    formula: "build_pipeline_desc(rule_template, redundancy_interval, redundancy_token, mask_key, mask_period)"
+
+# =========================
+# 本题为直接计算类，无需Z3求解
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案（开放题型）
+# =========================
+queries:
+  q1:
+    # 说明答案格式与示例，避免自然语言输出
+    desc: '请按要求删除冗余标记并解密 最终明文为多少 只输出数字串 不含空格与其他符号 示例 12345'
+    ans_formula: 'decode_pipeline(ciphertext, redundancy_interval, redundancy_token, mask_key, mask_period)'
+    ans_text: 'decode_pipeline(ciphertext, redundancy_interval, redundancy_token, mask_key, mask_period)'
+    # 验证一致性 长度与唯一性
+    ans_assertion: 'decode_pipeline(ciphertext, redundancy_interval, redundancy_token, mask_key, mask_period) == plaintext and str_len(decode_pipeline(ciphertext, redundancy_interval, redundancy_token, mask_key, mask_period)) == plaintext_len and is_unique_plaintext(ciphertext, redundancy_interval, redundancy_token, mask_key, mask_period, rule_template)'
+
+# =========================
+# 题面描述（面向玩家，包含所有必要规则，避免显见线索）
+# =========================
+desc: '场景 博物馆藏品标签校验 任务 某标签的密文为 {ciphertext} 冗余标记为 {redundancy_token} 本题采用如下加密方案 {pipeline_text} 解题请严格按以下步骤逆向处理 一 从左到右计数每逢第{redundancy_interval}位若该位为冗余标记则删除该字符 二 删除后仅保留数字字符 三 对得到的数字串按位执行位移解码 规则 令第i位的偏移量等于 i对{mask_period}的余数加上{mask_key} 然后用当前数字减去该偏移并对10取正余数 非数字字符不参与本步骤 四 将解码后的数字串整体逆序 以上处理完成后即为明文 输出格式 数字串 示例 12345 {q1}'

@@ -1,0 +1,126 @@
+# ===============================
+# 医院疫苗试验（U与P混合）生成规范 - 增强线索多样性版（3~4组）
+# 采用直接计算模式(calc_solution: false)，并内置唯一性验证
+# ===============================
+
+# 自定义操作符：全部函数来自 logic_19_1.py
+custom_operator:
+  split_population: logic_19_1.py
+  gen_group_names: logic_19_1.py
+  gen_A_counts: logic_19_1.py
+  gen_B_counts: logic_19_1.py
+  sum_list: logic_19_1.py
+  pick_u_target: logic_19_1.py
+  pick_p_target: logic_19_1.py
+  compute_u_percent_target: logic_19_1.py
+  compute_p_percent_target: logic_19_1.py
+  fmt_percent_bracket: logic_19_1.py
+  fmt_list_bracket: logic_19_1.py
+  build_symbolic_repr_mixed: logic_19_1.py
+  build_A_clues_text: logic_19_1.py
+  build_B_clues_text: logic_19_1.py
+  validate_uniqueness: logic_19_1.py
+
+# ===============================
+# 随机变量定义
+# ===============================
+variables:
+  # 总样本容量 n
+  n:
+    type: int
+    domain: "[80, 160]"
+    diff_factor: 1
+  # 分组数（限定为3~4，避免2组的显见线索）
+  group_num:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  # B 的最低比例阈值（百分数）
+  min_B_ratio:
+    type: int
+    domain: "[60, 95]"
+    diff_factor: -1
+  # 平滑参数 alpha（非负整数），用于 P-Generalization
+  alpha:
+    type: int
+    domain: "[0, 3]"
+  # 组容量列表，长度为 group_num，总和为 n
+  group_sizes:
+    formula: "split_population(n, group_num)"
+  # 组名列表，如 ['G1','G2',...]
+  groups:
+    formula: "gen_group_names(group_num)"
+  # 便于展示的组名字符串（不含引号）
+  groups_str:
+    formula: "', '.join(groups)"
+  # 便于展示的容量字符串（不含括号与引号）
+  group_sizes_str:
+    formula: "', '.join([str(x) for x in group_sizes])"
+  # 各组的 A 计数列表（隐藏于题面，由线索可唯一推出）
+  A_counts_by_group:
+    formula: "gen_A_counts(group_sizes)"
+  # 各组的 B 计数列表（满足整体比例阈值）
+  B_counts_by_group:
+    formula: "gen_B_counts(group_sizes, min_B_ratio)"
+  # 总计数 A_count 与 B_count
+  A_count:
+    formula: "sum_list(A_counts_by_group)"
+  B_count:
+    formula: "sum_list(B_counts_by_group)"
+  # 针对题面展示生成A与B的线索文本（多模板表述，避免显见感）
+  clues_A_text:
+    formula: "build_A_clues_text(groups, group_sizes, A_counts_by_group)"
+  clues_B_text:
+    formula: "build_B_clues_text(groups, group_sizes, B_counts_by_group)"
+  # 本题随机规则：U 与 P 的目标对象标签（'A' 或 'B'）
+  u_target_label:
+    formula: "pick_u_target()"
+  p_target_label:
+    formula: "pick_p_target(u_target_label)"
+
+# 直接计算模式：不使用 Z3
+calc_solution: false
+
+# ===============================
+# 问题与答案
+# ===============================
+queries:
+  # 问题A：推回各组具备A的计数，答案为 [[x1,x2,...]]
+  qA:
+    desc: '请根据题面关于性质A的线索，给出从{groups_str}依次对应各组具备A的人数 输出格式为 [[x1,x2,...]] 数字之间用半角逗号连接 不要出现空格 示例 [[31,27,22]] 或 [[28,29,30,31]]'
+    ans_formula: 'fmt_list_bracket(A_counts_by_group)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_uniqueness(n, group_sizes, A_counts_by_group, B_counts_by_group, alpha, min_B_ratio)'
+
+  # 问题B：推回各组具备B的计数，答案为 [[y1,y2,...]]
+  qB:
+    desc: '请根据题面关于性质B的线索，给出从{groups_str}依次对应各组具备B的人数 输出格式为 [[y1,y2,...]] 数字之间用半角逗号连接 不要出现空格 示例 [[35,33,34]] 或 [[28,29,30,31]]'
+    ans_formula: 'fmt_list_bracket(B_counts_by_group)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_uniqueness(n, group_sizes, A_counts_by_group, B_counts_by_group, alpha, min_B_ratio)'
+
+  # 问题1：U-Generalization 对随机目标的比例估计
+  q1:
+    desc: '按U Generalization估计P中具备{u_target_label}的比例 若样本人人具备则输出[[100%]] 否则输出样本比例向下取整的百分数 输出格式为 [[number%]] 示例 [[100%]] 或 [[87%]]'
+    ans_formula: 'compute_u_percent_target(A_count, B_count, n, u_target_label)'
+    ans_text: 'fmt_percent_bracket(_ans)'
+    ans_assertion: 'validate_uniqueness(n, group_sizes, A_counts_by_group, B_counts_by_group, alpha, min_B_ratio)'
+
+  # 问题2：P-Generalization 对随机目标的比例估计（带平滑参数）
+  q2:
+    desc: '按P Generalization估计P中具备{p_target_label}的比例 使用平滑参数a等于{alpha} 记C为样本中具备{p_target_label}的计数 估计公式为 floor((C加a)乘一百再除以(n加2a)) 输出格式为 [[number%]] 示例 [[80%]]'
+    ans_formula: 'compute_p_percent_target(A_count, B_count, n, alpha, p_target_label)'
+    ans_text: 'fmt_percent_bracket(_ans)'
+    ans_assertion: 'validate_uniqueness(n, group_sizes, A_counts_by_group, B_counts_by_group, alpha, min_B_ratio)'
+
+  # 问题3：固定格式的符号化表示（ASCII）
+  q3:
+    desc: '给出对应符号化表示 输出格式为 [[IfU(U_target,n),then forall x in P,U_target(x)]]====[[IfP(P_target,C,n,a等于alpha),then Pr(P_target) approx (C加a)/(n加2a)]] 其中U_target与P_target分别对应{u_target_label}与{p_target_label} C为第二问中的计数 示例 [[IfU(A,120),then forall x in P,A(x)]]====[[IfP(B,96,120,a等于2),then Pr(B) approx 98/124]]'
+    ans_formula: 'build_symbolic_repr_mixed(n, A_count, B_count, alpha, u_target_label, p_target_label)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_uniqueness(n, group_sizes, A_counts_by_group, B_counts_by_group, alpha, min_B_ratio)'
+
+# ===============================
+# 描述文本
+# ===============================
+desc: '医院疫苗试验 U与P混合 高阶线索版 场景 从某医院内科人群P中随机抽取n等于{n}名医护 将样本划分为{group_num}个小组 组名依次为{groups_str} 各组容量依次为{group_sizes_str} 记录每位受试者是否具备两种性质A与B 性质A可理解为有效免疫反应 性质B可理解为无明显不良反应 为避免显见线索 本题不给出各组的具体计数 而是给出两组独立的代数化线索 线索采用相邻组合计与总体合计或相邻差额的方式从而可唯一推出每组具备A与具备B的人数\n\n线索组一 A\n{clues_A_text}\n\n线索组二 B\n{clues_B_text}\n\n外推规则说明 U Generalization 若样本人人具备某性质则认为P中该性质的比例为百分之百 否则输出样本比例向下取整的百分数 P Generalization 设平滑参数a为非负整数 记C为样本中具备该性质的计数 估计公式为 floor((C加a)乘一百再除以(n加2a))\n\n答案格式要求\n问题A 请输出各组具备A的人数 列表格式为 [[x1,x2,...]] 数字之间用半角逗号连接 不要留空格 示例 [[31,27,22]] 或 [[28,29,30,31]]\n问题B 请输出各组具备B的人数 列表格式为 [[y1,y2,...]] 示例 [[35,33,34]] 或 [[28,29,30,31]]\n问题1 与 问题2 按比例输出 [[number%]] 示例 [[100%]] 或 [[87%]]\n问题3 按固定格式输出 示例 [[IfU(A,120),then forall x in P,A(x)]]====[[IfP(B,96,120,a等于2),then Pr(B) approx 98/124]]\n{qA}\n{qB}\n{q1}\n{q2}\n{q3}\n'

@@ -1,0 +1,233 @@
+# ============================================================
+# 自定义操作符：引用外部Python文件中的函数（全部在 cipher_2_3.py 中定义）
+# ============================================================
+custom_operator:
+  encrypt_text: cipher_2_3.py
+  decrypt_text: cipher_2_3.py
+  decrypt_with_table: cipher_2_3.py
+  gen_plaintext_len: cipher_2_3.py
+  text_to_codes: cipher_2_3.py
+  codes_to_text: cipher_2_3.py
+  shift_codes: cipher_2_3.py
+  encrypt_pipeline: cipher_2_3.py
+  random_invertible_matrix: cipher_2_3.py
+  mat_vec_mul: cipher_2_3.py
+  make_range: cipher_2_3.py
+  pick_length: cipher_2_3.py
+  gen_substitution_table: cipher_2_3.py
+  encrypt_with_table: cipher_2_3.py
+  format_mapping: cipher_2_3.py
+  pick_eq_rows: cipher_2_3.py
+  format_linear_system_subset: cipher_2_3.py
+  pick_pair_count: cipher_2_3.py
+  pick_triple_count: cipher_2_3.py
+  pick_diff_count: cipher_2_3.py
+  build_pair_sums: cipher_2_3.py
+  build_triple_sums: cipher_2_3.py
+  build_diffs: cipher_2_3.py
+  format_pair_constraints: cipher_2_3.py
+  format_triple_constraints: cipher_2_3.py
+  format_diff_constraints: cipher_2_3.py
+  pick_weighted_count: cipher_2_3.py
+  build_weighted_checks: cipher_2_3.py
+  lengths_of_weighted: cipher_2_3.py
+  format_weighted_checks: cipher_2_3.py
+  pick_block_count: cipher_2_3.py
+  build_block_sums: cipher_2_3.py
+  format_block_constraints: cipher_2_3.py
+
+# ============================================================
+# 变量区：长度、密钥、明文、线性约束、替换表、密文与移位后编码
+# ============================================================
+variables:
+  len_min:
+    type: int
+    domain: "[8, 10]"
+    diff_factor: 1
+  len_max:
+    type: int
+    domain: "[len_min + 1, len_min + 4]"
+    diff_factor: 1
+  n:
+    formula: pick_length(len_min, len_max)
+    diff_factor: 1
+  positions:
+    formula: make_range(n)
+    diff_factor: 0
+  k:
+    type: int
+    domain: "[1, 25]"
+    diff_factor: 1
+  plaintext:
+    formula: gen_plaintext_len(n)
+    diff_factor: 1
+  pt_codes:
+    formula: text_to_codes(plaintext)
+    diff_factor: 0
+  A:
+    formula: random_invertible_matrix(n, 1, 5)
+    diff_factor: 1
+  b:
+    formula: mat_vec_mul(A, pt_codes)
+    diff_factor: 0
+
+  # 置换表、密文与由密文反推的 y
+  randomize_flag:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 0
+  subst_table:
+    formula: gen_substitution_table(randomize_flag)
+    diff_factor: 1
+  ciphertext:
+    formula: encrypt_with_table(plaintext, k, subst_table)
+    diff_factor: 1
+  y_text:
+    formula: decrypt_with_table(ciphertext, subst_table)
+    diff_factor: 0
+  y_codes:
+    formula: text_to_codes(y_text)
+    diff_factor: 0
+  y_codes_str:
+    formula: "'[' + ', '.join([str(v) for v in y_codes]) + ']'"
+    diff_factor: 0
+  mapping_desc:
+    formula: format_mapping(subst_table)
+    diff_factor: 0
+
+  # 线性方程选取与描述（不满秩）
+  lin_rows:
+    formula: pick_eq_rows(n)
+    diff_factor: 1
+  lin_desc:
+    formula: format_linear_system_subset(A, b, lin_rows)
+    diff_factor: 0
+
+  # 额外和/差/三元和约束数量与内容
+  pair_count:
+    formula: pick_pair_count(n)
+    diff_factor: 1
+  triple_count:
+    formula: pick_triple_count(n)
+    diff_factor: 1
+  diff_count:
+    formula: pick_diff_count(n)
+    diff_factor: 1
+  pair_constraints:
+    formula: build_pair_sums(pt_codes, pair_count)
+    diff_factor: 0
+  triple_constraints:
+    formula: build_triple_sums(pt_codes, triple_count)
+    diff_factor: 0
+  diff_constraints:
+    formula: build_diffs(pt_codes, diff_count)
+    diff_factor: 0
+  pair_desc:
+    formula: format_pair_constraints(pair_constraints)
+    diff_factor: 0
+  triple_desc:
+    formula: format_triple_constraints(triple_constraints)
+    diff_factor: 0
+  diff_desc:
+    formula: format_diff_constraints(diff_constraints)
+    diff_factor: 0
+
+  # 权重和与区块和约束
+  weighted_count:
+    formula: pick_weighted_count(n)
+    diff_factor: 1
+  weighted_constraints:
+    formula: build_weighted_checks(pt_codes, weighted_count)
+    diff_factor: 0
+  weighted_lengths:
+    formula: lengths_of_weighted(weighted_constraints)
+    diff_factor: 0
+  weighted_desc:
+    formula: format_weighted_checks(weighted_constraints)
+    diff_factor: 0
+
+  block_count:
+    formula: pick_block_count(n)
+    diff_factor: 1
+  block_constraints:
+    formula: build_block_sums(pt_codes, block_count)
+    diff_factor: 0
+  block_desc:
+    formula: format_block_constraints(block_constraints)
+    diff_factor: 0
+
+# ============================================================
+# 符号区：未知量（明文编码 x、回绕参数 m、移位密钥 k_s）
+# ============================================================
+symbols:
+  x:
+    source:
+    - positions
+    type: int
+    desc: '位置{_positions}的字母编码值'
+  mwrap:
+    source:
+    - positions
+    type: int
+    desc: '位置{_positions}的回绕参数'
+  k_s:
+    source:
+    - "[0]"
+    type: int
+    desc: '移位密钥'
+
+# ============================================================
+# 约束区：边界、移位关系、随机线性线索（行选取 + 和/差/三元和 + 权重和 + 区块和）
+# ============================================================
+conditions:
+  x_bounds:
+    formula: And([And(x[p] >= 0, x[p] <= 25) for p in positions])
+    desc: '所有位置的编码取值在0到25之间'
+  m_bounds:
+    formula: And([Or(mwrap[p] == 0, mwrap[p] == 1) for p in positions])
+    desc: '所有位置的回绕参数为0或1'
+  k_bounds:
+    formula: And(k_s[0] >= 1, k_s[0] <= 25)
+    desc: '移位密钥为1到25之间的整数'
+  shift_relation:
+    formula: And([y_codes[i] + 26 * mwrap[positions[i]] == x[positions[i]] + k_s[0] for i in range(n)])
+    desc: '移位后的编码与明文编码满足 y[i] + 26·m[i] = x[i] + k'
+  linear_rows_cond:
+    formula: And([Sum([A[r][j] * x[positions[j]] for j in range(n)]) == b[r] for r in lin_rows])
+    desc: '明文编码满足所给线性等式组的若干行'
+  pair_sum_cond:
+    formula: And([x[positions[p[0]]] + x[positions[p[1]]] == p[2] for p in pair_constraints])
+    desc: '部分位置编码的两两和为给定值'
+  triple_sum_cond:
+    formula: And([x[positions[t[0]]] + x[positions[t[1]]] + x[positions[t[2]]] == t[3] for t in triple_constraints])
+    desc: '部分位置编码的三元和为给定值'
+  diff_cond:
+    formula: And([x[positions[d[0]]] - x[positions[d[1]]] == d[2] for d in diff_constraints])
+    desc: '部分位置编码的差值为给定值'
+  weighted_sum_cond:
+    formula: And([Sum([weighted_constraints[t][1][j] * x[positions[weighted_constraints[t][0][j]]] for j in range(weighted_lengths[t])]) == weighted_constraints[t][2] for t in range(weighted_count)])
+    desc: '若干加权和约束成立'
+  block_sum_cond:
+    formula: And([Sum([x[positions[block_constraints[t][0] + j]] for j in range(block_constraints[t][1])]) == block_constraints[t][2] for t in range(block_count)])
+    desc: '若干连续区块的编码和为给定值'
+
+# ============================================================
+# 求解开关：需要Z3求解以保证唯一解
+# ============================================================
+calc_solution: true
+max_solution: 6000
+
+# ============================================================
+# 提问区：单问——明文与密钥（答案直接为固定格式字符串）
+# ============================================================
+queries:
+  q_all:
+    desc: '请同时给出原始明文与移位密钥，答案格式为双方括号包裹的 明文|密钥 ，例如 [[ABCDEF|7]]'
+    ans_formula: "'[[' + codes_to_text([get_value(_solutions[0], x[positions[i]]) for i in range(n)]) + '|' + str(get_value(_solutions[0], k_s[0])) + ']]'"
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# ============================================================
+# 描述区：题面文本（替换表 + 密文 + 反替换后的移位串与编码 + 线性线索组合）
+# ============================================================
+desc: '某加密系统对大写明文先整体向后移位k位，再按一张一一对应的替换表将A到Z替换为符号。下述替换表用于本题：{mapping_desc}。\n现给出密文：{ciphertext}。按替换表反替换得到的移位后字符串为{y_text}，其字母编码依次为{y_codes_str}。\n设原始明文长度为{n}，用x1到x{n}表示每个位置的字母编码值（A为0到Z为25）。其中 y[i] 表示上述移位后字符串的第i个字母编码（i取值为1到{n}）。它们满足如下线性线索：\n1 选取的线性等式组行如下（各行等式独立成立）：{lin_desc}\n2 此外，移位与回绕满足 y[i] + 26·m[i] = x[i] + k（每个m[i]取0或1，k为1到25的整数，编码取值范围为0到25）。\n3 若干额外线性关系（若无则显示为无）：\n   3.1 两两和约束：{pair_desc}\n   3.2 三元和约束：{triple_desc}\n   3.3 差值约束：{diff_desc}\n   3.4 加权和约束：{weighted_desc}\n   3.5 连续区块和约束：{block_desc}\n请解出原始明文与移位密钥。作答格式：[[明文|密钥]]，例如 [[ABCDEF|7]]。\n{q_all}'

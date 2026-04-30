@@ -1,0 +1,112 @@
+# 自定义操作符：外部Python文件 cipher_23_0.py 中的函数
+custom_operator:
+  gen_rsa_params: cipher_23_0.py
+  random_uppercase: cipher_23_0.py
+  gen_rules_layered: cipher_23_0.py
+  encrypt_text_layered: cipher_23_0.py
+  decrypt_text_layered: cipher_23_0.py
+  check_roundtrip_layered: cipher_23_0.py
+  randint_180_500: cipher_23_0.py
+  build_permutation: cipher_23_0.py
+  ensure_unique_solution: cipher_23_0.py
+  get_list_len: cipher_23_0.py
+  get_str_len: cipher_23_0.py
+  check_perm_seq: cipher_23_0.py
+  list_to_csv: cipher_23_0.py
+
+# 变量定义：参数随机化与规则随机化
+variables:
+  # n 的下界与上界，由 randint_180_500 生成跨度，确保 n > 255
+  n_min:
+    type: int
+    domain: '[320, 520]'
+  n_max:
+    formula: 'n_min + randint_180_500()'
+  # 生成RSA参数
+  rsa_dict:
+    formula: 'gen_rsa_params(n_min, n_max)'
+  e:
+    formula: 'rsa_dict["e"]'
+  d:
+    formula: 'rsa_dict["d"]'
+  n:
+    formula: 'rsa_dict["n"]'
+
+  # 明文长度与第一问明文
+  text_len:
+    type: int
+    domain: '[6, 14]'
+    diff_factor: 1
+  plaintext:
+    formula: 'random_uppercase(text_len)'
+
+  # 两把平移密钥 k1 与 k2
+  k1:
+    type: int
+    domain: '[1, 25]'
+    diff_factor: 1
+  k2:
+    type: int
+    domain: '[1, 25]'
+    diff_factor: 1
+
+  # 随机生成的双层规则集与可读描述
+  rules:
+    formula: 'gen_rules_layered(text_len)'
+  rules_text:
+    formula: 'rules["text"]'
+
+  # 第一问的密文列表与长度及紧凑展示
+  ciphertext_list:
+    formula: 'encrypt_text_layered(plaintext, k1, k2, e, n, rules)'
+  ct_len:
+    formula: 'get_list_len(ciphertext_list)'
+    diff_factor: 1
+  ciphertext_csv:
+    formula: 'list_to_csv(ciphertext_list)'
+
+  # 第二问使用的独立样本：与第一问长度一致但不同的明文及其密文
+  alt_plaintext:
+    formula: 'random_uppercase(text_len)'
+  alt_ciphertext_list:
+    formula: 'encrypt_text_layered(alt_plaintext, k1, k2, e, n, rules)'
+  alt_ct_len:
+    formula: 'get_list_len(alt_ciphertext_list)'
+  alt_ciphertext_csv:
+    formula: 'list_to_csv(alt_ciphertext_list)'
+
+  # 一致性与唯一性校验（增强边界样例测试）
+  roundtrip_ok:
+    formula: 'check_roundtrip_layered(plaintext, k1, k2, e, d, n, rules)'
+  unique_ok:
+    formula: 'ensure_unique_solution(text_len, e, d, n, k1, k2, rules)'
+
+  # 题面演示用示例：对单个字母A的密文示例
+  demo_ct_A:
+    formula: 'encrypt_text_layered("A", k1, k2, e, n, rules)[0]'
+
+# 直接计算模式：不使用Z3，所有计算由自定义函数完成
+calc_solution: false
+
+# 查询：三个开放题，答案严格格式化
+queries:
+  q1:
+    desc: '1 请依据题目给定的双层加密流程对明文 {plaintext} 进行加密 第一层使用密钥 k1 第二层使用密钥 k2 输出为双方括号包裹的逗号分隔整数列表 如 [[1,2,3]] 仅输出该格式'
+    ans_formula: 'encrypt_text_layered(plaintext, k1, k2, e, n, rules)'
+    ans_text: "'[[' + list_to_csv(_ans) + ']]'"
+    ans_assertion: 'roundtrip_ok and unique_ok and get_list_len(_ans) == text_len and ct_len == text_len'
+
+  q2:
+    desc: '2 请依据题目给定的双层解密流程对密文序列 [{alt_ciphertext_csv}] 进行解密 第二层的逆过程使用密钥 k2 第一层的逆过程使用密钥 k1 输出为双方括号包裹的仅由大写字母组成的字符串 如 [[ABC]] 仅输出该格式'
+    ans_formula: 'decrypt_text_layered(alt_ciphertext_list, k1, k2, d, n, rules)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: '_ans == alt_plaintext and unique_ok and get_str_len(_ans) == text_len and alt_ct_len == text_len'
+
+  q3:
+    desc: '3 按照题面给出的置换公式 令 L 等于明文长度 对每个原位置 i 计算新位置 j 等于 s1 乘以 (i 加 索引基) 加 s0 再对 L 取模 索引基数值与 s1 s0 见题面中的置换参数 输出长度为 L 的置换序列 即依次给出每个 i 对应的 j 输出为双方括号包裹的逗号分隔整数列表 如 [[2,0,1]] 仅输出该格式'
+    ans_formula: 'build_permutation(text_len, rules)'
+    ans_text: "'[[' + list_to_csv(_ans) + ']]'"
+    ans_assertion: 'unique_ok and check_perm_seq(_ans, text_len)'
+
+# 题目整体描述（无英文引号，换行使用 \n）
+desc: '你是一名密码分析员 现有一套双层可逆加密体系 请严格按步骤执行 除RSA幂取模外其余计算均在模二百五十六下进行 RSA幂取模在模 n 两层之间包含一个长度相关的可逆位置置换 具体规则如下\n{rules_text}\n解密流程为上述过程的逆过程 即先对每个密文分量计算 v2 等于 pow c d n 然后按第二层的逆过程使用密钥 k2 依次消去常量叠加与位置掩码与平移 接着对置换执行逆置换 最后按第一层的逆过程使用密钥 k1 依次消去相应变换 恢复得到原始大写字母\n本题参数如下 e 为 {e} d 为 {d} n 为 {n} k1 为 {k1} k2 为 {k2} 明文长度为 {text_len}\n答案格式要求\n一 对明文加密的答案须输出双方括号包裹的逗号分隔整数列表 例如 [[1,2,3]]\n二 对密文解密的答案须输出双方括号包裹的仅由大写字母组成的字符串 例如 [[ABC]]\n三 对置换序列的答案须输出双方括号包裹的逗号分隔整数列表 例如 [[2,0,1]]\n演示示例 对单个字母A按本题参数加密的输出形如 [[{demo_ct_A}]] 示例仅用于说明格式 不代表题目答案\n{q1}\n{q2}\n{q3}'

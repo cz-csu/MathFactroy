@@ -1,0 +1,95 @@
+# 自定义操作函数：全部在 cipher_16_3.py 中实现
+custom_operator:
+  encrypt_zigzag_general: cipher_16_3.py
+  decrypt_zigzag_general: cipher_16_3.py
+  wrap_double_square_brackets: cipher_16_3.py
+  gen_plaintext: cipher_16_3.py
+  verify_cipher_pair_general: cipher_16_3.py
+  pick_marker: cipher_16_3.py
+  rand_bool: cipher_16_3.py
+  pick_from_list: cipher_16_3.py
+  build_rule_summary: cipher_16_3.py
+  verify_uniqueness_fast: cipher_16_3.py
+
+# 变量定义：参数化加密规则与明文
+variables:
+  # 行数在4至7之间，避免对称边界引发歧义
+  lines_num:
+    type: int
+    domain: "[4, 7]"
+    diff_factor: 1
+  # 明文长度下界
+  min_len:
+    type: int
+    domain: "[18, 28]"
+    diff_factor: 1
+  # 明文长度上界，依赖下界
+  max_len:
+    type: int
+    domain: "[min_len + 6, min_len + 20]"
+    diff_factor: 1
+  # 实际明文长度
+  p_len:
+    type: int
+    domain: "[min_len, max_len]"
+    diff_factor: 1
+  # 随机明文（A-Z），不含特殊字符
+  plaintext:
+    formula: gen_plaintext(p_len)
+  # 首列填充方向：down或up
+  start_dir:
+    formula: pick_from_list(['down', 'up'])
+  # 上行列的标记追加位置：top或bottom
+  up_marker_row:
+    formula: pick_from_list(['top', 'bottom'])
+  # 下行列的标记追加位置：top或bottom
+  down_marker_row:
+    formula: pick_from_list(['top', 'bottom'])
+  # 行分配顺序的随机化
+  up_reverse:
+    formula: rand_bool(0.5)
+  down_reverse:
+    formula: rand_bool(0.5)
+  # 行拼接顺序：normal或outer_in
+  concat_mode:
+    formula: pick_from_list(['normal', 'outer_in'])
+  # 四个互不相同的标记字符
+  end_marker:
+    formula: pick_marker([])
+  up_marker:
+    formula: pick_marker([end_marker])
+  down_marker:
+    formula: pick_marker([end_marker, up_marker])
+  head_marker:
+    formula: pick_marker([end_marker, up_marker, down_marker])
+  # 首列前置标记所在行：top或bottom
+  head_marker_row:
+    formula: pick_from_list(['top', 'bottom'])
+  # 加密得到的密文
+  ciphertext:
+    formula: encrypt_zigzag_general(plaintext, lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode)
+  # 规则摘要文本：用于题面说明
+  rule_summary:
+    formula: build_rule_summary(lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode)
+  # 唯一解快速验证标志（密文碰撞检验）
+  unique_ok:
+    formula: verify_uniqueness_fast(plaintext, ciphertext, lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode)
+
+# 直接计算模式：全部逻辑由自定义Python函数完成
+calc_solution: false
+
+# 问题与答案生成：统一答案格式[[...]]并提供示例
+queries:
+  q_encrypt:
+    desc: '1: 根据如下交替之字形加密规则生成密文并用双中括号包裹输出，示例：[[ABCDEF]]。{rule_summary} 明文为：{plaintext} 请按上述规则生成密文，并用双中括号包裹。'
+    ans_formula: wrap_double_square_brackets(encrypt_zigzag_general(plaintext, lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode))
+    ans_text: _ans
+    ans_assertion: 'verify_cipher_pair_general(plaintext, encrypt_zigzag_general(plaintext, lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode), lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode) and unique_ok'
+  q_decrypt:
+    desc: '2: 已知密文按上述交替之字形加密规则生成，密文为：{ciphertext} 请将其解密得到明文，并以双中括号包裹输出，示例：[[ABCDEF]]。'
+    ans_formula: wrap_double_square_brackets(decrypt_zigzag_general(ciphertext, lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode))
+    ans_text: _ans
+    ans_assertion: 'verify_cipher_pair_general(decrypt_zigzag_general(ciphertext, lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode), ciphertext, lines_num, start_dir, up_marker, down_marker, end_marker, up_marker_row, down_marker_row, up_reverse, down_reverse, head_marker, head_marker_row, concat_mode) and unique_ok'
+
+# 整体题面描述：叙述规则与统一答案格式要求，避免显见线索
+desc: '给定一种交替之字形加密方法，其具体规则如下：{rule_summary} 请完成以下两问并严格使用双中括号输出答案，示例：[[ABCDEF]]。\n{q_encrypt}\n{q_decrypt}'

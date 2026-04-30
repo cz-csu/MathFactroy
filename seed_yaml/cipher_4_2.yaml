@@ -1,0 +1,108 @@
+# 自定义操作符：所有在 YAML 中调用的函数，需要在 cipher_4_2.py 中定义
+custom_operator:
+  generate_keyword: cipher_4_2.py
+  build_polybius_table: cipher_4_2.py
+  choose_primary_axis: cipher_4_2.py
+  choose_trigger_timing: cipher_4_2.py
+  random_cond_set: cipher_4_2.py
+  random_edge_cond_set: cipher_4_2.py
+  format_cond_desc: cipher_4_2.py
+  format_edge_cond_desc: cipher_4_2.py
+  get_primary_shift: cipher_4_2.py
+  get_secondary_shift: cipher_4_2.py
+  axis_label: cipher_4_2.py
+  axis_other_label: cipher_4_2.py
+  choose_edge_mode: cipher_4_2.py
+  edge_mode_label: cipher_4_2.py
+  generate_chunks: cipher_4_2.py
+  random_marker: cipher_4_2.py
+  encode_message: cipher_4_2.py
+  decode_message: cipher_4_2.py
+  uniqueness_check: cipher_4_2.py
+  parse_pairs: cipher_4_2.py
+  count_pairs: cipher_4_2.py
+
+# 变量定义：参数化所有可变要素，确保题面与内部一致
+variables:
+  # 明文块数，影响题目长度与难度
+  chunk_num:
+    type: int
+    domain: '[2, 4]'
+    diff_factor: 1
+  # 随机关键字，用于构造方阵
+  keyword:
+    formula: 'generate_keyword()'
+  # 基于关键字构造 5×5 方阵（I/J 合并）
+  table:
+    formula: 'build_polybius_table(keyword)'
+  # 主轴选择 row 或 col
+  primary_axis:
+    formula: 'choose_primary_axis()'
+  # 触发时机 before 或 after
+  trigger_timing:
+    formula: 'choose_trigger_timing()'
+  # 行位移
+  row_shift:
+    type: int
+    domain: '[1, 4]'
+    diff_factor: 1
+  # 列位移
+  col_shift:
+    type: int
+    domain: '[1, 4]'
+    diff_factor: 1
+  # 主触发集合以及其描述字符串
+  cond_set:
+    formula: 'random_cond_set()'
+  cond_desc:
+    formula: 'format_cond_desc(cond_set, primary_axis, trigger_timing)'
+  # 边界模式与边界条件集合及位移
+  edge_mode:
+    formula: 'choose_edge_mode()'
+  edge_mode_cn:
+    formula: 'edge_mode_label(edge_mode)'
+  edge_shift:
+    type: int
+    domain: '[1, 4]'
+    diff_factor: 1
+  edge_cond_set:
+    formula: 'random_edge_cond_set()'
+  edge_cond_desc:
+    formula: 'format_edge_cond_desc(edge_cond_set)'
+  # 主轴与次轴中文名
+  axis_cn_primary:
+    formula: 'axis_label(primary_axis)'
+  axis_cn_secondary:
+    formula: 'axis_other_label(primary_axis)'
+  # 主轴与次轴实际使用的位移值
+  primary_shift_val:
+    formula: 'get_primary_shift(primary_axis, row_shift, col_shift)'
+  secondary_shift_val:
+    formula: 'get_secondary_shift(primary_axis, row_shift, col_shift)'
+  # 分隔符坐标对（与正常 1..5 区间区分）
+  marker_pair:
+    formula: 'random_marker()'
+  # 明文块（列表，每块为大写字符串）
+  plaintext_chunks:
+    formula: 'generate_chunks(chunk_num, table)'
+  # 密文（按扩展规则编码生成）
+  ciphertext:
+    formula: 'encode_message(plaintext_chunks, table, row_shift, col_shift, marker_pair, cond_set, primary_axis, trigger_timing, edge_shift, edge_cond_set, edge_mode)'
+  # 数对数量（难度衡量参考）
+  pair_num:
+    formula: 'count_pairs(ciphertext)'
+    diff_factor: 1
+
+# 本题为纯计算解码类，无需符号与约束，关闭求解器
+calc_solution: false
+
+# 问题与答案：输出双层方括号列表
+queries:
+  q1:
+    desc: '输出解密结果 答案需为双层方括号列表 示例 [[ABC], [DEF]]'
+    ans_formula: 'decode_message(ciphertext, table, row_shift, col_shift, marker_pair, cond_set, primary_axis, trigger_timing, edge_shift, edge_cond_set, edge_mode)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'uniqueness_check(ciphertext, table, row_shift, col_shift, marker_pair, cond_set, primary_axis, trigger_timing, edge_shift, edge_cond_set, edge_mode)'
+
+# 描述模板：给出环境、完整规则与任务说明
+desc: '场景 遥测数据解码 使用关键字 {keyword} 构造五乘五字母方阵 I 与 J 合并 方阵构造规则 先将关键字去重保序 再按字母顺序从 A 到 Z 去除 J 补齐剩余字母 将得到的二十五字母序列按行优先填入方阵 若遇到输入字母 J 视为 I 数字对的第一位为行号第二位为列号 编码规则 每个字母先映射为行列数字范围一到五 然后进行三步变换 顺序固定为 第一步对主轴整体平移 主轴为 {axis_cn_primary} 主轴加上 {primary_shift_val} 后回到一到五范围 第二步根据触发条件对次轴选择性平移 次轴为 {axis_cn_secondary} 触发条件 {cond_desc} 若条件满足 则将次轴加上 {secondary_shift_val} 后回到一到五范围 否则保持不变 第三步边界额外平移 仅作用于每个分块的{edge_mode_cn} 边界条件基于主轴原值 其值属于 {edge_cond_desc} 时 将次轴再额外加上 {edge_shift} 后回到一到五范围 否则保持不变 分块之间使用分隔符数对 {marker_pair} 分隔符不参与任何变换 输出答案格式需为双层方括号列表 示例 [[ABC], [DEF]] 现在给出的密文为 {ciphertext} 请解码得到所有分块的字母串 {q1}'

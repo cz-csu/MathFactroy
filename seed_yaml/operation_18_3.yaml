@@ -1,0 +1,125 @@
+# -----------------------
+# 自定义操作符：均在 operation_18_3.py 中定义
+# -----------------------
+custom_operator:
+  get_units: operation_18_3.py
+  get_quadratic_residues: operation_18_3.py
+  get_cubic_residues: operation_18_3.py
+  get_zero_divisors: operation_18_3.py
+  get_non_units: operation_18_3.py
+  get_quadratic_non_residues: operation_18_3.py
+  apply_set_def: operation_18_3.py
+  sym_diff: operation_18_3.py
+  apply_op: operation_18_3.py
+  list_to_str: operation_18_3.py
+  list_to_bracketed_str: operation_18_3.py
+  list_len: operation_18_3.py
+  list_min: operation_18_3.py
+  pick_def_pair: operation_18_3.py
+  pair_first: operation_18_3.py
+  pair_second: operation_18_3.py
+  pick_op: operation_18_3.py
+  pick_op_safe: operation_18_3.py
+  pick_filter: operation_18_3.py
+  pick_filter_safe: operation_18_3.py
+  pick_map: operation_18_3.py
+  pick_map_by_filter: operation_18_3.py
+  op_symbol: operation_18_3.py
+  op_human_desc: operation_18_3.py
+  get_op_expr: operation_18_3.py
+  validate_instance_general: operation_18_3.py
+  validate_instance_advanced: operation_18_3.py
+  ensure_unique_solution: operation_18_3.py
+  filter_set: operation_18_3.py
+  map_set: operation_18_3.py
+  get_k_smallest_unit_gt1: operation_18_3.py
+  get_second_smallest_unit_gt1: operation_18_3.py
+  filter_human_desc: operation_18_3.py
+  map_human_desc: operation_18_3.py
+  fmt_expr_pipeline: operation_18_3.py
+  compute_final_set: operation_18_3.py
+  count_final: operation_18_3.py
+  pick_n_general: operation_18_3.py
+  pick_n_advanced: operation_18_3.py
+  def_human_desc: operation_18_3.py
+
+# -----------------------
+# 随机参数区间与控制项（至少一个变量带 diff_factor）
+# -----------------------
+variables:
+  n_min:
+    type: int
+    domain: '[20, 60]'
+  n_max:
+    type: int
+    domain: '[n_min + 50, n_min + 180]'
+  include_zero:
+    type: bool
+    domain: '[True, False]'
+  def_pair:
+    formula: pick_def_pair()
+  A_def:
+    formula: pair_first(def_pair)
+  B_def:
+    formula: pair_second(def_pair)
+  op_name:
+    formula: pick_op_safe(A_def, B_def)
+  filter_name:
+    formula: pick_filter_safe(A_def, B_def, op_name)
+  map_name:
+    formula: pick_map_by_filter(filter_name)
+  n:
+    formula: pick_n_advanced(n_min, n_max, include_zero, A_def, B_def, op_name, filter_name, map_name)
+    diff_factor: 1
+  A:
+    formula: apply_set_def(A_def, n, include_zero)
+  B:
+    formula: apply_set_def(B_def, n, include_zero)
+  op_symbol_var:
+    formula: op_symbol(op_name)
+  op_desc:
+    formula: op_human_desc(op_name)
+  op_expr:
+    formula: get_op_expr(op_name)
+  A_desc:
+    formula: def_human_desc(A_def, include_zero)
+  B_desc:
+    formula: def_human_desc(B_def, include_zero)
+  filter_desc:
+    formula: filter_human_desc(filter_name, include_zero)
+  map_desc:
+    formula: map_human_desc(map_name)
+  k_val:
+    formula: get_k_smallest_unit_gt1(n)
+  pipeline_desc:
+    formula: fmt_expr_pipeline(op_expr, filter_desc, map_desc, k_val)
+
+# -----------------------
+# 直接计算模式：不使用 Z3
+# -----------------------
+calc_solution: false
+
+# -----------------------
+# 三个小问：最终集合、其基数与其最小元素；确保实例非退化且唯一
+# -----------------------
+queries:
+  q1:
+    desc: '请按格式输出最终集合 S 的结果'
+    ans_formula: 'list_to_bracketed_str(compute_final_set(A, B, n, include_zero, op_name, filter_name, map_name))'
+    ans_text: _ans
+    ans_assertion: 'ensure_unique_solution(n, include_zero, A_def, B_def, op_name, filter_name, map_name)'
+  q2:
+    desc: '请给出最终集合 S 的元素个数'
+    ans_formula: 'count_final(A, B, n, include_zero, op_name, filter_name, map_name)'
+    ans_text: _ans
+    ans_assertion: 'ensure_unique_solution(n, include_zero, A_def, B_def, op_name, filter_name, map_name)'
+  q3:
+    desc: '请给出最终集合 S 中的最小元素'
+    ans_formula: 'list_min(compute_final_set(A, B, n, include_zero, op_name, filter_name, map_name))'
+    ans_text: _ans
+    ans_assertion: 'ensure_unique_solution(n, include_zero, A_def, B_def, op_name, filter_name, map_name)'
+
+# -----------------------
+# 题面描述：给出 n、全集、集合定义、运算语义、筛选与映射步骤及答案格式；保证可解与多步推理
+# -----------------------
+desc: '在模 n 的整数环 Z_n 中，全集为 {{0, 1, ..., n−1}}。定义 A 为 {A_desc}，定义 B 为 {B_desc}。集合运算 {op_expr} 的语义为：{op_desc}。进一步，{pipeline_desc}。请根据定义进行推导并回答下列问题。\n答案格式要求：对于集合，使用中括号表示并按升序以逗号 空格 分隔，例如 [1, 2, 3]；若为空集写 []。对于整数，直接写数字，例如 3。\n已知 n 为 {n}。\n{q1}\n{q2}\n{q3}'

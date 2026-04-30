@@ -1,0 +1,126 @@
+# =================================================================
+# 自定义操作符：统一放在 cipher_1_3.py 中
+# =================================================================
+custom_operator:
+  gen_random_shift: cipher_1_3.py
+  gen_plaintext: cipher_1_3.py
+  encrypt_caesar: cipher_1_3.py
+  decrypt_caesar: cipher_1_3.py
+  gen_k_clues: cipher_1_3.py
+  format_clues: cipher_1_3.py
+  validate_k_clues: cipher_1_3.py
+  render_rule_text: cipher_1_3.py
+  gen_block_size: cipher_1_3.py
+  gen_b_clues: cipher_1_3.py
+  format_b_clues: cipher_1_3.py
+  validate_b_clues: cipher_1_3.py
+  apply_block_rotate: cipher_1_3.py
+  encrypt_pipeline: cipher_1_3.py
+  decrypt_pipeline: cipher_1_3.py
+  str_len: cipher_1_3.py
+  decrypt_substitution: cipher_1_3.py
+  encrypt_substitution: cipher_1_3.py
+  gen_test_str: cipher_1_3.py
+  is_upper_nospace: cipher_1_3.py
+
+# =================================================================
+# 变量定义：参数化要素，统一长度与用词，在线索与规则中保持一致
+# =================================================================
+variables:
+  alphabet:
+    formula: "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'"
+
+  k_lo:
+    formula: "1"
+  k_hi:
+    formula: "25"
+
+  plain_len:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+
+  k:
+    formula: "gen_random_shift(k_lo, k_hi)"
+    diff_factor: 1
+
+  clue_list:
+    formula: "gen_k_clues(k)"
+
+  clue_text_k:
+    formula: "format_clues(clue_list)"
+
+  block_size_lo:
+    formula: "2"
+  block_size_hi:
+    formula: "8"
+
+  rule_text:
+    formula: "render_rule_text(k_lo, k_hi, block_size_lo, block_size_hi)"
+
+  plaintext:
+    formula: "gen_plaintext(plain_len)"
+
+  block_size:
+    formula: "gen_block_size(plain_len)"
+    diff_factor: 1
+
+  b_clue_list:
+    formula: "gen_b_clues(block_size, plain_len)"
+
+  clue_text_b:
+    formula: "format_b_clues(b_clue_list)"
+
+  ciphertext:
+    formula: "encrypt_pipeline(plaintext, k, block_size)"
+
+  cipher_len:
+    formula: "str_len(ciphertext)"
+    diff_factor: 1
+
+  test_str:
+    formula: "gen_test_str(block_size)"
+
+# =================================================================
+# 计算模式：纯计算题，不使用Z3
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：多步推演，格式明确
+# =================================================================
+queries:
+  q1:
+    desc: '请输出该密文对应的明文 答案格式 全部大写无空格 示例 ABCDEF'
+    ans_formula: 'decrypt_pipeline(ciphertext, k, block_size)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_k_clues(k, clue_list, k_lo, k_hi) and validate_b_clues(block_size, b_clue_list, cipher_len) and str_len(_ans) == cipher_len and is_upper_nospace(_ans) and decrypt_pipeline(ciphertext, k, block_size) == plaintext'
+
+  q2:
+    desc: '请输出移位量k 答案格式 整数 示例 13'
+    ans_formula: 'k'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_k_clues(k, clue_list, k_lo, k_hi) and _ans == k and k_lo <= _ans and _ans <= k_hi'
+
+  q3:
+    desc: '请输出分组大小b 答案格式 整数 示例 4'
+    ans_formula: 'block_size'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_b_clues(block_size, b_clue_list, cipher_len) and _ans == block_size and block_size_lo <= _ans and _ans <= block_size_hi and _ans <= cipher_len and cipher_len % _ans == 0'
+
+  q4:
+    desc: '请输出每组的右移位数r r的定义为k对b取模 答案格式 整数 示例 1'
+    ans_formula: 'k % block_size'
+    ans_text: 'str(_ans)'
+    ans_assertion: '0 <= _ans and _ans < block_size and _ans == k % block_size'
+
+  q5:
+    desc: '请对给定的测试字符串应用相同的加密流程 即先凯撒移位再按分组大小b进行循环右移 测试字符串长度保证为b的整数倍 答案格式 全部大写无空格 示例 ABCDEF'
+    ans_formula: 'encrypt_pipeline(test_str, k, block_size)'
+    ans_text: '_ans'
+    ans_assertion: 'str_len(_ans) == str_len(test_str) and is_upper_nospace(_ans) and encrypt_pipeline(test_str, k, block_size) == _ans'
+
+# =================================================================
+# 题面描述模板：提供规则、两组线索与密文，并给出测试字符串与密文长度
+# =================================================================
+desc: '场景 海上电报破译 规则 {rule_text} 你需要先根据两组线索分别唯一确定k与b 然后用规则对给定密文进行解密 线索一 关于k {clue_text_k} 线索二 关于b {clue_text_b} 密文 {ciphertext} 密文长度为{cipher_len}个字符 另外 请对字符串{test_str}应用相同的加密流程 作答说明 所有答案需严格符合格式 q1 {q1}\nq2 {q2}\nq3 {q3}\nq4 {q4}\nq5 {q5}'

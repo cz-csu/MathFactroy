@@ -1,0 +1,80 @@
+# ==============================
+# Custom operators: register Python helpers
+# ==============================
+custom_operator:
+  gen_variable_cipher_scheme: cipher_16_0.py
+  render_scheme_desc: cipher_16_0.py
+  encrypt_variable_cipher: cipher_16_0.py
+  decrypt_variable_cipher: cipher_16_0.py
+  rand_upper_string: cipher_16_0.py
+  row_offsets_for_cipher: cipher_16_0.py
+  verify_offsets_for_cipher: cipher_16_0.py
+  check_unique_solution: cipher_16_0.py
+
+# ==============================
+# Variables: randomized scheme, inputs and settings
+# ==============================
+variables:
+  # 随机生成两阶段可变行交替填充密码方案参数
+  scheme:
+    formula: "gen_variable_cipher_scheme()"
+  # 行数（用于题面展示与偏移列表长度）
+  lines_num:
+    formula: "scheme['rows']"
+    diff_factor: 0
+  # 直接注入分隔符与占位符字符，便于题面引用，避免desc中出现英文引号
+  sep_char:
+    formula: "scheme['sep']"
+  ph_char:
+    formula: "scheme['placeholder']"
+  # 加密子任务的明文长度（越长越难）
+  len_enc:
+    type: int
+    domain: "[20, 45]"
+    diff_factor: 1
+  # 解密子任务的明文长度（独立随机）
+  len_dec:
+    type: int
+    domain: "[20, 45]"
+    diff_factor: 1
+  # 加密子任务的明文（仅大写字母）
+  pt_enc:
+    formula: "rand_upper_string(len_enc)"
+  # 解密子任务使用的密文来源明文与密文
+  pt_dec:
+    formula: "rand_upper_string(len_dec)"
+  ct_dec:
+    formula: "encrypt_variable_cipher(pt_dec, scheme)"
+  # 方案的中文说明文本（无英文引号）
+  scheme_desc:
+    formula: "render_scheme_desc(scheme)"
+
+# ==============================
+# Direct computation mode
+# ==============================
+calc_solution: false
+
+# ==============================
+# Queries: encryption, decryption and offset subtasks
+# =============================
+queries:
+  q_encrypt:
+    desc: '子任务一已知明文请按上文两阶段规则加密将你的加密结果用双中括号包裹例如 [[ABC]] 答案不包含引号不包含空格或换行你的答案必须严格等于标准答案的格式'
+    ans_formula: 'encrypt_variable_cipher(pt_enc, scheme)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: 'decrypt_variable_cipher(_ans, scheme) == pt_enc'
+  q_decrypt:
+    desc: '子任务二已知密文请按上文两阶段规则解密将你的解密结果用双中括号包裹例如 [[ABC]] 答案不包含引号不包含空格或换行你的答案必须严格等于标准答案的格式'
+    ans_formula: 'decrypt_variable_cipher(ct_dec, scheme)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: 'encrypt_variable_cipher(_ans, scheme) == ct_dec and check_unique_solution(ct_dec, scheme)'
+  q_offsets:
+    desc: '子任务三请计算用于第二阶段每一行的循环位移步数列表行号从0开始计数即第1行r为0第2行r为1以此类推按第1行到第{lines_num}行的顺序排列该密文包含{lines_num}段由行分隔符分隔且整体以分隔符结尾分隔符为{sep_char}列表长度必须等于{lines_num}答案格式以Python标准列表字符串输出例如 [1, 2, 3] 不要添加多余空格或换行你的答案必须严格等于标准答案的格式'
+    ans_formula: 'row_offsets_for_cipher(ct_dec, scheme)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_offsets_for_cipher(ct_dec, scheme, _ans)'
+
+# ==============================
+# Description: final problem statement
+# ==============================
+desc: '两阶段可变行交替填充密码规则与参数说明如下\n{scheme_desc}\n补充说明 分隔符为{sep_char} 占位符为{ph_char} 密文每一行末尾都有分隔符且整体以分隔符结尾 请在作答时注意分隔符存在\n本题包含三个子任务并对答案格式有严格要求 所有答案必须严格等于标准答案的格式\n一 子任务一 给定明文请输出经上述两阶段加密后的完整密文 答案格式要求 将结果用双中括号包裹例如 [[ABC]] 答案不包含引号不包含空格或换行\n二 子任务二 给定密文请输出经上述两阶段逆运算得到的完整明文 答案格式要求 将结果用双中括号包裹例如 [[ABC]] 答案不包含引号不包含空格或换行\n三 子任务三 请计算用于第二阶段每一行的循环位移步数列表 行号从0开始计数即第1行r为0第2行r为1以此类推 位移步数按第1行到第{lines_num}行的顺序排列 列表长度必须等于{lines_num} 答案格式要求 以Python标准列表字符串输出例如 [1, 2, 3] 不要添加多余空格或换行\n提示 明文仅由大写字母构成不含空格或其他符号 行数固定为{lines_num}行 分隔符为{sep_char} 占位符为{ph_char} 请作答\n已知用于子任务一的明文为\n{pt_enc}\n已知用于子任务二和三的密文为\n{ct_dec}\n{q_encrypt}\n{q_decrypt}\n{q_offsets}'

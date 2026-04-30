@@ -1,0 +1,100 @@
+# =========================
+# 自定义运算符：全部函数位于 operation_1_2.py
+# =========================
+custom_operator:
+  xor_fold: operation_1_2.py
+  compute_missing_z_from_parts: operation_1_2.py
+  make_grouping: operation_1_2.py
+  format_lhs: operation_1_2.py
+  split_rhs: operation_1_2.py
+  compose_rhs: operation_1_2.py
+  format_rhs_parts_text: operation_1_2.py
+  format_rhs_parts_text_except: operation_1_2.py
+  gen_rhs_constraints_bundle: operation_1_2.py
+  format_constraints_text: operation_1_2.py
+  validate_constraints_bundle: operation_1_2.py
+  verify_uniqueness_rhs: operation_1_2.py
+  list_len: operation_1_2.py
+  rand_index: operation_1_2.py
+  wrap_brackets: operation_1_2.py
+
+# =========================
+# 变量区：参数化与随机化
+# =========================
+variables:
+  # 已知项数量，控制题目规模
+  term_num:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: 1
+
+  # 已知项取值上下界
+  known_hi:
+    formula: 'randint(64, 4095)'
+  known_lo:
+    formula: 'randint(1, known_hi - 1)'
+
+  # 已知项列表，长度为 term_num，每项在 [known_lo, known_hi] 内
+  knowns:
+    formula: '[randint(known_lo, known_hi) for _ in range(term_num)]'
+
+  # 为便于阅读的已知项文本
+  knowns_text:
+    formula: '"、".join([str(x) for x in knowns])'
+
+  # 正解 Z（仅用于生成一致的校验约束，不在题面暴露）
+  z_answer:
+    formula: 'randint(1, known_hi)'
+
+  # 目标值 target，由已知项与 Z 异或折叠得到
+  target:
+    formula: 'xor_fold(knowns + [z_answer])'
+    diff_factor: 1
+
+  # 分组方案与方程左侧的格式化文本（不含 Z 与等号）
+  group_scheme:
+    formula: 'make_grouping(term_num)'
+  lhs_expr:
+    formula: 'format_lhs(knowns, group_scheme)'
+
+  # 将 RHS 分解为若干片段
+  rhs_parts:
+    formula: 'split_rhs(target)'
+
+  # 随机隐藏一个 RHS 片段，记作未知片段 X
+  hidden_idx:
+    formula: 'rand_index(rhs_parts)'
+  rhs_hidden:
+    formula: 'rhs_parts[hidden_idx]'
+  rhs_known_text:
+    formula: 'format_rhs_parts_text_except(rhs_parts, hidden_idx)'
+  rhs_total_count:
+    formula: 'list_len(rhs_parts)'
+  rhs_known_count:
+    formula: 'list_len(rhs_parts) - 1'
+
+  # 为未知片段 X 生成并格式化侧约束文本（自适应保证唯一性）
+  rhs_constraints_bundle:
+    formula: 'gen_rhs_constraints_bundle(rhs_hidden)'
+  rhs_constraints_text:
+    formula: 'format_constraints_text(rhs_constraints_bundle)'
+
+# =========================
+# 本题为直接计算模式，无 SMT 符号求解
+# =========================
+calc_solution: false
+
+# =========================
+# 提问与答案：标准化答案格式、唯一性与一致性验证
+# =========================
+queries:
+  q1:
+    desc: '请按题面所示的答案格式提交你的答案'
+    ans_formula: 'wrap_brackets(compute_missing_z_from_parts(knowns, rhs_parts))'
+    ans_text: _ans
+    ans_assertion: 'validate_constraints_bundle(rhs_hidden, rhs_constraints_bundle) and verify_uniqueness_rhs(knowns, rhs_parts, hidden_idx, rhs_constraints_bundle) and isinstance(compute_missing_z_from_parts(knowns, rhs_parts), int) and compute_missing_z_from_parts(knowns, rhs_parts) > 0'
+
+# =========================
+# 最终题面描述：不暴露生成与唯一性验证逻辑
+# =========================
+desc: '密钥校验规则如下：符号※表示按位异或，所有数值均为十进制正整数。\n已知项为{knowns_text}。\n按括号分组为{lhs_expr}。\n右端共{rhs_total_count}个片段，其中有一个未知片段记为X，其余片段共{rhs_known_count}个，依次为{rhs_known_text}。\n定义右端总结果R为X与其余片段逐个按位异或的结果，等式为：Z※{lhs_expr}=R。\n片段X需满足以下侧约束{rhs_constraints_text}\n请以双中括号格式提交答案，即[[Z]]；例如[[123]]仅为示例，请按要求填写。\n{q1}'

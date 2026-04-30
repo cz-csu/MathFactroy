@@ -1,0 +1,139 @@
+# =================================================================
+# 自定义操作符：外部Python文件中的辅助函数
+# =================================================================
+custom_operator:
+  solitaire_encrypt_multi: cipher_6_3.py
+  pick_word: cipher_6_3.py
+  pick_words_from_pools: cipher_6_3.py
+  total_length: cipher_6_3.py
+  verify_unique_cipher: cipher_6_3.py
+
+# =================================================================
+# 变量定义：词库、多段消息与规则变体参数，包含难度因子与完整规则文本
+# =================================================================
+variables:
+  # 词库
+  word_pool1:
+    formula: "['DATA','MATH','LOGIC','CODE','NUMBER','VECTOR','MATRIX','ALPHA','BETA','GAMMA','DELTA','OMEGA','PYTHON','APPLE','ORANGE','BANANA','GRAPES','COFFEE','TEA','SUGAR','SPICE','EARTH','MARS','VENUS','SATURN','PLUTO','NEBULA','GALAXY','QUASAR','STAR','MOON','SUN','CLOUD','RAIN','WIND','STORM','LIGHT','DARK','MODEL','AGENT','POWER','PLANT','CHAIR','TABLE','HOUSE','BRICK','STONE','RIVER','BRIDGE','FIELD','PLANE','POINT','LINE','ANGLE','SHAPE','COLOR','TONE','LEVEL','LIMIT','ORDER']"
+    diff_factor: 0
+  word_pool2:
+    formula: "['SCIENCE','STAT','DATASET','LEARN','TRAIN','TEST','ANALYSIS','PATTERN','FEATURE','TARGET','CLUSTER','REGRESSION','CLASSIFY','METRIC','LOSS','GRADIENT','ALGORITHM','KERNEL','DECISION','TREE','FOREST','BOOST','GRAPH','SEARCH','SORT','QUEUE','STACK','HEAP','ARRAY','STRING','WINDOW','SLIDING','POINTER','RANDOM','SEED','SAMPLE','BATCH','EPOCH','VECTORIZE','NORMAL','UNIFORM','SIGMA','THETA','DELTA','OMEGA','GAMMA','BETA','ALPHA','PRIOR','POSTERIOR','INFER','UPDATE','PARSE','CACHE','COMPILE','RUN','DEBUG']"
+    diff_factor: 0
+  key_pool:
+    formula: "['KEY','CIPHER','SECRET','ALPHA','BETA','GAMMA','DELTA','VECTOR','MATRIX','GALAXY','NEBULA','ORBIT','GRAVITY','PLANET','SATURN','URANUS','VENUS','MERCURY','PYTHON','RANDOM']"
+    diff_factor: 0
+
+  # 段数与消息
+  msg_count:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  msg_list:
+    formula: "pick_words_from_pools([word_pool1, word_pool2], msg_count)"
+    diff_factor: 0
+  msg_list_str:
+    formula: "'、'.join(msg_list)"
+    diff_factor: 0
+
+  # 规则参数
+  variant_type:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 0
+  carry_over:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  init_mode:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 0
+  key_phrase:
+    formula: "pick_word(key_pool) if init_mode == 1 else ''"
+    diff_factor: 0
+  ring_shift:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 1
+  seg_shift_mode:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  total_len:
+    formula: "total_length(msg_list)"
+    diff_factor: 1
+
+  # 文字化规则说明片段
+  sanitize_desc:
+    formula: "'仅保留英文字母A到Z其他字符忽略明文按大写字母序列处理每段密文长度等于对应明文长度且均为大写字母'"
+    diff_factor: 0
+  deck_desc:
+    formula: "'初始牌为一到五十二按序加上两张鬼牌A为五十三与B为五十四共五十四张'"
+    diff_factor: 0
+  move_wrap_text:
+    formula: "'鬼牌下移遇到底牌时的处理为将该鬼牌移至顶牌之下第二位若需下移两位则按该规则连续执行两次'"
+    diff_factor: 0
+  init_desc:
+    formula: "(deck_desc if init_mode == 0 else deck_desc + ' 然后使用关键字 ' + key_phrase + ' 进行关键字置牌 关键字置牌为对关键字的每个字母依次执行一次四步并按该字母数值进行一次额外计数切牌')"
+    diff_factor: 0
+  variant_desc:
+    formula: "('Joker A每次下移一位 Joker B每次下移两位' if variant_type == 0 else ('Joker A每次下移两位 Joker B每次下移一位' if variant_type == 1 else 'Joker A每次下移一位 Joker B每次下移一位'))"
+    diff_factor: 0
+  triple_cut_text:
+    formula: "'三重切牌规则为将两张鬼牌及其之间的牌段保持在中间将位于两鬼牌之上的牌段移至牌堆底部将位于两鬼牌之下的牌段移至牌堆顶部'"
+    diff_factor: 0
+  count_cut_text:
+    formula: "'计数切牌规则为以底牌的计数值进行切牌若底牌为鬼牌则计数值按五十三从顶端按计数值取出对应张数移至底牌之上保持底牌不动 若计数值为零或不小于牌堆张数则不进行切牌'"
+    diff_factor: 0
+  indexing_text:
+    formula: "'从顶牌下的第一张开始计数记为一第二张记为二以此类推按顶牌的计数值从顶牌下方起计数至该位置取牌若取到鬼牌则丢弃此次并重新执行四步直到取到非鬼牌为止'"
+    diff_factor: 0
+  top_joker_count_text:
+    formula: "'若顶牌为鬼牌则其计数值按五十三处理'"
+    diff_factor: 0
+  keystream_map_text:
+    formula: "'取到的牌值按对二十六取模映射为一到二十六作为密钥流值'"
+    diff_factor: 0
+  output_rule_text:
+    formula: "indexing_text + ' 并且 ' + top_joker_count_text + ' 然后 ' + keystream_map_text"
+    diff_factor: 0
+  mapping_desc:
+    formula: "'将字母A到Z映射为一到二十六每个明文字母与当次密钥流值相加取模二十六再映射回字母'"
+    diff_factor: 0
+  carry_desc:
+    formula: "('多段加密沿用上一段结束后的牌堆状态' if carry_over else '每段加密都从初始牌开始')"
+    diff_factor: 0
+  ring_desc:
+    formula: "('每次生成的密钥流值在相加前额外加上' + str(ring_shift) + ' 并对二十六取模' if ring_shift != 0 else '密钥流值不做额外位移')"
+    diff_factor: 0
+  seg_shift_desc:
+    formula: "('分段位移模式为固定每段使用相同位移' if seg_shift_mode == 0 else ('分段位移模式为长度叠加每段在基础位移上再加该段明文长度对四取模' if seg_shift_mode == 1 else '分段位移模式为递增叠加第i段在基础位移上再加i从零开始计算'))"
+    diff_factor: 0
+
+  # 新增：参数摘要与答案格式提示
+  param_summary:
+    formula: "'参数摘要 变体 ' + variant_desc + ' 承接 ' + ('是' if carry_over else '否') + ' 初始牌 ' + ('关键字置牌关键字 ' + key_phrase if init_mode == 1 else '标准初始牌不置牌') + ' 环位移 ' + str(ring_shift) + ' 分段位移 ' + ('固定' if seg_shift_mode == 0 else ('长度叠加' if seg_shift_mode == 1 else '递增叠加')) + ' 段数 ' + str(msg_count) + ' 明文 ' + msg_list_str"
+    diff_factor: 0
+  answer_format_hint:
+    formula: "'答案必须保留双方括号与连接符格式例如[[ABCD]]与[[WXYZ]]'"
+    diff_factor: 0
+
+# =================================================================
+# 求解模式：直接计算，无需Z3
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：输出多段密文，答案固定格式为[[CCCC]]以与连接
+# =================================================================
+queries:
+  q1:
+    desc: '请依据题面规则对多段明文进行加密先行规则 {sanitize_desc} 已知共有 {msg_count} 段明文依次为 {msg_list_str} 规则要点 一 初始牌与关键字置牌 {init_desc} 二 Joker移动规则与四步执行 第一移动Joker A 第二移动Joker B 不同变体对应不同下移步数 {variant_desc} 并且 {move_wrap_text} 第三执行三重切牌 {triple_cut_text} 第四以底牌计数进行计数切牌 {count_cut_text} 三 按顶牌计数取值与跳过鬼牌与索引说明 {output_rule_text} 四 字母映射与加法规则 {mapping_desc} 五 多段承接规则 {carry_desc} 六 环位移规则 {ring_desc} 七 分段位移模式说明 {seg_shift_desc} {param_summary} {answer_format_hint} 请分别给出各段密文答案格式为若有两段则为[[CCCC]]与[[DDDD]]若有三段则为[[CCCC]]与[[DDDD]]与[[EEEE]] 示例[[ABCD]]与[[WXYZ]]'
+    ans_formula: 'solitaire_encrypt_multi(msg_list, variant_type, carry_over, init_mode, key_phrase, ring_shift, seg_shift_mode)'
+    ans_text: "'与'.join(['[[{}]]'.format(x) for x in _ans])"
+    ans_assertion: 'verify_unique_cipher(msg_list, variant_type, carry_over, init_mode, key_phrase, ring_shift, seg_shift_mode, _ans)'
+
+# =================================================================
+# 题面描述：完整规则说明与参数摘要与答案格式示例
+# =================================================================
+desc: '使用纸牌密码对多段明文进行加密零 预处理规则 {sanitize_desc} 一 初始牌与关键字置牌 {init_desc} 二 Joker移动规则 {variant_desc} 并且 {move_wrap_text} 三 三重切牌规则 {triple_cut_text} 四 计数切牌规则 {count_cut_text} 五 按顶牌计数取值与跳过鬼牌与索引说明 {output_rule_text} 六 字母映射与加法规则 {mapping_desc} 七 多段承接规则 {carry_desc} 八 环位移规则 {ring_desc} 九 分段位移模式说明 {seg_shift_desc} 已知共有 {msg_count} 段明文依次为 {msg_list_str} {param_summary} 注意 {answer_format_hint} 请分别给出各段密文答案格式为若有两段则为[[CCCC]]与[[DDDD]]若有三段则为[[CCCC]]与[[DDDD]]与[[EEEE]] 示例[[ABCD]]与[[WXYZ]] {q1}'

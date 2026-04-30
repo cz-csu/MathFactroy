@@ -1,0 +1,173 @@
+# -----------------------------
+# 自定义操作符（Python辅助函数）
+# -----------------------------
+custom_operator:
+  generate_full_sudoku: puzzle_15_0.py
+  carve_sudoku_givens: puzzle_15_0.py
+  count_clues: puzzle_15_0.py
+  format_sudoku_answer: puzzle_15_0.py
+  select_rules: puzzle_15_0.py
+  build_rule_desc_lines: puzzle_15_0.py
+  generate_killer_cages: puzzle_15_0.py
+  generate_even_cells_hint: puzzle_15_0.py
+
+# -----------------------------
+# 变量定义（随机化与派生）
+# -----------------------------
+variables:
+  # 基本尺寸：九宫格
+  block_size:
+    type: int
+    domain: "[3, 3]"
+  n:
+    formula: "block_size * block_size"
+  # 行列索引与键（符号字典键）
+  row_ids:
+    formula: "list(range(n))"
+  col_ids:
+    formula: "list(range(n))"
+  row_keys:
+    formula: "[f'R{i}' for i in range(n)]"
+  col_keys:
+    formula: "[f'C{j}' for j in range(n)]"
+
+  # 随机目标线索范围（更少线索更难）
+  target_clues_min:
+    type: int
+    domain: "[24, 32]"
+    diff_factor: -1
+  target_clues_max:
+    type: int
+    domain: "[target_clues_min + 1, target_clues_min + 6]"
+
+  # 是否使用中心对称挖空
+  symmetry:
+    type: bool
+    domain: "[True, False]"
+
+  # 生成完整终盘与题目givens
+  solution_grid:
+    formula: "generate_full_sudoku(n, block_size)"
+  givens:
+    formula: "carve_sudoku_givens(solution_grid, target_clues_min, target_clues_max, block_size, symmetry)"
+  given_count:
+    formula: "count_clues(givens)"
+
+  # 规则选择（包含扩展可选规则）
+  rule_flags:
+    formula: "select_rules(solution_grid, block_size)"
+  use_diag_main:
+    formula: "rule_flags['use_diag_main']"
+  use_diag_anti:
+    formula: "rule_flags['use_diag_anti']"
+  use_anti_knight:
+    formula: "rule_flags['use_anti_knight']"
+  use_anti_king:
+    formula: "rule_flags['use_anti_king']"
+  use_non_consecutive:
+    formula: "rule_flags['use_non_consecutive']"
+  use_killer:
+    formula: "rule_flags['use_killer']"
+  use_even_hint:
+    formula: "rule_flags['use_even_hint']"
+
+  # 杀手笼与偶数提示（由终盘派生，保证笼内数字在终盘中互不相同）
+  killer_cages:
+    formula: "generate_killer_cages(solution_grid)"
+  killer_cells_list:
+    formula: "[c['cells'] for c in killer_cages]"
+  killer_sums_list:
+    formula: "[c['sum'] for c in killer_cages]"
+  killer_cage_count:
+    formula: "len(killer_cages)"
+    diff_factor: 1
+
+  even_cells_hint:
+    formula: "generate_even_cells_hint(solution_grid)"
+
+  # 预计算邻接索引对（供约束使用）
+  orth_pairs:
+    formula: "[(r, c, r, c + 1) for r in row_ids for c in range(n - 1)] + [(r, c, r + 1, c) for r in range(n - 1) for c in col_ids]"
+  king_pairs:
+    formula: "[(r, c, r + dr, c + dc) for r in row_ids for c in col_ids for dr in [-1, 0, 1] for dc in [-1, 0, 1] if not (dr == 0 and dc == 0) and 0 <= r + dr < n and 0 <= c + dc < n and (dr > 0 or (dr == 0 and dc > 0))]"
+  knight_pairs:
+    formula: "[(r, c, r + dr, c + dc) for r in row_ids for c in col_ids for (dr, dc) in [(1, 2),(2, 1),(1, -2),(2, -1),(-1, 2),(-2, 1),(-1, -2),(-2, -1)] if 0 <= r + dr < n and 0 <= c + dc < n]"
+
+  # 渲染给玩家的网格文本（0以X表示）
+  grid_text:
+    formula: "'\\n'.join([' '.join([('X' if givens[r][c] == 0 else str(givens[r][c])) for c in range(n)]) for r in range(n)])"
+
+  # 规则描述文本
+  rules_desc_lines:
+    formula: "build_rule_desc_lines(use_diag_main, use_diag_anti, use_anti_knight, use_anti_king, use_non_consecutive, use_killer, killer_cages, use_even_hint, even_cells_hint)"
+  rules_desc_text:
+    formula: "'\\n'.join(rules_desc_lines)"
+
+# -----------------------------
+# 符号：每个格子的取值（键为字符串行列标识）
+# -----------------------------
+symbols:
+  cell:
+    source:
+    - row_keys
+    - col_keys
+    type: int
+
+# -----------------------------
+# 约束条件（数独规则 + 可选附加规则）
+# -----------------------------
+conditions:
+  # 基本规则
+  cell_range:
+    formula: And([And(cell[(row_keys[r], col_keys[c])] >= 1, cell[(row_keys[r], col_keys[c])] <= n) for r in row_ids for c in col_ids])
+    desc: '每个格子的取值为1到{n}'
+  row_unique:
+    formula: And([Distinct([cell[(row_keys[r], col_keys[c])] for c in col_ids]) for r in row_ids])
+    desc: '每一行的{n}个数字互不相同'
+  col_unique:
+    formula: And([Distinct([cell[(row_keys[r], col_keys[c])] for r in row_ids]) for c in col_ids])
+    desc: '每一列的{n}个数字互不相同'
+  box_unique:
+    formula: And([Distinct([cell[(row_keys[r0 + dr], col_keys[c0 + dc])] for dr in range(block_size) for dc in range(block_size)]) for r0 in range(0, n, block_size) for c0 in range(0, n, block_size)])
+    desc: '每个{block_size}乘{block_size}宫的{n}个数字互不相同'
+  apply_givens:
+    formula: And([cell[(row_keys[r], col_keys[c])] == givens[r][c] for r in row_ids for c in col_ids if givens[r][c] != 0])
+    desc: '已给定位置的数字保持不变'
+
+  # 可选附加规则（未启用时为真）
+  diag_main_unique:
+    formula: Distinct([cell[(row_keys[i], col_keys[i])] for i in range(n)]) if use_diag_main else And([])
+    desc: '若启用 主对角线上的数字互不相同'
+  diag_anti_unique:
+    formula: Distinct([cell[(row_keys[i], col_keys[n - 1 - i])] for i in range(n)]) if use_diag_anti else And([])
+    desc: '若启用 副对角线上的数字互不相同'
+  anti_knight:
+    formula: And([cell[(row_keys[r], col_keys[c])] != cell[(row_keys[r2], col_keys[c2])] for (r, c, r2, c2) in knight_pairs]) if use_anti_knight else And([])
+    desc: '若启用 任意马步关系两格数字不相同'
+  anti_king:
+    formula: And([cell[(row_keys[r], col_keys[c])] != cell[(row_keys[r2], col_keys[c2])] for (r, c, r2, c2) in king_pairs]) if use_anti_king else And([])
+    desc: '若启用 任意王步相邻两格数字不相同'
+  non_consecutive:
+    formula: And([And(cell[(row_keys[r], col_keys[c])] != cell[(row_keys[r2], col_keys[c2])] + 1, cell[(row_keys[r], col_keys[c])] != cell[(row_keys[r2], col_keys[c2])] - 1) for (r, c, r2, c2) in orth_pairs]) if use_non_consecutive else And([])
+    desc: '若启用 任意正交相邻两格的数字不为相邻数'
+  killer_cages_cond:
+    formula: And([And(Sum([cell[(row_keys[r], col_keys[c])] for (r, c) in killer_cells_list[i]]) == killer_sums_list[i], Distinct([cell[(row_keys[r], col_keys[c])] for (r, c) in killer_cells_list[i]])) for i in range(killer_cage_count)]) if use_killer else And([])
+    desc: '若启用 每个笼子内的数字互不相同且总和等于给定值'
+  even_cells_cond:
+    formula: And([cell[(row_keys[r], col_keys[c])] % 2 == 0 for (r, c) in even_cells_hint]) if use_even_hint else And([])
+    desc: '若启用 下列提示坐标中的数字为偶数'
+
+# -----------------------------
+# 查询：按指定格式输出答案
+# -----------------------------
+queries:
+  q1:
+    desc: '请按从左到右从上到下输出所有元素 行内用空格分隔 行与行用逗号分隔 并使用双中括号包裹 例如 [[1 2 3,4 5 6,7 8 9]]'
+    ans_formula: format_sudoku_answer(_solutions, cell, row_keys, col_keys)
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# 描述（题面呈现）
+# -----------------------------
+desc: '请完成下列九宫数独 每行每列以及每个{block_size}乘{block_size}宫都包含1到{n}且不重复 空白以X表示 当前网格如下\n{grid_text}\n规则补充部分如下\n{rules_desc_text}\n答案格式说明\n请按从左到右从上到下输出所有元素 行内用空格分隔 行与行用逗号分隔 并使用双中括号包裹 例如 [[1 2 3,4 5 6,7 8 9]]\n{q1}'

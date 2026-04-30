@@ -1,0 +1,170 @@
+# =========================
+# Star Battle Variant (9x9) — 行提示锚点与全局计数，避免显见坐标
+# =========================
+
+# 自定义操作符：引用 puzzle_19_1.py 中的函数
+custom_operator:
+  format_solution: puzzle_19_1.py
+  permute_labels: puzzle_19_1.py
+  apply_label_permutation: puzzle_19_1.py
+  choose_canonical_solution: puzzle_19_1.py
+  pick_base_grid: puzzle_19_1.py
+  random_adj_type: puzzle_19_1.py
+  get_neighbor_deltas: puzzle_19_1.py
+  random_star_quota: puzzle_19_1.py
+  build_rules_text: puzzle_19_1.py
+  make_example_text: puzzle_19_1.py
+  compute_boundary_cells: puzzle_19_1.py
+  compute_outer_ring_cells: puzzle_19_1.py
+  get_diag_main_count: puzzle_19_1.py
+  get_diag_anti_count: puzzle_19_1.py
+  get_boundary_star_count: puzzle_19_1.py
+  get_outer_ring_star_count: puzzle_19_1.py
+  pick_anchor_rows: puzzle_19_1.py
+  compute_center_cells: puzzle_19_1.py
+  compute_corner_cells: puzzle_19_1.py
+  get_center_star_count: puzzle_19_1.py
+  get_corner_star_count: puzzle_19_1.py
+
+# =========================
+# 变量：核心参数与文本片段
+# =========================
+variables:
+  n:
+    type: int
+    domain: "[9, 9]"
+    diff_factor: 1
+  rows:
+    formula: "list(range(1, n + 1))"
+  cols:
+    formula: "list(range(1, n + 1))"
+  row_keys:
+    formula: "[str(i) for i in range(1, n + 1)]"
+  col_keys:
+    formula: "[str(i) for i in range(1, n + 1)]"
+  adj_type:
+    formula: "random_adj_type()"
+  k:
+    formula: "random_star_quota()"
+  neighbor_deltas:
+    formula: "get_neighbor_deltas(adj_type)"
+  letters_base_grid:
+    formula: "pick_base_grid(n)"
+  permuted_labels:
+    formula: "permute_labels(list('ABCDEFGHI'))"
+  letters:
+    formula: "apply_label_permutation(letters_base_grid, permuted_labels)"
+  blocked:
+    formula: "[(r, c) for r in rows for c in cols if letters[r - 1][c - 1] == '#']"
+  regions:
+    formula: "sorted(list(set([x for row in letters for x in row if x != '#'])))"
+  boundary_cells:
+    formula: "compute_boundary_cells(letters)"
+  outer_ring_cells:
+    formula: "compute_outer_ring_cells(letters)"
+  center_cells:
+    formula: "compute_center_cells(letters)"
+  corner_cells:
+    formula: "compute_corner_cells(letters)"
+  main_diag_cells:
+    formula: "[(i, i) for i in rows if letters[i - 1][i - 1] != '#']"
+  anti_diag_cells:
+    formula: "[(i, n + 1 - i) for i in rows if letters[i - 1][n - i] != '#']"
+  grid_text:
+    formula: "'\\n'.join([''.join(row) for row in letters])"
+  rules_text:
+    formula: "build_rules_text(k, adj_type)"
+  example_text:
+    formula: "make_example_text(k)"
+
+# =========================
+# 符号：星在每个单元是否放置
+# =========================
+symbols:
+  star:
+    source:
+    - row_keys
+    - col_keys
+    type: bool
+    desc: '在行{_row_keys}列{_col_keys}是否放置星'
+
+# =========================
+# 条件：题面基础规则对应的约束
+# =========================
+conditions:
+  blocked_cells_forbidden:
+    formula: And([Not(star[(str(r), str(c))]) for (r, c) in blocked])
+    desc: '所有井号禁放格不得放星'
+  row_star_quota:
+    formula: And([Sum([If(star[(str(r), str(c))], 1, 0) for c in cols if letters[r - 1][c - 1] != '#']) == k for r in rows])
+    desc: '每行恰有{k}颗星'
+  col_star_quota:
+    formula: And([Sum([If(star[(str(r), str(c))], 1, 0) for r in rows if letters[r - 1][c - 1] != '#']) == k for c in cols])
+    desc: '每列恰有{k}颗星'
+  region_star_quota:
+    formula: And([Sum([If(star[(str(r), str(c))], 1, 0) for r in rows for c in cols if letters[r - 1][c - 1] == region]) == k for region in regions])
+    desc: '每个字母分区恰有{k}颗星'
+  no_adjacent_stars:
+    formula: And([Implies(star[(str(r), str(c))], And([Not(star[(str(r + dr), str(c + dc))]) for (dr, dc) in neighbor_deltas if (r + dr) >= 1 and (r + dr) <= n and (c + dc) >= 1 and (c + dc) <= n and letters[r + dr - 1][c + dc - 1] != '#'])) for r in rows for c in cols if letters[r - 1][c - 1] != '#'])
+    desc: '任意两颗星不能在八邻域内相邻包括对角方向'
+
+# =========================
+# 解后约束注入：计数提示与行提示锚点
+# =========================
+post_generation:
+  post_gen_vars:
+    diag_main_quota: get_diag_main_count(_sol, rows, letters, star)
+    diag_anti_quota: get_diag_anti_count(_sol, rows, letters, star)
+    boundary_star_quota: get_boundary_star_count(_sol, rows, cols, letters, star)
+    outer_ring_star_quota: get_outer_ring_star_count(_sol, letters, star)
+    center_star_quota: get_center_star_count(_sol, letters, star)
+    corner_star_quota: get_corner_star_count(_sol, letters, star)
+    anchor_rows_triplet: pick_anchor_rows(_sol, rows, cols, letters, regions, star)
+  post_gen_conditions:
+    diag_main_cond:
+      formula: Sum([If(star[(str(r), str(c))], 1, 0) for (r, c) in main_diag_cells]) == diag_main_quota
+      desc: '主对角线上的星数量为{diag_main_quota}'
+    diag_anti_cond:
+      formula: Sum([If(star[(str(r), str(c))], 1, 0) for (r, c) in anti_diag_cells]) == diag_anti_quota
+      desc: '副对角线上的星数量为{diag_anti_quota}'
+    boundary_sum_cond:
+      formula: Sum([If(star[(str(r), str(c))], 1, 0) for (r, c) in boundary_cells]) == boundary_star_quota
+      desc: '所有分区边界格上的星总数为{boundary_star_quota}'
+    outer_ring_cond:
+      formula: Sum([If(star[(str(r), str(c))], 1, 0) for (r, c) in outer_ring_cells]) == outer_ring_star_quota
+      desc: '外框边界上的星数量为{outer_ring_star_quota}'
+    center_cond:
+      formula: Sum([If(star[(str(r), str(c))], 1, 0) for (r, c) in center_cells]) == center_star_quota
+      desc: '中心区域上的星数量为{center_star_quota}'
+    corner_cond:
+      formula: Sum([If(star[(str(r), str(c))], 1, 0) for (r, c) in corner_cells]) == corner_star_quota
+      desc: '四个角上的星数量为{corner_star_quota}'
+    anchor_row_cond_1:
+      formula: Sum([If(star[(str(anchor_rows_triplet[0][1]), str(c))], 1, 0) for c in cols if letters[anchor_rows_triplet[0][1] - 1][c - 1] == anchor_rows_triplet[0][0]]) == 1
+      desc: '分区{anchor_rows_triplet[0][0]}的星位于第{anchor_rows_triplet[0][1]}行'
+    anchor_row_cond_2:
+      formula: Sum([If(star[(str(anchor_rows_triplet[1][1]), str(c))], 1, 0) for c in cols if letters[anchor_rows_triplet[1][1] - 1][c - 1] == anchor_rows_triplet[1][0]]) == 1
+      desc: '分区{anchor_rows_triplet[1][0]}的星位于第{anchor_rows_triplet[1][1]}行'
+    anchor_row_cond_3:
+      formula: Sum([If(star[(str(anchor_rows_triplet[2][1]), str(c))], 1, 0) for c in cols if letters[anchor_rows_triplet[2][1] - 1][c - 1] == anchor_rows_triplet[2][0]]) == 1
+      desc: '分区{anchor_rows_triplet[2][0]}的星位于第{anchor_rows_triplet[2][1]}行'
+
+# =========================
+# 求解上限与唯一性保障
+# =========================
+max_solution: 6000
+
+# =========================
+# 问题与答案生成
+# =========================
+queries:
+  q1:
+    desc: '按字母序输出每个分区及其星坐标坐标以(行,列)表示行列均从1开始计数每个分区恰有{k}颗星每行输出一个分区整体用一对双中括号包裹不要添加多余空格示例{example_text}该示例仅示意非本题解'
+    ans_formula: 'format_solution(choose_canonical_solution(_solutions, rows, cols, letters, regions, star), regions)'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# =========================
+# 题面描述
+# =========================
+desc: '给出一个{n}乘{n}网格布局如下字母A到I表示可放星的分区井号表示禁放格行列均从1开始计数在该布局上放置星并满足以下基础规则{rules_text}此外本题还满足以下全局提示主对角线上的星数量为{diag_main_quota}副对角线上的星数量为{diag_anti_quota}所有分区边界格上的星总数为{boundary_star_quota}分区边界格指该格四邻域中至少有一个格属于不同字母分区且该格自身不是井号外框边界指第一行最后一行第一列最后一列的非井号格其上星的数量为{outer_ring_star_quota}中心区域指非井号且不在外框边界的所有格其上星的数量为{center_star_quota}四个角上的非井号格其上星的数量为{corner_star_quota}另外为帮助定位本题给出三个锚点提示分区{anchor_rows_triplet[0][0]}的星位于第{anchor_rows_triplet[0][1]}行分区{anchor_rows_triplet[1][0]}的星位于第{anchor_rows_triplet[1][1]}行分区{anchor_rows_triplet[2][0]}的星位于第{anchor_rows_triplet[2][1]}行请根据下方布局求解并按要求格式输出答案布局如下\n{grid_text}\n{q1}'

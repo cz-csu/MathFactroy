@@ -1,0 +1,78 @@
+# =========================
+# 自定义操作符：引入外部Python函数
+# =========================
+custom_operator:
+  cipher_encrypt_full: cipher_6_0.py
+  cipher_decrypt_full: cipher_6_0.py
+  gen_deck: cipher_6_0.py
+  gen_alphabet: cipher_6_0.py
+  gen_int: cipher_6_0.py
+  gen_plaintext: cipher_6_0.py
+  gen_rules: cipher_6_0.py
+  rules_to_text: cipher_6_0.py
+  rules_complexity: cipher_6_0.py
+  verify_uniqueness: cipher_6_0.py
+  list_to_spaced: cipher_6_0.py
+  deck_to_spaced: cipher_6_0.py
+  rules_perm_len: cipher_6_0.py
+  check_letters_in_alphabet: cipher_6_0.py
+  check_length: cipher_6_0.py
+
+# =========================
+# 变量定义：字母表、牌堆、可变规则、样例明文与衍生密文
+# =========================
+variables:
+  letters:
+    formula: gen_alphabet()
+  letters_text:
+    formula: list_to_spaced(letters)
+  cards:
+    formula: gen_deck()
+  cards_text:
+    formula: deck_to_spaced(cards)
+  rules:
+    formula: gen_rules()
+  rules_desc:
+    formula: rules_to_text(rules)
+  p_len1:
+    formula: gen_int(8, 14)
+    diff_factor: 1
+  plaintext:
+    formula: gen_plaintext(p_len1, letters)
+  p_len2:
+    formula: gen_int(8, 14)
+  hidden_plaintext:
+    formula: gen_plaintext(p_len2, letters)
+  ciphertext:
+    formula: cipher_encrypt_full(hidden_plaintext, cards, letters, rules)
+  rule_complexity:
+    formula: rules_complexity(rules)
+    diff_factor: 1
+  perm_len_hint:
+    formula: rules_perm_len(rules)
+    diff_factor: 1
+
+# =========================
+# 计算模式：直接计算，无Z3符号求解
+# =========================
+calc_solution: false
+
+# =========================
+# 提问与答案生成
+# =========================
+queries:
+  q1:
+    desc: '问题一 使用题面所述规则与给定字母表和牌堆对下列明文执行加密 请将你的答案用双方括号包裹且不含空格例如 [[ABC]]'
+    ans_formula: 'cipher_encrypt_full(plaintext, cards, letters, rules)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: 'verify_uniqueness(cards, letters, rules, plaintext, ciphertext) and check_letters_in_alphabet(_ans, letters) and check_length(_ans, p_len1)'
+  q2:
+    desc: '问题二 使用题面所述规则与给定字母表和牌堆对下列密文执行解密 请将你的答案用双方括号包裹且不含空格例如 [[ABC]]'
+    ans_formula: 'cipher_decrypt_full(ciphertext, cards, letters, rules)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: 'verify_uniqueness(cards, letters, rules, plaintext, ciphertext) and check_letters_in_alphabet(_ans, letters) and check_length(_ans, p_len2)'
+
+# =========================
+# 描述模板
+# =========================
+desc: '你是一位负责执行两阶段牌堆流加解密的智能助手 任务是依照如下规则对给定文本进行加密与解密\n规则摘要 {rules_desc}\n题目环境 字母表为 {letters_text} 牌堆为 {cards_text}\n问题一 明文为 {plaintext} {q1}\n问题二 密文为 {ciphertext} {q2}\n答案格式 要求严格输出为双方括号包裹且只包含大写字母的字符串例如 [[ABCDEF]]'

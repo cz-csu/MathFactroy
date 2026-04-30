@@ -1,0 +1,80 @@
+# ================================================================
+# Custom operators: 引入外部 Python 文件中的函数
+# ================================================================
+custom_operator:
+  generate_rule_settings: operation_10_3.py
+  compute_S_fraction: operation_10_3.py
+  parity_of_S: operation_10_3.py
+  mod_of_S: operation_10_3.py
+
+# ================================================================
+# Variables: 通过自定义函数一次性生成完整场景与规则
+# ================================================================
+variables:
+  # 随机生成 p, q, modulus 与隐藏解及规则文本
+  settings:
+    formula: "generate_rule_settings()"
+    diff_factor: 1
+  # 基本参数与隐藏量的真值（仅用于答案计算）
+  p:
+    formula: "settings['p']"
+    diff_factor: 1
+  q:
+    formula: "settings['q']"
+    diff_factor: 1
+  modulus:
+    formula: "settings['modulus']"
+    diff_factor: -1
+  a:
+    formula: "settings['a']"
+  b:
+    formula: "settings['b']"
+  c:
+    formula: "settings['c']"
+  d:
+    formula: "settings['d']"
+  alpha:
+    formula: "settings['alpha']"
+  beta:
+    formula: "settings['beta']"
+  # 规则文本与数量
+  rules_str:
+    formula: "settings['rules_str']"
+  rule_num:
+    formula: "settings['rule_num']"
+    diff_factor: 1
+
+# ================================================================
+# Direct computation mode: 无 SMT 符号，答案由自定义函数直接计算
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# Queries: 多问答案输出，格式明确，便于评估正误
+# ================================================================
+queries:
+  q1:
+    desc: '计算最简分数形式：设 S = {alpha} * C({p}+{a}, {p}+{b}) + {beta} * C({q}+{c}, {q}+{d})，其中 C 表示二项式系数。请输出 S 的最简分数形式。答案格式为 a/b，例如 7/3 或 10/1。'
+    ans_formula: "compute_S_fraction(p, q, a, b, c, d, alpha, beta)"
+    ans_text: "str(_ans[0]) + '/' + str(_ans[1])"
+    ans_assertion: "isinstance(_ans, tuple) and len(_ans) == 2 and _ans[1] != 0"
+  q2:
+    desc: '判断 S 的奇偶性并输出结果。答案格式为 even 或 odd 小写。'
+    ans_formula: "parity_of_S(p, q, a, b, c, d, alpha, beta)"
+    ans_text: "_ans"
+    ans_assertion: "(_ans == 'even') or (_ans == 'odd')"
+  q3:
+    desc: '计算 S 关于模 {modulus} 的余数并输出为 0 到 {modulus}-1 的整数。答案格式为单个整数。'
+    ans_formula: "mod_of_S(p, q, a, b, c, d, alpha, beta, modulus)"
+    ans_text: "str(_ans)"
+    ans_assertion: "0 <= _ans and _ans < modulus"
+  q4:
+    desc: '请根据规则唯一确定隐藏的六个整数 a、b、c、d、alpha、beta，并按 Python 列表形式输出。答案格式为 [a,b,c,d,alpha,beta]，例如 [3,1,4,2,2,3]。'
+    ans_formula: "[a, b, c, d, alpha, beta]"
+    ans_text: "str(_ans)"
+    ans_assertion: "isinstance(_ans, list) and len(_ans) == 6 and all(isinstance(x, int) for x in _ans)"
+
+# ================================================================
+# Description: 题目文本，包含规则、说明与答案格式示例
+# ================================================================
+desc: '给定两个互不相同的质数 p={p} 与 q={q}，定义 S = {alpha} * C({p}+{a}, {p}+{b}) + {beta} * C({q}+{c}, {q}+{d})，其中 C 表示二项式系数。参数 a 与 c 的取值为 3 或 4；参数 b 与 d 的取值为 1 或 2，并且满足 1 ≤ b < a 与 1 ≤ d < c；系数 alpha 与 beta 的取值为 1、2、3。现在 a、b、c、d、alpha、beta 的具体数值没有直接给出，它们必须满足下面列出的规则，并且这些规则共同唯一确定它们的值。说明：当且仅当表示两个方向都成立；下面两条断言中恰好一条为真表示两条断言中正好一条成立。规则共 {rule_num} 条如下：\n{rules_str}\n请回答以下问题：\n1. {q1}\n2. {q2}\n3. {q3}\n4. {q4}\n答案格式要求：最简分数用 a/b 表示，例如 7/3 或 10/1；奇偶性用 even 或 odd 小写；取模余数用 0 到 {modulus}-1 的整数表示；六个隐藏整数按 [a,b,c,d,alpha,beta] 形式输出，例如 [3,1,4,2,2,3]。'

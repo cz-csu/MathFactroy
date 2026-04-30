@@ -1,0 +1,133 @@
+# =========================
+# 高阶能量积分推理题（偏置项版，标准化答案文本）
+# 说明：使用自定义Python操作符进行纯计算求解，保持唯一解与多步推理。
+# =========================
+
+# 自定义操作符：绑定到同名外部Python文件
+custom_operator:
+  # 基础与格式化
+  simplify_fraction: operation_19_1.py
+  format_fraction_str: operation_19_1.py
+  # 能量与身份相关
+  energy_biased: operation_19_1.py
+  check_identity_offset_biased: operation_19_1.py
+  # 求解(k, m)
+  solve_km_str: operation_19_1.py
+  validate_km_answer: operation_19_1.py
+  # 生成器
+  generate_k: operation_19_1.py
+  generate_m: operation_19_1.py
+  generate_segments_non_degenerate: operation_19_1.py
+  rand_root_fraction: operation_19_1.py
+  choose_solve_mode: operation_19_1.py
+  mode_to_text: operation_19_1.py
+  # 目标构造与求解（偏置）
+  make_target_general_biased: operation_19_1.py
+  make_target_for_b_biased: operation_19_1.py
+  solve_general_for_E_equals_biased: operation_19_1.py
+  solve_b_for_E_equals_biased: operation_19_1.py
+  # 列表格式化与校验
+  format_list_str: operation_19_1.py
+  check_formatted_solution_general_biased: operation_19_1.py
+  check_formatted_solution_b_biased: operation_19_1.py
+
+# 变量：随机参数与派生值，确保非退化与解惟一
+variables:
+  # 正有理数 k 与整数 m
+  k:
+    formula: 'generate_k()'
+    diff_factor: 1
+  m:
+    formula: 'generate_m()'
+
+  # 两组区间，保证非退化以唯一确定(k, m)
+  segments_pack:
+    formula: 'generate_segments_non_degenerate()'
+  a1:
+    formula: 'segments_pack[0]'
+  b1:
+    formula: 'segments_pack[1]'
+  c1:
+    formula: 'segments_pack[2]'
+  d1:
+    formula: 'segments_pack[3]'
+
+  # 两组能量值
+  val1:
+    formula: 'energy_biased(a1, b1, k, m)'
+  val2:
+    formula: 'energy_biased(c1, d1, k, m)'
+
+  # 身份检查偏移参数
+  s_identity:
+    formula: 'randint(2, 12)'
+  t_offset:
+    formula: 'randint(-6, 6)'
+
+  # 第二问：模式与目标（保证有理根）
+  b_fixed:
+    formula: 'randint(2, 12)'
+  a_fixed:
+    formula: 'randint(-8, 8)'
+  root_a:
+    formula: 'rand_root_fraction()'
+  root_b:
+    formula: 'rand_root_fraction()'
+  solve_mode:
+    formula: 'choose_solve_mode()'
+  mode_desc:
+    formula: 'mode_to_text(solve_mode)'
+  target_general:
+    formula: 'make_target_general_biased(k, m, solve_mode, b_fixed, a_fixed, root_a, root_b)'
+
+  # 第三问：固定 a 构造 b 的目标（保证有理根）
+  a_fixed2:
+    formula: 'randint(-8, 8)'
+  root_b2:
+    formula: 'rand_root_fraction()'
+  target2:
+    formula: 'make_target_for_b_biased(k, m, a_fixed2, root_b2)'
+
+  # 第四问：三点能量加法性
+  u:
+    formula: 'randint(-6, 4)'
+  v:
+    formula: 'randint(u + 1, u + 6)'
+  w:
+    formula: 'randint(v + 1, v + 6)'
+  E_uv:
+    formula: 'energy_biased(u, v, k, m)'
+  E_vw:
+    formula: 'energy_biased(v, w, k, m)'
+
+# 纯计算模式：不启用Z3，答案由自定义函数直接计算
+calc_solution: false
+
+# 多问设计：唯一解验证与多步推理
+queries:
+  q1:
+    desc: '能量函数定义为 E(a, b; k, m) 表示从 a 到 b 对 2kx 加上常数项 m 的积分结果，即 E(a, b; k, m) = k(b^2 - a^2) + m(b - a) 且 k 大于 0。现给出两组数据 E({a1}, {b1}; k, m) = {val1} 与 E({c1}, {d1}; k, m) = {val2}，并给出偏移身份 E({t_offset}, {t_offset} + {s_identity}; k, m) = ({s_identity}^2 + 2 {t_offset} {s_identity}) k + m {s_identity}。请同时求出 k 与 m 的值。答案格式：输出固定字符串 k=分数, m=分数 的形式，例如 k=3/2, m=1 或 k=2, m=-3'
+    ans_formula: 'solve_km_str(a1, b1, val1, c1, d1, val2)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_km_answer(a1, b1, val1, c1, d1, val2, t_offset, s_identity, _ans)'
+
+  q2:
+    desc: '在上题求得的参数 k 与 m 下，当前模式为 {mode_desc}。若为解 a 模式则求所有满足 E(a, {b_fixed}; k, m) = {target_general} 的实数 a；若为解 b 模式则求所有满足 E({a_fixed}, b; k, m) = {target_general} 的实数 b。答案格式：输出一个按从小到大排列的列表，元素用最简分数表示，例如 [-1/2, 1/2] 或 [0] 或 []'
+    ans_formula: 'format_list_str(solve_general_for_E_equals_biased(k, m, solve_mode, b_fixed, a_fixed, target_general))'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'check_formatted_solution_general_biased(k, m, solve_mode, b_fixed, a_fixed, target_general, _ans)'
+
+  q3:
+    desc: '继续在相同的 k 与 m 下，固定 a 为 {a_fixed2}，求所有满足 E({a_fixed2}, b; k, m) = {target2} 的实数 b。答案格式：输出一个按从小到大排列的列表，元素用最简分数表示，例如 [-3/2, 3/2] 或 [0] 或 []'
+    ans_formula: 'format_list_str(solve_b_for_E_equals_biased(k, m, a_fixed2, target2))'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'check_formatted_solution_b_biased(k, m, a_fixed2, target2, _ans)'
+
+  q4:
+    desc: '已知满足 u 小于 v 小于 w，且 E(u, v; k, m) = {E_uv} 与 E(v, w; k, m) = {E_vw}。求 E(u, w; k, m)。答案格式：输出最简分数，例如 7/3 或 2'
+    ans_formula: 'format_fraction_str(E_uv + E_vw)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'format_fraction_str(energy_biased(u, w, k, m)) == _ans'
+
+# 题面描述：整合定义、数据与格式示例
+desc: '某城市采用能量函数 E(a, b; k, m) 表征从 a 到 b 对 2kx 加常数项 m 的积分，其中 k 为正有理数且 m 为整数或有理数。在本题中需综合两条能量方程与偏移身份进行推算，并严格按指定格式作答：\n1 给定 E({a1}, {b1}; k, m) = {val1} 与 E({c1}, {d1}; k, m) = {val2} 以及偏移身份 E({t_offset}, {t_offset} + {s_identity}; k, m) = ({s_identity}^2 + 2 {t_offset} {s_identity}) k + m {s_identity}，求 k 与 m。答案格式示例：k=3/2, m=1 或 k=2, m=-3\n2 随机设定模式为 {mode_desc}，按照题干描述的对应方程求未知量的所有解。答案格式示例：[-1/2, 1/2] 或 [0] 或 []\n3 在所求 k 与 m 下，固定 a 为 {a_fixed2}，求满足 E({a_fixed2}, b; k, m) = {target2} 的所有解。答案格式示例：[-3/2, 3/2] 或 [0] 或 []\n4 已知 E(u, v; k, m) = {E_uv} 与 E(v, w; k, m) = {E_vw} 且 u 小于 v 小于 w，求 E(u, w; k, m)。答案格式示例：7/3 或 2\n{q1}\n{q2}\n{q3}\n{q4}'

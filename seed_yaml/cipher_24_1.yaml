@@ -1,0 +1,120 @@
+# 使用自定义算子，所有函数均在 cipher_24_1.py 中实现
+custom_operator:
+  gen_plaintext: cipher_24_1.py
+  pick_base_shift: cipher_24_1.py
+  pick_rules: cipher_24_1.py
+  describe_rules: cipher_24_1.py
+  format_rule_descriptions: cipher_24_1.py
+  pick_block_params: cipher_24_1.py
+  pick_rotation: cipher_24_1.py
+  pick_rotation_dir: cipher_24_1.py
+  rotation_text: cipher_24_1.py
+  describe_block_mode: cipher_24_1.py
+  pick_mask_delta: cipher_24_1.py
+  describe_vowel_rule: cipher_24_1.py
+  pick_end_comp: cipher_24_1.py
+  describe_end_comp: cipher_24_1.py
+  pick_sig_mod: cipher_24_1.py
+  signature_method_text: cipher_24_1.py
+  satlink_encrypt_v2: cipher_24_1.py
+  satlink_encrypt_v3: cipher_24_1.py
+  to_nested_list: cipher_24_1.py
+  validate_cipher_v2: cipher_24_1.py
+  validate_cipher_v3: cipher_24_1.py
+  compute_checksum: cipher_24_1.py
+  compute_signature: cipher_24_1.py
+  uniqueness_probe: cipher_24_1.py
+
+# 变量定义：随机化明文与全部参数
+variables:
+  # 明文长度，影响规则匹配空间与旋转上限
+  plaintext_len:
+    type: int
+    domain: "[9, 18]"
+    diff_factor: 1
+
+  # 随机生成明文（全大写）
+  plaintext:
+    formula: 'gen_plaintext(plaintext_len)'
+
+  # 基础平移，数值越大，平均位移越明显，提升推演难度
+  base_shift:
+    formula: 'pick_base_shift()'
+    diff_factor: 1
+
+  # 多条增量规则集合，规则类型与参数随机
+  rules:
+    formula: 'pick_rules(plaintext_len)'
+
+  # 规则中文逐条描述列表
+  rule_descs:
+    formula: 'describe_rules(rules)'
+
+  # 将多条规则描述格式化为单个文本段用于题面
+  rules_text:
+    formula: 'format_rule_descriptions(rule_descs)'
+
+  # 分组策略与参数集合
+  block_params:
+    formula: 'pick_block_params(plaintext_len)'
+
+  # 分组长度
+  block_size:
+    formula: 'block_params["size"]'
+
+  # 分组处理方式
+  block_mode:
+    formula: 'block_params["mode"]'
+
+  # 分组内部右移位数（仅在旋转分组模式下使用）
+  block_shift:
+    formula: 'block_params["shift"]'
+
+  # 整体旋转位数
+  rotation:
+    formula: 'pick_rotation(plaintext_len)'
+
+  # 整体旋转方向，L为左旋，R为右旋
+  rotation_dir:
+    formula: 'pick_rotation_dir()'
+
+  # 方向中文描述
+  rotation_text:
+    formula: 'rotation_text(rotation_dir)'
+
+  # 分组处理方式中文描述
+  block_mode_text:
+    formula: 'describe_block_mode(block_mode, block_shift)'
+
+  # 元音强化增量及中文描述
+  mask_delta:
+    formula: 'pick_mask_delta()'
+  vowel_rule_text:
+    formula: 'describe_vowel_rule(mask_delta)'
+
+  # 尾组补偿增量及中文描述（明确在分组之前执行）
+  end_comp:
+    formula: 'pick_end_comp()'
+  end_comp_text:
+    formula: 'describe_end_comp(block_size, end_comp)'
+
+  # 校验模数与中文描述（校验方法与代码一致）
+  sig_mod:
+    formula: 'pick_sig_mod()'
+  signature_method_text:
+    formula: 'signature_method_text(sig_mod, base_shift, rotation)'
+
+# 直接计算模式：由自定义算子完成全部计算与校验
+calc_solution: false
+
+# 问题与答案
+queries:
+  q1:
+    # 题目文本：包含规则解释、答案格式与示例
+    desc: '请依据多步编码规则将给定明文转换为数字序列并按指定格式输出 答案格式为 [[整数序列]] 示例 [[1,2,3]] 规则一 将每个大写字母映射为 A 对应 0 到 Z 对应 25 位置从 1 开始计数 规则二 先对第 i 个位置加上基础平移 base_shift 等于 {base_shift} 然后依据增量规则并行叠加 若某位置同时满足多条规则则增量相加后再按 26 取模 具体增量规则为 {rules_text} 规则三 应用元音强化 {vowel_rule_text} 规则四 在分组之前执行尾组补偿 {end_comp_text} 规则五 将所得序列按分组长度 {block_size} 做相邻分组 {block_mode_text} 规则六 将整个序列整体{rotation_text} {rotation} 位 旋转按循环移动 校验说明 使用模数 {sig_mod} 按方法 {signature_method_text} 自检 请输出最终结果'
+    ans_formula: 'to_nested_list(satlink_encrypt_v3(plaintext, base_shift, rules, block_size, block_mode, block_shift, rotation, rotation_dir, mask_delta, end_comp))'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_cipher_v3(plaintext, base_shift, rules, block_size, block_mode, block_shift, rotation, rotation_dir, mask_delta, end_comp, _ans[0]) and compute_signature(_ans[0], sig_mod, base_shift, rotation) == compute_signature(satlink_encrypt_v3(plaintext, base_shift, rules, block_size, block_mode, block_shift, rotation, rotation_dir, mask_delta, end_comp), sig_mod, base_shift, rotation) and uniqueness_probe(plaintext, base_shift, rules, block_size, block_mode, block_shift, rotation, rotation_dir, mask_delta, end_comp, sig_mod, 180000)'
+
+# 题面整体描述，呈现环境与已知参数，不暴露内部验证逻辑
+desc: '场景为卫星链路多步编码校验 已知明文长度为 {plaintext_len} 明文为 {plaintext} 基础平移为 {base_shift} 增量规则说明 {rules_text} 元音强化 {vowel_rule_text} 分组长度为 {block_size} 分组处理方式为 {block_mode_text} 尾组补偿 {end_comp_text} 整体旋转方向为 {rotation_text} 位数为 {rotation} 校验模数为 {sig_mod} 校验方法为 {signature_method_text} 请按规则完成编码并作答 {q1}'

@@ -1,0 +1,146 @@
+# =========================
+# 火星车遥测指令解密（方向翻转与多参数复合，纯计算型）
+# =========================
+
+# -------------------------
+# 自定义操作符：外部Python函数映射
+# -------------------------
+custom_operator:
+  mars_decrypt_vigenere: cipher_8_2.py
+  mars_encrypt_vigenere: cipher_8_2.py
+  mars_decrypt_vigenere_param: cipher_8_2.py
+  mars_encrypt_vigenere_param: cipher_8_2.py
+  gen_random_key: cipher_8_2.py
+  mars_gen_plaintext: cipher_8_2.py
+  randint_inclusive: cipher_8_2.py
+  # 新增进阶算子
+  gen_schedule_type: cipher_8_2.py
+  choose_flip_char: cipher_8_2.py
+  gen_start_dir: cipher_8_2.py
+  mars_gen_plaintext_adv: cipher_8_2.py
+  mars_encrypt_vigenere_adv: cipher_8_2.py
+  mars_decrypt_vigenere_adv: cipher_8_2.py
+  verify_uniqueness_adv: cipher_8_2.py
+
+# -------------------------
+# 变量定义（参数化与随机化）
+# -------------------------
+variables:
+  # 密钥长度
+  key_len:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+
+  # 明文长度
+  plaintext_len:
+    type: int
+    domain: "[10, 28]"
+    diff_factor: 1
+
+  # 是否在明文中加入非字母字符
+  include_nonletters:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+
+  # 可用的非字母字符集合
+  separators_pool:
+    formula: "['-', ' ', ':']"
+    diff_factor: 0
+
+  # 字母索引模式 0 表示A到Z对应0到25 1 表示A到Z对应1到26
+  index_mode:
+    formula: "randint_inclusive(0, 1)"
+    diff_factor: 1
+
+  # 模式中文描述
+  mapping_desc:
+    formula: "'A到Z对应0到25' if index_mode == 0 else 'A到Z对应1到26并对26取模'"
+    diff_factor: 0
+
+  # 非字母策略 consume表示非字母保留且占用配对位置 skip表示非字母保留但不占用配对位置
+  nonletter_policy:
+    formula: "['consume', 'skip'][randint_inclusive(0, 1)]"
+    diff_factor: 1
+
+  # 非字母策略中文描述
+  policy_desc:
+    formula: "'非字母保留并占用配对位置' if nonletter_policy == 'consume' else '非字母保留但不占用配对位置'"
+    diff_factor: 0
+
+  # 随机生成密钥（至少包含两个不同字母）
+  key:
+    formula: "gen_random_key(key_len)"
+    diff_factor: 0
+
+  # 起始配对位置，1 到 密钥长度
+  start_index:
+    formula: "randint_inclusive(1, len(key))"
+    diff_factor: 0
+
+  # 进阶调度 开启或关闭方向翻转
+  schedule_type:
+    formula: "gen_schedule_type(include_nonletters)"
+    diff_factor: 1
+
+  # 初始方向 forward或backward
+  start_dir:
+    formula: "gen_start_dir()"
+    diff_factor: 1
+
+  # 翻转触发字符 若启用翻转则从分隔符集中选取一个
+  flip_char:
+    formula: "choose_flip_char(schedule_type, separators_pool)"
+    diff_factor: 0
+
+  # 调度中文描述
+  schedule_desc:
+    formula: "'不使用方向翻转' if schedule_type != 'flip' else ('遇到字符 ' + (flip_char if flip_char != ' ' else '空格') + ' 时密钥推进方向翻转')"
+    diff_factor: 0
+
+  # 初始方向中文描述
+  start_dir_desc:
+    formula: "'密钥推进方向为正向' if start_dir == 'forward' else '密钥推进方向为反向'"
+    diff_factor: 0
+
+  # 随机生成明文，若启用翻转则保证包含一次触发字符
+  plaintext:
+    formula: "mars_gen_plaintext_adv(plaintext_len, include_nonletters, separators_pool, schedule_type, flip_char)"
+    diff_factor: 0
+
+  # 由明文加密得到密文（按进阶规则生成）
+  ciphertext:
+    formula: "mars_encrypt_vigenere_adv(plaintext, key, start_index, index_mode, nonletter_policy, schedule_type, flip_char, start_dir)"
+    diff_factor: 0
+
+  # 起始字母便于描述
+  start_letter:
+    formula: "key[start_index - 1]"
+    diff_factor: 0
+
+  # 校验长度
+  ciphertext_len:
+    formula: "len(ciphertext)"
+    diff_factor: 0
+
+# -------------------------
+# 直接计算模式
+# -------------------------
+calc_solution: false
+
+# -------------------------
+# 问题与答案
+# -------------------------
+queries:
+  q1:
+    # 题干清晰说明全部规则与答案格式
+    desc: '请依据下述规则解密遥测密文并输出明文 基础字母映射 {mapping_desc} 加解密采用维吉尼亚方法 密钥按顺序循环使用 起始配对从给定下标开始 即首先使用密钥的第{start_index}个字母 即{start_letter} 非字母处理策略 {policy_desc} 密钥推进方向 {start_dir_desc} 方向翻转规则 {schedule_desc} 本题提供 密文 {ciphertext} 密钥 {key} 起始下标 {start_index} 请计算并给出解密后的明文 答案格式 输出与密文等长的全大写字母与密文原有非字母共同组成的字符串 例如 HELLO ROVER 或 HELLO-ROVER 为合法格式'
+    ans_formula: 'mars_decrypt_vigenere_adv(ciphertext, key, start_index, index_mode, nonletter_policy, schedule_type, flip_char, start_dir)'
+    ans_text: '_ans'
+    ans_assertion: 'verify_uniqueness_adv(ciphertext, key, start_index, index_mode, nonletter_policy, schedule_type, flip_char, start_dir) and mars_encrypt_vigenere_adv(_ans, key, start_index, index_mode, nonletter_policy, schedule_type, flip_char, start_dir) == ciphertext and len(_ans) == ciphertext_len'
+
+# -------------------------
+# 题面描述
+# -------------------------
+desc: '场景 火星车遥测指令解密 你截获到一段加密的遥测指令 解析规则如下 基础字母映射 {mapping_desc} 按维吉尼亚解密公式进行 密钥按顺序循环使用 起始配对从给定下标开始 即首先使用密钥的第{start_index}个字母 即{start_letter} 非字母处理策略 {policy_desc} 密钥推进方向 {start_dir_desc} 方向翻转规则 {schedule_desc} 本题提供 密文 {ciphertext} 密钥 {key} 起始下标 {start_index} 请计算并给出解密后的明文 答案格式 输出与密文等长的字符串 只包含大写字母以及密文中的非字母 示例 HELLO ROVER 与 HELLO-ROVER 仅用于格式示意 不代表本题答案 {q1}'

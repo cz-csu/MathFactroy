@@ -1,0 +1,229 @@
+# 太空港星阵布局谜题（高阶泛化版）：动态相邻规则、矩形分区、黑白与双对角线、边框聚合、双阶段线索约束
+custom_operator:
+  # 区域与标签处理
+  random_permutation: puzzle_19_3.py
+  relabel_grid: puzzle_19_3.py
+  relabel_targets: puzzle_19_3.py
+  # 生成可行布局与由布局推得分区配额
+  generate_star_layout: puzzle_19_3.py
+  targets_from_layout: puzzle_19_3.py
+  # 动态生成矩形分区网格与自适应参数
+  generate_rect_grid: puzzle_19_3.py
+  pick_k: puzzle_19_3.py
+  clues_true: puzzle_19_3.py
+  clues_false: puzzle_19_3.py
+  # 动态相邻规则与描述
+  choose_adjacency: puzzle_19_3.py
+  describe_rules: puzzle_19_3.py
+  # 线索随机抽样
+  sample_positions: puzzle_19_3.py
+
+# -------------------------
+# 变量定义（多层约束与隐式辅助量）
+# -------------------------
+variables:
+  # 棋盘规模
+  n:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+
+  # 随机选择水平与垂直带数决定区域数
+  v_bands:
+    type: int
+    domain: "[2, 4]"
+  h_bands:
+    type: int
+    domain: "[2, 4]"
+  region_num:
+    type: int
+    domain: "[v_bands * h_bands, v_bands * h_bands]"
+
+  # 区域键：按区域数生成字母标签
+  region_keys_base:
+    formula: "[chr(65 + i) for i in range(region_num)]"
+
+  # 矩形分区网格
+  region_grid_base:
+    formula: "generate_rect_grid(n, v_bands, h_bands, region_keys_base)"
+
+  # 每行每列星数自适应选择
+  k_choice:
+    formula: "pick_k(n)"
+  stars_per_line:
+    type: int
+    domain: "[k_choice, k_choice]"
+    diff_factor: 1
+
+  # 动态相邻规则选择与文本描述（与k联动以确保可满足）
+  adjacency_flags:
+    formula: "choose_adjacency(n, stars_per_line)"
+  ban_ortho:
+    formula: "adjacency_flags.get('ortho', False)"
+  ban_diag:
+    formula: "adjacency_flags.get('diag', False)"
+  ban_knight:
+    formula: "adjacency_flags.get('knight', False)"
+  rules_text:
+    formula: "describe_rules(adjacency_flags)"
+
+  # 行列索引（整数与字符串双版本）
+  rows:
+    formula: "list(range(n))"
+  cols:
+    formula: "list(range(n))"
+  rows_s:
+    formula: "[str(i) for i in rows]"
+  cols_s:
+    formula: "[str(j) for j in cols]"
+
+  # 先生成一个满足行列配额与相邻禁忌的可行星位布局，用于计算分区配额与全局聚合约束，保证存在解
+  star_seed:
+    formula: "generate_star_layout(n, stars_per_line, adjacency_flags)"
+
+  # 由可行布局计算出的原始分区配额（与region_grid_base一致的标签）
+  region_targets_base:
+    formula: "targets_from_layout(region_grid_base, star_seed)"
+
+  # 随机置换后的区域键、网格与配额（保证一致重标）
+  region_keys:
+    formula: "random_permutation(region_keys_base)"
+  region_grid:
+    formula: "relabel_grid(region_grid_base, region_keys_base, region_keys)"
+  region_targets:
+    formula: "relabel_targets(region_targets_base, region_keys_base, region_keys)"
+
+  # 黑白棋盘聚合约束（黑格定义为行列索引之和为偶数）
+  total_star_num:
+    formula: "n * stars_per_line"
+  black_count:
+    formula: "sum(1 for (i, j) in star_seed if (i + j) % 2 == 0)"
+  white_count:
+    formula: "total_star_num - black_count"
+  parity_text:
+    formula: "'黑格总星数为' + str(black_count) + ' 白格总星数为' + str(white_count) + ' 黑格定义为行列索引之和为偶数'"
+
+  # 主对角线与副对角线星数约束
+  diag_main_count:
+    formula: "sum(1 for (i, j) in star_seed if i == j)"
+  diag_anti_count:
+    formula: "sum(1 for (i, j) in star_seed if i + j == n - 1)"
+  diag_text:
+    formula: "'主对角线上的星数为' + str(diag_main_count)"
+  diag_anti_text:
+    formula: "'副对角线上的星数为' + str(diag_anti_count)"
+
+  # 边框星数约束（外圈边界上的星数）
+  border_count:
+    formula: "sum(1 for (i, j) in star_seed if i == 0 or j == 0 or i == n - 1 or j == n - 1)"
+  border_text:
+    formula: "'外框边界上的星数为' + str(border_count)"
+
+  # 网格渲染（含行列索引）
+  col_header:
+    formula: "'  ' + ' '.join([str(j) for j in cols])"
+  grid_lines:
+    formula: "[str(i) + ' ' + ' '.join(region_grid[i]) for i in rows]"
+  grid_text:
+    formula: "'\\n'.join([col_header] + grid_lines)"
+
+  region_counts_text:
+    formula: "', '.join([k + ':' + str(region_targets.get(k, 0)) for k in region_keys])"
+
+  # 线索数量自适应（内部控制上限以避免显见线索）
+  given_true_num:
+    formula: "clues_true(n, stars_per_line)"
+  given_false_num:
+    formula: "clues_false(n, stars_per_line)"
+
+# -------------------------
+# 符号定义：格子是否放星（以字符串索引为键）
+# -------------------------
+symbols:
+  star:
+    source:
+    - rows_s
+    - cols_s
+    type: bool
+    desc: '{_rows_s},{_cols_s}位置放置星'
+
+# -------------------------
+# 约束条件（求解模型）
+# -------------------------
+conditions:
+  # 行约束：每行恰有stars_per_line颗星
+  row_counts:
+    formula: And([Sum([If(star[(rows_s[i], cols_s[j])], 1, 0) for j in cols]) == stars_per_line for i in rows])
+    desc: '每行恰有{stars_per_line}颗星'
+  # 列约束：每列恰有stars_per_line颗星
+  col_counts:
+    formula: And([Sum([If(star[(rows_s[i], cols_s[j])], 1, 0) for i in rows]) == stars_per_line for j in cols])
+    desc: '每列恰有{stars_per_line}颗星'
+  # 分区配额约束
+  region_quota:
+    formula: And([Sum([If(star[(rows_s[i], cols_s[j])], 1, 0) for i in rows for j in cols if region_grid[i][j] == k]) == region_targets[k] for k in region_keys])
+    desc: '各分区星数满足配额'
+  # 黑白聚合约束：黑格星数为指定值
+  black_white_quota:
+    formula: Sum([If(((rows[i] + cols[j]) % 2) == 0, If(star[(rows_s[i], cols_s[j])], 1, 0), 0) for i in rows for j in cols]) == black_count
+    desc: '黑格的总星数为指定值'
+  # 主对角线星数约束
+  diag_main_quota:
+    formula: Sum([If(rows[i] == cols[i], If(star[(rows_s[i], cols_s[i])], 1, 0), 0) for i in rows]) == diag_main_count
+    desc: '主对角线上星的数量为指定值'
+  # 副对角线星数约束
+  diag_anti_quota:
+    formula: Sum([If(rows[i] + cols[j] == n - 1, If(star[(rows_s[i], cols_s[j])], 1, 0), 0) for i in rows for j in cols]) == diag_anti_count
+    desc: '副对角线上星的数量为指定值'
+  # 边框星数约束
+  border_quota:
+    formula: Sum([If(i == 0 or j == 0 or i == n - 1 or j == n - 1, If(star[(rows_s[i], cols_s[j])], 1, 0), 0) for i in rows for j in cols]) == border_count
+    desc: '外框边界上的星的数量为指定值'
+  # 四邻域相邻禁止（上下左右），按需启用
+  no_adjacent_ortho:
+    formula: And([Implies(star[(rows_s[i], cols_s[j])], And([Not(star[(rows_s[i + di], cols_s[j + dj])]) for (di, dj) in [(1,0),(-1,0),(0,1),(0,-1)] if 0 <= i + di and i + di < n and 0 <= j + dj and j + dj < n])) for i in rows for j in cols]) if ban_ortho else True
+    desc: '若规则包含四邻域限制则任意两星不在上下左右相邻'
+  # 对角相邻禁止，按需启用
+  no_adjacent_diag:
+    formula: And([Implies(star[(rows_s[i], cols_s[j])], And([Not(star[(rows_s[i + di], cols_s[j + dj])]) for (di, dj) in [(1,1),(1,-1),(-1,1),(-1,-1)] if 0 <= i + di and i + di < n and 0 <= j + dj and j + dj < n])) for i in rows for j in cols]) if ban_diag else True
+    desc: '若规则包含对角限制则任意两星不在对角相邻'
+  # 马步相邻禁止，按需启用
+  no_adjacent_knight:
+    formula: And([Implies(star[(rows_s[i], cols_s[j])], And([Not(star[(rows_s[i + di], cols_s[j + dj])]) for (di, dj) in [(2,1),(1,2),(-1,2),(-2,1),(-2,-1),(-1,-2),(1,-2),(2,-1)] if 0 <= i + di and i + di < n and 0 <= j + dj and j + dj < n])) for i in rows for j in cols]) if ban_knight else True
+    desc: '若规则包含马步限制则任意两星不在马步相邻'
+
+# -------------------------
+# 唯一性增强：首次求解后抽取线索再约束二次求解
+# -------------------------
+post_generation:
+  post_gen_vars:
+    true_positions: "[(i, j) for i in rows for j in cols if get_value(_sol, star[(rows_s[i], cols_s[j])])]"
+    false_positions: "[(i, j) for i in rows for j in cols if not get_value(_sol, star[(rows_s[i], cols_s[j])])]"
+    given_true: "sample_positions(true_positions, given_true_num)"
+    given_false: "sample_positions(false_positions, given_false_num)"
+    given_true_s: "[(rows_s[i], cols_s[j]) for (i, j) in given_true]"
+    given_false_s: "[(rows_s[i], cols_s[j]) for (i, j) in given_false]"
+    given_true_text: "str(given_true)"
+    given_false_text: "str(given_false)"
+  post_gen_conditions:
+    fix_true:
+      formula: And([star[(p[0], p[1])] for p in given_true_s])
+      desc: '下列坐标必为星'
+    fix_false:
+      formula: And([Not(star[(p[0], p[1])]) for p in given_false_s])
+      desc: '下列坐标必为空'
+
+# -------------------------
+# 询问：输出所有星的位置（按行优先）
+# -------------------------
+queries:
+  q1:
+    desc: '请给出所有星的坐标列表使用零基索引 答案格式为[(r1, c1), (r2, c2), ...] 示例[(0, 1), (2, 3)] 答案必须按行优先顺序列出 请严格保持示例中的空格与逗号格式'
+    ans_formula: '[(i, j) for i in rows for j in cols if get_value(_solutions[0], star[(rows_s[i], cols_s[j])])]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -------------------------
+# 题面描述（不暴露生成逻辑）
+# -------------------------
+desc: '星阵布局谜题 在一个{n}乘{n}的网格中放置星 满足每行和每列各有{stars_per_line}颗星 各区域的星数配额如下 其字母标签与示意网格中的字母完全一致 {region_counts_text} 规则说明 {rules_text} 若文本中出现八邻域则指上下左右及四个对角 四邻域仅为上下左右 马步相邻指棋盘上二步一拐的距离 另包含若干全局约束 {parity_text} {diag_text} {diag_anti_text} {border_text} 坐标使用零基索引 行列索引已标注在下方网格中 以下为若干坐标线索 下列坐标必为星 {given_true_text} 下列坐标必为空 {given_false_text} 区域示意网格如下 每个格子中的字母表示该格子的所属区域标签 请输出所有星的坐标列表 答案格式为[(r1, c1), (r2, c2), ...] 示例[(0, 1), (2, 3)] 答案必须按行优先顺序排列\\n{grid_text}\\n{q1}'

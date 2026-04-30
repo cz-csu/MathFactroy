@@ -1,0 +1,310 @@
+# Desert Caravan Camps – 高阶帐篷放置逻辑谜题（扩展版，修正版）
+# 两阶段逆向生成：先在随机规则模式下求解，再提取行列与区域计数并回填为相应类型的刚性约束，确保唯一解
+# ----------------------------------------------------------------
+# 1) custom_operator：外部Python函数
+custom_operator:
+  gen_campsite: puzzle_20_1.py
+  build_row_texts: puzzle_20_1.py
+  build_cols_block: puzzle_20_1.py
+  build_zones_map_block: puzzle_20_1.py
+  build_zones_block: puzzle_20_1.py
+  build_rule_texts: puzzle_20_1.py
+  count_tents: puzzle_20_1.py
+
+# ----------------------------------------------------------------
+# 2) variables：题目参数与渲染变量
+variables:
+  # 网格大小 随机范围保证多样性
+  n:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+
+  # 索引集与标签
+  rows:
+    formula: "list(range(n))"
+  cols:
+    formula: "list(range(n))"
+  rows_s:
+    formula: "['R' + str(i) for i in range(n)]"
+  cols_s:
+    formula: "['C' + str(j) for j in range(n)]"
+
+  # 外部生成的树与沙丘布局与规则模式与行列/区域提示类型与风向树
+  base_map:
+    formula: "gen_campsite(n)"
+  is_tree:
+    formula: "base_map['trees']"
+  is_dune:
+    formula: "base_map['dunes']"
+  dune_block_is8:
+    formula: "base_map['dune_block_is8']"
+  tent_sep_is8:
+    formula: "base_map['tent_sep_is8']"
+  knight_sep:
+    formula: "base_map['knight_sep']"
+  border_forbid:
+    formula: "base_map['border_forbid']"
+  wind_dirs:
+    formula: "base_map['wind_dirs']"
+  row_hint_types:
+    formula: "base_map['row_hint_types']"
+  col_hint_types:
+    formula: "base_map['col_hint_types']"
+  zone_ids:
+    formula: "base_map['zone_ids']"
+  zone_num:
+    formula: "base_map['zone_num']"
+    diff_factor: 1
+  zone_hint_types:
+    formula: "base_map['zone_hint_types']"
+
+# ----------------------------------------------------------------
+# 3) symbols：帐篷布置布尔变量
+symbols:
+  tent_s:
+    source:
+    - rows_s
+    - cols_s
+    type: bool
+    desc: '帐篷位于单元格 {_rows_s} {_cols_s}'
+
+# ----------------------------------------------------------------
+# 4) conditions：基础规则约束与随机模式切换与新增高阶约束
+conditions:
+  # 帐篷不能放在树或沙丘格上
+  no_tent_on_T_or_D:
+    formula: 'And([Implies(Or(is_tree[i][j], is_dune[i][j]), Not(tent_s[(rows_s[i], cols_s[j])])) for i in range(n) for j in range(n)])'
+    desc: '帐篷不能放在树或沙丘上'
+
+  # 每棵树的四邻域恰有一个帐篷
+  tree_has_one_tent:
+    formula: |
+      And([
+        Implies(
+          is_tree[i][j],
+          Sum([If(tent_s[(rows_s[ni], cols_s[nj])], 1, 0) for (ni, nj) in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)] if 0 <= ni < n and 0 <= nj < n]) == 1
+        )
+        for i in range(n) for j in range(n)
+      ])
+    desc: '每棵树必须恰有一个与其正交相邻的帐篷'
+
+  # 每个帐篷也必须恰有一棵树与其正交相邻 保证树与帐篷一一对应
+  tent_adjacent_to_one_tree:
+    formula: |
+      And([
+        Implies(
+          tent_s[(rows_s[i], cols_s[j])],
+          Sum([If(is_tree[ni][nj], 1, 0) for (ni, nj) in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)] if 0 <= ni < n and 0 <= nj < n]) == 1
+        )
+        for i in range(n) for j in range(n)
+      ])
+    desc: '每个帐篷必须恰有一棵与其正交相邻的树'
+
+  # 风向树约束：若某树标注风向提示 则其唯一邻接帐篷必须位于该方向（若越界则该提示忽略）
+  wind_direction_cond:
+    formula: |
+      And([
+        And([
+          Implies(And(is_tree[i][j], wind_dirs[i][j] == "N"), tent_s[(rows_s[i - 1], cols_s[j])])
+          for i in range(1, n) for j in range(n)
+        ]),
+        And([
+          Implies(And(is_tree[i][j], wind_dirs[i][j] == "S"), tent_s[(rows_s[i + 1], cols_s[j])])
+          for i in range(0, n - 1) for j in range(n)
+        ]),
+        And([
+          Implies(And(is_tree[i][j], wind_dirs[i][j] == "W"), tent_s[(rows_s[i], cols_s[j - 1])])
+          for i in range(n) for j in range(1, n)
+        ]),
+        And([
+          Implies(And(is_tree[i][j], wind_dirs[i][j] == "E"), tent_s[(rows_s[i], cols_s[j + 1])])
+          for i in range(n) for j in range(0, n - 1)
+        ])
+      ])
+    desc: '若某树旁显示风向提示 则其邻接帐篷必须位于该树的指定方向的正交邻格 若该方向越界则该提示不生效'
+
+  # 沙丘邻域阻挡帐篷：根据模式启用四邻域或八邻域阻挡
+  dunes_block_mode:
+    formula: |
+      And([
+        Implies(
+          dune_block_is8,
+          And([
+            Implies(
+              is_dune[i][j],
+              And([Not(tent_s[(rows_s[ni], cols_s[nj])]) for (ni, nj) in [(i + di, j + dj) for di in (-1,0,1) for dj in (-1,0,1) if not (di == 0 and dj == 0)] if 0 <= ni < n and 0 <= nj < n])
+            )
+            for i in range(n) for j in range(n)
+          ])
+        ),
+        Implies(
+          Not(dune_block_is8),
+          And([
+            Implies(
+              is_dune[i][j],
+              And([Not(tent_s[(rows_s[ni], cols_s[nj])]) for (ni, nj) in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)] if 0 <= ni < n and 0 <= nj < n])
+            )
+            for i in range(n) for j in range(n)
+          ])
+        )
+      ])
+    desc: '沙丘的邻域阻挡帐篷 模式为四邻域或八邻域'
+
+  # 帐篷之间互斥：根据模式启用四邻域或八邻域互斥
+  tents_separation_mode:
+    formula: |
+      And([
+        Implies(
+          tent_sep_is8,
+          And([
+            Implies(
+              tent_s[(rows_s[i], cols_s[j])],
+              Sum([
+                If(tent_s[(rows_s[ni], cols_s[nj])], 1, 0)
+                for ni in range(i - 1, i + 2)
+                for nj in range(j - 1, j + 2)
+                if 0 <= ni < n and 0 <= nj < n and not (ni == i and nj == j)
+              ]) == 0
+            )
+            for i in range(n) for j in range(n)
+          ])
+        ),
+        Implies(
+          Not(tent_sep_is8),
+          And([
+            Implies(
+              tent_s[(rows_s[i], cols_s[j])],
+              Sum([
+                If(tent_s[(rows_s[ni], cols_s[nj])], 1, 0)
+                for (ni, nj) in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]
+                if 0 <= ni < n and 0 <= nj < n
+              ]) == 0
+            )
+            for i in range(n) for j in range(n)
+          ])
+        )
+      ])
+    desc: '帐篷之间的互斥邻域 模式为四邻域或八邻域'
+
+  # 骑士距离互斥（若启用）
+  knight_separation_cond:
+    formula: |
+      Implies(
+        knight_sep,
+        And([
+          Implies(
+            tent_s[(rows_s[i], cols_s[j])],
+            And([
+              Not(tent_s[(rows_s[ni], cols_s[nj])])
+              for (ni, nj) in [(i + di, j + dj) for (di, dj) in [(1,2),(2,1),(-1,2),(-2,1),(1,-2),(2,-1),(-1,-2),(-2,-1)] if 0 <= i + di < n and 0 <= j + dj < n]
+            ])
+          )
+          for i in range(n) for j in range(n)
+        ])
+      )
+    desc: '若启用 帐篷之间不能以国际象棋骑士步相邻'
+
+  # 边界禁止帐篷（若启用）
+  border_no_tent:
+    formula: |
+      Implies(
+        border_forbid,
+        And([
+          Not(tent_s[(rows_s[i], cols_s[j])])
+          for i in range(n) for j in range(n)
+          if i == 0 or j == 0 or i == n - 1 or j == n - 1
+        ])
+      )
+    desc: '若启用 边界单元格不得放置帐篷'
+
+  # 2x2子块最多一个帐篷
+  no_2x2_tent_block:
+    formula: |
+      And([
+        Sum([
+          If(tent_s[(rows_s[i], cols_s[j])], 1, 0),
+          If(tent_s[(rows_s[i + 1], cols_s[j])], 1, 0),
+          If(tent_s[(rows_s[i], cols_s[j + 1])], 1, 0),
+          If(tent_s[(rows_s[i + 1], cols_s[j + 1])], 1, 0)
+        ]) <= 1
+        for i in range(n - 1) for j in range(n - 1)
+      ])
+    desc: '任意2x2子块内最多一个帐篷'
+
+# ----------------------------------------------------------------
+# 5) post_generation：解后固化 行列与区域提示以相应类型加入刚性约束 并渲染题面文本
+post_generation:
+  post_gen_vars:
+    tent_grid: '[[get_value(_sol, tent_s[(rows_s[i], cols_s[j])]) for j in range(n)] for i in range(n)]'
+    row_counts: '[sum([1 if tent_grid[i][j] else 0 for j in range(n)]) for i in range(n)]'
+    col_counts: '[sum([1 if tent_grid[i][j] else 0 for i in range(n)]) for j in range(n)]'
+    zone_counts: |
+      [sum([1 if tent_grid[i][j] else 0 for i in range(n) for j in range(n) if zone_ids[i][j] == z]) for z in range(zone_num)]
+    zone_labels: "['A','B','C','D','E','F','G','H'][:zone_num]"
+    row_texts: "build_row_texts(n, is_tree, is_dune, wind_dirs, row_counts, row_hint_types)"
+    rows_block: "'\\n'.join(row_texts)"
+    cols_block: "build_cols_block(n, col_counts, col_hint_types)"
+    zones_map_block: "build_zones_map_block(n, zone_ids, zone_num, zone_labels)"
+    zone_texts: "build_zones_block(zone_num, zone_counts, zone_hint_types, zone_labels)"
+    zones_block: "zone_texts"
+    rule_texts: "build_rule_texts(dune_block_is8, tent_sep_is8, knight_sep, border_forbid)"
+  post_gen_conditions:
+    # 行提示类型对应的约束固化（仅 eq/le/ge）
+    row_hints_cond:
+      formula: |
+        And([
+          (Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for j in range(n)]) == row_counts[i]) if row_hint_types[i] == "eq" else
+          ((Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for j in range(n)]) <= row_counts[i]) if row_hint_types[i] == "le" else
+          (Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for j in range(n)]) >= row_counts[i]))
+          for i in range(n)
+        ])
+      desc: '每行的帐篷数量满足对应的提示类型'
+    # 列提示类型对应的约束固化（仅 eq/le/ge）
+    col_hints_cond:
+      formula: |
+        And([
+          (Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for i in range(n)]) == col_counts[j]) if col_hint_types[j] == "eq" else
+          ((Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for i in range(n)]) <= col_counts[j]) if col_hint_types[j] == "le" else
+          (Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for i in range(n)]) >= col_counts[j]))
+          for j in range(n)
+        ])
+      desc: '每列的帐篷数量满足对应的提示类型'
+    # 区域提示类型对应的约束固化（仅 eq/le/ge）
+    zone_hints_cond:
+      formula: |
+        And([
+          (
+            Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for i in range(n) for j in range(n) if zone_ids[i][j] == z]) == zone_counts[z]
+          ) if zone_hint_types[z] == "eq" else
+          (
+            Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for i in range(n) for j in range(n) if zone_ids[i][j] == z]) <= zone_counts[z]
+          ) if zone_hint_types[z] == "le" else
+          (
+            Sum([If(tent_s[(rows_s[i], cols_s[j])], 1, 0) for i in range(n) for j in range(n) if zone_ids[i][j] == z]) >= zone_counts[z]
+          )
+          for z in range(zone_num)
+        ])
+      desc: '各区域的帐篷数量满足对应的提示类型'
+
+# ----------------------------------------------------------------
+# 6) queries：输出完整帐篷坐标列表，以及总帐篷数，格式明确，唯一解校验
+queries:
+  q1:
+    desc: '请给出所有帐篷的坐标列表 坐标以零基行列索引表示 示例为 [(0,1),(2,3)]'
+    ans_formula: '[(i, j) for i in range(n) for j in range(n) if get_value(_solutions[0], tent_s[(rows_s[i], cols_s[j])])]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '请给出帐篷总数 输出一个整数 示例为 12'
+    ans_formula: 'count_tents([(i, j) for i in range(n) for j in range(n) if get_value(_solutions[0], tent_s[(rows_s[i], cols_s[j])])])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ----------------------------------------------------------------
+# 7) 其他：限制解枚举数量避免过长时间
+max_solution: 3000
+
+# ----------------------------------------------------------------
+# 8) desc：题面文本（不含生成逻辑与唯一性验证细节）
+desc: '沙漠商队营地谜题 网格大小为 {n} x {n} {rule_texts}\n网格符号说明 T表示树 D表示沙丘 X表示空地 带箭头的T表示该树的风向提示 例如T↑表示此树的邻接帐篷必须位于其上方的正交邻格 若箭头指向越界则该提示不生效\n{rows_block}\n下方为区域划分图 每个单元格的字母表示其所属区域 例如A表示区域A\n{zones_map_block}\n各区域的提示如下\n{zones_block}\n列的提示如下\n{cols_block}\n答案格式说明 请按示例格式输出 问题1 输出所有帐篷的坐标列表 示例为 [(0,1),(2,3)] 按零基索引 问题2 输出帐篷总数 示例为 12\n{q1}\n{q2}'

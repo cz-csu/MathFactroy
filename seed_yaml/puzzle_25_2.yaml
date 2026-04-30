@@ -1,0 +1,322 @@
+# -----------------------------
+# 自定义操作符：用于提取网格、计算线索、选择给定格、格式化答案、
+# 上升计数签名与加权和、子集选择
+# -----------------------------
+custom_operator:
+  format_grid: puzzle_25_2.py
+  extract_grid: puzzle_25_2.py
+  compute_clues: puzzle_25_2.py
+  select_given_positions: puzzle_25_2.py
+  compute_signatures: puzzle_25_2.py
+  compute_weighted_checksums: puzzle_25_2.py
+  select_rows_for_checksums: puzzle_25_2.py
+  select_rows_for_asc: puzzle_25_2.py
+  select_cols_for_asc: puzzle_25_2.py
+
+# -----------------------------
+# 变量定义：规模、规则开关与参数、展示
+# -----------------------------
+variables:
+  # 网格规模
+  N:
+    type: int
+    domain: "[5, 7]"
+    diff_factor: 1
+
+  # 行列索引键（字符串键）
+  row_keys:
+    formula: "[str(i) for i in range(1, N + 1)]"
+  col_keys:
+    formula: "[str(i) for i in range(1, N + 1)]"
+
+  # 对称固定方式：0 第一行升序；1 第一列升序；2 左上角固定为1
+  symmetry_mode:
+    formula: "randint(0, 2)"
+  sym_row:
+    formula: "symmetry_mode == 0"
+  sym_col:
+    formula: "symmetry_mode == 1"
+  sym_corner:
+    formula: "symmetry_mode == 2"
+
+  # 相邻列极值间距设置与开关
+  extreme_gap_high_cols:
+    type: int
+    domain: "[1, 2]"
+  extreme_gap_low_cols:
+    type: int
+    domain: "[1, 2]"
+  use_high_gap_cols:
+    type: bool
+    domain: "[True, False]"
+  use_low_gap_cols:
+    type: bool
+    domain: "[True, False]"
+
+  # 相邻行极值间距设置与开关
+  extreme_gap_high_rows:
+    type: int
+    domain: "[1, 2]"
+  extreme_gap_low_rows:
+    type: int
+    domain: "[1, 2]"
+  use_high_gap_rows:
+    type: bool
+    domain: "[True, False]"
+  use_low_gap_rows:
+    type: bool
+    domain: "[True, False]"
+
+  # 侧线索开关（先随机，再保障至少有一侧启用）
+  use_top_raw:
+    type: bool
+    domain: "[True, False]"
+  use_bottom_raw:
+    type: bool
+    domain: "[True, False]"
+  use_left_raw:
+    type: bool
+    domain: "[True, False]"
+  use_right_raw:
+    type: bool
+    domain: "[True, False]"
+  use_top_clues:
+    formula: "use_top_raw or not (use_bottom_raw or use_left_raw or use_right_raw)"
+  use_bottom_clues:
+    formula: "use_bottom_raw"
+  use_left_clues:
+    formula: "use_left_raw"
+  use_right_clues:
+    formula: "use_right_raw"
+
+  # 给定格选择策略参数
+  given_count:
+    type: int
+    domain: "[N - 1, N + 2]"
+    diff_factor: -1
+  avoid_first_row_given:
+    type: bool
+    domain: "[True, False]"
+  avoid_first_col_given:
+    type: bool
+    domain: "[False, True]"
+  prefer_givens_on_extremes:
+    type: bool
+    domain: "[True, False]"
+
+  # 次级线索开关（先随机，再保障至少有一类启用）
+  use_row_asc_raw:
+    type: bool
+    domain: "[True, False]"
+  use_col_asc_raw:
+    type: bool
+    domain: "[True, False]"
+  use_row_checksum_raw:
+    type: bool
+    domain: "[True, False]"
+  use_diag_sums_raw:
+    type: bool
+    domain: "[True, False]"
+  use_row_asc:
+    formula: "use_row_asc_raw or not (use_col_asc_raw or use_row_checksum_raw or use_diag_sums_raw)"
+  use_col_asc:
+    formula: "use_col_asc_raw"
+  use_row_checksum:
+    formula: "use_row_checksum_raw"
+  use_diag_sums:
+    formula: "use_diag_sums_raw"
+
+  # 上升计数约束施加的行/列数量
+  row_asc_apply_count:
+    type: int
+    domain: "[N - 2, N]"
+    diff_factor: 1
+  col_asc_apply_count:
+    type: int
+    domain: "[N - 3, N]"
+
+  # 行加权和约束施加的行数量
+  checksum_row_count:
+    type: int
+    domain: "[N - 3, N - 1]"
+
+  # 行加权和权重模式与权重
+  weight_mode:
+    type: int
+    domain: "[0, 2]"
+  weights:
+    formula: "[i for i in range(1, N + 1)] if weight_mode == 0 else ([i for i in range(N, 0, -1)] if weight_mode == 1 else [i if i % 2 == 1 else i + 1 for i in range(1, N + 1)])"
+
+  # 显示用中文逗号与答案格式示例
+  sep_cn:
+    formula: "'，'"
+  fmt_example:
+    formula: "'[[' + ', '.join([' '.join([str((i + j - 1) % N + 1) for j in range(1, N + 1)]) for i in range(1, N + 1)]) + ']]'"
+
+# -----------------------------
+# 符号定义：网格高度变量（以字符串键作为坐标）
+# -----------------------------
+symbols:
+  grid_s:
+    source:
+    - row_keys
+    - col_keys
+    type: int
+    desc: '{_row_keys}行{_col_keys}列的灯塔高度'
+
+# -----------------------------
+# 基础约束：值域、行列互异、对称固定、相邻极值间距
+# -----------------------------
+conditions:
+  # 值域约束：每格在1..N
+  value_range:
+    formula: And([And(grid_s[(r, c)] >= 1, grid_s[(r, c)] <= N) for r in row_keys for c in col_keys])
+    desc: '每个格子的高度均为1到{N}的整数'
+
+  # 行排列约束：每行互异
+  row_distinct:
+    formula: And([Distinct([grid_s[(r, c)] for c in col_keys]) for r in row_keys])
+    desc: '每行的{N}个高度值互不相同'
+
+  # 列排列约束：每列互异
+  col_distinct:
+    formula: And([Distinct([grid_s[(r, c)] for r in row_keys]) for c in col_keys])
+    desc: '每列的{N}个高度值互不相同'
+
+  # 对称固定条件：三选一
+  symmetry_breaking:
+    formula: 'And([Implies(sym_row, And([grid_s[(row_keys[0], col_keys[i])] == i + 1 for i in range(N)])), Implies(sym_col, And([grid_s[(row_keys[i], col_keys[0])] == i + 1 for i in range(N)])), Implies(sym_corner, grid_s[(row_keys[0], col_keys[0])] == 1)])'
+    desc: '采用一项对称固定规则以界定基准布局'
+
+  # 相邻列的最高值N的行位置差至少为extreme_gap_high_cols（按需启用）
+  gap_high_cols:
+    formula: "Implies(use_high_gap_cols, And([And([And([Not(And(grid_s[(row_keys[r-1], col_keys[c-1])] == N, grid_s[(row_keys[r2-1], col_keys[c])] == N)) for r2 in [r + d for d in range(-extreme_gap_high_cols + 1, extreme_gap_high_cols) if 1 <= r + d <= N]]) for r in range(1, N + 1)]) for c in range(1, N)]))"
+    desc: '若启用则相邻列中最高值{N}所在行位置的差至少为指定间距'
+
+  # 相邻列的最低值1的行位置差至少为extreme_gap_low_cols（按需启用）
+  gap_low_cols:
+    formula: "Implies(use_low_gap_cols, And([And([And([Not(And(grid_s[(row_keys[r-1], col_keys[c-1])] == 1, grid_s[(row_keys[r2-1], col_keys[c])] == 1)) for r2 in [r + d for d in range(-extreme_gap_low_cols + 1, extreme_gap_low_cols) if 1 <= r + d <= N]]) for r in range(1, N + 1)]) for c in range(1, N)]))"
+    desc: '若启用则相邻列中最低值1所在行位置的差至少为指定间距'
+
+  # 相邻行的最高值N的列位置差至少为extreme_gap_high_rows（按需启用）
+  gap_high_rows:
+    formula: "Implies(use_high_gap_rows, And([And([And([Not(And(grid_s[(row_keys[r-1], col_keys[c-1])] == N, grid_s[(row_keys[r], col_keys[c2-1])] == N)) for c2 in [c + d for d in range(-extreme_gap_high_rows + 1, extreme_gap_high_rows) if 1 <= c + d <= N]]) for c in range(1, N + 1)]) for r in range(1, N)]))"
+    desc: '若启用则相邻行中最高值{N}所在列位置的差至少为指定间距'
+
+  # 相邻行的最低值1的列位置差至少为extreme_gap_low_rows（按需启用）
+  gap_low_rows:
+    formula: "Implies(use_low_gap_rows, And([And([And([Not(And(grid_s[(row_keys[r-1], col_keys[c-1])] == 1, grid_s[(row_keys[r], col_keys[c2-1])] == 1)) for c2 in [c + d for d in range(-extreme_gap_low_rows + 1, extreme_gap_low_rows) if 1 <= c + d <= N]]) for c in range(1, N + 1)]) for r in range(1, N)]))"
+    desc: '若启用则相邻行中最低值1所在列位置的差至少为指定间距'
+
+# -----------------------------
+# 求解设置
+# -----------------------------
+calc_solution: true
+
+# -----------------------------
+# 求解后生成：从首轮解提取线索、选择给定格与新增线索，并加入对应约束
+# -----------------------------
+post_generation:
+  post_gen_vars:
+    grid_val: extract_grid(_sol, grid_s, row_keys, col_keys)
+    clues: compute_clues(grid_val)
+    top_clues: "clues['top']"
+    bottom_clues: "clues['bottom']"
+    left_clues: "clues['left']"
+    right_clues: "clues['right']"
+
+    # 上升计数签名与选择子集
+    signatures: compute_signatures(grid_val)
+    row_asc_sign: "signatures['row_asc']"
+    col_asc_sign: "signatures['col_asc']"
+    rows_for_asc: "select_rows_for_asc(N, row_asc_apply_count, avoid_first_row_given)"
+    cols_for_asc: "select_cols_for_asc(N, col_asc_apply_count, avoid_first_col_given)"
+    # 上升计数细节文本
+    row_asc_pairs: "[[r, row_asc_sign[r - 1]] for r in rows_for_asc]"
+    col_asc_pairs: "[[c, col_asc_sign[c - 1]] for c in cols_for_asc]"
+    row_asc_detail_text: "'，'.join([f'第{p[0]}行上升段计数为{p[1]}' for p in row_asc_pairs])"
+    col_asc_detail_text: "'，'.join([f'第{p[0]}列上升段计数为{p[1]}' for p in col_asc_pairs])"
+
+    # 行加权和：权重与选择子集行
+    checksums: compute_weighted_checksums(grid_val, weights)
+    rows_for_checksum: "select_rows_for_checksums(N, checksum_row_count, avoid_first_row_given)"
+    checksum_pairs: "[[r, checksums[r - 1]] for r in rows_for_checksum]"
+    checksum_detail_text: "'，'.join([f'第{p[0]}行加权和为{p[1]}' for p in checksum_pairs])"
+
+    # 对角线和（主对角与副对角）
+    diag_main_sum: "sum([grid_val[i][i] for i in range(N)])"
+    diag_anti_sum: "sum([grid_val[i][N - 1 - i] for i in range(N)])"
+
+    # 给定格
+    given_pos: "select_given_positions(grid_val, given_count, avoid_first_row_given, avoid_first_col_given, prefer_givens_on_extremes)"
+    given_cells_desc: "', '.join([f'R{r}C{c}={grid_val[r-1][c-1]}' for (r, c) in given_pos])"
+
+    # 文本片段
+    sym_rule_text: "'第一行从左到右依次为1到' + str(N) if sym_row else ('第一列从上到下依次为1到' + str(N) if sym_col else '左上角固定为1')"
+    gap_rule_text: " '，'.join(([f'相邻列的最高值{N}在两列中行位置差至少为{extreme_gap_high_cols}'] if use_high_gap_cols else []) + ([f'相邻列的最低值1在两列中行位置差至少为{extreme_gap_low_cols}'] if use_low_gap_cols else []) + ([f'相邻行的最高值{N}在两行中列位置差至少为{extreme_gap_high_rows}'] if use_high_gap_rows else []) + ([f'相邻行的最低值1在两行中列位置差至少为{extreme_gap_low_rows}'] if use_low_gap_rows else [])) or '无'"
+    clue_text: " '，'.join((['上方线索为' + sep_cn.join([str(x) for x in top_clues])] if use_top_clues else []) + (['下方线索为' + sep_cn.join([str(x) for x in bottom_clues])] if use_bottom_clues else []) + (['左侧线索为' + sep_cn.join([str(x) for x in left_clues])] if use_left_clues else []) + (['右侧线索为' + sep_cn.join([str(x) for x in right_clues])] if use_right_clues else [])) or '无侧线索'"
+    weights_desc: "'权重依次为' + sep_cn.join([str(x) for x in weights])"
+    asc_rule_text: " '，'.join(( [row_asc_detail_text] if use_row_asc else [] ) + ( [col_asc_detail_text] if use_col_asc else [])) or '无上升计数约束'"
+    checksum_rule_text: " '，'.join(( [checksum_detail_text + '，' + weights_desc] if use_row_checksum else [])) or '无行加权和约束'"
+    diag_rule_text: " '，'.join((['主对角线元素之和为' + str(diag_main_sum), '副对角线元素之和为' + str(diag_anti_sum)] if use_diag_sums else [])) or '无对角线和约束'"
+
+  post_gen_conditions:
+    # 左侧可见线索（按行从左看）
+    left_visibility:
+      formula: "Implies(use_left_clues, And([Sum([If(And([grid_s[(row_keys[r-1], col_keys[c-1])] > grid_s[(row_keys[r-1], col_keys[j-1])] for j in range(1, c)]), 1, 0) for c in range(1, N + 1)]) == left_clues[r - 1] for r in range(1, N + 1)]))"
+      desc: '从左看每行可见数量满足给定数值'
+
+    # 右侧可见线索（按行从右看）
+    right_visibility:
+      formula: "Implies(use_right_clues, And([Sum([If(And([grid_s[(row_keys[r-1], col_keys[c-1])] > grid_s[(row_keys[r-1], col_keys[j-1])] for j in range(c + 1, N + 1)]), 1, 0) for c in range(1, N + 1)]) == right_clues[r - 1] for r in range(1, N + 1)]))"
+      desc: '从右看每行可见数量满足给定数值'
+
+    # 上方可见线索（按列从上看）
+    top_visibility:
+      formula: "Implies(use_top_clues, And([Sum([If(And([grid_s[(row_keys[i-1], col_keys[c-1])] > grid_s[(row_keys[j-1], col_keys[c-1])] for j in range(1, i)]), 1, 0) for i in range(1, N + 1)]) == top_clues[c - 1] for c in range(1, N + 1)]))"
+      desc: '从上看每列可见数量满足给定数值'
+
+    # 下方可见线索（按列从下看）
+    bottom_visibility:
+      formula: "Implies(use_bottom_clues, And([Sum([If(And([grid_s[(row_keys[i-1], col_keys[c-1])] > grid_s[(row_keys[j-1], col_keys[c-1])] for j in range(i + 1, N + 1)]), 1, 0) for i in range(1, N + 1)]) == bottom_clues[c - 1] for c in range(1, N + 1)]))"
+      desc: '从下看每列可见数量满足给定数值'
+
+    # 预设格约束（由首轮解确定）
+    given_cells_cond:
+      formula: "And([grid_s[(row_keys[r-1], col_keys[c-1])] == grid_val[r-1][c-1] for (r, c) in given_pos])"
+      desc: '题面给出的若干格子的高度与已知预设一致'
+
+    # 行上升计数约束（对选定行）
+    row_asc_constraints:
+      formula: "Implies(use_row_asc, And([Sum([If(grid_s[(row_keys[r-1], col_keys[c-1])] > grid_s[(row_keys[r-1], col_keys[c-2])], 1, 0) for c in range(2, N + 1)]) == row_asc_sign[r - 1] for r in rows_for_asc]))"
+      desc: '对选定的行施加上升段计数约束'
+
+    # 列上升计数约束（对选定列）
+    col_asc_constraints:
+      formula: "Implies(use_col_asc, And([Sum([If(grid_s[(row_keys[r-2], col_keys[c-1])] < grid_s[(row_keys[r-1], col_keys[c-1])], 1, 0) for r in range(2, N + 1)]) == col_asc_sign[c - 1] for c in cols_for_asc]))"
+      desc: '对选定的列施加上升段计数约束'
+
+    # 行加权和约束（对选定行）
+    row_weighted_sum_constraints:
+      formula: "Implies(use_row_checksum, And([Sum([grid_s[(row_keys[r-1], col_keys[c-1])] * weights[c - 1] for c in range(1, N + 1)]) == checksums[r - 1] for r in rows_for_checksum]))"
+      desc: '对选定的行施加加权和约束'
+
+    # 主对角与副对角线和约束（统一1..N索引风格）
+    diag_sum_constraints:
+      formula: "Implies(use_diag_sums, And(Sum([grid_s[(row_keys[i-1], col_keys[i-1])] for i in range(1, N + 1)]) == diag_main_sum, Sum([grid_s[(row_keys[i-1], col_keys[N - i])] for i in range(1, N + 1)]) == diag_anti_sum))"
+      desc: '主对角线与副对角线元素之和满足指定数值'
+
+# -----------------------------
+# 问题与答案：输出格式与唯一性
+# -----------------------------
+queries:
+  q1:
+    desc: '请输出最终{N}乘{N}灯塔高度矩阵，格式为双方括号包裹，行用逗号分隔，行内元素用空格分隔。示例如{fmt_example}'
+    ans_formula: format_grid(_solutions[0], grid_s, row_keys, col_keys)
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# 描述文本（包含规则、预设与已启用的侧线索与附加线索）
+# -----------------------------
+desc: '港湾灯塔高度规划谜题。网格为{N}乘{N}，每行每列均为1到{N}的一个排列。对称固定规则为{sym_rule_text}。相邻极值位置差规则为{gap_rule_text}。题面给出若干格子的预设值为{given_cells_desc}。侧线索为{clue_text}。附加线索包括：上升计数约束为{asc_rule_text}；行加权和约束为{checksum_rule_text}；对角线和约束为{diag_rule_text}。可见数量的定义为从对应侧起始沿行或列观察时，每遇到一个严格大于此前所有已见高度的灯塔则可见数加一。上升段计数指一行或一列中相邻位置满足后者高于前者的计次数；行加权和指用一组权重按列位置乘以该行数值后求和。请根据以上线索推理出高度矩阵。答案格式为双方括号包裹，行与行之间用逗号分隔，行内元素用空格分隔，示例如{fmt_example}。'

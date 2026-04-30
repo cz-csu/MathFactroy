@@ -1,0 +1,91 @@
+# 逻辑识别题：范畴命题的要素识别 类型判定 与立即推理结果生成
+# 使用直接计算模式（无Z3），通过自定义Python函数解析与生成答案
+# ------------------------------------------------------------
+# 自定义操作符：所有复杂逻辑置于logic_8_3.py
+custom_operator:
+  identify_spcq: logic_8_3.py
+  identify_type_aeio: logic_8_3.py
+  invalid_inference_letter: logic_8_3.py
+  apply_obversion: logic_8_3.py
+  apply_conversion: logic_8_3.py
+  apply_contraposition: logic_8_3.py
+  verify_instance: logic_8_3.py
+  gen_subject_phrase: logic_8_3.py
+  gen_predicate_phrase: logic_8_3.py
+  gen_quantifier: logic_8_3.py
+  gen_copula: logic_8_3.py
+  make_sentence_text: logic_8_3.py
+  make_choices_text: logic_8_3.py
+  count_tokens: logic_8_3.py
+
+# ------------------------------------------------------------
+# 变量：随机输入参数与题面渲染所需元素（正向生成）
+variables:
+  # 随机量词（四类），影响难度
+  quantifier_word:
+    formula: "gen_quantifier()"
+    diff_factor: 1
+  # 随机主项短语（复数）
+  subject_phrase:
+    formula: "gen_subject_phrase()"
+  # 随机谓项短语（复数，确保与主项不同）
+  predicate_phrase:
+    formula: "gen_predicate_phrase(subject_phrase)"
+  # 系词（以are为主，少量is，提升语法变体复杂度）
+  copula_word:
+    formula: "gen_copula(quantifier_word, subject_phrase)"
+  # 题干句子（加入量词变体与可选尾注噪声）
+  sentence_text:
+    formula: "make_sentence_text(quantifier_word, subject_phrase, copula_word, predicate_phrase)"
+  # 选项文本（四要素随机排列）
+  choices_text:
+    formula: "make_choices_text(quantifier_word, subject_phrase, copula_word, predicate_phrase)"
+  # 难度估计示例：句子词数（更长更难）
+  token_num:
+    formula: "count_tokens(sentence_text)"
+    diff_factor: 1
+  # 唯一解验证模块：生成阶段执行，失败直接抛错丢弃样本
+  sanity_check:
+    formula: "verify_instance(sentence_text, choices_text)"
+
+# ------------------------------------------------------------
+# 本题为确定性解析，无符号与约束，直接计算答案
+calc_solution: false
+
+# ------------------------------------------------------------
+# 问题：严格格式说明与示例
+queries:
+  q1:
+    desc: 'Identify S P C Q for the sentence below. Ignore any final parenthetical note since it does not affect SPCQ. The subject phrase S is the tokens between the quantifier and the copula ignoring any leading the or of the if they appear. Choices are provided with four letters A B C D where exactly one corresponds to each of S P C Q. Output a string of the form [[X];[Y];[Z];[W]] where X Y Z W are letters among A B C D corresponding respectively to S P C Q. For example [[B];[D];[C];[A]]. Now parse the sentence {sentence_text}. Choices {choices_text}.'
+    ans_formula: identify_spcq(sentence_text, choices_text)
+    ans_text: _ans
+    ans_assertion: 'True'
+  q2:
+    desc: 'Identify the categorical type letter among A E I O for the same sentence where A means All S are P E means No S are P I means Some S are P O means Some S are not P. Output a single uppercase letter only. For example O.'
+    ans_formula: identify_type_aeio(sentence_text)
+    ans_text: _ans
+    ans_assertion: 'True'
+  q3:
+    desc: 'Among the immediate inference rules conversion obversion contraposition select the only invalid one for this sentence type. Use the fixed mapping A conversion B obversion C contraposition. Output a single uppercase letter among A B C. For example A.'
+    ans_formula: invalid_inference_letter(sentence_text)
+    ans_text: _ans
+    ans_assertion: 'True'
+  q4:
+    desc: 'Apply obversion to the same sentence and output the canonical SPCQ where the copula must be are and the predicate complement uses the prefix non. Output a string of the form [[Q];[S];[C];[P]]. For example for all S are P the output is [[no];[S];[are];[non P]].'
+    ans_formula: apply_obversion(sentence_text)
+    ans_text: _ans
+    ans_assertion: 'True'
+  q5:
+    desc: 'Apply conversion to the same sentence. If conversion is invalid for this sentence type output invalid otherwise output the canonical SPCQ using copula are. Output either invalid or a string of the form [[Q];[S];[C];[P]]. For example for some S are P the output is [[some];[P];[are];[S]].'
+    ans_formula: apply_conversion(sentence_text)
+    ans_text: _ans
+    ans_assertion: 'True'
+  q6:
+    desc: 'Apply contraposition to the same sentence. If contraposition is invalid for this sentence type output invalid otherwise output the canonical SPCQ using copula are and complements with prefix non. Output either invalid or a string of the form [[Q];[S];[C];[P]]. For example for all S are P the output is [[all];[non P];[are];[non S]].'
+    ans_formula: apply_contraposition(sentence_text)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+# ------------------------------------------------------------
+# 整体描述（将问题文本作为最终呈现）
+desc: '{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}'

@@ -1,0 +1,103 @@
+# 直接计算型：多步预处理 + 多模板二元逐元素矩阵运算题（带唯一性验证）
+# 自定义函数映射到 operation_24_0.py
+custom_operator:
+  make_mat: operation_24_0.py
+  mat_to_str_list: operation_24_0.py
+  pick_ops: operation_24_0.py
+  format_op_block: operation_24_0.py
+  gen_expr_from_ops: operation_24_0.py
+  compute_expression_result_str: operation_24_0.py
+  sample_matrix_str: operation_24_0.py
+  format_matrix_block: operation_24_0.py
+  gen_preprocess_spec: operation_24_0.py
+  format_pre_block: operation_24_0.py
+  compute_expression_with_pre_result_str: operation_24_0.py
+  verify_unique: operation_24_0.py
+
+# 变量定义：随机维度 随机数值范围 随机矩阵数量 随机运算符集合 随机表达式 随机预处理管线
+variables:
+  rows: # 行数
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  cols: # 列数
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  max_entry: # 元素最大值
+    type: int
+    domain: "[6, 20]"
+    diff_factor: 1
+  mat_count: # 参与的矩阵数量 至少3确保多步推演
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+
+  # 四个候选矩阵的数据与表示 仅前mat_count个会在题面出现与参与计算
+  A_list:
+    formula: generate_random_list(rows * cols, 'int', [0, max_entry])
+  B_list:
+    formula: generate_random_list(rows * cols, 'int', [0, max_entry])
+  C_list:
+    formula: generate_random_list(rows * cols, 'int', [0, max_entry])
+  D_list:
+    formula: generate_random_list(rows * cols, 'int', [0, max_entry])
+
+  A_mat:
+    formula: make_mat(A_list, rows, cols)
+  B_mat:
+    formula: make_mat(B_list, rows, cols)
+  C_mat:
+    formula: make_mat(C_list, rows, cols)
+  D_mat:
+    formula: make_mat(D_list, rows, cols)
+
+  A_str:
+    formula: mat_to_str_list(A_mat)
+  B_str:
+    formula: mat_to_str_list(B_mat)
+  C_str:
+    formula: mat_to_str_list(C_mat)
+  D_str:
+    formula: mat_to_str_list(D_mat)
+
+  # 随机选择本题可用的逐元素运算符
+  ops_spec:
+    formula: pick_ops()
+  op_rules_text:
+    formula: format_op_block(ops_spec)
+
+  # 随机为参与的矩阵生成预处理管线 并转为可读文本
+  pre_spec:
+    formula: gen_preprocess_spec(rows, cols, max_entry, mat_count)
+  pre_rules_text:
+    formula: format_pre_block(pre_spec)
+
+  # 按运算符集合与矩阵数量生成一个全括号表达式
+  expr_str:
+    formula: gen_expr_from_ops(ops_spec, mat_count)
+
+  matrices_text: # 根据mat_count拼接题面中矩阵段落
+    formula: format_matrix_block(A_str, B_str, C_str, D_str, mat_count)
+
+  # 与当前维度一致的答案格式示例
+  sample_str:
+    formula: sample_matrix_str(rows, cols)
+
+  # 唯一性验证模块：不用于展示 若失败将抛出异常使本题作废
+  unique_ok:
+    formula: verify_unique([A_mat, B_mat, C_mat, D_mat], expr_str, ops_spec, pre_spec)
+
+# 本题为直接计算 不进行Z3求解
+calc_solution: false
+
+# 问题与答案
+queries:
+  q1:
+    desc: '本题中的运算均为同型矩阵的按元素二元运算 运算规则为 {op_rules_text} 在进行这些运算之前 需要对将要参与表达式计算的矩阵做预处理 预处理规则如下 {pre_rules_text} 已知矩阵维度为 {rows} 行 {cols} 列 已知 {matrices_text} 计算表达式 {expr_str} 的结果 注意按题干所给的顺序先执行预处理再执行表达式中的二元运算 请将答案写为不含空格的嵌套列表字符串例如 {sample_str}'
+    ans_formula: compute_expression_with_pre_result_str([A_mat, B_mat, C_mat, D_mat], expr_str, ops_spec, pre_spec)
+    ans_text: '_ans'
+    ans_assertion: 'True'
+
+# 总体描述
+desc: '你是一位逻辑与运算助手 需要根据题干给出的矩阵预处理规则与按元素运算规则计算目标表达式的值\n{q1}'

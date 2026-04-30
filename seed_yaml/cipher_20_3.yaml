@@ -1,0 +1,136 @@
+# 使用外部自定义函数进行直接计算与规则构造
+custom_operator:
+  pick_one: cipher_20_3.py
+  gen_permutation: cipher_20_3.py
+  gen_plaintext: cipher_20_3.py
+  resolve_modes: cipher_20_3.py
+  build_merge_rule_text: cipher_20_3.py
+  build_perm_rule_text: cipher_20_3.py
+  build_reorder_rule_text: cipher_20_3.py
+  compute_cipher_general: cipher_20_3.py
+  get_row_at_general: cipher_20_3.py
+  get_cipher_length_general: cipher_20_3.py
+  validate_instance_general: cipher_20_3.py
+  assert_unique_instance_general: cipher_20_3.py
+  gen_head_rows: cipher_20_3.py
+  gen_alt_span: cipher_20_3.py
+  gen_row_span: cipher_20_3.py
+  gen_question_row_index: cipher_20_3.py
+  get_eff_perm: cipher_20_3.py
+  get_inverse_perm: cipher_20_3.py
+  format_triple: cipher_20_3.py
+
+# ==============================
+# 变量定义：参数化与随机化
+# ==============================
+variables:
+  block_size:
+    type: int
+    domain: "[3, 9]"
+    diff_factor: 1
+
+  rows_A:
+    type: int
+    domain: "[2, 7]"
+    diff_factor: 1
+
+  rows_B:
+    type: int
+    domain: "[2, 7]"
+    diff_factor: 1
+
+  force_partialA:
+    type: bool
+    domain: "[True, False]"
+
+  force_partialB:
+    type: bool
+    domain: "[True, False]"
+
+  perm:
+    formula: 'gen_permutation(block_size)'
+
+  perm_rounds:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+
+  perm_strategy:
+    formula: "pick_one(['A_forward_B_inverse', 'A_inverse_B_forward'])"
+
+  apply_mode_A:
+    formula: 'resolve_modes(perm_strategy)[0]'
+
+  apply_mode_B:
+    formula: 'resolve_modes(perm_strategy)[1]'
+
+  pad_char:
+    formula: "pick_one(['X', 'Z', 'Q', 'K'])"
+
+  plainA:
+    formula: 'gen_plaintext(block_size, rows_A, force_partialA)'
+
+  plainB:
+    formula: 'gen_plaintext(block_size, rows_B, force_partialB)'
+
+  merge_pattern:
+    formula: "pick_one(['head_tail', 'alternating'])"
+
+  start_source:
+    formula: "pick_one(['A', 'B'])"
+
+  head_rows:
+    formula: 'gen_head_rows(rows_A, rows_B)'
+    diff_factor: 1
+
+  alt_span:
+    formula: 'gen_alt_span(rows_A, rows_B)'
+
+  row_reorder_mode:
+    formula: "pick_one(['none', 'reverse', 'group_reverse'])"
+
+  row_span:
+    formula: 'gen_row_span(rows_A, rows_B)'
+    diff_factor: 1
+
+  eff_perm:
+    formula: 'get_eff_perm(perm, perm_rounds)'
+    diff_factor: 1
+
+  eff_inv_perm:
+    formula: 'get_inverse_perm(eff_perm)'
+
+  question_row_index:
+    formula: 'gen_question_row_index(rows_A, rows_B)'
+
+  row_index_human:
+    formula: 'question_row_index + 1'
+
+  perm_rule_text:
+    formula: 'build_perm_rule_text(apply_mode_A, apply_mode_B, perm_rounds)'
+
+  merge_rule_text:
+    formula: 'build_merge_rule_text(merge_pattern, start_source, head_rows, alt_span)'
+
+  reorder_rule_text:
+    formula: 'build_reorder_rule_text(row_reorder_mode, row_span)'
+
+# ==============================
+# 直接计算模式：由自定义函数给出答案
+# ==============================
+calc_solution: false
+
+# ==============================
+# 问题与答案：统一作答格式
+# ==============================
+queries:
+  q_all:
+    desc: '请一次性输出本题的三段答案并用竖线分隔 三段依次为 最终密文 第 {row_index_human} 行内容 最终密文总长度 答案格式示例 ABCDEF|ABCDEF|42'
+    ans_formula: 'format_triple(compute_cipher_general(plainA, plainB, perm, perm_rounds, apply_mode_A, apply_mode_B, merge_pattern, start_source, head_rows, alt_span, pad_char, row_reorder_mode, row_span), get_row_at_general(plainA, plainB, perm, perm_rounds, apply_mode_A, apply_mode_B, merge_pattern, start_source, head_rows, alt_span, question_row_index, pad_char, row_reorder_mode, row_span), get_cipher_length_general(plainA, plainB, perm, perm_rounds, apply_mode_A, apply_mode_B, merge_pattern, start_source, head_rows, alt_span, pad_char, row_reorder_mode, row_span))'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_instance_general(plainA, plainB, perm, perm_rounds, apply_mode_A, apply_mode_B, merge_pattern, start_source, head_rows, alt_span, pad_char, row_reorder_mode, row_span) and assert_unique_instance_general(plainA, plainB, perm, perm_rounds, apply_mode_A, apply_mode_B, merge_pattern, start_source, head_rows, alt_span, pad_char, row_reorder_mode, row_span)'
+
+# ==============================
+# 题面描述：分步骤说明 便于按文本复现
+# ==============================
+desc: '气象中心对两条加密预警采用分块转置生成行并按规则拼接后进行行级重排发布 规则如下\n1 基本参数 块长为 {block_size} 转置序列为 {perm} 下标从0计数 有效序列定义为将转置序列连续应用 {perm_rounds} 次得到的序列 逆序列定义为该有效序列的逆 正向置换时新行第k位取原行第有效序列的第k个位置 逆向置换时新行第k位取原行第逆序列的第k个位置\n2 明文A为 {plainA} 明文B为 {plainB} 明文按块长从左到右依次分块 不足块用填充字符 {pad_char} 补齐 A 共 {rows_A} 行 B 共 {rows_B} 行 每个分块置换后形成一行\n3 置换模式为 {perm_rule_text}\n4 合并规则为 {merge_rule_text}\n5 合并完成后执行行级重排 规则为 {reorder_rule_text}\n作答要求 请一次性输出三段答案并用竖线分隔 三段依次为 最终密文 第 {row_index_human} 行内容 最终密文总长度 示例 ABCDEF|ABCDEF|42\n{q_all}'

@@ -1,0 +1,73 @@
+# ================================================================
+# Custom operators: connect YAML to external Python functions
+# ================================================================
+custom_operator:
+  create_scenario: puzzle_3_2.py
+
+# ================================================================
+# Variables: sample a full scenario first, then expose fields
+# ================================================================
+variables:
+  scenario:
+    formula: create_scenario()
+  acronym:
+    formula: scenario['acronym']
+  lengths:
+    formula: scenario['lengths']
+  endings_kind:
+    formula: scenario['endings_kind']
+  endings_desc:
+    formula: scenario['endings_desc']
+  theme_letter:
+    formula: scenario['theme_letter']
+  theme_relation:
+    formula: scenario['theme_relation']
+  theme_relation_word:
+    formula: scenario['theme_relation_desc']
+  theme_count:
+    formula: scenario['theme_count']
+  extra_kind:
+    formula: scenario['extra_kind']
+  extra_value:
+    formula: scenario['extra_value']
+  extra_desc:
+    formula: scenario['extra_desc']
+  extra_explain:
+    formula: scenario['extra_explain']
+  word_count:
+    formula: scenario['word_count']
+    diff_factor: 1
+  words:
+    formula: scenario['words']
+  unique:
+    formula: scenario['unique']
+  lengths_desc:
+    formula: '", ".join([str(x) for x in lengths])'
+  acronym_desc:
+    formula: '" ".join(list(acronym))'
+  pools:
+    formula: scenario['pools']
+  pools_lines:
+    formula: scenario['pools_lines']
+  pools_desc:
+    formula: '"\n".join(pools_lines)'
+
+# ================================================================
+# No SMT solving required; answers computed directly
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# Queries: one open-ended fill-in with strict answer format
+# ================================================================
+queries:
+  q1:
+    desc: 'Provide four lowercase English words separated by single spaces in the exact format [[word1 word2 word3 word4]]'
+    ans_formula: words
+    ans_text: '"[[" + " ".join(words) + "]]"'
+    ans_assertion: 'unique == True'
+
+# ================================================================
+# Description: final puzzle text shown to the player
+# ================================================================
+desc: 'Acronym Word Chain\nYou need to determine four lowercase English words satisfying all of the following rules\n1 The first letters of the four words in order form the acronym {acronym_desc}\n2 The lengths of the four words in order are {lengths_desc}\n3 Each word must contain at least one vowel a e i o u\n4 The theme letter {theme_letter} appears {theme_relation_word} {theme_count} of the four words\n5 {endings_desc}\n6 {extra_desc}\n{extra_explain}\nYou may only use words from the allowed pools shown below\n{pools_desc}\nIf you use the last two letter endings rule it means for each word take its last two letters and all four pairs must be distinct\nAnswer format use double square brackets and single spaces for example [[alpha beta gamma delta]]\n{q1}'

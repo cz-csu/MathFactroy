@@ -1,0 +1,144 @@
+# =========================
+# 自定义操作符：外部Python函数
+# =========================
+custom_operator:
+  choose_fill_symbol: puzzle_24_0.py
+  choose_block_symbol: puzzle_24_0.py
+  choose_across_dir: puzzle_24_0.py
+  choose_down_dir: puzzle_24_0.py
+  choose_mask_symbol: puzzle_24_0.py
+  rules_to_desc: puzzle_24_0.py
+  format_example: puzzle_24_0.py
+  gen_grid: puzzle_24_0.py
+  compute_black_cell_num: puzzle_24_0.py
+  gen_across_words: puzzle_24_0.py
+  gen_down_words: puzzle_24_0.py
+  grid_to_desc: puzzle_24_0.py
+  list_to_desc: puzzle_24_0.py
+  solve_crossword: puzzle_24_0.py
+  answer_wrap: puzzle_24_0.py
+  verify_unique_fill: puzzle_24_0.py
+  gen_masks: puzzle_24_0.py
+  masks_to_desc: puzzle_24_0.py
+  compute_row_sums: puzzle_24_0.py
+  compute_col_sums: puzzle_24_0.py
+  compute_row_mins: puzzle_24_0.py
+  compute_col_mins: puzzle_24_0.py
+  row_col_to_desc: puzzle_24_0.py
+  improve_masks_for_uniqueness: puzzle_24_0.py
+  verify_unique_masked: puzzle_24_0.py
+  count_across_segments: puzzle_24_0.py
+  count_down_segments: puzzle_24_0.py
+  answer_from_masks: puzzle_24_0.py
+  segments_to_desc_across: puzzle_24_0.py
+  segments_to_desc_down: puzzle_24_0.py
+
+# =========================
+# 变量定义（规则与数据全量参数化）
+# =========================
+variables:
+  # 行数
+  rows:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  # 列数
+  cols:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  # 可填格符号：固定为点号，避免与真实字母混淆
+  fill_symbol:
+    formula: choose_fill_symbol()
+  # 不可填格符号（如 0 或 #）
+  block_symbol:
+    formula: choose_block_symbol()
+  # 横向扫描与段内字符方向（L2R 或 R2L）
+  across_dir:
+    formula: choose_across_dir()
+  # 纵向扫描与段内字符方向（T2B 或 B2T）
+  down_dir:
+    formula: choose_down_dir()
+  # 随机黑格数量（依赖行列）
+  black_cell_num:
+    formula: compute_black_cell_num(rows, cols)
+  # 随机网格（fill_symbol 为需填字母位置，block_symbol 为不可填）
+  grid:
+    formula: gen_grid(rows, cols, black_cell_num, fill_symbol, block_symbol)
+  # 横向单词列表（严格按 across_dir 扫描顺序、长度匹配）
+  across:
+    formula: gen_across_words(grid, fill_symbol, block_symbol, across_dir)
+  # 纵向单词列表（按 down_dir 扫描顺序，且与横向交叉一致）
+  down:
+    formula: gen_down_words(grid, across, fill_symbol, block_symbol, down_dir, across_dir)
+  # 段计数（用于题面消歧义提示）
+  across_count:
+    formula: count_across_segments(grid, fill_symbol, block_symbol, across_dir)
+  down_count:
+    formula: count_down_segments(grid, fill_symbol, block_symbol, down_dir)
+  # 段编号与起点坐标及长度描述（用于题面彻底消歧义）
+  across_index_desc:
+    formula: segments_to_desc_across(grid, fill_symbol, block_symbol, across_dir)
+  down_index_desc:
+    formula: segments_to_desc_down(grid, fill_symbol, block_symbol, down_dir)
+  # 展示用的矩阵描述，无引号
+  matrix_desc:
+    formula: grid_to_desc(grid)
+  # 遮罩符号
+  mask_symbol:
+    formula: choose_mask_symbol()
+  # 尝试改进遮罩以保证唯一解且避免显见线索（强保证，失败则兜底强制揭示至唯一）
+  across_mask:
+    formula: improve_masks_for_uniqueness(grid, across, down, fill_symbol, block_symbol, across_dir, down_dir, mask_symbol)[0]
+  down_mask:
+    formula: improve_masks_for_uniqueness(grid, across, down, fill_symbol, block_symbol, across_dir, down_dir, mask_symbol)[1]
+  # 遮罩描述
+  across_mask_desc:
+    formula: masks_to_desc(across_mask)
+  down_mask_desc:
+    formula: masks_to_desc(down_mask)
+  # 行列字母值总和
+  row_sums:
+    formula: compute_row_sums(grid, across, down, fill_symbol, block_symbol, across_dir, down_dir)
+  col_sums:
+    formula: compute_col_sums(grid, across, down, fill_symbol, block_symbol, across_dir, down_dir)
+  # 行列最小字母值（A=1…Z=26）
+  row_mins:
+    formula: compute_row_mins(grid, across, down, fill_symbol, block_symbol, across_dir, down_dir)
+  col_mins:
+    formula: compute_col_mins(grid, across, down, fill_symbol, block_symbol, across_dir, down_dir)
+  # 行列和与最小值的描述
+  row_sums_desc:
+    formula: row_col_to_desc(row_sums)
+  col_sums_desc:
+    formula: row_col_to_desc(col_sums)
+  row_mins_desc:
+    formula: row_col_to_desc(row_mins)
+  col_mins_desc:
+    formula: row_col_to_desc(col_mins)
+  # 规则自然语言描述（含遮罩与行列和解释、索引与答案格式）
+  rules_desc:
+    formula: rules_to_desc(fill_symbol, block_symbol, across_dir, down_dir, mask_symbol)
+  # 答案格式示例（随阻塞符号而变）
+  format_example:
+    formula: format_example(block_symbol)
+
+# =========================
+# 求解设置：直接计算模式（不生成Z3内置变量）
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案
+# =========================
+queries:
+  q1:
+    desc: '请输出最终答案'
+    ans_formula: answer_from_masks(grid, across_mask, down_mask, row_sums, col_sums, row_mins, col_mins, fill_symbol, block_symbol, across_dir, down_dir, mask_symbol)
+    ans_text: _ans
+    ans_assertion: 'verify_unique_masked(grid, across_mask, down_mask, row_sums, col_sums, row_mins, col_mins, fill_symbol, block_symbol, across_dir, down_dir, mask_symbol)'
+
+# =========================
+# 描述文本
+# =========================
+desc: '游戏在网格矩阵上进行，{rules_desc}为避免歧义，本题横向共有 {across_count} 段，纵向共有 {down_count} 段；遮罩列表第 k 项对应按上述扫描顺序编号的第 k 个段。横段编号起点与长度为 {across_index_desc}，纵段编号起点与长度为 {down_index_desc}。给定横向遮罩列表 {across_mask_desc} 与纵向遮罩列表 {down_mask_desc}，矩阵为 {rows} 行 {cols} 列，布局为 {matrix_desc}。此外，每一行与每一列的字母编码总和分别为 {row_sums_desc} 与 {col_sums_desc}，并给出每一行与每一列的最小字母编码值分别为 {row_mins_desc} 与 {col_mins_desc}。请在满足交叉一致、行列和约束与行列最小值约束的前提下还原所有字母，并按指定格式输出答案，示例 {format_example}。{q1}'

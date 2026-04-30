@@ -1,0 +1,100 @@
+# =========================
+# 自定义操作符：用于生成程序、文本、答案与唯一性校验
+# =========================
+custom_operator:
+  pick_actions: logic_15_1.py
+  pick_program_kind: logic_15_1.py
+  pick_branch_arity: logic_15_1.py
+  build_program: logic_15_1.py
+  get_phi_symbol: logic_15_1.py
+  program_to_string: logic_15_1.py
+  build_minimal_necessity: logic_15_1.py
+  build_expanded_necessity: logic_15_1.py
+  expanded_term_count: logic_15_1.py
+  expanded_example: logic_15_1.py
+  is_canonical: logic_15_1.py
+  validate_program: logic_15_1.py
+  unique_answers_ok: logic_15_1.py
+  program_to_text: logic_15_1.py
+  format_example: logic_15_1.py
+  format_action_list: logic_15_1.py
+  format_count_example: logic_15_1.py
+
+# =========================
+# 变量定义：动作池、动作选择、程序结构与φ符号
+# =========================
+variables:
+  # 动作总数，用于控制复杂度与难度
+  action_num:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 1
+  # 循环基序列的最大长度（提高复杂度，至少为2）
+  loop_length:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  # 动作池：可扩展集合
+  action_pool:
+    formula: "['takeoff', 'navigate', 'scan', 'land', 'avoid', 'hover', 'return', 'charge', 'map', 'track']"
+  # 从动作池中选取本题使用的动作（不重复，带必要配对修正）
+  actions:
+    formula: "pick_actions(action_pool, action_num)"
+  # 程序结构类型：序列、分支、循环、顺序接分支
+  program_kind:
+    formula: "pick_program_kind()"
+  # 分支数目标：用于 choice 与 seq_choice 结构的分支数量
+  branch_arity:
+    formula: "pick_branch_arity(action_num)"
+  # 程序AST：包含结构及其子序列，保证题面规则下的程序合法且分支有实质内容
+  program:
+    formula: "build_program(actions, program_kind, loop_length, branch_arity)"
+  # 安全条件符号
+  phi_str:
+    formula: "get_phi_symbol()"
+  # 程序的自然语言描述（题面可解信息）
+  program_text:
+    formula: "program_to_text(program)"
+  # 程序的形式化表示（无歧义）
+  program_formal:
+    formula: "program_to_string(program)"
+  # 动作列表文本（使用自定义操作符，避免在公式中调用内置函数）
+  action_list_text:
+    formula: "format_action_list(actions)"
+  # 展开必要式示例：严格符合规则，仅用于提示格式（与本题结构无关）
+  expanded_example:
+    formula: "expanded_example(phi_str)"
+  # 计数示例文本：用于第二问的直观参考
+  count_example_text:
+    formula: "format_count_example(phi_str)"
+  # 操作符与格式提示文本（无英文引号）
+  operator_hint:
+    formula: "'分号 ; 表示顺序执行，符号 ∪ 表示并列分支且分支整体需用括号包裹，星号 * 表示基序列可重复执行零次或多次；若基序列包含多于一个动作则需整体加括号后再加星号，例如 (a;b)*；选择符号左右各保留一个空格；并列项用连接符 ∧ 串联且左右各保留一个空格；答案中不允许额外或缺失的空格与括号；每对括号必须成对出现；若分支以 land 结尾则该分支内必须出现且先于 land 的 takeoff；若分支同时出现 takeoff 与 return 则 return 必须在 takeoff 之后'"
+  # 必要式展开规则提示与并列项排序范式（字符级明确，排序错误视为答案错误）
+  rule_hint:
+    formula: "'必要式展开规则如下：一 顺序 [α;β]φ 等价为 [α][β]φ；二 并列分支 [α ∪ β]φ 等价为 [α]φ ∧ [β]φ；三 循环 [α*]φ 等价为 φ ∧ [α][α*]φ，循环情况下固定顺序先写 φ 再写另一项；四 分配律 [α;(β ∪ γ)]φ 等价为 [α][β]φ ∧ [α][γ]φ。并列项排序规则：对每个并列项，取其最后一对方括号中的内部动作串（以分号连接的完整动作序列），按小写字母的ASCII字典序升序排列；最终展开式中不得包含 ∪ 符号；排序错误视为答案错误'"
+
+# =========================
+# 直接计算模式：无需Z3符号求解
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案生成（带唯一性校验）
+# =========================
+queries:
+  q1:
+    desc: '问题一：给出该程序的规范化展开必要式，答案必须为 [[...]] 格式；示例仅展示格式，与本题结构无关：{expanded_example}，其中的 {phi_str} 为本题的安全条件符号。必须满足：不包含 ∪；并列项用 ∧ 串联且左右各保留一个空格；不得出现额外空格；每对括号与方括号必须成对出现；并列项排序规则与完全展开要求参见提示：{rule_hint}'
+    ans_formula: build_expanded_necessity(program, phi_str)
+    ans_text: '_ans'
+    ans_assertion: 'is_canonical(_ans) and validate_program(program) and unique_answers_ok(program, phi_str)'
+  q2:
+    desc: '问题二：给出上述展开必要式中并列项的个数，答案必须是只包含阿拉伯数字的字符串，例如 3；不得包含空格、前导零或其他字符；{count_example_text}；排序规则与完全展开要求参见提示：{rule_hint}'
+    ans_formula: expanded_term_count(program, phi_str)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_program(program) and unique_answers_ok(program, phi_str) and (_ans >= 1)'
+
+# =========================
+# 整体描述
+# =========================
+desc: '无人机自动驾驶的抽象程序由若干动作构成，本题动作集合为 {action_list_text}。具体程序结构为：{program_text}。程序形式为：{program_formal}。安全条件符号为 {phi_str}。符号与格式说明：{operator_hint}。必要式展开与排序提示：{rule_hint}。请分别作答两个小问：\n1 展开必要式必须为 [[...]] 格式，并满足并列项排序范式与格式要求，示例仅展示格式，与本题结构无关：{expanded_example}。\n2 并列项个数必须以纯数字字符串形式给出，例如 3，{count_example_text}。\n{q1}\n{q2}\n'

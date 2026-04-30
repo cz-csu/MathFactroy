@@ -1,0 +1,141 @@
+# ================================================================
+# Custom Arrow Maze Puzzle - Enhanced Rules with Diagonal Randomization
+# ================================================================
+custom_operator:
+  # generation and formatting
+  choose_path_style: puzzle_22_0.py
+  choose_rule_bundle: puzzle_22_0.py
+  generate_maze_config: puzzle_22_0.py
+  format_rules_text: puzzle_22_0.py
+  format_grid_text: puzzle_22_0.py
+  # path analysis
+  compute_inflection_points_str: puzzle_22_0.py
+  compute_turn_count: puzzle_22_0.py
+  path_directions_str: puzzle_22_0.py
+  compute_step_count: puzzle_22_0.py
+  orientation_counts_str: puzzle_22_0.py
+  compute_checkpoint_steps_str: puzzle_22_0.py
+  validate_unique_path: puzzle_22_0.py
+  first_move_code: puzzle_22_0.py
+  max_turn_gap_value: puzzle_22_0.py
+  has_same_diagonal_str: puzzle_22_0.py
+  compute_first_turn_coord_str: puzzle_22_0.py
+  checkpoint_cols_str: puzzle_22_0.py
+
+# ================================================================
+# Variables
+# ================================================================
+variables:
+  rows:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 1
+  cols:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 1
+  path_style:
+    formula: choose_path_style()
+    diff_factor: 1
+  turn_bias:
+    type: int
+    domain: "[0, 4]"
+    diff_factor: 1
+  rule_plan:
+    formula: choose_rule_bundle(rows, cols, path_style, turn_bias)
+  maze_config:
+    formula: generate_maze_config(rows, cols, path_style, turn_bias, rule_plan)
+  grid:
+    formula: maze_config['grid']
+  start:
+    formula: maze_config['start']
+  end:
+    formula: maze_config['end']
+  rule_config:
+    formula: maze_config['rule_config']
+  checkpoints:
+    formula: rule_config['checkpoints']
+  rules_text:
+    formula: format_rules_text(rule_config)
+  grid_text:
+    formula: format_grid_text(grid, start, end, checkpoints)
+
+# ================================================================
+# Direct computation mode
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# Queries
+# ================================================================
+queries:
+  q1:
+    desc: '请标注路径上每个拐点的位置。拐点定义为本步箭头方向与上一步箭头方向不同的点，拐点编号从1开始，按路径上首次遇到拐点的先后顺序依次为1 2 3 …。输出为双中括号包裹的单个字符串，行内以空格分隔，行与行之间以逗号分隔，非拐点填0。格式示例为 {{[[0 1 0,2 0 3,0 0 0]]}}。'
+    ans_formula: 'compute_inflection_points_str(grid, start, end)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q2:
+    desc: '求从S到○的唯一路径上的拐点总数。输出为一个整数。格式示例为 {{3}}。'
+    ans_formula: 'compute_turn_count(grid, start, end)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q3:
+    desc: '请按顺序给出从S到○路径上遇到的箭头编码列表，不包含终点格○。使用连字符连接并用方括号包裹。编码取自集合 U D L R UL UR DL DR。格式示例为 {{[R-D-DR]}}。'
+    ans_formula: 'path_directions_str(grid, start, end, "-")'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q4:
+    desc: '求从S到○的总步数。步数定义为沿箭头执行的移动次数。输出为一个整数。格式示例为 {{8}}。'
+    ans_formula: 'compute_step_count(grid, start, end)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q5:
+    desc: '统计路径中三类步数的数量：水平步数L或R的总数，垂直步数U或D的总数，对角步数UL UR DL DR的总数。请以无引号的字典格式输出为 {{H:2,V:3,D:0}}。'
+    ans_formula: 'orientation_counts_str(grid, start, end)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q6:
+    desc: '若存在星标格子，给出按路径顺序经过每个星标时的步数索引，以方括号加连字符的形式输出。步数索引从1开始计第一步；当从某格出发执行第k步时，若该格为星标则记录k。若无星标则输出 {{[]}}。格式示例为 {{[2-5-7]}}。'
+    ans_formula: 'compute_checkpoint_steps_str(grid, start, end, checkpoints)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q7:
+    desc: '求路径上首次出现的拐点坐标。坐标采用1基行列索引，输出为方括号包裹的 {{[r,c]}}。若路径上不存在拐点则输出 {{[]}}。格式示例为 {{[3,2]}} 或 {{[]}}。'
+    ans_formula: 'compute_first_turn_coord_str(grid, start, end)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q8:
+    desc: '求任意相邻拐点之间的最大步数；若路径上不存在拐点，则该值等于执行到终点的总步数。输出为一个整数。格式示例为 {{4}}。'
+    ans_formula: 'max_turn_gap_value(grid, start, end)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q9:
+    desc: '判断路径上是否存在两个完全相同的对角箭头连续使用。若规则不允许对角方向则答案恒为 false。存在输出小写布尔字 true，不存在输出 false。格式示例为 {{false}}。'
+    ans_formula: 'has_same_diagonal_str(grid, start, end)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q10:
+    desc: '给出从S出发所执行的第一步箭头编码。输出为单个编码并用花括号包裹。格式示例为 {{R}}。'
+    ans_formula: 'first_move_code(grid, start, end)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+  q11:
+    desc: '若存在星标格子，按路径顺序给出经过每个星标格子的列索引（1基），以方括号加连字符输出；若无星标则输出 {{[]}}。格式示例为 {{[2-4]}}。'
+    ans_formula: 'checkpoint_cols_str(grid, start, end, checkpoints)'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_path(grid, start, end, rule_config)'
+
+# ================================================================
+# Description
+# ================================================================
+desc: '给定一个{rows}x{cols}的箭头迷宫，每个格子包含一个箭头编码，取自集合 U D L R UL UR DL DR，具体可用方向见规则说明。\n规则说明：\n{rules_text}\n迷宫如下所示，起点格显示为 S:编码，终点格显示为 ○，非起终点格直接显示编码，带星标的格子显示为 ★编码：\n{grid_text}\n定义说明：\n1 拐点为相邻两步箭头方向不同的格子，编号从1开始，按路径上首次遇到拐点的先后顺序依次标注\n2 星标步数索引的口径为当从某格出发执行第k步时，若该格为星标则记录k\n答案格式要求：\n1 q1 输出为拐点标注的网格字符串，示例 {{[[0 1 0,2 0 3,0 0 0]]}}。\n2 q2 输出为一个整数，示例 {{3}}。\n3 q3 输出为路径箭头编码的方括号字符串，序列仅包含沿路径从每个格子出发时的箭头编码，终点格○无箭头不计入，示例 {{[R-D-DR]}}。\n4 q4 输出为总步数的整数，示例 {{8}}。\n5 q5 输出为无引号字典格式的三类步数统计字符串，示例 {{H:2,V:3,D:0}}。\n6 q6 输出为星标访问步数的方括号字符串，若无星标则为 {{[]}}，示例 {{[2-5-7]}}。\n7 q7 输出为首次拐点的1基坐标方括号字符串，若不存在拐点则为 {{[]}}，示例 {{[3,2]}} 或 {{[]}}。\n8 q8 输出为相邻拐点之间的最大步数，示例 {{4}}。\n9 q9 若规则不允许对角方向则答案恒为 {{false}}；若允许则按定义判断，示例 {{false}}。\n10 q10 输出为起点第一步的箭头编码，示例 {{R}}。\n11 q11 若存在星标则输出按路径顺序的星标列索引方括号字符串，若无星标则为 {{[]}}，示例 {{[2-4]}}。\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}\n{q8}\n{q9}\n{q10}\n{q11}'

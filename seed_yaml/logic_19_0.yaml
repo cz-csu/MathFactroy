@@ -1,0 +1,120 @@
+# =================================================================
+# 自定义操作符：全部来自 logic_19_0.py
+# =================================================================
+custom_operator:
+  generate_round_sizes: logic_19_0.py
+  decide_total_draws: logic_19_0.py
+  choose_label: logic_19_0.py
+  split_groups: logic_19_0.py
+  make_pop_text: logic_19_0.py
+  format_round_sizes_text: logic_19_0.py
+  render_rules: logic_19_0.py
+  format_rules_text: logic_19_0.py
+  generate_group_minima: logic_19_0.py
+  choose_overlap_caps: logic_19_0.py
+  compute_u_threshold_general: logic_19_0.py
+  compute_u_percent_general: logic_19_0.py
+  compute_l1_via_rounds: logic_19_0.py
+  compute_l2_via_groups: logic_19_0.py
+  decide_bound_origin: logic_19_0.py
+  make_u_symbolic_general: logic_19_0.py
+  format_percent_bracketed: logic_19_0.py
+  format_symbolic_bracketed: logic_19_0.py
+  format_list_bracketed: logic_19_0.py
+  format_int_bracketed: logic_19_0.py
+  format_str_bracketed: logic_19_0.py
+  check_uniqueness_general: logic_19_0.py
+  check_consistency_general: logic_19_0.py
+
+# =================================================================
+# 基础变量设定：参数化并随机化人群与规则
+# =================================================================
+variables:
+  rounds_num:
+    type: int
+    domain: '[3, 5]'
+    diff_factor: 1
+  class_size:
+    type: int
+    domain: '[60, 120]'
+    diff_factor: 1
+  min_per_round:
+    type: int
+    domain: '[10, 20]'
+  max_per_round:
+    type: int
+    domain: '[22, 35]'
+  draws_total:
+    formula: 'decide_total_draws(class_size, rounds_num, min_per_round, max_per_round)'
+  round_sizes:
+    formula: 'generate_round_sizes(draws_total, rounds_num, min_per_round, max_per_round)'
+  group_num:
+    type: int
+    domain: '[1, 2]'
+    diff_factor: 1
+  group_sizes:
+    formula: 'split_groups(class_size, group_num)'
+  group_minima:
+    formula: 'generate_group_minima(round_sizes, group_sizes)'
+  p1_minima:
+    formula: 'group_minima.get("p1", [])'
+  p2_minima:
+    formula: 'group_minima.get("p2", [])'
+  overlap_caps:
+    formula: 'choose_overlap_caps(round_sizes, group_sizes, p1_minima, p2_minima)'
+  overlap_total_cap:
+    formula: 'overlap_caps.get("total")'
+  overlap_p1_cap:
+    formula: 'overlap_caps.get("p1")'
+  overlap_p2_cap:
+    formula: 'overlap_caps.get("p2")'
+  label_text:
+    formula: 'choose_label()'
+  pop_text:
+    formula: 'make_pop_text(group_num)'
+  round_sizes_text:
+    formula: 'format_round_sizes_text(round_sizes)'
+  rule_lines:
+    formula: 'render_rules(round_sizes, class_size, group_sizes, label_text, pop_text, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap)'
+  rules_text:
+    formula: 'format_rules_text(rule_lines)'
+
+# =================================================================
+# 直接计算模式：无需 Z3 求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 提问与答案：答案格式统一且给出示例
+# =================================================================
+queries:
+  q1:
+    desc: '第一问 根据题面规则计算可推广的下界人数N并换算为百分比 向下取整 答案采用 [[number%]] 格式 示例 [[83%]]'
+    ans_formula: 'format_percent_bracketed(compute_u_percent_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap))'
+    ans_text: '_ans'
+    ans_assertion: 'check_consistency_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap, label_text, pop_text) and check_uniqueness_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap)'
+  q2:
+    desc: '第二问 写出U泛化的符号化表示 观察属性记为 {label_text} 人群记为 {pop_text} 采用 [[IfU({label_text},n),then∀x∈{pop_text},{label_text}(x)]] 格式作答 示例 [[IfU({label_text},60),then∀x∈{pop_text},{label_text}(x)]]'
+    ans_formula: 'format_symbolic_bracketed(make_u_symbolic_general(label_text, pop_text, compute_u_threshold_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap)))'
+    ans_text: '_ans'
+    ans_assertion: 'check_consistency_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap, label_text, pop_text) and check_uniqueness_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap)'
+  q3:
+    desc: '第三问 计算按不同轮次去重的至少被抽测的不同学生人数 先求各轮人数之和S 再扣除不同轮次重复总数 答案采用 [[number]] 格式 示例 [[64]]'
+    ans_formula: 'format_int_bracketed(compute_l1_via_rounds(round_sizes, overlap_total_cap))'
+    ans_text: '_ans'
+    ans_assertion: 'check_consistency_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap, label_text, pop_text) and check_uniqueness_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap)'
+  q4:
+    desc: '第四问 写出可推广的下界人数N 依据题面中对N的明确计算流程 采用 [[number]] 格式作答 示例 [[64]]'
+    ans_formula: 'format_int_bracketed(compute_u_threshold_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap))'
+    ans_text: '_ans'
+    ans_assertion: 'check_consistency_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap, label_text, pop_text) and check_uniqueness_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap)'
+  q5:
+    desc: '第五问 判断N由哪个下界决定 若由L1决定则回答 [[L1]] 若由L2决定则回答 [[L2]] 示例 [[L1]]'
+    ans_formula: 'format_str_bracketed(decide_bound_origin(round_sizes, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap))'
+    ans_text: '_ans'
+    ans_assertion: 'check_consistency_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap, label_text, pop_text) and check_uniqueness_general(round_sizes, class_size, group_sizes, p1_minima, p2_minima, overlap_total_cap, overlap_p1_cap, overlap_p2_cap)'
+
+# =================================================================
+# 描述文本：完整呈现题目环境与可推理约束（不暴露推导过程）
+# =================================================================
+desc: '一个班级共有 {class_size} 名学生 进行了 {rounds_num} 轮抽测 每轮抽测人数依次为 {round_sizes_text} 所有被抽测者均满足 {label_text} 现给出下述规则\n{rules_text}\n以上规则明确了N的计算流程 至少有 N 名不同学生被抽测且他们满足 {label_text} 可以据此进行U泛化\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

@@ -1,0 +1,326 @@
+# =================================================================
+# Custom operators: helper functions for parameter generation
+# =================================================================
+custom_operator:
+  gen_category_counts: logic_21_3.py
+  classify_speech_act: logic_21_3.py
+  gen_band_map: logic_21_3.py
+  choose_extra_clues: logic_21_3.py
+
+# =================================================================
+# Variables: core parameters, labels, and hidden group partition
+# =================================================================
+variables:
+  # Number of utterances (difficulty grows with more items)
+  u_num:
+    type: int
+    domain: "[6, 7]"
+    diff_factor: 1
+  # Number of categories (3 to 5)
+  cat_num:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+  # Utterance identifiers
+  utterances:
+    formula: generate_letters(u_num)
+  # Category letters A, B, C ...
+  cat_letters:
+    formula: "[chr(65 + i) for i in range(cat_num)]"
+  # Category letters formatted without quotes for desc
+  cat_letters_text:
+    formula: "', '.join(cat_letters)"
+  # Category readable labels sliced to cat_num
+  cat_labels:
+    formula: "['Assertives', 'Directives', 'Commissives', 'Expressives', 'Declaratives'][:cat_num]"
+  # Numeric category codes [0, 1, ..., cat_num-1]
+  cat_codes:
+    formula: "list(range(cat_num))"
+  # Partition of utterances into cat_num categories with at least 1 per category when feasible
+  counts_list:
+    formula: gen_category_counts(u_num, cat_num, 1)
+  # Hidden group map over categories: 0 or 1 per category, both groups appear
+  band_map:
+    formula: gen_band_map(cat_num)
+  # Indices of categories in each hidden group
+  band0_idx:
+    formula: "[i for i in range(cat_num) if band_map[i] == 0]"
+  band1_idx:
+    formula: "[i for i in range(cat_num) if band_map[i] == 1]"
+  # Group-level total counts deduced from counts_list and band_map
+  band_counts:
+    formula: "[sum(counts_list[i] for i in range(cat_num) if band_map[i] == b) for b in [0, 1]]"
+  # Names for the two hidden groups to render in text
+  group_names:
+    formula: "['Alpha', 'Beta']"
+  # Pretty text for categories and utterances
+  cat_pairs_text:
+    formula: "', '.join([cat_letters[i] + ' ' + cat_labels[i] for i in range(cat_num)])"
+  utter_list_text:
+    formula: "', '.join(utterances)"
+  # Example answer text like [A1:A, A2:B, A3:C] (no quotes)
+  example_ans:
+    formula: "'[' + ', '.join([utterances[i] + ':' + cat_letters[i % cat_num] for i in range(min(3, u_num))]) + ']'"
+
+# =================================================================
+# Symbols: each utterance's category (as an integer 0..cat_num-1)
+# =================================================================
+symbols:
+  cats:
+    source:
+    - utterances
+    type: int
+    desc: 'An utterance belongs to one category'
+
+# =================================================================
+# Conditions: domain limits, global category counts, hidden group totals, and relational rules
+# =================================================================
+conditions:
+  # Each utterance must be assigned a valid category code [0, cat_num-1]
+  cat_domain:
+    formula: And([And(cats[u] >= 0, cats[u] < cat_num) for u in utterances])
+    desc: 'Each utterance belongs to one of the {cat_num} categories\n'
+
+  # Global counts per category (generated exactly cat_num times, uniquely covering all categories)
+  count_per_category:
+    source:
+    - cat_codes
+    domain: "[cat_num, cat_num]"
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[i][0][0][0] for i in range(len(l))])) == len(l)'
+    formula: Sum([If(cats[u] == _sym[0], 1, 0) for u in utterances]) == counts_list[_sym[0]]
+    desc: 'There are exactly {counts_list[_sym[0]]} utterances in category {cat_letters[_sym[0]]} {cat_labels[_sym[0]]}\n'
+
+  # Group-level total count for hidden group Beta (computed directly without extra symbols)
+  band_count_global:
+    formula: Sum([If(Or([cats[u] == j for j in band1_idx]), 1, 0) for u in utterances]) == band_counts[1]
+    desc: 'Across all utterances, exactly {band_counts[1]} belong to hidden group {group_names[1]} which is a fixed but unrevealed partition of the categories together with the other group {group_names[0]}\n'
+
+  # --- Dynamic relational constraints placeholders (kept off by default) ---
+  xor_one_selected:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    - cat_codes
+    amount:
+    - '2'
+    - '1'
+    duplicate:
+    - false
+    - true
+    order:
+    - false
+    - true
+    formula: Xor(cats[_sym[0][0]] == _sym[1][0], cats[_sym[0][1]] == _sym[1][0])
+    desc: 'Exactly one of {_sym[0][0]} and {_sym[0][1]} is in category {cat_letters[_sym[1][0]]}\n'
+
+  implication_not_equal:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    - utterances
+    - cat_codes
+    amount:
+    - '1'
+    - '1'
+    - '1'
+    duplicate:
+    - false
+    - false
+    - true
+    order:
+    - true
+    - true
+    - true
+    formula: Implies(cats[_sym[0][0]] == _sym[2][0], cats[_sym[1][0]] != _sym[2][0])
+    desc: 'If {_sym[0][0]} is in category {cat_letters[_sym[2][0]]} then {_sym[1][0]} is not in that category\n'
+
+  same_category_rule:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    - utterances
+    amount:
+    - '1'
+    - '1'
+    duplicate:
+    - false
+    - false
+    order:
+    - false
+    - false
+    formula: cats[_sym[0][0]] == cats[_sym[1][0]]
+    desc: '{_sym[0][0]} and {_sym[1][0]} are in the same category\n'
+
+  at_least_one_rule:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    - cat_codes
+    amount:
+    - '3'
+    - '1'
+    duplicate:
+    - false
+    - true
+    order:
+    - false
+    - true
+    formula: Or(cats[_sym[0][0]] == _sym[1][0], cats[_sym[0][1]] == _sym[1][0], cats[_sym[0][2]] == _sym[1][0])
+    desc: 'Among {_sym[0][0]}, {_sym[0][1]}, {_sym[0][2]}, at least one is in category {cat_letters[_sym[1][0]]}\n'
+
+  exactly_k_rule:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    - cat_codes
+    - "range(1, 3)"
+    amount:
+    - '3'
+    - '1'
+    - '1'
+    duplicate:
+    - false
+    - true
+    - true
+    order:
+    - false
+    - true
+    - true
+    formula: Sum([If(cats[_sym[0][i]] == _sym[1][0], 1, 0) for i in range(3)]) == _sym[2][0]
+    desc: 'Among {_sym[0][0]}, {_sym[0][1]}, {_sym[0][2]}, exactly {_sym[2][0]} are in category {cat_letters[_sym[1][0]]}\n'
+
+  all_diff_rule:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    amount:
+    - '3'
+    duplicate:
+    - false
+    order:
+    - false
+    formula: Distinct(cats[_sym[0][0]], cats[_sym[0][1]], cats[_sym[0][2]])
+    desc: '{_sym[0][0]}, {_sym[0][1]}, {_sym[0][2]} are all in different categories\n'
+
+  exactly_two_same_rule:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    amount:
+    - '3'
+    duplicate:
+    - false
+    order:
+    - false
+    formula: Or(And(cats[_sym[0][0]] == cats[_sym[0][1]], cats[_sym[0][0]] != cats[_sym[0][2]]), And(cats[_sym[0][0]] == cats[_sym[0][2]], cats[_sym[0][0]] != cats[_sym[0][1]]), And(cats[_sym[0][1]] == cats[_sym[0][2]], cats[_sym[0][1]] != cats[_sym[0][0]]))
+    desc: 'Among {_sym[0][0]}, {_sym[0][1]}, {_sym[0][2]}, exactly two share the same category\n'
+
+  xor_in_group_two:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    - "[0, 1]"
+    amount:
+    - '2'
+    - '1'
+    duplicate:
+    - false
+    - true
+    order:
+    - false
+    - true
+    formula: Xor(If(_sym[1][0] == 1, Or([cats[_sym[0][0]] == j for j in band1_idx]), Or([cats[_sym[0][0]] == j for j in band0_idx])), If(_sym[1][0] == 1, Or([cats[_sym[0][1]] == j for j in band1_idx]), Or([cats[_sym[0][1]] == j for j in band0_idx])))
+    desc: 'Exactly one of {_sym[0][0]} and {_sym[0][1]} belongs to hidden group {group_names[_sym[1][0]]}\n'
+
+  exactly_k_in_group:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    - "[0, 1]"
+    - "range(1, 3)"
+    amount:
+    - '3'
+    - '1'
+    - '1'
+    duplicate:
+    - false
+    - true
+    - true
+    order:
+    - false
+    - true
+    - true
+    formula: Sum([If(If(_sym[1][0] == 1, Or([cats[_sym[0][i]] == j for j in band1_idx]), Or([cats[_sym[0][i]] == j for j in band0_idx])), 1, 0) for i in range(3)]) == _sym[2][0]
+    desc: 'Among {_sym[0][0]}, {_sym[0][1]}, {_sym[0][2]}, exactly {_sym[2][0]} belong to hidden group {group_names[_sym[1][0]]}\n'
+
+  same_cat_implies_opposite_group:
+    domain: "[0, 0]"
+    source:
+    - utterances
+    amount:
+    - '3'
+    duplicate:
+    - false
+    order:
+    - false
+    formula: Implies(cats[_sym[0][0]] == cats[_sym[0][1]], Xor(Or([cats[_sym[0][2]] == j for j in band1_idx]), Or([cats[_sym[0][0]] == j for j in band1_idx])))
+    desc: 'If {_sym[0][0]} and {_sym[0][1]} share a category then {_sym[0][2]} lies in the opposite hidden group of {_sym[0][0]}\n'
+
+# =================================================================
+# Solve-then-constrain: add extra clues derived from a sampled solution
+# =================================================================
+post_generation:
+  post_gen_vars:
+    # Concrete category assignment per utterance from a sampled solution
+    cat_of: "[get_value(_sol, cats[u]) for u in utterances]"
+    # Choose robust extra clues based on the sampled assignment and hidden group map
+    extra: "choose_extra_clues(cat_of, cat_num, band_map)"
+    t_triplet: "extra['triplet']"
+    t_cat: "extra['cat']"
+    p_same: "extra['pair_same']"
+    p_diff: "extra['pair_diff']"
+    grp_triplet: "extra['triplet_group']"
+    grp_val: "extra['g']"
+    four_set: "extra['four']"
+    two_cat: "extra['two_cat']"
+    anchor_u: "extra['anchor_u']"
+    anchor_cat: "extra['anchor_cat']"
+  post_gen_conditions:
+    extra_one_in_triplet:
+      formula: Sum([If(cats[utterances[t_triplet[i]]] == t_cat, 1, 0) for i in range(3)]) == 1
+      desc: 'Among {utterances[t_triplet[0]]}, {utterances[t_triplet[1]]}, {utterances[t_triplet[2]]}, exactly one is in category {cat_letters[t_cat]}\n'
+    extra_same_pair:
+      formula: cats[utterances[p_same[0]]] == cats[utterances[p_same[1]]]
+      desc: '{utterances[p_same[0]]} and {utterances[p_same[1]]} are in the same category\n'
+    extra_diff_pair:
+      formula: cats[utterances[p_diff[0]]] != cats[utterances[p_diff[1]]]
+      desc: '{utterances[p_diff[0]]} and {utterances[p_diff[1]]} are in different categories\n'
+    extra_group_one_in_triplet:
+      formula: Sum([If(If(grp_val == 1, Or([cats[utterances[grp_triplet[i]]] == j for j in band1_idx]), Or([cats[utterances[grp_triplet[i]]] == j for j in band0_idx])), 1, 0) for i in range(3)]) == 1
+      desc: 'Among {utterances[grp_triplet[0]]}, {utterances[grp_triplet[1]]}, {utterances[grp_triplet[2]]}, exactly one belongs to hidden group {group_names[grp_val]}\n'
+    extra_two_in_four_cat:
+      formula: Sum([If(cats[utterances[four_set[i]]] == two_cat, 1, 0) for i in range(4)]) == 2
+      desc: 'Among {utterances[four_set[0]]}, {utterances[four_set[1]]}, {utterances[four_set[2]]}, {utterances[four_set[3]]}, exactly two are in category {cat_letters[two_cat]}\n'
+    extra_anchor_exact:
+      formula: cats[utterances[anchor_u]] == anchor_cat
+      desc: '{utterances[anchor_u]} is in category {cat_letters[anchor_cat]} {cat_labels[anchor_cat]}\n'
+
+# =================================================================
+# Solver configuration and query
+# =================================================================
+max_solution: 300
+
+queries:
+  q1:
+    desc: 'Determine the category of each utterance. There are {cat_num} categories labeled by letters {cat_letters_text} corresponding to {cat_pairs_text}. The categories are also partitioned into two hidden groups named {group_names[0]} and {group_names[1]}, but which category belongs to which group is not given. All statements above are true. Please answer with a list-style string of pairs without quotes, items separated by comma and a space, for example {example_ans}.'
+    ans_formula: "'[' + ', '.join([utterances[i] + ':' + cat_letters[get_value(_solutions[0], cats[utterances[i]])] for i in range(u_num)]) + ']'"
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# Description: final assembled problem statement
+# =================================================================
+desc: 'There are {u_num} utterances named {utter_list_text}. Each utterance belongs to exactly one of {cat_num} categories labeled by letters {cat_letters_text} which correspond to {cat_pairs_text}.\nAdditionally, the categories are partitioned into two hidden groups called {group_names[0]} and {group_names[1]}. This partition is fixed but not revealed. Across all utterances, exactly {band_counts[1]} belong to hidden group {group_names[1]}.\nThe following facts are all true:\n{cat_domain}{count_per_category}{band_count_global}{extra_anchor_exact}{extra_one_in_triplet}{extra_same_pair}{extra_diff_pair}{extra_group_one_in_triplet}{extra_two_in_four_cat}Task: assign each utterance to its category.\nAnswer format: provide a list-style string of pairs like [A1:A, A2:B, ...], items separated by comma and a space. Example {example_ans}.\n{q1}'

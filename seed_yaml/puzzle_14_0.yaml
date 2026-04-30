@@ -1,0 +1,66 @@
+# =================================================================
+# 自定义算子：生成可变规则的 Nurikabe 实例、格式化与示例、统计海洋格
+# =================================================================
+custom_operator:
+  gen_nurikabe_var: puzzle_14_0.py
+  fmt_grid: puzzle_14_0.py
+  fmt_example: puzzle_14_0.py
+  count_sea: puzzle_14_0.py
+
+# =================================================================
+# 变量：棋盘规模、实例与渲染文本
+# =================================================================
+variables:
+  # 棋盘大小，适度随机，确保搜索效率与多样性
+  n:
+    type: int
+    domain: '[5, 6]'
+    diff_factor: 1
+  # 调用生成器，返回包含解、线索与规则文本的实例字典
+  inst:
+    formula: gen_nurikabe_var(n)
+  clue_grid:
+    formula: "inst['clue_grid']"
+  solution_grid:
+    formula: "inst['solution_grid']"
+  rules_text:
+    formula: "inst['rules_text']"
+  # 实际棋盘边长，作为兜底一致性使用
+  board_n:
+    formula: 'len(solution_grid)'
+  # 渲染字符串
+  clue_grid_str:
+    formula: fmt_grid(clue_grid)
+  answer_str:
+    formula: fmt_grid(solution_grid)
+  # 示例严格使用board_n行，示例仅用于格式说明非本题解
+  example_str:
+    formula: fmt_example(board_n)
+  # 海洋总格数
+  sea_count:
+    formula: count_sea(solution_grid)
+
+# =================================================================
+# 本题为直接计算类题目，无需Z3求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案
+# =================================================================
+queries:
+  q1:
+    desc: '请依据题面规则完成{board_n}乘{board_n}棋盘的填充仅输出最终矩阵字符串不得包含多余内容格式与示例一致示例仅用于说明格式并非本题答案示例{example_str}'
+    ans_formula: answer_str
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q2:
+    desc: '请输出海洋墙格的总数仅输出纯整数'
+    ans_formula: sea_count
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+
+# =================================================================
+# 描述：题面文本
+# =================================================================
+desc: '在一张{board_n}乘{board_n}棋盘上进行逻辑填充你需要依据给定线索与规则唯一地确定整张棋盘请严格按答案格式输出\n规则如下\n{rules_text}\n答案格式示例示例仅用于说明格式并非本题答案{example_str}\n线索矩阵如下X为未知位数字为岛屿规模\n{clue_grid_str}\n{q1}\n{q2}'

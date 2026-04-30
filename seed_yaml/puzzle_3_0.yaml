@@ -1,0 +1,162 @@
+# =========================
+# 自定义算子：引用外部python函数
+# =========================
+custom_operator:
+  gen_letter_bag: puzzle_3_0.py
+  gen_rules: puzzle_3_0.py
+  gen_tasks_rules: puzzle_3_0.py
+  kth_words_rules: puzzle_3_0.py
+  format_answer: puzzle_3_0.py
+  finalize_pool: puzzle_3_0.py
+  format_order_desc: puzzle_3_0.py
+  format_items: puzzle_3_0.py
+  get_ordered_pool: puzzle_3_0.py
+  rank_merge: puzzle_3_0.py
+  validate_uniqueness: puzzle_3_0.py
+  format_pairs: puzzle_3_0.py
+  validate_group: puzzle_3_0.py
+  format_first_allowed: puzzle_3_0.py
+  format_rank_map: puzzle_3_0.py
+  combined_answer: puzzle_3_0.py
+  validate_combined: puzzle_3_0.py
+
+# =========================
+# 变量定义：两组字母袋、规则、任务与文本化
+# =========================
+variables:
+  bag1_min_size:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+  bag1_max_size:
+    type: int
+    domain: "[bag1_min_size + 1, bag1_min_size + 2]"
+  letters_g1:
+    formula: "gen_letter_bag(bag1_min_size, bag1_max_size)"
+
+  bag2_min_size:
+    type: int
+    domain: "[4, 7]"
+    diff_factor: 1
+  bag2_max_size:
+    type: int
+    domain: "[bag2_min_size + 1, bag2_min_size + 3]"
+  letters_g2:
+    formula: "gen_letter_bag(bag2_min_size, bag2_max_size)"
+
+  tasks_num1:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  tasks_num2:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  min_word_len1:
+    type: int
+    domain: "[2, 3]"
+  max_word_len1:
+    type: int
+    domain: "[min_word_len1 + 1, min_word_len1 + 2]"
+  min_word_len2:
+    type: int
+    domain: "[2, 3]"
+  max_word_len2:
+    type: int
+    domain: "[min_word_len2 + 1, min_word_len2 + 2]"
+  max_total1:
+    type: int
+    domain: "[8, 24]"
+    diff_factor: 1
+  max_total2:
+    type: int
+    domain: "[8, 24]"
+    diff_factor: 1
+
+  rules_info1:
+    formula: "gen_rules(letters_g1)"
+  banned1:
+    formula: "rules_info1['ban']"
+  first_allowed1:
+    formula: "rules_info1['first_allowed']"
+  order_desc1:
+    formula: "format_order_desc(rules_info1)"
+  pool1:
+    formula: "finalize_pool(letters_g1, rules_info1)"
+  order_list1:
+    formula: "get_ordered_pool(letters_g1, rules_info1)"
+
+  rules_info2:
+    formula: "gen_rules(letters_g2)"
+  banned2:
+    formula: "rules_info2['ban']"
+  first_allowed2:
+    formula: "rules_info2['first_allowed']"
+  order_desc2:
+    formula: "format_order_desc(rules_info2)"
+  pool2:
+    formula: "finalize_pool(letters_g2, rules_info2)"
+  order_list2:
+    formula: "get_ordered_pool(letters_g2, rules_info2)"
+
+  tasks_info1:
+    formula: "gen_tasks_rules(letters_g1, rules_info1, tasks_num1, min_word_len1, max_word_len1, max_total1)"
+  lengths1:
+    formula: "tasks_info1['lengths']"
+  ranks1:
+    formula: "tasks_info1['ranks']"
+  tasks_info2:
+    formula: "gen_tasks_rules(letters_g2, rules_info2, tasks_num2, min_word_len2, max_word_len2, max_total2)"
+  lengths2:
+    formula: "tasks_info2['lengths']"
+  ranks2:
+    formula: "tasks_info2['ranks']"
+
+  letters_g1_text:
+    formula: "' '.join(letters_g1)"
+  letters_g2_text:
+    formula: "' '.join(letters_g2)"
+  banned1_text:
+    formula: "format_items(banned1, '无')"
+  banned2_text:
+    formula: "format_items(banned2, '无')"
+  first_allowed1_text:
+    formula: "format_first_allowed(letters_g1, rules_info1, first_allowed1, '所有可用字母')"
+  first_allowed2_text:
+    formula: "format_first_allowed(letters_g2, rules_info2, first_allowed2, '所有可用字母')"
+  pool1_text:
+    formula: "' '.join(pool1)"
+  pool2_text:
+    formula: "' '.join(pool2)"
+  order_list1_text:
+    formula: "' '.join(order_list1)"
+  order_list2_text:
+    formula: "' '.join(order_list2)"
+  tasks1_pairs_text:
+    formula: "format_pairs(lengths1, ranks1)"
+  tasks2_pairs_text:
+    formula: "format_pairs(lengths2, ranks2)"
+  score_map1_text:
+    formula: "format_rank_map(letters_g1, rules_info1)"
+  score_map2_text:
+    formula: "format_rank_map(letters_g2, rules_info2)"
+
+# =========================
+# 求解模式：直接计算
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案：统一提交为拼接字符串
+# =========================
+queries:
+  q_final:
+    desc: '请将三问的答案按顺序用四个等号连接提交 形如 [[abc def]]====[[ghi jkl]]====[[mnop]]'
+    ans_formula: 'combined_answer(letters_g1, lengths1, ranks1, rules_info1, letters_g2, lengths2, ranks2, rules_info2)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_combined(letters_g1, lengths1, ranks1, rules_info1, letters_g2, lengths2, ranks2, rules_info2, tasks_num1, tasks_num2, _ans)'
+
+# =========================
+# 整体描述：规则说明、两组任务及最终提交格式
+# =========================
+desc: '本题包含两组独立的小任务与一个合并评分排序任务 需要根据题面公开的规则进行多步推导\n通用规则 每个小写字符串由可用字母构成 且单个字符串内部不得重复字母 每个字符串的第一个字母必须属于起始字母集合 对于给定长度L的任务 候选集为所有满足上述约束且长度为L的字符串 在该候选集中按组内指定的比较顺序列表定义的字典序从小到大排列 比较时自左向右比较首个不同字母 其在比较顺序列表中的位置编号较小的字符串更小 第k个字符串即为对应任务的答案 k从1开始计数 在每一组中按任务对列表的显示顺序依次求解并按相同顺序输出答案 答案用单个空格分隔 不得包含多余空格与换行 示例 [[abc def]]\n比较顺序模式可能为以下五种 其含义在此说明 1 字母表升序 a到z 2 字母表降序 z到a 3 元音优先 先比较元音a e i o u 再比较其他字母 4 辅音优先 先比较非元音字母 再比较元音字母 5 自定义优先级 若出现则题面给出每个字母的数字优先级 数字越小优先级越高\n第一组 初始字母 {letters_g1_text} 需排除的字母 {banned1_text} 可用字母 {pool1_text} 起始字母集合 {first_allowed1_text} 比较顺序 {order_desc1} 比较顺序列表 {order_list1_text} 字母得分表 {score_map1_text} 任务对列表 长度与k值配对 {tasks1_pairs_text}\n第二组 初始字母 {letters_g2_text} 需排除的字母 {banned2_text} 可用字母 {pool2_text} 起始字母集合 {first_allowed2_text} 比较顺序 {order_desc2} 比较顺序列表 {order_list2_text} 字母得分表 {score_map2_text} 任务对列表 长度与k值配对 {tasks2_pairs_text}\n合并评分排序任务说明 每个单词的得分等于其每个字母在所属组比较顺序列表中的位置编号之和 位置编号从1开始 若两个单词得分相同 则按标准字母表从a到z对整个单词进行比较以打破平手 为避免歧义 两组得到的所有单词均不相同 不会出现同一单词同时属于两组的情形\n第一问 使用第一组规则 按任务对列表给出的顺序依次求解并按相同顺序输出对应的单词 示例 [[abc def]]\n第二问 使用第二组规则 按任务对列表给出的顺序依次求解并按相同顺序输出对应的单词 示例 [[abc def]]\n第三问 将第一问与第二问得到的所有单词合并成为一个列表 每个单词在其所属组内按比较顺序列表计算得分 总得分为各字母位置编号之和 从小到大排序 若得分相同 则按标准字母表从a到z比较整个单词打破平手 示例 [[abc def]]\n最终提交格式 将以上三问的答案按顺序用四个等号连接 提交为单行字符串 示例 [[abc def]]====[[ghi jkl]]====[[mnop]]\n{q_final}'

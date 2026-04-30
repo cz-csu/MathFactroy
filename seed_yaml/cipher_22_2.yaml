@@ -1,0 +1,135 @@
+# =========================
+# 自定义操作符：引用外部Python函数
+# =========================
+custom_operator:
+  encrypt_and_mid_k: cipher_22_2.py
+  format_output: cipher_22_2.py
+  gen_plaintext_by_blocks: cipher_22_2.py
+  ensure_unique_answer: cipher_22_2.py
+  bytes_to_spaced_hex: cipher_22_2.py
+  map_codes_to_labels_text: cipher_22_2.py
+  int_list_to_text: cipher_22_2.py
+  map_selectors_to_labels_text: cipher_22_2.py
+  get_sbox_text: cipher_22_2.py
+  round_key_plan_rules_text: cipher_22_2.py
+  mix_plan_rules_text: cipher_22_2.py
+
+# =========================
+# 变量定义（高度参数化）
+# =========================
+variables:
+  # 分组大小（字节）
+  block_size:
+    type: int
+    domain: '[4, 16]'
+    diff_factor: 1
+  # 分组个数
+  block_count:
+    type: int
+    domain: '[2, 6]'
+    diff_factor: 1
+  # 轮数
+  rounds_count:
+    type: int
+    domain: '[2, 5]'
+    diff_factor: 1
+  # 步骤数量
+  op_count:
+    type: int
+    domain: '[2, 4]'
+    diff_factor: 1
+  # 操作序列编码：0=与轮密钥逐字节异或，1=按SBOX逐字节替换，2=循环左移，3=与常量逐字节异或
+  op_sequence_codes:
+    formula: "generate_random_list(op_count, 'int', [0, 3])"
+  # 操作名称映射
+  op_map_labels:
+    formula: "['与轮密钥逐字节异或', '按SBOX逐字节替换', '循环左移', '与常量逐字节异或']"
+  # 操作序列中文说明
+  op_sequence_text:
+    formula: "map_codes_to_labels_text(op_sequence_codes, op_map_labels)"
+  # 明文，ASCII，长度为 block_count * block_size
+  plaintext_str:
+    formula: "gen_plaintext_by_blocks(block_count, block_size)"
+  # 基密钥 KEY：逐字节随机，0..255，长度为 block_size
+  key_bytes:
+    formula: "generate_random_list(block_size, 'int', [0, 255])"
+  # KEY十六进制字符串（大写，空格分隔）
+  key_hex:
+    formula: "bytes_to_spaced_hex(key_bytes)"
+  # 中间态：目标分组序号（1..block_count）
+  mid_block_index:
+    type: int
+    domain: '[1, block_count]'
+  # 中间态：目标轮次（1..rounds_count）
+  mid_round_index:
+    type: int
+    domain: '[1, rounds_count]'
+  # 中间态：目标步骤（1..op_count）
+  mid_stage_index:
+    type: int
+    domain: '[1, op_count]'
+  # 各轮SBOX选择：0表示AES_SBOX，1表示AES_INV_SBOX
+  sbox_selectors:
+    formula: "generate_random_list(rounds_count, 'int', [0, 1])"
+  sbox_map_labels:
+    formula: "['AES', 'AES_INV']"
+  sbox_labels_text:
+    formula: "map_selectors_to_labels_text(sbox_selectors, sbox_map_labels)"
+  # 各轮循环左移字节数
+  rot_amounts:
+    formula: "generate_random_list(rounds_count, 'int', [0, block_size - 1])"
+  rot_amounts_text:
+    formula: "int_list_to_text(rot_amounts)"
+  # 各轮常量种子（用于生成与常量逐字节异或所需的常量字节）
+  const_seeds:
+    formula: "generate_random_list(rounds_count, 'int', [0, 255])"
+  const_seeds_text:
+    formula: "int_list_to_text(const_seeds)"
+  # 轮密钥演化方案：0或1
+  round_key_plan_code:
+    type: int
+    domain: '[0, 1]'
+    diff_factor: 1
+  round_key_plan_labels:
+    formula: "['旋转加常量并按每轮替换箱替换', '先AES替换再加法扰动并旋转']"
+  round_key_plan_label:
+    formula: "map_codes_to_labels_text([round_key_plan_code], round_key_plan_labels)"
+  # 轮后跨分组混合方案：0=无，1=邻接异或，2=交错轮移
+  mix_plan_code:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: 1
+  mix_plan_labels:
+    formula: "['无', '邻接块异或混合', '交错轮移混合']"
+  mix_plan_label:
+    formula: "map_codes_to_labels_text([mix_plan_code], mix_plan_labels)"
+  # 正式规则文本：轮密钥与混合方案
+  round_key_plan_rules:
+    formula: "round_key_plan_rules_text(round_key_plan_code)"
+  mix_plan_rules:
+    formula: "mix_plan_rules_text(mix_plan_code)"
+  # 自足性补充：SBOX 与 INV SBOX 的完整值表
+  sbox_aes_text:
+    formula: "get_sbox_text('AES')"
+  sbox_inv_text:
+    formula: "get_sbox_text('AES_INV')"
+
+# =========================
+# 直接计算模式（无需Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 题目与答案
+# =========================
+queries:
+  q1:
+    desc: '请按如下多轮分组处理规则对给定明文进行加密 每个分组大小为 {block_size} 字节 共 {block_count} 个分组 一共进行 {rounds_count} 轮 每轮按下列顺序依次执行步骤 {op_sequence_text} 步骤编码含义为 0 与轮密钥逐字节异或 1 按SBOX逐字节替换 2 循环左移 3 与常量逐字节异或 所有字节级运算均在 0 到 255 的无符号字节域上进行并取 256 的余数 其中 按SBOX逐字节替换步在各轮使用的替换箱依次为 {sbox_labels_text} 循环左移步在各轮左移的字节数依次为 {rot_amounts_text} 与常量逐字节异或步的常量字节由种子生成 规则为第 r 轮常量字节的第 j 个值为 seed_r 乘以 17 加上 j 乘以 31 再取 256 的余数 各轮种子依次为 {const_seeds_text} KEY 为 {key_hex} 轮密钥由基密钥按方案 {round_key_plan_label} 演化得到 正式规则为 {round_key_plan_rules} 每轮全部步骤完成后对所有分组按混合方案 {mix_plan_label} 进行一次跨分组混合 正式规则为 {mix_plan_rules} 为保证题面自足 AES SBOX 的 256 个值按顺序为 {sbox_aes_text} AES INV SBOX 的 256 个值按顺序为 {sbox_inv_text} 明文为 {plaintext_str} 要求输出两项内容 1 最终密文为所有分组经过全部轮次与步骤及轮后混合处理后按原序拼接得到的十六进制大写字符串 2 第 {mid_block_index} 分组在第 {mid_round_index} 轮完成第 {mid_stage_index} 步后的中间状态 以十六进制大写字符串表示 答案格式为 [[最终密文]]====[[分组{mid_block_index}第{mid_round_index}轮第{mid_stage_index}步中间态]] 示例 [[0123ABCD]]====[[89EF0123]] 示例仅用于说明格式不对应本题数据'
+    ans_formula: 'format_output(encrypt_and_mid_k(plaintext_str, key_bytes, block_size, mid_block_index, rounds_count, op_sequence_codes, sbox_selectors, rot_amounts, const_seeds, mid_round_index, mid_stage_index, mix_plan_code, round_key_plan_code))'
+    ans_text: _ans
+    ans_assertion: 'ensure_unique_answer(plaintext_str, key_bytes, block_size, mid_block_index, rounds_count, op_sequence_codes, sbox_selectors, rot_amounts, const_seeds, mid_round_index, mid_stage_index, mix_plan_code, round_key_plan_code)'
+
+# =========================
+# 描述（题干）
+# =========================
+desc: '多轮分组加密规则说明 每个分组大小为 {block_size} 字节 共 {block_count} 个分组 需要进行 {rounds_count} 轮处理 每轮的步骤顺序为 {op_sequence_text} 步骤编码含义为 0 与轮密钥逐字节异或 1 按SBOX逐字节替换 2 循环左移 3 与常量逐字节异或 所有字节级运算均在 0 到 255 的无符号字节域上进行并取 256 的余数 对于按SBOX逐字节替换步 各轮使用的替换箱依次为 {sbox_labels_text} 循环左移步在各轮左移的字节数依次为 {rot_amounts_text} 对于与常量逐字节异或步 常量字节由种子生成 具体规则为第 r 轮常量字节的第 j 个值为 seed_r 乘以 17 加上 j 乘以 31 再取 256 的余数 各轮种子依次为 {const_seeds_text} 基密钥为 {key_hex} 轮密钥由基密钥按方案 {round_key_plan_label} 演化得到 正式规则为 {round_key_plan_rules} 每轮全部步骤完成后对所有分组按混合方案 {mix_plan_label} 进行一次跨分组混合 正式规则为 {mix_plan_rules} 为保证题面自足 AES SBOX 的 256 个值按顺序为 {sbox_aes_text} AES INV SBOX 的 256 个值按顺序为 {sbox_inv_text} 明文为 {plaintext_str} 请计算最终密文并给出指定分组在指定轮次和步骤后的中间状态 题目参数中已给出目标分组序号为第 {mid_block_index} 分组 目标轮次为第 {mid_round_index} 轮 目标步骤为第 {mid_stage_index} 步 答案格式为 [[最终密文]]====[[分组{mid_block_index}第{mid_round_index}轮第{mid_stage_index}步中间态]] 示例 [[0123ABCD]]====[[89EF0123]] 示例仅用于说明格式不对应本题数据 {q1}'

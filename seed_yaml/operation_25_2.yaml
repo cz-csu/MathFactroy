@@ -1,0 +1,109 @@
+# ---------------------------
+# 自定义操作符：全部来自 operation_25_2.py
+# ---------------------------
+custom_operator:
+  rand_int_matrix: operation_25_2.py
+  build_structured_matrix: operation_25_2.py
+  sample_alpha_beta: operation_25_2.py
+  sample_gamma_nontrivial: operation_25_2.py
+  sample_uv_nontrivial: operation_25_2.py
+  rand_choice: operation_25_2.py
+  build_op_spec: operation_25_2.py
+  render_op_desc: operation_25_2.py
+  render_preproc_desc: operation_25_2.py
+  format_std_answer_ext: operation_25_2.py
+  validate_instance_ext: operation_25_2.py
+  validate_uniqueness_ext: operation_25_2.py
+
+# ---------------------------
+# 随机变量定义（多层复合增强版）
+# ---------------------------
+variables:
+  # 矩阵维度，控制总体规模
+  n:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+
+  # 元素幅度控制，值越大数值越大
+  mag:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 1
+
+  # 采样 α、β（不同时为0），并拆分
+  alpha_beta:
+    formula: "sample_alpha_beta()"
+  alpha:
+    formula: "alpha_beta[0]"
+  beta:
+    formula: "alpha_beta[1]"
+  # 采样 γ，避免 α=β=γ 同时为0
+  gamma:
+    formula: "sample_gamma_nontrivial(alpha, beta)"
+
+  # 预处理偏置 u, v（不同时为0）
+  uv:
+    formula: "sample_uv_nontrivial()"
+  u:
+    formula: "uv[0]"
+  v:
+    formula: "uv[1]"
+
+  # 运算结构矩阵的类型（包含更多结构以增强多样性）
+  P_mode:
+    formula: "rand_choice(['I', 'diag', 'zero', 'upper', 'lower'])"
+  Q_mode:
+    formula: "rand_choice(['zero', 'diag', 'I', 'upper', 'lower'])"
+  R_mode:
+    formula: "rand_choice(['zero', 'diag', 'I', 'upper', 'lower'])"
+  S_mode:
+    formula: "rand_choice(['I', 'diag', 'upper', 'lower'])"
+  T_mode:
+    formula: "rand_choice(['I', 'diag', 'upper', 'lower'])"
+
+  # 随机生成矩阵 A、B（非零）
+  A:
+    formula: "rand_int_matrix(n, mag)"
+  B:
+    formula: "rand_int_matrix(n, mag)"
+
+  # 由结构类型构造具体的 P、Q、R、S、T
+  P:
+    formula: "build_structured_matrix(n, P_mode, mag)"
+  Q:
+    formula: "build_structured_matrix(n, Q_mode, mag)"
+  R:
+    formula: "build_structured_matrix(n, R_mode, mag)"
+  S:
+    formula: "build_structured_matrix(n, S_mode, mag)"
+  T:
+    formula: "build_structured_matrix(n, T_mode, mag)"
+
+  # 运算模板与文字描述
+  op_spec:
+    formula: "build_op_spec(n)"
+  op_desc:
+    formula: "render_op_desc(op_spec)"
+  pre_desc:
+    formula: "render_preproc_desc()"
+
+# ---------------------------
+# 本题无需Z3符号求解
+# ---------------------------
+calc_solution: false
+
+# ---------------------------
+# 查询：输出标准答案字符串与强校验
+# ---------------------------
+queries:
+  q1:
+    desc: '请输出标准答案行'
+    ans_formula: 'format_std_answer_ext(A, B, P, Q, R, alpha, beta, gamma, op_spec, S, T, u, v)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_instance_ext(n, A, B, P, Q, R, alpha, beta, gamma, op_spec, S, T, u, v) and validate_uniqueness_ext(A, B, P, Q, R, alpha, beta, gamma, op_spec, S, T, u, v)'
+
+# ---------------------------
+# 题面描述：解释预处理与运算定义，明确答案格式与示例
+# ---------------------------
+desc: '定义二元运算 € 如下 {op_desc} 并规定预处理 {pre_desc} 其中 P Q R S T 为给定的 n×n 矩阵 α β γ u v 为整数常数 给定 n={n} 矩阵 A={A} B={B} 以及 P={P} Q={Q} R={R} S={S} T={T} α={alpha} β={beta} γ={gamma} u={u} v={v} 计算 D=(A€B)€A 与 E=A€(B€A) 注意在所有 € 运算中 A B 均需先按预处理替换为 Ahat Bhat 写出 D_minus_E 的数值矩阵并判断该运算是否满足结合律 作答格式 固定为 D_minus_E=[[按行无空格的整数列表]]; associative=true 或 D_minus_E=[[按行无空格的整数列表]]; associative=false 例如 示例 D_minus_E=[[1,0],[0,1]]; associative=true 请在下一行直接给出标准答案行 {q1}'

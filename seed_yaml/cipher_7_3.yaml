@@ -1,0 +1,78 @@
+# =================================================================
+# 自定义操作符：所有使用到的函数均在 cipher_7_3.py 中定义
+# =================================================================
+custom_operator:
+  gen_plaintext: cipher_7_3.py
+  text_length: cipher_7_3.py
+  pick_first_segment_len: cipher_7_3.py
+  pick_start_shift: cipher_7_3.py
+  gen_rule_params: cipher_7_3.py
+  rule_desc_text: cipher_7_3.py
+  pick_second_segment_len_v2: cipher_7_3.py
+  encrypt_segment_with_rule: cipher_7_3.py
+  format_bracket_answer: cipher_7_3.py
+  verify_uniqueness_guard: cipher_7_3.py
+
+# =================================================================
+# 变量定义：参数化与复杂规则，包含唯一性验证守卫
+# =================================================================
+variables:
+  # 难度主要受字母长度影响：越长越难
+  letter_len:
+    type: int
+    domain: "[24, 42]"
+    diff_factor: 1
+  # 噪声字符数量，对难度有一定影响但次要
+  noise_len:
+    type: int
+    domain: "[2, 10]"
+    diff_factor: 0
+  # 随机生成含字母与噪声的明文串
+  plaintext:
+    formula: 'gen_plaintext(letter_len, noise_len)'
+  # 文本总长度，供分段参考
+  plaintext_len:
+    formula: 'text_length(plaintext)'
+  # 第一段长度：保证第二段仍有足够位置
+  first_segment_len:
+    formula: 'pick_first_segment_len(plaintext_len)'
+    diff_factor: 1
+  # 起始偏移
+  start_shift:
+    formula: 'pick_start_shift()'
+    diff_factor: 0
+  # 规则参数：包含变体、跳过模式、索引推进策略与偶位翻转模式
+  rule_params:
+    formula: 'gen_rule_params()'
+    diff_factor: 1
+  # 第二段长度：保证可进入输出的字母不少于四个
+  second_segment_len:
+    formula: 'pick_second_segment_len_v2(plaintext, first_segment_len, rule_params)'
+    diff_factor: -1
+  # 规则说明文本：与规则参数一致，并明确索引初值与公式
+  rule_text:
+    formula: 'rule_desc_text(rule_params, start_shift, first_segment_len)'
+  # 实例唯一性与质量守卫：不通过则抛出异常丢弃本题
+  uniqueness_guard:
+    formula: 'verify_uniqueness_guard(plaintext, first_segment_len, second_segment_len, start_shift, rule_params)'
+    diff_factor: 0
+
+# =================================================================
+# 该题为直接计算类题目：无符号与约束条件，直接用自定义函数计算答案
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案生成
+# =================================================================
+queries:
+  q1:
+    desc: '请输出根据规则得到的第二段密文字母序列并使用双中括号包裹例如[[ABC]]答案仅包含加密后的大写英文字母不包含空格或其他符号'
+    ans_formula: 'format_bracket_answer(encrypt_segment_with_rule(plaintext, first_segment_len, second_segment_len, start_shift, rule_params))'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+
+# =================================================================
+# 整体描述：题目环境与规则，包含格式说明与示例
+# =================================================================
+desc: '某异步加密通道将整段文本切分为两个连续片段发送本题仅要求输出第二段密文中的所有加密字母并按格式提交第二段的移位量按照以下规则执行{rule_text}给定明文为{plaintext}第二段起始位置为第{first_segment_len + 1}个字符长度为{second_segment_len}第二段覆盖位置范围为第{first_segment_len + 1}到第{first_segment_len + second_segment_len}个字符处理要点如下仅符合跳过规则的英文字母会被加密并进入输出非字母不会进入输出但会影响位置索引j请严格遵循规则中的跳过模式与索引推进策略答案格式说明使用双中括号包裹仅包含加密后的大写字母例如[[ABC]]请在下方作答\n{q1}'

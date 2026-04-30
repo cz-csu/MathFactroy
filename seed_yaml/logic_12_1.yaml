@@ -1,0 +1,136 @@
+# =================================================================
+# 自定义操作符：引用logic_12_1.py中定义的Python函数
+# =================================================================
+custom_operator:
+  gen_policy_pairs: logic_12_1.py
+  pairs_to_desc: logic_12_1.py
+  compute_exam_policy_answer: logic_12_1.py
+  verify_strict_uniqueness: logic_12_1.py
+  choose_connector: logic_12_1.py
+  choose_enumerate_style: logic_12_1.py
+  compute_eq_count: logic_12_1.py
+  compute_con_indices: logic_12_1.py
+  has_mixed_relations: logic_12_1.py
+  no_duplicate_pairs: logic_12_1.py
+  final_guard: logic_12_1.py
+
+# =================================================================
+# 定义变量与随机化参数
+# =================================================================
+variables:
+  # 待判断的关系对数，至少2对，提升推理强度
+  policy_pairs_num:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  # 是否强制至少出现一对等价与一对矛盾
+  ensure_mixed_relations:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  # 是否强制至少出现条件类措辞（须经批准方可、未经批准不得等）
+  require_conditional_presence:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  # 是否强制复合句覆盖并且与或者两种连接词（在可行时）
+  require_composite_variation:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  # 参与抽取的考试场景数量
+  exam_set_size:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 0
+  # 参与抽取的行为短语数量
+  action_set_size:
+    type: int
+    domain: "[4, 10]"
+    diff_factor: 0
+  # 允许类同义词采样规模
+  allow_pool_size:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 0
+  # 禁止类同义词采样规模
+  forbid_pool_size:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 0
+  # 是否启用条件类措辞（须经批准方可、未经批准不得等）
+  use_conditional_modals:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  # 条件类措辞使用强度
+  conditional_ratio:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+  # 复合句使用强度，数值越大越可能出现包含两项行为的复合句
+  composite_ratio:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 0
+
+  # 生成原始种子数据：文本对与标准标签（内部保证至少一对复合句）
+  seed_data:
+    formula: gen_policy_pairs(policy_pairs_num, ensure_mixed_relations, exam_set_size, action_set_size, allow_pool_size, forbid_pool_size, use_conditional_modals, conditional_ratio, composite_ratio, require_conditional_presence, require_composite_variation)
+  # 文本对列表：[[句1, 句2], ...]
+  pair_texts:
+    formula: "seed_data['pair_texts']"
+  # 标准标签列表：['A','B',...]
+  pair_labels:
+    formula: "seed_data['pair_labels']"
+
+  # 渲染风格相关随机量
+  connector_word:
+    formula: choose_connector()
+  enumerate_style:
+    formula: choose_enumerate_style()
+
+  # 渲染到题干中的分行文本
+  pairs_desc:
+    formula: pairs_to_desc(pair_texts, connector_word, enumerate_style)
+
+# =================================================================
+# 本题不涉及符号与约束的Z3求解
+# =================================================================
+symbols: {}
+conditions: {}
+
+# =================================================================
+# 直接计算模式
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：多问设计，答案格式固定且易于评估
+# =================================================================
+queries:
+  # 问题1：输出每一对的关系列表字符串
+  q1:
+    desc: '请按如下格式作答：将每一对的关系写成[[A/B];[A/B];...]的列表字符串，其中A表示等价，B表示矛盾；A与B必须为大写字母；分隔符使用英文分号;；括号、逗号、空格需与示例完全一致。例如：[[A];[B]]。'
+    ans_formula: compute_exam_policy_answer(pair_labels)
+    ans_text: _ans
+    ans_assertion: 'final_guard(pair_texts, pair_labels, ensure_mixed_relations, require_conditional_presence, require_composite_variation)'
+
+  # 问题2：统计等价对的数量，输出整数的字符串形式
+  q2:
+    desc: '请给出所有等价对的数量，答案为整数的字符串形式。例如：2。'
+    ans_formula: compute_eq_count(pair_labels)
+    ans_text: _ans
+    ans_assertion: 'final_guard(pair_texts, pair_labels, ensure_mixed_relations, require_conditional_presence, require_composite_variation)'
+
+  # 问题3：输出所有矛盾对的序号列表字符串（从1开始）
+  q3:
+    desc: '请给出所有矛盾对的序号列表字符串，序号从1开始。列表元素之间使用英文逗号分隔，括号、空格需与示例完全一致。例如：[2,3]；若不存在矛盾对则输出[]。'
+    ans_formula: compute_con_indices(pair_labels)
+    ans_text: _ans
+    ans_assertion: 'final_guard(pair_texts, pair_labels, ensure_mixed_relations, require_conditional_presence, require_composite_variation)'
+
+# =================================================================
+# 题面描述：提供完整信息与作答格式说明，避免显见线索
+# =================================================================
+desc: '学校考试政策语义判断题：\n以下每一对陈述讨论相同考试与相同行为，或由并且/或者连接的两项行为；请判断两句在语义上是等价还是矛盾。并且与或者的存在不影响判定，复合句按逐项比较为准。\n同义词说明：允许类包括被允许、允许、可、可以、准许、不禁止；条件允许类包括须经批准方可、经监考允许可、在获得许可后可以；禁止类包括被禁止、禁止、严禁、不被允许、不得、不允许；条件禁止类包括未经批准不得、除非获得许可否则不允许、未获许可严禁。以上四类中允许与条件允许均视为允许，禁止与条件禁止均视为禁止。\n复合句判定规则：若一句包含并且或或者连接两项行为，则以逐项比较为准；两句在每一项行为上的判断完全一致记为A；两句在每一项行为上的判断完全相反记为B；若出现部分一致、部分相反或难以判定的情况，一律记为B。\n作答格式说明：\n- 问题1答案使用列表字符串，形如[[A/B];[A/B];...]，其中A表示等价，B表示矛盾；A与B必须为大写字母；分隔符使用英文分号;；括号、逗号、空格需与示例完全一致。例如：[[A];[B]]。\n- 问题2答案使用整数的字符串形式。例如：2。\n- 问题3答案使用一基序号列表字符串，元素以英文逗号分隔，括号、空格需与示例完全一致。例如：[2,3]，若无矛盾则为[]。\n- 判断关系：\n{pairs_desc}\n{q1}\n{q2}\n{q3}'

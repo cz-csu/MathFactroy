@@ -1,0 +1,61 @@
+# ================================================
+# 自定义操作符：引用外部Python文件中的函数
+# ================================================
+custom_operator:
+  gen_rule_pack: operation_23_3.py
+  get_A: operation_23_3.py
+  get_B: operation_23_3.py
+  get_rules: operation_23_3.py
+  compute_full_answer_generic: operation_23_3.py
+  format_full_answer_generic: operation_23_3.py
+  validate_answer_generic: operation_23_3.py
+  validate_unique_generic: operation_23_3.py
+  format_rules_text: operation_23_3.py
+
+# ================================================
+# 变量定义：维度、难度、规则包与矩阵
+# 至少一个变量需要diff_factor用于评估难度
+# ================================================
+variables:
+  nrows:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  ncols:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  difficulty_level:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  rule_pack:
+    formula: "gen_rule_pack(nrows, ncols, difficulty_level)"
+  A_matrix:
+    formula: "get_A(rule_pack)"
+  B_matrix:
+    formula: "get_B(rule_pack)"
+  rules:
+    formula: "get_rules(rule_pack)"
+  rules_text:
+    formula: "format_rules_text(rules)"
+
+# ================================================
+# 求解模式：直接计算，不生成Z3符号与解空间
+# ================================================
+calc_solution: false
+
+# ================================================
+# 问题与答案：多步计算与严格输出格式
+# ================================================
+queries:
+  q1:
+    desc: '已知两个整数矩阵A与B 维度为{nrows}行{ncols}列 A为{A_matrix} B为{B_matrix}\n请按下列规则进行计算并提交答案字典\n{rules_text}\n请将答案以如下无引号键的字典格式提交 键名与顺序固定\n例如{{C:[[1,1],[1,1]], row_vals:[2,2], col_vals:[1,1], max_row_index:0, min_col_index:0, trace:2, final_value:0}}'
+    ans_formula: compute_full_answer_generic(A_matrix, B_matrix, rules)
+    ans_text: format_full_answer_generic(_ans)
+    ans_assertion: 'validate_answer_generic(A_matrix, B_matrix, rules, _ans) and validate_unique_generic(A_matrix, B_matrix, rules)'
+
+# ================================================
+# 整体描述：任务说明与格式提醒
+# ================================================
+desc: '本题给出两个整数矩阵A与B 维度为{nrows}行{ncols}列 A为{A_matrix} B为{B_matrix}\n规则说明如下\n{rules_text}\n请将最终答案按以下固定格式提交 键名不加引号 数值与列表严格对应\n答案格式{{C:二维列表 row_vals:列表 col_vals:列表 max_row_index:整数 min_col_index:整数 trace:整数 final_value:整数}}\n格式示例{{C:[[1,1],[1,1]], row_vals:[2,2], col_vals:[1,1], max_row_index:0, min_col_index:0, trace:2, final_value:0}}\n{q1}'

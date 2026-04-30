@@ -1,0 +1,101 @@
+# =========================
+# 自定义操作符：引用外部 Python 文件 logic_14_0.py 中的函数
+# =========================
+custom_operator:
+  gen_scenario: logic_14_0.py
+  scenario_text: logic_14_0.py
+  pick_q1_prop: logic_14_0.py
+  pick_q2_prop: logic_14_0.py
+  pick_q3_agent: logic_14_0.py
+  pick_q4_chain: logic_14_0.py
+  get_q1_answer: logic_14_0.py
+  get_q2_answer: logic_14_0.py
+  get_q3_answer: logic_14_0.py
+  get_q4_answer: logic_14_0.py
+  get_q5_answer: logic_14_0.py
+  validate_answer: logic_14_0.py
+  validate_q1: logic_14_0.py
+  validate_q2: logic_14_0.py
+  validate_q3: logic_14_0.py
+  validate_q4: logic_14_0.py
+  validate_q5: logic_14_0.py
+
+# =========================
+# 变量定义：场景与派生目标（至少一个变量带有 diff_factor）
+# =========================
+variables:
+  # 随机生成完整场景（包含命题蕴含与专家条件）
+  scenario:
+    formula: gen_scenario()
+  # 难度指示：参与者数量越多越难
+  agent_num:
+    formula: "len(scenario['agents'])"
+    diff_factor: 1
+  # 命题数量
+  prop_num:
+    formula: "len(scenario['propositions'])"
+  # 渲染用文本
+  story:
+    formula: scenario_text(scenario)
+  # 各题目标参数
+  q1_prop:
+    formula: pick_q1_prop(scenario)
+  q2_prop:
+    formula: pick_q2_prop(scenario)
+  q3_agent:
+    formula: pick_q3_agent(scenario)
+  # Q4 链信息打包与拆解
+  q4_chain:
+    formula: pick_q4_chain(scenario)
+  q4_a:
+    formula: "q4_chain['a']"
+  q4_b:
+    formula: "q4_chain['b']"
+  q4_c:
+    formula: "q4_chain['c']"
+  q4_prop:
+    formula: "q4_chain['prop']"
+
+# =========================
+# 求解模式：直接计算，不进行 SMT 求解
+# =========================
+calc_solution: false
+
+# =========================
+# 查询定义：五个问题，包含列表题与选择题
+# =========================
+queries:
+  q1:
+    desc: '问题1 目标命题为 {q1_prop} 请写出在传播与命题蕴含闭包后最终必然坚信该命题的所有个体 名单按字母序使用英文分号分隔 若无人则填 [[empty]] 请按 [[名单]] 格式作答 示例 [[Alice;Bob]]'
+    ans_formula: 'get_q1_answer(scenario, q1_prop)'
+    ans_text: _ans
+    ans_assertion: 'validate_q1(_ans, scenario, q1_prop)'
+
+  q2:
+    desc: '问题2 关于命题 {q2_prop} 的整体状态 请选择正确选项并按 [[A/B/C]] 格式作答 选项A 达到题面给定的共识阈值 选项B 未达该阈值但至少一人坚信 选项C 无人坚信'
+    ans_formula: 'get_q2_answer(scenario, q2_prop)'
+    ans_text: _ans
+    ans_assertion: 'validate_q2(_ans, scenario, q2_prop)'
+
+  q3:
+    desc: '问题3 针对个体 {q3_agent} 请写出其在传播与命题蕴含闭包后仍保持怀疑的命题列表 名单按字母序使用英文分号分隔 若无则写 [[empty]] 请按 [[列表]] 格式作答 示例 [[p;q]]'
+    ans_formula: 'get_q3_answer(scenario, q3_agent)'
+    ans_text: _ans
+    ans_assertion: 'validate_q3(_ans, scenario, q3_agent)'
+
+  q4:
+    desc: '问题4 按全局传播与命题蕴含闭包判断 对链 {q4_a} 到 {q4_b} 到 {q4_c} 且 {q4_a} 初始坚信命题 {q4_prop} 判断 {q4_c} 对该命题的态度 选项A 必然坚信 选项C 必然不坚信 请按 [[A/C]] 格式作答'
+    ans_formula: 'get_q4_answer(scenario, q4_a, q4_b, q4_c, q4_prop)'
+    ans_text: _ans
+    ans_assertion: 'validate_q4(_ans, scenario, q4_a, q4_b, q4_c, q4_prop)'
+
+  q5:
+    desc: '问题5 请写出在传播与命题蕴含闭包后达到题面共识阈值的所有命题 名单按字母序使用英文分号分隔 若无则写 [[empty]] 请按 [[列表]] 格式作答 示例 [[p;q]]'
+    ans_formula: 'get_q5_answer(scenario)'
+    ans_text: _ans
+    ans_assertion: 'validate_q5(_ans, scenario)'
+
+# =========================
+# 总体描述：说明与题面整合
+# =========================
+desc: '认知逻辑谜题 本题包含以下信息 1 坚信命题则命题为真 2 传播由强识别与弱识别共同决定 强识别按给定深度逐跳转发 弱识别仅在发送者是该命题专家时才被接收且只单步生效不再转发 3 存在命题蕴含 若坚信某命题则自动坚信其直接或间接后继 4 群体共识采用阈值定义 达到阈值视为共识 5 怀疑定义 未在传播与命题蕴含闭包中坚信该命题者视为怀疑\n答案格式要求 统一使用双中括号 输出不得包含空格 列表以英文分号分隔 示例 [[A]] [[empty]] [[Alice;Bob]] [[p;q]] 请严格按照示例书写\n{story}\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n'

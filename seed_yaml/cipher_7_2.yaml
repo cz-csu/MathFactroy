@@ -1,0 +1,88 @@
+# =========================
+# Custom operators
+# =========================
+custom_operator:
+  encode_cipher: cipher_7_2.py
+  decode_cipher: cipher_7_2.py
+  random_uppercase_string: cipher_7_2.py
+  generate_rule_spec: cipher_7_2.py
+  compute_letter_index_from_rules: cipher_7_2.py
+  apply_rules_from_hint: cipher_7_2.py
+  render_rules_text: cipher_7_2.py
+  count_valid_L_for_s: cipher_7_2.py
+  is_upper_alpha_string: cipher_7_2.py
+  # 兼容旧函数，当前模板未直接使用，但可复用
+  count_vowels: cipher_7_2.py
+  count_pair_az: cipher_7_2.py
+  compute_letter_index_from_params: cipher_7_2.py
+
+# =========================
+# Variables
+# =========================
+variables:
+  # 随机密令长度
+  code_len:
+    type: int
+    domain: "[10, 24]"
+    diff_factor: 1
+
+  # 字母J直通特性开关
+  keep_J:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+
+  # 位移参数 s
+  shift_s:
+    type: int
+    domain: "[1, 26]"
+    diff_factor: 1
+
+  # 随机生成明文 使用大写字母
+  plaintext:
+    formula: "random_uppercase_string(code_len)"
+
+  # 根据明文编码得到密文
+  ciphertext:
+    formula: "encode_cipher(plaintext, shift_s, keep_J)"
+
+  # 动态规则规格列表 含转子型隐式修正 并对给定s进行唯一性校验
+  rules_spec:
+    formula: "generate_rule_spec(ciphertext, keep_J, shift_s)"
+
+  # 反推得到的提示字母序号L 位于1..26
+  letter_index:
+    formula: "compute_letter_index_from_rules(shift_s, ciphertext, rules_spec)"
+
+  # 线索字母
+  letter_hint:
+    formula: "chr(ord('A') + letter_index - 1)"
+
+  # 规则文本渲染
+  rules_human_text:
+    formula: "render_rules_text(rules_spec, letter_hint, keep_J)"
+
+# =========================
+# Queries (open-ended)
+# =========================
+queries:
+  q1:
+    desc: '请以双中括号包裹的纯大写英文字母字符串给出明文 示例 [[ABCD]] 仅包含A到Z且不含空格或其他符号 答案长度必须与密文一致'
+    ans_formula: 'decode_cipher(ciphertext, shift_s, keep_J)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'apply_rules_from_hint(letter_index, ciphertext, rules_spec) == shift_s and count_valid_L_for_s(ciphertext, rules_spec, shift_s) == 1 and encode_cipher(_ans, shift_s, keep_J) == ciphertext and len(_ans) == len(ciphertext) and is_upper_alpha_string(_ans)'
+  q2:
+    desc: '请给出位移s的数值 以双中括号包裹的数字形式输出 示例 [[13]]'
+    ans_formula: 'apply_rules_from_hint(letter_index, ciphertext, rules_spec)'
+    ans_text: '[[_ans]]'
+    ans_assertion: 'int(_ans) == shift_s and 1 <= int(_ans) <= 26'
+
+# =========================
+# Solver mode
+# =========================
+calc_solution: false
+
+# =========================
+# Problem Description
+# =========================
+desc: '无人机返航密码指令已被截获 密文为 {ciphertext} 请依据下列规则推算位移s并完成解密 以下为本次任务的全部规则\n{rules_human_text}\n{q1}\n{q2}'

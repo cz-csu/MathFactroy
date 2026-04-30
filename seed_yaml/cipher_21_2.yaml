@@ -1,0 +1,139 @@
+# =========================
+# 自定义操作符：引用外部Python文件
+# =========================
+custom_operator:
+  alt_perm_xor_cipher_ordered: cipher_21_2.py
+  cipher_per_byte_only_hex_ordered: cipher_21_2.py
+  alt_perm_xor_cipher: cipher_21_2.py
+  gen_plaintext: cipher_21_2.py
+  gen_key8: cipher_21_2.py
+  gen_perm8: cipher_21_2.py
+  gen_pipeline_order: cipher_21_2.py
+  render_pipeline_desc: cipher_21_2.py
+  xor_only_hex: cipher_21_2.py
+  derive_chain_mask: cipher_21_2.py
+  bits_to_hex2: cipher_21_2.py
+  cipher_per_byte_only_hex: cipher_21_2.py
+  verify_cipher_instance: cipher_21_2.py
+
+# =========================
+# 变量定义（直接计算模式，随机化多阶段流水线与连锁异或）
+# =========================
+variables:
+  length:
+    # 明文长度
+    type: int
+    domain: '[8, 16]'
+    diff_factor: 1
+  alpha_id:
+    # 明文字母表类别：0 大写字母与数字，1 仅大写字母，2 仅数字
+    type: int
+    domain: '[0, 2]'
+  plaintext:
+    # 随机生成明文
+    formula: 'gen_plaintext(length, alpha_id)'
+  k_even:
+    # 偶侧密钥比特串（8位）
+    formula: 'gen_key8()'
+  k_odd:
+    # 奇侧密钥比特串（8位）
+    formula: 'gen_key8()'
+  perm:
+    # 随机8位置换表 P（0..7 的重排）
+    formula: 'gen_perm8()'
+  parity_offset:
+    # 偶奇判断起点 0 或 1
+    type: int
+    domain: '[0, 1]'
+  perm_mode:
+    # 置换规则模式：0 表示 out[i]=in[perm[i]]；1 表示 out[perm[i]]=in[i]
+    type: int
+    domain: '[0, 1]'
+  perm_parity_flip:
+    # 是否按偶奇交替使用 P 的逆置换：0 不启用，1 启用（奇位使用 P 的逆）
+    type: int
+    domain: '[0, 1]'
+  use_nibble:
+    # 是否启用半字节交换：0 不启用，1 启用
+    type: int
+    domain: '[0, 1]'
+  use_rotate:
+    # 是否启用循环位移：0 不启用，1 启用
+    type: int
+    domain: '[0, 1]'
+  rotate_bits:
+    # 位移位数 0..7（为 0 时视为无位移）
+    type: int
+    domain: '[0, 7]'
+  rotate_dir:
+    # 位移方向：0 左移，1 右移
+    type: int
+    domain: '[0, 1]'
+  use_chain:
+    # 是否启用连锁异或：0 不启用，1 启用
+    type: int
+    domain: '[0, 1]'
+  chain_mode:
+    # 连锁异或模式：0 为 out[0]=in[0]^mask, out[i]=in[i]^out[i-1]；1 为 out[0]=in[0], out[i]=in[i]^in[i-1]^mask
+    type: int
+    domain: '[0, 1]'
+  pipeline_order:
+    # 流水线执行顺序，按是否启用对应阶段生成，chain 若启用将固定位于末尾（固定顺序：xor -> perm -> nib? -> rot? -> chain?）
+    formula: 'gen_pipeline_order(use_nibble, use_rotate, use_chain)'
+  alphabet_desc:
+    # 文字描述用于题面
+    formula: "['大写字母与数字', '仅大写字母', '仅数字'][alpha_id]"
+  perm_rule_text:
+    # 置换规则说明
+    formula: "'位置 i 输出取自输入下标 perm[i]' if perm_mode == 0 else '输出下标 perm[i]处取自输入位置 i'"
+  perm_parity_text:
+    # 交替逆置换说明
+    formula: "'奇位使用 P 的逆置换' if perm_parity_flip == 1 else '不使用交替逆置换'"
+  rotate_rule_text:
+    # 位移规则简述（与启用状态一致）
+    formula: "'未启用循环位移' if (use_rotate == 0 or rotate_bits == 0) else (('左移' if rotate_dir == 0 else '右移') + str(rotate_bits) + '位')"
+  nibble_desc:
+    # 半字节交换的描述
+    formula: "'未开启半字节交换' if use_nibble == 0 else '开启半字节交换：将前四位与后四位互换'"
+  chain_mask:
+    # 派生连锁异或掩码
+    formula: 'derive_chain_mask(k_even, k_odd, rotate_bits)'
+  chain_mask_hex:
+    # 掩码的十六进制展示
+    formula: 'bits_to_hex2(chain_mask)'
+  chain_desc:
+    # 连锁异或文字说明
+    formula: "('未启用连锁异或' if use_chain == 0 else ('启用连锁异或，模式 ' + str(chain_mode) + '，掩码 ' + chain_mask_hex))"
+  pipeline_text:
+    # 综合流水线说明文本（与启用状态、顺序一致）
+    formula: 'render_pipeline_desc(pipeline_order, perm_mode, rotate_dir, rotate_bits, use_rotate, use_chain, chain_mode, perm_parity_flip)'
+
+# =========================
+# 采用直接计算模式
+# =========================
+calc_solution: false
+
+# =========================
+# 查询（开放题）：输出十六进制密文与中间结果
+# =========================
+queries:
+  q1:
+    desc: '给出最终密文，答案格式为连续的大写十六进制字符串，不含空格与分隔符，例如 01AF'
+    ans_formula: 'alt_perm_xor_cipher_ordered(plaintext, k_even, k_odd, perm, parity_offset, perm_mode, pipeline_order, use_nibble, rotate_bits, rotate_dir, perm_parity_flip, use_chain, chain_mode, chain_mask, use_rotate)'
+    ans_text: _ans
+    ans_assertion: 'len(_ans) == length * 2 and all(((ord(ch) >= 48 and ord(ch) <= 57) or (ord(ch) >= 65 and ord(ch) <= 70)) for ch in _ans) and verify_cipher_instance(plaintext, k_even, k_odd, perm, parity_offset, perm_mode, pipeline_order, use_nibble, rotate_bits, rotate_dir, perm_parity_flip, use_chain, chain_mode, chain_mask, use_rotate)'
+  q2:
+    desc: '只执行按位异或步骤后的十六进制结果，答案格式为连续的大写十六进制字符串，不含空格与分隔符，例如 01AF'
+    ans_formula: 'xor_only_hex(plaintext, k_even, k_odd, parity_offset)'
+    ans_text: _ans
+    ans_assertion: 'len(_ans) == length * 2 and all(((ord(ch) >= 48 and ord(ch) <= 57) or (ord(ch) >= 65 and ord(ch) <= 70)) for ch in _ans)'
+  q3:
+    desc: '执行完逐字节流水线但未进行连锁异或的十六进制结果，答案格式为连续的大写十六进制字符串，不含空格与分隔符，例如 01AF'
+    ans_formula: 'cipher_per_byte_only_hex_ordered(plaintext, k_even, k_odd, perm, parity_offset, perm_mode, pipeline_order, use_nibble, rotate_bits, rotate_dir, perm_parity_flip, use_rotate)'
+    ans_text: _ans
+    ans_assertion: 'len(_ans) == length * 2 and all(((ord(ch) >= 48 and ord(ch) <= 57) or (ord(ch) >= 65 and ord(ch) <= 70)) for ch in _ans)'
+
+# =========================
+# 问题总体描述（题面）
+# =========================
+desc: '物联网传感器数据加密任务：给定明文 {plaintext} 由 {alphabet_desc} 组成，长度为 {length}。每个字符先按 ASCII 编码转换为 8 位比特串。随后按字符位置 i 基于起点 {parity_offset} 的偶奇判断，若 i 加起点为偶数则与密钥 {k_even} 逐位异或，否则与密钥 {k_odd} 逐位异或。再执行比特置换，置换表 P 为 {perm}，置换规则为 {perm_rule_text}，并且 {perm_parity_text}。若启用半字节交换则将每字节的前四位与后四位互换，当前设置为：{nibble_desc}。若启用循环位移则对每字节进行按位循环移动，当前设置为：{rotate_rule_text}。若启用连锁异或则对逐字节结果按序进行跨字节处理，当前设置为：{chain_desc}。本题的处理流水线顺序与规则汇总：{pipeline_text}。最终将每字节按高位在前输出为连续的大写十六进制字符串，不含空格与分隔符。\n小问一：{q1}\n小问二：{q2}\n小问三：{q3}\n答案格式说明：三问答案均为连续的大写十六进制字符串，不含空格与分隔符，例如 01AF'

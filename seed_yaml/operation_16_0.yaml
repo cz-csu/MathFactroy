@@ -1,0 +1,231 @@
+# =========================
+# Custom operator functions
+# =========================
+custom_operator:
+  compute_combo: operation_16_0.py
+  compute_f_box_g: operation_16_0.py
+  format_to_6: operation_16_0.py
+
+# =========================
+# Variables (randomized inputs)
+# =========================
+variables:
+  # 显示与计算的保留位数（用于说明，不直接参与计算）
+  scale:
+    type: int
+    domain: '[1000000, 1000000]'
+    diff_factor: 0
+
+  # f(x)=ln(1+a·x^k) 的指数 k
+  k:
+    type: int
+    domain: '[2, 6]'
+    diff_factor: 1
+
+  # 有理数 x = x_num / x_den 保证 x > 0
+  x_num:
+    type: int
+    domain: '[1, 9]'
+    diff_factor: 1
+  x_den:
+    type: int
+    domain: '[1, 5]'
+    diff_factor: -1
+  x:
+    formula: 'x_num / x_den'
+
+  # 保证 1 + a x^k > 0 的安全裕度
+  safety_eps:
+    type: float
+    domain: '[0.05, 0.2]'
+    diff_factor: 1
+
+  # a 的原始取值域，保证 1 + a x^k > 0
+  a_raw:
+    type: float
+    domain: '[(-1 / (x ** k) + safety_eps), 5.0]'
+    diff_factor: 1
+
+  # a 的统一显示与计算用值，四舍五入到 6 位小数
+  a6:
+    formula: 'round(a_raw, 6)'
+
+  # h 的两种可能形态：幂式或指数式（二选一，h_is_exp 由 h_is_pow 推出）
+  h_is_pow:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  h_is_exp:
+    formula: 'not h_is_pow'
+
+  # 幂式参数 p 与指数式参数 c
+  p:
+    type: int
+    domain: '[2, 6]'
+    diff_factor: 1
+  c:
+    type: float
+    domain: '[0.3, 2.0]'
+    diff_factor: 1
+  c6:
+    formula: 'round(c, 6)'
+
+  # 由参数生成的隐式辅助变量：p 的偶奇性 与 c 的大小分类
+  parity_even:
+    formula: '(p % 2) == 0'
+  c_is_large:
+    formula: 'c >= 1.0'
+
+  # 选择项数量：2 或 3
+  select_num:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+
+  # 目标和：根据场景自适应，保证两项选择时可唯一确定搭配
+  target_sum:
+    formula: '6 if select_num == 3 else (3 if (h_is_pow and parity_even) else (5 if (h_is_exp and c_is_large) else 4))'
+
+  # 三个函数编号列表 [0, 1, 2] 对应 f、g、h
+  fn_ids:
+    formula: 'list(range(3))'
+
+  # g 的文本形态（字符串）
+  g_text:
+    formula: '"x^x"'
+
+  # h 的当前文本形态
+  h_text:
+    formula: '("x^" + str(p)) if h_is_pow else ("e^(" + str(c6) + "·x)")'
+
+  # 导数文本（统一使用数值化参数）
+  fprime_text:
+    formula: '"f的导数为 (" + str(a6) + "·" + str(k) + "·x^" + str(k - 1) + ") / (1 + " + str(a6) + "·x^" + str(k) + ")"'
+  gprime_text:
+    formula: '"g的导数为 x^x·(ln x + 1)"'
+  hprime_text:
+    formula: '("h的导数为 " + str(p) + "·x^" + str(p - 1)) if h_is_pow else ("h的导数为 " + str(c6) + "·e^(" + str(c6) + "·x)")'
+
+# =========================
+# Symbols (unknown weights and selections to be solved)
+# =========================
+symbols:
+  # 每个函数编号对应一个整型权重（1~3）
+  weights_w:
+    source:
+    - fn_ids
+    type: int
+    desc: '{_fn_ids}对应的权重值'
+  # 每个函数编号是否被选择
+  select_b:
+    source:
+    - fn_ids
+    type: bool
+    desc: '{_fn_ids}是否被选中'
+
+# =========================
+# Conditions (ensure unique configuration with layered constraints)
+# =========================
+conditions:
+  # 权重范围约束：每个被求解的权重属于 [1, 3]
+  weight_range:
+    formula: 'And([And(weights_w[fn_ids[i]] >= 1, weights_w[fn_ids[i]] <= 3) for i in range(3)])'
+    desc: '每个权重属于1到3的整数范围'
+
+  # 选择项数量约束：Sum(select_b) == select_num 的安全版（布尔转0/1）
+  selected_count:
+    formula: 'Sum([If(select_b[fn_ids[i]], 1, 0) for i in range(3)]) == select_num'
+    desc: '被选择的项数量等于给定的选择数量'
+
+  # g 必被选择
+  g_must_be_selected:
+    formula: 'select_b[fn_ids[1]]'
+    desc: 'g 必须被选择'
+
+  # 被选择项的权重两两不同
+  distinct_selected_weights:
+    formula: 'And([Implies(And(select_b[fn_ids[i]], select_b[fn_ids[j]]), weights_w[fn_ids[i]] != weights_w[fn_ids[j]]) for i in range(3) for j in range(3) if i < j])'
+    desc: '所有被选择项的权重两两不同'
+
+  # 若选择了 g 则其权重为所选权重的最大值（严格大于其他被选项）
+  g_is_max_weight:
+    formula: 'Implies(select_b[fn_ids[1]], And([Implies(select_b[fn_ids[i]], weights_w[fn_ids[1]] > weights_w[fn_ids[i]]) for i in range(3) if i != 1]))'
+    desc: '若选择了 g 则其权重是所有被选项中最大的'
+
+  # 若选择了 f 则其权重为所选权重的最小值（严格小于其他被选项）
+  f_is_min_weight:
+    formula: 'Implies(select_b[fn_ids[0]], And([Implies(select_b[fn_ids[i]], weights_w[fn_ids[0]] < weights_w[fn_ids[i]]) for i in range(3) if i != 0]))'
+    desc: '若选择了 f 则其权重是所有被选项中最小的'
+
+  # 被选择项的权重之和等于目标值
+  sum_target:
+    formula: 'Sum([If(select_b[fn_ids[i]], weights_w[fn_ids[i]], 0) for i in range(3)]) == target_sum'
+    desc: '所有被选择项的权重之和等于给定的目标值'
+
+  # h 的附加权重关联规则：由 p 的偶奇与 c 的大小触发（仅在 h 被选中时生效）
+  h_weight_rules:
+    formula: 'And(Implies(And(select_b[fn_ids[2]], h_is_pow, parity_even), weights_w[fn_ids[2]] + weights_w[fn_ids[0]] == 3), Implies(And(select_b[fn_ids[2]], h_is_exp, c_is_large), weights_w[fn_ids[2]] + weights_w[fn_ids[1]] >= 4))'
+    desc: '当 h 为幂式且 p 为偶数时 f 与 h 的权重和为3 当 h 为指数式且 c 不小于1时 g 与 h 的权重和至少为4'
+
+  # 两项选择时的搭配规则：由 h 的形态与参数决定另一个被选项
+  two_choice_exp_rule:
+    formula: 'Implies(And(select_num == 2, h_is_exp, c_is_large), select_b[fn_ids[2]])'
+    desc: '当选择数量为2且 h 为指数式且 c 不小于1时必须选择 h'
+  two_choice_pow_rule:
+    formula: 'Implies(And(select_num == 2, h_is_pow, parity_even), select_b[fn_ids[0]])'
+    desc: '当选择数量为2且 h 为幂式且 p 为偶数时必须选择 f'
+  two_choice_else_rule:
+    formula: 'Implies(And(select_num == 2, Not(Or(And(h_is_exp, c_is_large), And(h_is_pow, parity_even)))), select_b[fn_ids[0]])'
+    desc: '当选择数量为2且不满足前两种情形时另一个选择为 f'
+
+  # 显式保障 ln 的定义域（与 a 的取值域相互呼应）
+  ln_domain_safe:
+    formula: '1 + a6 * (x ** k) > 0'
+    desc: '保证 1+a·x^k 的值为正数'
+
+# =========================
+# Use solver and uniqueness check
+# =========================
+calc_solution: true
+max_solution: 6000
+
+# =========================
+# Post-generation: fix the unique solution into the final model
+# =========================
+post_generation:
+  post_gen_vars:
+    w_list: '[get_value(_sol, weights_w[fn_ids[i]]) for i in range(3)]'
+    s_list: '[get_value(_sol, select_b[fn_ids[i]]) for i in range(3)]'
+    alpha: 'w_list[0]'
+    beta: 'w_list[1]'
+    gamma: 'w_list[2]'
+    s_f: 's_list[0]'
+    s_g: 's_list[1]'
+    s_h: 's_list[2]'
+  post_gen_conditions:
+    fix_weights:
+      formula: 'And([weights_w[fn_ids[i]] == w_list[i] for i in range(3)])'
+      desc: '权重固定到唯一解'
+    fix_selection:
+      formula: 'And([select_b[fn_ids[i]] == s_list[i] for i in range(3)])'
+      desc: '选择集合固定到唯一解'
+
+# =========================
+# Queries (answers)
+# =========================
+queries:
+  q1:
+    desc: '请在点 x={x_num}/{x_den} 处计算组合导数 F□G□H 的数值 已知从 f g h 三项中选择 {select_num} 项 其中 f(x)=ln(1+a·x^k) g(x)={g_text} h(x) 的具体形态为 {h_text} 导数信息如下 {fprime_text} {gprime_text} {hprime_text} 组合运算为被选择的各项一阶导数按其权重加权求和 仅被选择的项参与求和 选择规则如下 g 必被选择 若选择数量为2 则当 h 为指数式且 c 不小于1时另一个选择为 h 当 h 为幂式且 p 为偶数时另一个选择为 f 其他情形下另一个选择为 f 权重取值为1到3的整数且所有被选权重两两不同 若选择了 g 则其权重严格最大 若选择了 f 则其权重严格最小 被选权重之和为 {target_sum} 另外当 h 为幂式且 p 为偶数时 f 与 h 的权重和为3 当 h 为指数式且 c 不小于1时 g 与 h 的权重和至少为4 答案格式为十进制浮点数保留6位小数例如 2.500000'
+    ans_formula: 'compute_combo(alpha, beta, gamma, s_f, s_g, s_h, a6, k, x, h_is_pow, h_is_exp, p, c6)'
+    ans_text: 'format_to_6(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '请给出三项对应的权重列表按顺序依次为 f g h 已知从 f g h 三项中选择 {select_num} 项 答案格式为形如 [1, 3, 2] 的列表 示例 [1, 3, 2]'
+    ans_formula: '[alpha, beta, gamma]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =========================
+# Problem description
+# =========================
+desc: '设函数 f(x)=ln(1+a·x^k) g(x)={g_text} 第三项函数 h(x) 的具体形态为 {h_text} 导数信息如下 {fprime_text} {gprime_text} {hprime_text} 定义组合运算 F□G□H 为从 f g h 三项中选择 {select_num} 项并将被选择的各项一阶导数按其权重加权求和 仅被选择的项参与求和 规则如下 g 必被选择 若选择数量为2 则当 h 为指数式且 c 不小于1时另一个选择为 h 当 h 为幂式且 p 为偶数时另一个选择为 f 其他情形下另一个选择为 f 权重取值为1到3的整数且所有被选权重两两不同 若选择了 g 则其权重严格最大 若选择了 f 则其权重严格最小 被选权重之和为 {target_sum} 另外当 h 为幂式且 p 为偶数时 f 与 h 的权重和为3 当 h 为指数式且 c 不小于1时 g 与 h 的权重和至少为4 取值点为 x={x_num}/{x_den} 参数 a={a6} k={k} 幂式参数 p={p} 指数参数 c={c6} 请按上述规则唯一确定各项对应的权重并计算 F□G□H 的数值 答案格式为十进制浮点数保留6位小数例如 2.500000\n{q1}\n{q2}'

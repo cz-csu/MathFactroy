@@ -1,0 +1,111 @@
+# ================================
+# 数学推理建模（进阶改良版）：双条加权线索 + 范围与顺序提示（唯一整数解）
+# ================================
+
+# -------------------------------
+# 自定义操作：Python辅助函数
+# -------------------------------
+custom_operator:
+  pick_delta: operation_8_1.py
+  build_linear_clues: operation_8_1.py
+  pick_two_independent: operation_8_1.py
+
+# -------------------------------
+# 变量：随机参数与派生量（至少一个含 diff_factor）
+# -------------------------------
+variables:
+  # 两数之和 S（越大越难）
+  S:
+    type: int
+    domain: '[6, 80]'
+    diff_factor: 1
+
+  # 名称列表（两个未知量的名字）
+  names:
+    formula: generate_letters(2)
+
+  # 控制 delta 的上界（不超过 S-1）
+  delta_max:
+    formula: 'randint(1, max(1, S - 1))'
+
+  # 差值 delta：与 S 同奇偶，仅用于内部构造一致的加权线索，不在题面披露
+  delta:
+    formula: pick_delta(S, delta_max)
+
+  # 上界 U（保证 U ≥ S，使解在非负且不超过上界范围内）
+  U:
+    formula: 'S + randint(0, 7)'
+
+  # 由外部Python生成的加权线索集（每条线索为 A·x0 + B·x1 = T，且 A≠B，且整体保证存在至少一对线性无关）
+  linear_clues:
+    formula: build_linear_clues(S, delta)
+
+  # 将加权线索拆解为三个纯整数列表，避免在公式或描述中出现字典键的英文引号
+  linear_A:
+    formula: '[c["A"] for c in linear_clues]'
+  linear_B:
+    formula: '[c["B"] for c in linear_clues]'
+  linear_T:
+    formula: '[c["T"] for c in linear_clues]'
+
+  # 选择两条线性无关的加权线索的索引
+  selected_idx_pair:
+    formula: pick_two_independent(linear_clues)
+  idx1:
+    formula: 'selected_idx_pair[0]'
+  idx2:
+    formula: 'selected_idx_pair[1]'
+
+# -------------------------------
+# 符号：两个未知量的取值（字典形式）
+# -------------------------------
+symbols:
+  x:
+    source:
+    - names
+    type: int
+    desc: '{_names} 的取值'
+
+# -------------------------------
+# 约束条件：范围约束 + 双条加权线索 + 顺序提示
+# -------------------------------
+conditions:
+  # 非负与上界约束
+  range_bound:
+    formula: And([x[names[0]] >= 0, x[names[1]] >= 0, x[names[0]] <= U, x[names[1]] <= U])
+    desc: '{names[0]} 与 {names[1]} 均为非负，且不超过上界 {U}'
+
+  # 第一条加权线索：A1×x0 + B1×x1 = T1
+  weighted_line_1:
+    formula: linear_A[idx1] * x[names[0]] + linear_B[idx1] * x[names[1]] == linear_T[idx1]
+    desc: '以整数权 a 等于 {linear_A[idx1]} 与 b 等于 {linear_B[idx1]} 满足 a×{names[0]} + b×{names[1]} 的和等于 {linear_T[idx1]}'
+
+  # 第二条加权线索：A2×x0 + B2×x1 = T2
+  weighted_line_2:
+    formula: linear_A[idx2] * x[names[0]] + linear_B[idx2] * x[names[1]] == linear_T[idx2]
+    desc: '另以整数权 a 等于 {linear_A[idx2]} 与 b 等于 {linear_B[idx2]} 满足 a×{names[0]} + b×{names[1]} 的和等于 {linear_T[idx2]}'
+
+  # 顺序提示：x0 不小于 x1（辅助信息）
+  order_hint:
+    formula: x[names[0]] >= x[names[1]]
+    desc: '{names[0]} 的取值不小于 {names[1]} 的取值'
+
+# -------------------------------
+# 查询：返回两未知量的唯一解（顺序按 names）
+# -------------------------------
+queries:
+  q1:
+    desc: '请给出 {names[0]} 与 {names[1]} 的取值'
+    ans_formula: '[(get_value(_solutions[0], x[names[0]]), get_value(_solutions[0], x[names[1]]))][0]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -------------------------------
+# 求解与枚举控制
+# -------------------------------
+max_solution: 1000
+
+# -------------------------------
+# 题面描述（显式包含全部线索与范围约束）
+# -------------------------------
+desc: '数值推理题：设两个未知量 {names[0]} 与 {names[1]} 。已知以下信息：\n1. 加权线索一：{weighted_line_1}\n2. 加权线索二：{weighted_line_2}\n3. 范围约束：{range_bound}\n4. 顺序提示：{order_hint}\n请结合以上规则推算出 {names[0]} 和 {names[1]} 的唯一取值。\n答案格式为 ({names[0]}, {names[1]}) ，例如 (3, 2) 。\n{q1}'

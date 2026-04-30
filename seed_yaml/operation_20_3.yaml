@@ -1,0 +1,95 @@
+# =================================================================
+# 自定义算子：在外部 Python 文件中实现参数生成、数值解与唯一性判定
+# =================================================================
+custom_operator:
+  gen_params: operation_20_3.py
+  solve_m: operation_20_3.py
+  solve_c: operation_20_3.py
+  compute_star: operation_20_3.py
+  compute_pure_integral: operation_20_3.py
+  is_strict_monotone_on_endpoints: operation_20_3.py
+  check_unique: operation_20_3.py
+  compute_ratio: operation_20_3.py
+  verify_consistency: operation_20_3.py
+  fmt6: operation_20_3.py
+
+# =================================================================
+# 变量定义：题面中的常量参数与已知结果
+# 至少一个变量需要 diff_factor（此处用 b1 代表一个端点）
+# 所有值均由 gen_params 随机生成，拒绝硬编码
+# =================================================================
+variables:
+  params:
+    formula: 'gen_params()'
+  a1:
+    formula: 'params["a1"]'
+  a2:
+    formula: 'params["a2"]'
+  b1:
+    formula: 'params["b1"]'
+    diff_factor: 1
+  b2:
+    formula: 'params["b2"]'
+  a3:
+    formula: 'params["a3"]'
+  b3:
+    formula: 'params["b3"]'
+  star1:
+    formula: 'params["star1"]'
+  star2:
+    formula: 'params["star2"]'
+  fx_text:
+    formula: 'params["fx_text"]'
+  domain_text:
+    formula: 'params["domain_text"]'
+  env_text:
+    formula: 'params["env_text"]'
+  anchor_text:
+    formula: 'params["anchor_text"]'
+  star_def_text:
+    formula: 'params["star_def_text"]'
+  primitive_text:
+    formula: 'params["primitive_text"]'
+  pure_text:
+    formula: 'params["pure_text"]'
+
+# =================================================================
+# 本题为直接计算模式：无需 Z3 符号求解；禁用默认唯一解断言
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：多步推理（先求 m，再求 c，再计算其他量）
+# 每问均明确答案格式与示例
+# =================================================================
+queries:
+  q1:
+    desc: '第一问 求 m 的值。答案格式为保留6位小数的实数，例如 1.234567'
+    ans_formula: 'solve_m(a1, b1, a2, b2, star1, star2)'
+    ans_text: 'fmt6(_ans)'
+    ans_assertion: 'check_unique(a1, b1, a2, b2, star1, star2) and verify_consistency(a1, b1, a2, b2, star1, star2, _ans)'
+  q2:
+    desc: '第二问 计算共享端点对应的单边区间的纯定积分值 I，I 等于{pure_text}的 f(x) 的定积分。答案格式为保留6位小数的实数，例如 2.718282'
+    ans_formula: 'compute_pure_integral(a1, b1, a2, b2, solve_m(a1, b1, a2, b2, star1, star2))'
+    ans_text: 'fmt6(_ans)'
+    ans_assertion: '_ans >= 0.0'
+  q3:
+    desc: '第三问 求常数 c 的值。答案格式为整数，例如 7'
+    ans_formula: 'solve_c(a1, b1, a2, b2, star1, star2, solve_m(a1, b1, a2, b2, star1, star2))'
+    ans_text: 'str(int(_ans))'
+    ans_assertion: 'True'
+  q4:
+    desc: '第四问 计算区间 {a3} 到 {b3} 的星运算值。答案格式为保留6位小数的实数，例如 3.141593'
+    ans_formula: 'compute_star(a3, b3, solve_m(a1, b1, a2, b2, star1, star2), solve_c(a1, b1, a2, b2, star1, star2, solve_m(a1, b1, a2, b2, star1, star2)))'
+    ans_text: 'fmt6(_ans)'
+    ans_assertion: 'True'
+  q5:
+    desc: '第五问 计算归一化差值比率 R = ((a3★b3) - (a1★b1)) / ((a2★b2) - (a1★b1))。答案格式为保留6位小数的实数，例如 0.618034'
+    ans_formula: 'compute_ratio(a1, b1, a2, b2, a3, b3, solve_m(a1, b1, a2, b2, star1, star2), solve_c(a1, b1, a2, b2, star1, star2, solve_m(a1, b1, a2, b2, star1, star2)))'
+    ans_text: 'fmt6(_ans)'
+    ans_assertion: '_ans >= 0.0 and _ans <= 1.0'
+
+# =================================================================
+# 题面描述：完整中文叙述（包含环境与约束；包含每问的答案格式说明示例）
+# =================================================================
+desc: '{fx_text}；{star_def_text}；{primitive_text}；{domain_text}；{env_text}。已知两个区间 {a1} 到 {b1} 与 {a2} 到 {b2} 的星值分别为 {star1} 与 {star2}；{anchor_text}。另取区间 {a3} 到 {b3}。请依次回答以下问题：\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n注意 每一问的答案需严格按照各自的格式与示例输出'

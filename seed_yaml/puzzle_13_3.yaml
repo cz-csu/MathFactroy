@@ -1,0 +1,172 @@
+# ===============================================
+# 自定义操作符：生成、解析、格式化与约束函数
+# ===============================================
+custom_operator:
+  make_grid_rows: puzzle_13_3.py
+  parse_grid: puzzle_13_3.py
+  fmt_grid: puzzle_13_3.py
+  apply_transformations: puzzle_13_3.py
+  find_number_at_cell: puzzle_13_3.py
+  compute_turn_nums: puzzle_13_3.py
+  compute_non_turn_nums: puzzle_13_3.py
+  adjacency_chain: puzzle_13_3.py
+  turning_on_set: puzzle_13_3.py
+  no_turning_on_non_set: puzzle_13_3.py
+  wrap_desc: puzzle_13_3.py
+  turn_rule_desc: puzzle_13_3.py
+  make_query_desc: puzzle_13_3.py
+  compute_answer: puzzle_13_3.py
+
+# ===============================================
+# 变量定义：尺寸、规则随机参数、网格与解析结果
+# ===============================================
+variables:
+  n:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+  givens_pct:
+    type: int
+    domain: "[12, 28]"
+    diff_factor: -1
+  rot:
+    type: int
+    domain: "[0, 3]"
+  flip:
+    type: bool
+    domain: "[True, False]"
+  rshift:
+    type: int
+    domain: "[0, n - 1]"
+  cshift:
+    type: int
+    domain: "[0, n - 1]"
+  anchor_mode:
+    type: int
+    domain: "[0, 2]"
+  wrap_rule_type:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 1
+  turn_rule_type:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 1
+  turn_residue:
+    type: int
+    domain: "[1, n - 1]"
+  nums:
+    formula: "list(range(1, n * n + 1))"
+  grid_rows:
+    formula: "make_grid_rows(n, givens_pct, rot, flip, rshift, cshift, anchor_mode, turn_rule_type, turn_residue)"
+  parsed:
+    formula: "parse_grid(grid_rows)"
+  given_pos:
+    formula: "parsed['givens']"
+  s_cells:
+    formula: "parsed['s_cells']"
+  given_count:
+    formula: "len(given_pos)"
+  s_count:
+    formula: "len(s_cells)"
+    diff_factor: -1
+  turn_nums:
+    formula: "compute_turn_nums(n, turn_rule_type, turn_residue)"
+  non_turn_nums:
+    formula: "compute_non_turn_nums(n, turn_rule_type, turn_residue)"
+  non_turn_count:
+    formula: "len(non_turn_nums)"
+  grid_str:
+    formula: "fmt_grid(grid_rows)"
+  ask_index:
+    type: int
+    domain: "[0, s_count - 1]"
+  ask_r:
+    formula: "s_cells[ask_index][0]"
+  ask_c:
+    formula: "s_cells[ask_index][1]"
+  ask_num_index:
+    type: int
+    domain: "[0, s_count - 1]"
+  ask_turn:
+    formula: "turn_nums[ask_num_index]"
+  ask_type:
+    type: int
+    domain: "[0, 2]"
+  wrap_desc_text:
+    formula: "wrap_desc(wrap_rule_type)"
+  turn_rule_desc_text:
+    formula: "turn_rule_desc(n, turn_rule_type, turn_residue)"
+  q_desc:
+    formula: "make_query_desc(ask_type, ask_r, ask_c, ask_turn)"
+
+# ===============================================
+# 符号：每个数字的行、列与线性索引
+# ===============================================
+symbols:
+  px:
+    source:
+    - nums
+    attr:
+    - row
+    - col
+    - id
+    type:
+    - int
+    - int
+    - int
+
+# ===============================================
+# 约束条件：范围、唯一性、已知、相邻、S约束与转向约束
+# ===============================================
+conditions:
+  row_domain:
+    formula: 'And([And(x >= 0, x <= n - 1) for x in px.get("row")])'
+    desc: '所有数字的行坐标在0到{n - 1}之间。'
+  col_domain:
+    formula: 'And([And(x >= 0, x <= n - 1) for x in px.get("col")])'
+    desc: '所有数字的列坐标在0到{n - 1}之间。'
+  id_def:
+    formula: 'And([px.get("id")[i] == px.get("row")[i] * n + px.get("col")[i] for i in range(n * n)])'
+    desc: '线性索引等于行乘以{n}加列。'
+  id_distinct:
+    formula: 'Distinct(px.get("id"))'
+    desc: '所有线性索引互不相同。'
+  givens_cond:
+    formula: 'And([And(px[given_pos[i][0]].get("row") == given_pos[i][1], px[given_pos[i][0]].get("col") == given_pos[i][2]) for i in range(given_count)])'
+    desc: '所有给定数字固定在矩阵指定位置。'
+  consecutive_adjacent:
+    formula: 'adjacency_chain(px, n, wrap_rule_type)'
+    desc: '每对连续数字在网格中四邻相邻，环绕规则按题面说明执行。'
+  s_cells_hold_turn_numbers:
+    formula: 'And([Or([And(px[turn_nums[i]].get("row") == s_cells[j][0], px[turn_nums[i]].get("col") == s_cells[j][1]) for j in range(s_count)]) for i in range(s_count)])'
+    desc: '每个必须转向的编号占据某个S格。'
+  s_cells_are_turn_numbers:
+    formula: 'And([Or([And(px[turn_nums[i]].get("row") == s_cells[j][0], px[turn_nums[i]].get("col") == s_cells[j][1]) for i in range(s_count)]) for j in range(s_count)])'
+    desc: '每个S格都由某个必须转向的编号占据。'
+  non_turn_numbers_not_on_s:
+    formula: 'And([And([Or(px[non_turn_nums[i]].get("row") != s_cells[j][0], px[non_turn_nums[i]].get("col") != s_cells[j][1]) for j in range(s_count)]) for i in range(non_turn_count)])'
+    desc: '非转向编号不得占据任何S格。'
+  turning_on_required_set:
+    formula: 'turning_on_set(px, n, turn_nums)'
+    desc: '每个转向编号在路径上满足在该编号处由水平变为垂直或由垂直变为水平，未明确指定的编号处不作限制。'
+
+# ===============================================
+# 计算设置：限制解唯一以保证题目明确
+# ===============================================
+max_solution: 1
+
+# ===============================================
+# 查询：根据ask_type生成不同问法与答案格式
+# ===============================================
+queries:
+  q1:
+    desc: '{q_desc}'
+    ans_formula: 'compute_answer(_solutions[0], px, n, ask_type, ask_r, ask_c, ask_turn)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ===============================================
+# 题面描述
+# ===============================================
+desc: '在一个{n}乘{n}的网格中，需要填入从1到{n * n}的连续序列。相邻定义为四邻方向，即上下左右。每对连续数字k与k + 1必须在网格中四邻相邻，是否允许越界环绕按如下规则执行：{wrap_desc_text}矩阵标记说明：X表示空，S表示必须由要求转向的编号占据的格，带数字的格为已知且固定不变。转向规则说明：{turn_rule_desc_text}并且所有S格与必须转向的编号一一对应，且任何非必须转向的编号不得位于任何S格。坐标说明：行列从1开始计数。给定的矩阵如下\n{grid_str}\n答题格式说明：若问题是询问某格上的数字则直接输出阿拉伯数字，例如7；若问题是询问某编号所在坐标则以行,列格式输出，例如3,4；若问题是询问某格上的数字的下一编号则直接输出阿拉伯数字，例如8。\n{q1}'

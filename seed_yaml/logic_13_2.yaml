@@ -1,0 +1,104 @@
+# -------------------------------
+# 自定义操作符：直算模式所需的生成与求解函数
+# -------------------------------
+custom_operator:
+  gen_config: logic_13_2.py
+  check_consistency: logic_13_2.py
+  format_answer: logic_13_2.py
+
+# -------------------------------
+# 变量定义（通过单一配置映射获取，避免硬编码与多次随机不一致）
+# -------------------------------
+variables:
+  # 一次生成完整配置（规则、事实、标签、难度、规则文本）
+  config_map:
+    formula: gen_config()
+
+  # 命题与派生标签
+  base_label:
+    formula: "config_map['labels']['base']"
+  p_label:
+    formula: "config_map['labels']['p']"
+  Hp_label:
+    formula: "config_map['labels']['Hp']"
+  Hnotp_label:
+    formula: "config_map['labels']['Hnotp']"
+  Ap_label:
+    formula: "config_map['labels']['Ap']"
+  Bp_label:
+    formula: "config_map['labels']['Bp']"
+  Cp_label:
+    formula: "config_map['labels']['Cp']"
+  Dp_label:
+    formula: "config_map['labels']['Dp']"
+  Ep_label:
+    formula: "config_map['labels']['Ep']"
+  Fp_label:
+    formula: "config_map['labels']['Fp']"
+  Gp_label:
+    formula: "config_map['labels']['Gp']"
+  notHp_label:
+    formula: "config_map['labels']['notHp']"
+
+  # 规则启用集合与规则文本映射
+  active_rule_ids:
+    formula: "config_map['active_rule_ids']"
+  rule_texts:
+    formula: "config_map['rule_texts']"
+  rules_desc:
+    formula: "'；'.join([rule_texts[i] for i in active_rule_ids])"
+  active_ids_str:
+    formula: "','.join([str(i) for i in active_rule_ids])"
+
+  # 事实开关（从配置映射中读取）
+  fact_Ap_true:
+    formula: "config_map['fact_Ap_true']"
+  fact_Bp_true:
+    formula: "config_map['fact_Bp_true']"
+  fact_Cp_true:
+    formula: "config_map['fact_Cp_true']"
+  fact_Dp_true:
+    formula: "config_map['fact_Dp_true']"
+  fact_Ep_true:
+    formula: "config_map['fact_Ep_true']"
+  fact_Fp_true:
+    formula: "config_map['fact_Fp_true']"
+  fact_Gp_true:
+    formula: "config_map['fact_Gp_true']"
+  fact_Hnotp_true:
+    formula: "config_map['fact_Hnotp_true']"
+  fact_notHp_true:
+    formula: "config_map['fact_notHp_true']"
+  fact_p_true:
+    formula: "config_map['fact_p_true']"
+
+  # 事实渲染（只展示为真的显性事实）
+  facts_list:
+    formula: "[s for s in [Ap_label + ' 为真' if fact_Ap_true else '', Bp_label + ' 为真' if fact_Bp_true else '', Cp_label + ' 为真' if fact_Cp_true else '', Dp_label + ' 为真' if fact_Dp_true else '', Ep_label + ' 为真' if fact_Ep_true else '', Fp_label + ' 为真' if fact_Fp_true else '', Gp_label + ' 为真' if fact_Gp_true else '', Hnotp_label + ' 为真' if fact_Hnotp_true else '', notHp_label + ' 为真' if fact_notHp_true else '', p_label + ' 为真' if fact_p_true else ''] if s]"
+  facts_desc:
+    formula: "'、'.join(facts_list) if facts_list else '无'"
+
+  # 难度评分（启发式），用作diff_factor
+  complexity_score:
+    formula: "config_map['complexity_score']"
+    diff_factor: 1
+
+# -------------------------------
+# 问题与答案（直算模式）
+# -------------------------------
+queries:
+  q1:
+    desc: '判定该命题系统是否存在一致赋值 即是否存在对所有命题的真值赋值使所有已启用规则与给定事实同时成立 若不存在请指出导致不一致的唯一最小不可满足核的规则编号集合 仅输出本题已启用规则的编号 输出固定格式字符串 不得包含空格或其他附加字符 示例 [[Y;]] 表示一致 无需编号 示例 [[N;1,2,3]] 表示不一致且最小不可满足核的规则编号按升序用逗号分隔'
+    ans_formula: 'format_answer(check_consistency(active_rule_ids, fact_Ap_true, fact_Bp_true, fact_Cp_true, fact_Dp_true, fact_Ep_true, fact_Fp_true, fact_Gp_true, fact_Hnotp_true, fact_notHp_true, fact_p_true))'
+    ans_text: _ans
+    ans_assertion: 'True'
+
+# -------------------------------
+# 采用直算模式：不调用内置Z3求解器
+# -------------------------------
+calc_solution: false
+
+# -------------------------------
+# 题面描述
+# -------------------------------
+desc: '条件集一致性判断 设有基础命题 {p_label} 以及证据相关命题 {Hp_label} 表示在证据H下{p_label}为真 {Hnotp_label} 表示在证据H下{p_label}为假 {notHp_label} 表示 {Hp_label} 为假 A来源为 {Ap_label} B来源为 {Bp_label} C来源为 {Cp_label} D来源为 {Dp_label} 另有更上游证据 {Ep_label} {Fp_label} {Gp_label} 可通过规则触发 A B C 的成立 本题启用的规则编号集合为 {active_ids_str} 具体规则如下 {rules_desc} 给定为真的显性事实为 {facts_desc} 若未列出则视为未知 请判断是否存在一个对所有命题的真值赋值使所有已启用规则与上述事实同时成立 若不存在请输出导致不一致的唯一最小不可满足核的规则编号集合 编号域仅限本题已启用的规则 答案格式统一为固定字符串 不得包含空格或其他附加字符 示例 [[Y;]] 表示一致 示例 [[N;1,2,3]] 表示不一致且编号按升序排列\n{q1}'

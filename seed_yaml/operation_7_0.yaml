@@ -1,0 +1,191 @@
+# 自定义运算规则类题目（修正版）：单一提交串、唯一性校验内置、文本与逻辑严格一致
+custom_operator:
+  # 计算与反推
+  compute_female_general: operation_7_0.py
+  compute_male_general: operation_7_0.py
+  solve_x_general: operation_7_0.py
+  solve_x_nested_general: operation_7_0.py
+  solve_x_pair_general: operation_7_0.py
+  # 候选匹配与一致性校验
+  pick_match_index: operation_7_0.py
+  validate_unique_match: operation_7_0.py
+  verify_unique_inverse_nested: operation_7_0.py
+  equal_close: operation_7_0.py
+  # 文本与格式与答案拼接
+  format_bracketed: operation_7_0.py
+  build_final_answer: operation_7_0.py
+  make_rule_text_female: operation_7_0.py
+  make_rule_text_male: operation_7_0.py
+  # 兼容旧接口（保留以备扩展）
+  compute_female: operation_7_0.py
+  compute_male: operation_7_0.py
+  solve_x_male_female: operation_7_0.py
+  male_given_pair: operation_7_0.py
+  compute_male_with_override: operation_7_0.py
+
+# 变量设置：规则族与参数
+variables:
+  # ♀规则族与参数
+  f_mode:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  f_weight:
+    type: int
+    domain: "[1, 5]"
+  f_offset:
+    type: int
+    domain: "[-6, 6]"
+
+  # ♂规则族与参数
+  m_mode:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  m_coef_a:
+    type: int
+    domain: "[2, 7]"
+  m_coef_b:
+    type: int
+    domain: "[1, 3]"
+  m_offset:
+    type: int
+    domain: "[-10, 10]"
+
+  # 文本描述变量
+  female_rule_text:
+    formula: "make_rule_text_female(f_mode, f_weight, f_offset)"
+  male_rule_text:
+    formula: "make_rule_text_male(m_mode, m_coef_a, m_coef_b, m_offset)"
+
+  # Q1参数：a1 ♂ (((f1_b1 ♀ f1_b2) ♀ f1_b3))
+  a1:
+    type: int
+    domain: "[2, 20]"
+  f1_b1:
+    type: int
+    domain: "[1, 40]"
+  f1_b2:
+    type: int
+    domain: "[1, 40]"
+  f1_b3:
+    type: int
+    domain: "[1, 40]"
+
+  # Q2参数：隐藏整数x2，嵌套一次♀再♂，确保唯一可逆
+  a2_male:
+    type: int
+    domain: "[2, 18]"
+  rhs_b2:
+    type: int
+    domain: "[1, 40]"
+  c2_aux:
+    type: int
+    domain: "[1, 40]"
+  x2:
+    type: int
+    domain: "[1, 50]"
+  y2:
+    formula: "compute_female_general(x2, rhs_b2, f_mode, f_weight, f_offset)"
+  y2_twice:
+    formula: "compute_female_general(y2, c2_aux, f_mode, f_weight, f_offset)"
+  target2:
+    formula: "compute_male_general(a2_male, y2_twice, m_mode, m_coef_a, m_coef_b, m_offset)"
+
+  # Q3参数：三个候选右参由♀生成，目标值由其中一个候选的♂值确定
+  given_a:
+    type: int
+    domain: "[2, 20]"
+  u1:
+    type: int
+    domain: "[2, 40]"
+  u2:
+    type: int
+    domain: "[2, 40]"
+  v1:
+    type: int
+    domain: "[2, 40]"
+  v2:
+    type: int
+    domain: "[2, 40]"
+  w1:
+    type: int
+    domain: "[2, 40]"
+  w2:
+    type: int
+    domain: "[2, 40]"
+  b3_1:
+    formula: "compute_female_general(u1, u2, f_mode, f_weight, f_offset)"
+  b3_2:
+    formula: "compute_female_general(v1, v2, f_mode, f_weight, f_offset)"
+  b3_3:
+    formula: "compute_female_general(w1, w2, f_mode, f_weight, f_offset)"
+  t3_1:
+    formula: "compute_male_general(given_a, b3_1, m_mode, m_coef_a, m_coef_b, m_offset)"
+  t3_2:
+    formula: "compute_male_general(given_a, b3_2, m_mode, m_coef_a, m_coef_b, m_offset)"
+  t3_3:
+    formula: "compute_male_general(given_a, b3_3, m_mode, m_coef_a, m_coef_b, m_offset)"
+  k3_idx:
+    type: int
+    domain: "[1, 3]"
+  target3:
+    formula: "t3_1 if k3_idx == 1 else (t3_2 if k3_idx == 2 else t3_3)"
+
+  # Q4参数：双方程同时成立，反求X
+  a4_1:
+    type: int
+    domain: "[2, 25]"
+  a4_2:
+    type: int
+    domain: "[2, 25]"
+  rhs4_1:
+    type: int
+    domain: "[1, 40]"
+  rhs4_2:
+    type: int
+    domain: "[1, 40]"
+  x4:
+    type: int
+    domain: "[1, 50]"
+  t4_1:
+    formula: "compute_male_general(a4_1, compute_female_general(x4, rhs4_1, f_mode, f_weight, f_offset), m_mode, m_coef_a, m_coef_b, m_offset)"
+  t4_2:
+    formula: "compute_male_general(a4_2, compute_female_general(x4, rhs4_2, f_mode, f_weight, f_offset), m_mode, m_coef_a, m_coef_b, m_offset)"
+
+  # 四个小问的文本（仅作题面提示，不参与提交）
+  q1_text:
+    formula: "f'Compute the value of {a1} ♂ (({f1_b1} ♀ {f1_b2}) ♀ {f1_b3}).'"
+  q2_text:
+    formula: "f'Solve for X in {a2_male} ♂ ((X ♀ {rhs_b2}) ♀ {c2_aux}) equals {target2}.'"
+  q3_text:
+    formula: "f'With the same left argument {given_a}, the three candidates for the right argument are b1 equals {u1} ♀ {u2}, b2 equals {v1} ♀ {v2}, b3 equals {w1} ♀ {w2}. Exactly one equals the target value {target3}. Determine the correct index among 1 2 3.'"
+  q4_text:
+    formula: "f'Two equalities hold simultaneously using the same general rules. First {a4_1} ♂ (X ♀ {rhs4_1}) equals {t4_1}. Second {a4_2} ♂ (X ♀ {rhs4_2}) equals {t4_2}. Find X.'"
+
+# 直接计算模式：无需Z3符号与约束
+calc_solution: false
+
+# 单一提交问题：返回四个小问答案拼接后的标准串
+queries:
+  q_all:
+    desc: 'Submit a single line consisting of the four answers in order for q1 q2 q3 q4 joined with four equal signs and each answer wrapped as double square brackets, for example [[12]]====[[34]]====[[2]]====[[21]].'
+    ans_formula: build_final_answer(
+      compute_male_general(a1, compute_female_general(compute_female_general(f1_b1, f1_b2, f_mode, f_weight, f_offset), f1_b3, f_mode, f_weight, f_offset), m_mode, m_coef_a, m_coef_b, m_offset),
+      solve_x_nested_general(target2, a2_male, rhs_b2, c2_aux, f_mode, f_weight, f_offset, m_mode, m_coef_a, m_coef_b, m_offset),
+      pick_match_index(given_a, b3_1, b3_2, b3_3, target3, m_mode, m_coef_a, m_coef_b, m_offset),
+      solve_x_pair_general(t4_1, a4_1, rhs4_1, t4_2, a4_2, rhs4_2, f_mode, f_weight, f_offset, m_mode, m_coef_a, m_coef_b, m_offset))
+    ans_text: _ans
+    ans_assertion: 'verify_unique_inverse_nested(f_mode, f_weight, f_offset, m_mode, m_coef_a, m_coef_b, m_offset)
+      and validate_unique_match(given_a, b3_1, b3_2, b3_3, target3, m_mode, m_coef_a, m_coef_b, m_offset)
+      and equal_close(solve_x_nested_general(target2, a2_male, rhs_b2, c2_aux, f_mode, f_weight, f_offset, m_mode, m_coef_a, m_coef_b, m_offset), x2, 1e-9)
+      and equal_close(solve_x_pair_general(t4_1, a4_1, rhs4_1, t4_2, a4_2, rhs4_2, f_mode, f_weight, f_offset, m_mode, m_coef_a, m_coef_b, m_offset), x4, 1e-9)
+      and _ans == build_final_answer(
+        compute_male_general(a1, compute_female_general(compute_female_general(f1_b1, f1_b2, f_mode, f_weight, f_offset), f1_b3, f_mode, f_weight, f_offset), m_mode, m_coef_a, m_coef_b, m_offset),
+        solve_x_nested_general(target2, a2_male, rhs_b2, c2_aux, f_mode, f_weight, f_offset, m_mode, m_coef_a, m_coef_b, m_offset),
+        pick_match_index(given_a, b3_1, b3_2, b3_3, target3, m_mode, m_coef_a, m_coef_b, m_offset),
+        solve_x_pair_general(t4_1, a4_1, rhs4_1, t4_2, a4_2, rhs4_2, f_mode, f_weight, f_offset, m_mode, m_coef_a, m_coef_b, m_offset)
+      )'
+
+# 整体描述文本：规则清晰、统一答题格式与示例
+desc: 'You are given two custom binary operations named female and male, denoted by the symbols ♀ and ♂ respectively. Female rule is: {female_rule_text}. Male rule is: {male_rule_text}. Submit a single line consisting of the four answers in order for q1 q2 q3 q4 joined with four equal signs and each answer wrapped as double square brackets, for example [[12]]====[[34]]====[[2]]====[[21]].\n{q1_text}\n{q2_text}\n{q3_text}\n{q4_text}'

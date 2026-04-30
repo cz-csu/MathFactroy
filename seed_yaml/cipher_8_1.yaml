@@ -1,0 +1,137 @@
+custom_operator:
+  # 基础加解密与文本及唯一性工具
+  flex_vigenere_encrypt: cipher_8_1.py
+  flex_vigenere_decrypt: cipher_8_1.py
+  chunk_vigenere_encrypt: cipher_8_1.py
+  chunk_vigenere_decrypt: cipher_8_1.py
+  normalize_upper: cipher_8_1.py
+  random_upper_string_between: cipher_8_1.py
+  random_mixed_string_between: cipher_8_1.py
+  generate_plaintext: cipher_8_1.py
+  choose_from: cipher_8_1.py
+  choose_group_size_different: cipher_8_1.py
+  choose_restart_policy_different: cipher_8_1.py
+  choose_shift_direction_different: cipher_8_1.py
+  choose_count_policy_different: cipher_8_1.py
+  derive_secondary_key: cipher_8_1.py
+  key2_scheme_text: cipher_8_1.py
+  ensure_unique_cipher: cipher_8_1.py
+  ensure_unique_cipher_two_stage: cipher_8_1.py
+
+# 变量区：场景参数与两阶段策略
+variables:
+  # 明文与杂字符控制
+  plaintext_min_len:
+    type: int
+    domain: "[7, 12]"
+    diff_factor: 1
+  plaintext_max_len:
+    type: int
+    domain: "[plaintext_min_len + 1, plaintext_min_len + 8]"
+    diff_factor: 1
+  include_non_letters:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+  non_letter_ratio:
+    type: float
+    domain: "[0.2, 0.4]"
+    diff_factor: 1
+  plaintext:
+    formula: generate_plaintext(plaintext_min_len, plaintext_max_len, include_non_letters, non_letter_ratio)
+    diff_factor: 0
+
+  # 第一阶段密钥与策略
+  key_min_len:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  key_max_len:
+    type: int
+    domain: "[key_min_len + 0, key_min_len + 5]"
+    diff_factor: 1
+  key:
+    formula: random_upper_string_between(key_min_len, key_max_len)
+    diff_factor: 0
+  group_size:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  restart_policy:
+    formula: choose_from(['per_group', 'continuous'])
+    diff_factor: 0
+  shift_direction:
+    formula: choose_from(['forward', 'backward'])
+    diff_factor: 0
+  count_policy:
+    formula: choose_from(['all_chars', 'letters_only'])
+    diff_factor: 0
+
+  # 第一阶段中文说明
+  restart_policy_text:
+    formula: "'每组重置' if restart_policy == 'per_group' else '全程连续'"
+    diff_factor: 0
+  direction_text:
+    formula: "'前移' if shift_direction == 'forward' else '后移'"
+    diff_factor: 0
+  count_policy_text:
+    formula: "'按全部字符计数' if count_policy == 'all_chars' else '仅按字母计数'"
+    diff_factor: 0
+
+  # 第二阶段密钥派生方案
+  key2_scheme:
+    formula: choose_from(['reverse', 'rotate_by_sum', 'even_odd_merge'])
+    diff_factor: 0
+  key2:
+    formula: derive_secondary_key(key, key2_scheme)
+    diff_factor: 0
+  key2_rule_text:
+    formula: key2_scheme_text(key2_scheme)
+    diff_factor: 0
+
+  # 第二阶段策略，确保与第一阶段不同
+  group2_size:
+    formula: choose_group_size_different(group_size)
+    diff_factor: 1
+  restart2_policy:
+    formula: choose_restart_policy_different(restart_policy)
+    diff_factor: 0
+  shift2_direction:
+    formula: choose_shift_direction_different(shift_direction)
+    diff_factor: 0
+  count2_policy:
+    formula: choose_count_policy_different(count_policy)
+    diff_factor: 0
+
+  # 第二阶段中文说明
+  restart2_policy_text:
+    formula: "'每组重置' if restart2_policy == 'per_group' else '全程连续'"
+    diff_factor: 0
+  direction2_text:
+    formula: "'前移' if shift2_direction == 'forward' else '后移'"
+    diff_factor: 0
+  count2_policy_text:
+    formula: "'按全部字符计数' if count2_policy == 'all_chars' else '仅按字母计数'"
+    diff_factor: 0
+
+# 直接计算模式
+calc_solution: false
+
+# 查询
+queries:
+  # 第一问：单阶段加密
+  q1:
+    desc: '第一阶段加密 仅输出大写密文并保持原非字母字符不变 答案格式[[密文]] 示例[[ABCD]]'
+    ans_formula: flex_vigenere_encrypt(plaintext, key, group_size, restart_policy, shift_direction, count_policy)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'ensure_unique_cipher(_ans, plaintext, key, group_size, restart_policy, shift_direction, count_policy) and flex_vigenere_decrypt(_ans, key, group_size, restart_policy, shift_direction, count_policy) == normalize_upper(plaintext)'
+
+  # 第二问：两阶段加密（在第一阶段密文基础上再次加密）
+  q2:
+    desc: '最终两阶段密文 仅输出大写密文并保持原非字母字符不变 答案格式[[密文]] 示例[[WXYZ]]'
+    ans_formula: flex_vigenere_encrypt(flex_vigenere_encrypt(plaintext, key, group_size, restart_policy, shift_direction, count_policy), key2, group2_size, restart2_policy, shift2_direction, count2_policy)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'ensure_unique_cipher_two_stage(_ans, plaintext, key, group_size, restart_policy, shift_direction, count_policy, key2, group2_size, restart2_policy, shift2_direction, count2_policy)'
+
+# 题面描述
+desc: '场景 海上遥测报文双阶段加密 采用可配置的分组维吉尼亚体系。\n一 字母编码 A对应0到Z对应25 非字母字符在加解密中原样保留 输出按大写处理。\n二 密钥对齐与计数 计数方式为{count_policy_text} 含义 若按全部字符计数则每读入任一字符都推进一次密钥位置 若仅按字母计数则仅在读入字母时推进 密钥对齐方式为{restart_policy_text} 含义 每组重置表示在每个分组的第一个计数位从密钥第1位重新对齐 全程连续表示不在分组边界重置。\n三 第一阶段参数 分组长度为{group_size} 密钥为{key} 移位方向为{direction_text} 若前移则用p加k若后移则用p减k并在26内取模 明文为{plaintext}。\n四 第二阶段参数 在第一阶段密文基础上再次加密 第二阶段密钥由第一阶段密钥按如下规则得到 {key2_rule_text} 得到的第二阶段密钥为{key2} 第二阶段分组长度为{group2_size} 密钥对齐方式为{restart2_policy_text} 计数方式为{count2_policy_text} 移位方向为{direction2_text}。\n{q1}\n{q2}'

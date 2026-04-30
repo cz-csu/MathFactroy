@@ -1,0 +1,139 @@
+# =========================================
+# Custom operators: external Python helpers
+# =========================================
+custom_operator:
+  fixed_list_range: operation_16_2.py
+  rand_unique_list: operation_16_2.py
+  rand_int_list: operation_16_2.py
+  format_poly_text: operation_16_2.py
+  format_upper_text_general: operation_16_2.py
+  format_g_text_general: operation_16_2.py
+  format_comp_text: operation_16_2.py
+  evaluate_composed_general: operation_16_2.py
+  evaluate_composed_numeric_general: operation_16_2.py
+  evaluate_composed_with_rules: operation_16_2.py
+  evaluate_composed_numeric_with_rules: operation_16_2.py
+  compute_upper_after_rules: operation_16_2.py
+  abs_diff: operation_16_2.py
+  close_check_general: operation_16_2.py
+  close_check_rules_general: operation_16_2.py
+  uniqueness_check_general: operation_16_2.py
+  format_float_fixed: operation_16_2.py
+  sum_list: operation_16_2.py
+  effective_e: operation_16_2.py
+  effective_n: operation_16_2.py
+  effective_g_type: operation_16_2.py
+  format_rule_text_general: operation_16_2.py
+  upper_consistency_check_general: operation_16_2.py
+  check_effective_params_list: operation_16_2.py
+  final_assertion_general: operation_16_2.py
+  build_answer_string_general: operation_16_2.py
+  format_param_text: operation_16_2.py
+  format_example_answer: operation_16_2.py
+
+# =========================================
+# Variables: ensure consistent polynomial term counts and parameters
+# =========================================
+variables:
+  max_pow:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  term_count:
+    type: int
+    domain: '[1, max_pow]'
+    diff_factor: 1
+  powers_pool:
+    formula: fixed_list_range(1, max_pow)
+  powers_list:
+    formula: rand_unique_list(powers_pool, term_count)
+  coeff_list:
+    formula: rand_int_list(term_count, 1, 6)
+  const_term_c0:
+    type: int
+    domain: '[0, 8]'
+    diff_factor: 0
+  m_coeff:
+    type: int
+    domain: '[1, 2]'
+    diff_factor: 1
+  n_shift:
+    type: int
+    domain: '[0, 20]'
+    diff_factor: 0
+  exponent_e:
+    type: int
+    domain: '[1, 2]'
+    diff_factor: 1
+  a_coeff:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  b_shift:
+    type: int
+    domain: '[0, 30]'
+    diff_factor: 0
+  x_value:
+    type: int
+    domain: '[0, 20]'
+    diff_factor: 0
+  g_type:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: 1
+  upper_type:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: 1
+  comp_order:
+    type: int
+    domain: '[0, 1]'
+    diff_factor: 1
+  poly_text:
+    formula: format_poly_text(coeff_list, powers_list, const_term_c0)
+  upper_text:
+    formula: format_upper_text_general(upper_type, m_coeff, exponent_e, n_shift)
+  g_text:
+    formula: format_g_text_general(g_type, a_coeff, b_shift)
+  comp_text:
+    formula: format_comp_text(comp_order)
+  rule_text:
+    formula: format_rule_text_general()
+  g_type_eff:
+    formula: effective_g_type(coeff_list, const_term_c0, g_type)
+  e_eff:
+    formula: effective_e(coeff_list, const_term_c0, exponent_e)
+  n_eff:
+    formula: effective_n(b_shift, n_shift, m_coeff)
+  eps:
+    type: float
+    domain: '[0.000001, 0.001]'
+    diff_factor: 0
+  prec:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: -1
+  param_text:
+    formula: format_param_text(a_coeff, b_shift, m_coeff, n_shift, exponent_e, upper_type, g_type, comp_order, x_value, prec)
+  example_text:
+    formula: format_example_answer(prec)
+
+# =========================================
+# Direct computation mode (no SMT solving)
+# =========================================
+calc_solution: false
+
+# =========================================
+# Queries: 单一最终答案，按A====B====C格式返回
+# =========================================
+queries:
+  q_all:
+    desc: '综合作答 请按题面定义与动态规则在给定x处完成三步计算 并将三问答案按A====B====C格式拼接后作为唯一作答内容 其中A为第一问的固定小数位结果 保留{prec}位 B为第二问的整数列表形如[1,2,8] C为第三问的固定小数位结果 保留{prec}位 示例最终答案形如 {example_text}'
+    ans_formula: 'build_answer_string_general(x_value, g_type, a_coeff, b_shift, m_coeff, n_shift, exponent_e, upper_type, comp_order, coeff_list, powers_list, const_term_c0, prec)'
+    ans_text: '_ans'
+    ans_assertion: 'final_assertion_general(x_value, g_type, a_coeff, b_shift, m_coeff, n_shift, exponent_e, upper_type, comp_order, coeff_list, powers_list, const_term_c0, eps) and check_effective_params_list([effective_g_type(coeff_list, const_term_c0, g_type), effective_e(coeff_list, const_term_c0, exponent_e), effective_n(b_shift, n_shift, m_coeff)]) and upper_consistency_check_general(x_value, g_type, a_coeff, b_shift, m_coeff, n_shift, exponent_e, upper_type, comp_order, coeff_list, powers_list, const_term_c0, eps) and compute_upper_after_rules(x_value, g_type, a_coeff, b_shift, m_coeff, n_shift, exponent_e, upper_type, comp_order, coeff_list, powers_list, const_term_c0) >= 0'
+
+# =========================================
+# Problem description
+# =========================================
+desc: '设P(t)为{poly_text} 设U(y)等于{upper_text} 其中开方表示算术平方根 定义f(y)=从t=0到t=U(y)对P(t)的定积分 定义g(x)等于{g_text} 自变量x为非负整数 复合顺序为{comp_text} 为便于核对给出参数一览 {param_text} 动态规则如下 {rule_text} 计算步骤如下 步骤A 按动态规则生效后计算第一步结果 若复合顺序为f在g之后 先算y=g(x) 后取上限U(y) 得A等于从0到U(y)对P(t)积分 若复合顺序为g在f之后 先由x计算上限U(x) 得f(x)等于从0到U(x)对P(t)积分 再算A等于g(f(x)) 步骤B 列出生效参数的整数列表B=[g类型生效值 e生效值 n生效值] 步骤C 写出实际用于积分的上限C 即在动态规则作用后用于积分的U 若为负取绝对值 给定x的数值为x={x_value} 作答格式为A====B====C 其中A与C均保留{prec}位小数 B形如[1,2,8] 示例{example_text}\n{q_all}'

@@ -1,0 +1,259 @@
+# ===========================
+# Killer Sudoku (9x9) with randomized connected cages and multiple advanced rule families
+# ===========================
+# custom operators implemented in puzzle_15_1.py
+custom_operator:
+  generate_cells: puzzle_15_1.py
+  rows_of_cells: puzzle_15_1.py
+  cols_of_cells: puzzle_15_1.py
+  boxes_of_cells: puzzle_15_1.py
+  generate_initial_cages: puzzle_15_1.py
+  derive_extra_cages: puzzle_15_1.py
+  cage_sums_from_values: puzzle_15_1.py
+  format_killer_output_from_values: puzzle_15_1.py
+  generate_full_solution_with_row1: puzzle_15_1.py
+  format_cage_text: puzzle_15_1.py
+  format_extra_cage_text: puzzle_15_1.py
+  generate_parity_cells: puzzle_15_1.py
+  generate_consecutive_pairs: puzzle_15_1.py
+  generate_sum_groups: puzzle_15_1.py
+  generate_thermo_lines: puzzle_15_1.py
+  generate_arrow_groups: puzzle_15_1.py
+  generate_whisper_lines: puzzle_15_1.py
+  jitter_plus: puzzle_15_1.py
+  format_additional_rules_text: puzzle_15_1.py
+
+# ===========================
+# Variables (randomized parameters and derived values)
+# ===========================
+variables:
+  # 基本尺寸与网格
+  size:
+    type: int
+    domain: "[9, 9]"
+    diff_factor: 0
+  cells:
+    formula: generate_cells(size)
+  rows_list:
+    formula: rows_of_cells(size)
+  cols_list:
+    formula: cols_of_cells(size)
+  boxes_list:
+    formula: boxes_of_cells(size)
+
+  # 初始连通笼配置（无单元笼）
+  base_cage_num:
+    type: int
+    domain: "[5, 9]"
+    diff_factor: 1
+  min_cage_len:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  max_cage_len:
+    formula: jitter_plus(min_cage_len, 2)
+
+  # 额外笼子的块长（用于覆盖剩余单元，保持连通，避免单元笼）
+  extra_pair_len:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: -1
+
+  # 生成一个完整可行解（仅用于派生公开约束数据）
+  sol_values:
+    formula: generate_full_solution_with_row1(size)
+
+  # 随机生成初始笼子（连通且不重叠）
+  initial_cages:
+    formula: generate_initial_cages(cells, min_cage_len, max_cage_len, base_cage_num)
+  # 额外笼子：对未覆盖单元进行分组（连通且不产生单元笼）
+  extra_cages:
+    formula: derive_extra_cages(cells, initial_cages, extra_pair_len)
+
+  # 依据完整解计算各笼子和
+  initial_sums:
+    formula: cage_sums_from_values(cells, sol_values, initial_cages)
+  extra_sums:
+    formula: cage_sums_from_values(cells, sol_values, extra_cages)
+
+  # 题面展示笼子文本与附加规则文本
+  cage_text:
+    formula: format_cage_text(initial_cages, initial_sums)
+  extra_cage_text:
+    formula: format_extra_cage_text(extra_cages, extra_sums)
+
+  # ===========================
+  # 可变附加规则族（与解一致，增强唯一性与多样性）
+  # ===========================
+  parity_cell_count:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+  consecutive_pair_count:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+  sum_group_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  sum_group_min_size:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  sum_group_max_size:
+    formula: jitter_plus(sum_group_min_size, 2)
+
+  parity_cells:
+    formula: generate_parity_cells(cells, sol_values, parity_cell_count)
+  consecutive_pairs:
+    formula: generate_consecutive_pairs(rows_list, cols_list, sol_values, consecutive_pair_count)
+  sum_groups:
+    formula: generate_sum_groups(cells, sol_values, sum_group_num, sum_group_min_size, sum_group_max_size)
+  sum_group_targets:
+    formula: cage_sums_from_values(cells, sol_values, sum_groups)
+
+  # ===========================
+  # 高阶规则族：温度计、箭头、低语线
+  # ===========================
+  thermo_count:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 1
+  thermo_min_len:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  thermo_max_len:
+    formula: jitter_plus(thermo_min_len, 2)
+
+  arrow_count:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 1
+  arrow_min_len:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  arrow_max_len:
+    formula: jitter_plus(arrow_min_len, 2)
+
+  whisper_count:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 1
+  whisper_min_len:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  whisper_max_len:
+    formula: jitter_plus(whisper_min_len, 2)
+
+  thermo_lines:
+    formula: generate_thermo_lines(cells, sol_values, thermo_count, thermo_min_len, thermo_max_len)
+  arrow_groups:
+    formula: generate_arrow_groups(cells, sol_values, arrow_count, arrow_min_len, arrow_max_len)
+  whisper_lines:
+    formula: generate_whisper_lines(cells, sol_values, whisper_count, whisper_min_len, whisper_max_len)
+
+  additional_text:
+    formula: format_additional_rules_text(parity_cells, consecutive_pairs, sum_groups, sum_group_targets, thermo_lines, arrow_groups, whisper_lines)
+
+# ===========================
+# Symbols (each cell value as an int)
+# ===========================
+symbols:
+  cell_s:
+    source:
+    - cells
+    type: int
+    desc: '{_cells} 的取值'
+
+# ===========================
+# Conditions (Standard Sudoku + Killer cages + advanced rules)
+# ===========================
+conditions:
+  # 单元格取值范围 1..9
+  val_range:
+    formula: And([And(cell_s[c] >= 1, cell_s[c] <= 9) for c in cells])
+    desc: '每个单元格取值在1到9之间'
+
+  # 行唯一
+  row_distinct:
+    formula: And([Distinct([cell_s[c] for c in row]) for row in rows_list])
+    desc: '每一行数字互不重复'
+
+  # 列唯一
+  col_distinct:
+    formula: And([Distinct([cell_s[c] for c in col]) for col in cols_list])
+    desc: '每一列数字互不重复'
+
+  # 宫唯一（3x3）
+  box_distinct:
+    formula: And([Distinct([cell_s[c] for c in box]) for box in boxes_list])
+    desc: '每个3x3宫内数字互不重复'
+
+  # 初始笼子内数字互不重复
+  given_cage_distinct:
+    formula: And([Distinct([cell_s[c] for c in initial_cages[i]]) for i in range(len(initial_cages))])
+    desc: '每个已给定笼子内数字互不重复'
+
+  # 初始笼子和等于给定目标和
+  given_cage_sum:
+    formula: And([Sum([cell_s[c] for c in initial_cages[i]]) == initial_sums[i] for i in range(len(initial_cages))])
+    desc: '每个已给定笼子的数字之和等于题面所给目标和'
+
+  # 额外笼子：和与不重复（这些笼子在题面展示）
+  extra_cage_constraints:
+    formula: And([And(Sum([cell_s[c] for c in extra_cages[i]]) == extra_sums[i], Distinct([cell_s[c] for c in extra_cages[i]])) for i in range(len(extra_cages))])
+    desc: '补充的笼子在题面所给目标和下同时满足内部数字互不重复'
+
+  # 附加规则族：偶数单元格
+  extra_even_cells:
+    formula: And([Or(cell_s[c] == 2, cell_s[c] == 4, cell_s[c] == 6, cell_s[c] == 8) for c in parity_cells])
+    desc: '附加规则：列出的单元格均为偶数'
+
+  # 附加规则族：连续相邻对
+  extra_consecutive_pairs:
+    formula: And([Or(cell_s[p[0]] == cell_s[p[1]] + 1, cell_s[p[1]] == cell_s[p[0]] + 1) for p in consecutive_pairs])
+    desc: '附加规则：列出的相邻单元格为连续数字对'
+
+  # 附加规则族：分组求和
+  extra_sum_groups:
+    formula: And([Sum([cell_s[c] for c in sum_groups[i]]) == sum_group_targets[i] for i in range(len(sum_groups))])
+    desc: '附加规则：列出的分组各自的数字之和等于对应目标值'
+
+  # 高阶规则族：温度计（从球头到尖端严格递增）
+  extra_thermo:
+    formula: And([And([cell_s[line[j]] < cell_s[line[j + 1]] for j in range(len(line) - 1)]) for line in thermo_lines])
+    desc: '高阶规则：温度计约束，从球头到尖端严格递增'
+
+  # 高阶规则族：箭头（圆圈数字等于箭头路径之和）
+  extra_arrow:
+    formula: And([cell_s[arrow_groups[i][0]] == Sum([cell_s[c] for c in arrow_groups[i][1]]) for i in range(len(arrow_groups))])
+    desc: '高阶规则：箭头约束，圆圈数字等于箭头路径之和'
+
+  # 高阶规则族：低语线（路径上相邻数字差值至少为5）
+  extra_whisper:
+    formula: And([And([Or(cell_s[line[j]] >= cell_s[line[j + 1]] + 5, cell_s[line[j + 1]] >= cell_s[line[j]] + 5) for j in range(len(line) - 1)]) for line in whisper_lines])
+    desc: '高阶规则：低语线约束，路径上每一对相邻数字差值至少为5'
+
+# ===========================
+# Queries (formatted full solution; enforce uniqueness)
+# ===========================
+queries:
+  q1:
+    desc: '请按固定格式输出完整解与每个笼子的和校验（包含已给定笼子与补充笼子）'
+    ans_formula: 'format_killer_output_from_values(get_value(_solutions[0], [cell_s[c] for c in cells]), size, cells, initial_cages, initial_sums, extra_cages, extra_sums)'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# ===========================
+# Solver limits
+# ===========================
+max_solution: 6000
+
+# ===========================
+# Global description (public rules only; includes strict answer format example)
+# ===========================
+desc: '杀手数独 9x9。规则：\n1. 每行每列每个3x3宫内数字为1到9且互不重复；\n2. 所有题面给出的笼子均由网格四向相邻单元构成的连通块，且各笼子内数字互不重复，其数字之和等于对应的目标和（以集合形式列出，坐标格式为rXcY）；\n3. 若题面列出其他附加规则（如偶数、连续对、分组求和、温度计、箭头、低语线），均需满足。\n\n已给定的笼子与其目标和如下（编号与笼子内容用集合表示）： {cage_text}\n补充笼子与其目标和如下（编号以E开头）： {extra_cage_text}\n附加规则如下： {additional_text}\n\n请严格按如下格式输出答案：\n解：\\n<第1行9个数字空格分隔>\\n<第2行9个数字空格分隔>\\n...\\n<第9行9个数字空格分隔>\\n\\n笼子和校验：\\n<逐行给出每个笼子的校验，格式为 序号) {{rXcY,...}} sum=S, target=T, ok=布尔值 >\\n\n示例（仅为格式示意，与本题数据无关）：\\n解：\\n1 2 3 4 5 6 7 8 9\\n4 5 6 7 8 9 1 2 3\\n7 8 9 1 2 3 4 5 6\\n2 3 4 5 6 7 8 9 1\\n5 6 7 8 9 1 2 3 4\\n8 9 1 2 3 4 5 6 7\\n3 4 5 6 7 8 9 1 2\\n6 7 8 9 1 2 3 4 5\\n9 1 2 3 4 5 6 7 8\\n\\n笼子和校验：\\n1) {{r1c1,r1c2}} sum=3, target=3, ok=True\\nE1) {{r2c3,r2c4,r3c1}} sum=10, target=10, ok=True\\n\n{q1}'

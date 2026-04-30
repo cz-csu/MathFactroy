@@ -1,0 +1,150 @@
+# =========================
+# 自定义操作符：引入加密、解密、字符串与线索辅助函数
+# =========================
+custom_operator:
+  encrypt_plaintext: cipher_24_0.py
+  decrypt_ciphertext: cipher_24_0.py
+  gen_uppercase_string: cipher_24_0.py
+  gen_uppercase_string_gcd1: cipher_24_0.py
+  ciphertext_to_string: cipher_24_0.py
+  strlen: cipher_24_0.py
+  count_ciphertext_items: cipher_24_0.py
+  format_cipher_answer: cipher_24_0.py
+  format_plain_answer: cipher_24_0.py
+  format_key_answer: cipher_24_0.py
+  ascii_sum: cipher_24_0.py
+  ascii_min: cipher_24_0.py
+  ascii_max: cipher_24_0.py
+  gcd_list: cipher_24_0.py
+  valid_keys_for_clues: cipher_24_0.py
+  is_unique_key: cipher_24_0.py
+  is_unique_key_sum_and_diff: cipher_24_0.py
+  choose_rule_type: cipher_24_0.py
+  choose_clue_mode: cipher_24_0.py
+  rule_description: cipher_24_0.py
+  clue_description: cipher_24_0.py
+  clue_description_sum_and_diff: cipher_24_0.py
+
+# =========================
+# 变量定义：三组数据与线索（增强第三问唯一性线索）
+# =========================
+variables:
+  # ---- 基础范围参数（扩大变体空间） ----
+  k_min:
+    type: int
+    domain: "[7, 10]"
+    diff_factor: 1
+  k_max:
+    type: int
+    domain: "[11, 20]"
+    diff_factor: 1
+  ascii_lo:
+    type: int
+    domain: "[65, 65]"
+    diff_factor: 0
+  ascii_hi:
+    type: int
+    domain: "[90, 90]"
+    diff_factor: 0
+  min_len:
+    type: int
+    domain: "[8, 12]"
+    diff_factor: 1
+  max_len:
+    type: int
+    domain: "[13, 18]"
+    diff_factor: 1
+
+  # ---- Q1 明文与密钥（用于加密演示）----
+  plaintext1_len:
+    type: int
+    domain: "[min_len, max_len]"
+    diff_factor: 1
+  k_enc:
+    type: int
+    domain: "[k_min, k_max]"
+    diff_factor: 1
+  plaintext1_str:
+    formula: gen_uppercase_string(plaintext1_len)
+  ciphertext1_list:
+    formula: encrypt_plaintext(plaintext1_str, k_enc)
+  ciphertext1_str:
+    formula: ciphertext_to_string(ciphertext1_list)
+
+  # ---- Q2 密文与密钥（用于解密演示）----
+  plaintext2_len:
+    type: int
+    domain: "[min_len, max_len]"
+    diff_factor: 1
+  k_dec:
+    type: int
+    domain: "[k_min, k_max]"
+    diff_factor: 1
+  plaintext2_str:
+    formula: gen_uppercase_string(plaintext2_len)
+  ciphertext2_list:
+    formula: encrypt_plaintext(plaintext2_str, k_dec)
+  ciphertext2_str:
+    formula: ciphertext_to_string(ciphertext2_list)
+
+  # ---- Q3 隐藏密钥与线索（需要推断密钥，增强唯一性）----
+  plaintext3_len:
+    type: int
+    domain: "[min_len, max_len]"
+    diff_factor: 1
+  k_hidden:
+    type: int
+    domain: "[k_min, k_max]"
+    diff_factor: 1
+  plaintext3_str:
+    formula: gen_uppercase_string_gcd1(plaintext3_len)
+  ciphertext3_list:
+    formula: encrypt_plaintext(plaintext3_str, k_hidden)
+  ciphertext3_str:
+    formula: ciphertext_to_string(ciphertext3_list)
+  ascii_sum_plain3:
+    formula: ascii_sum(plaintext3_str)
+    diff_factor: 0
+  ascii_min_plain3:
+    formula: ascii_min(plaintext3_str)
+    diff_factor: 0
+  ascii_max_plain3:
+    formula: ascii_max(plaintext3_str)
+    diff_factor: 0
+  ascii_span_plain3:
+    formula: ascii_max_plain3 - ascii_min_plain3
+    diff_factor: 0
+  clue_mode:
+    formula: "'sum'"
+  clue_desc:
+    formula: clue_description_sum_and_diff(ascii_sum_plain3, ascii_lo, ascii_hi, ascii_span_plain3)
+
+# =========================
+# 求解模式：直接计算（不使用Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 查询：三问（第三问线索增强且与唯一性校验一致）
+# =========================
+queries:
+  q1:
+    desc: '已知明文 {plaintext1_str} 与密钥 {k_enc} 按规则将明文加密 输出双方括号格式 [[逗号分隔整数序列]] 示例 [[780,792,804]] 请使用半角逗号分隔'
+    ans_formula: format_cipher_answer(encrypt_plaintext(plaintext1_str, k_enc))
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q2:
+    desc: '已知密文 {ciphertext2_str} 与密钥 {k_dec} 按规则解密 输出双方括号格式 [[大写字母序列]] 示例 [[ABC]]'
+    ans_formula: format_plain_answer(decrypt_ciphertext(ciphertext2_str, k_dec))
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q3:
+    desc: '给出密文 {ciphertext3_str} 线索如下 ASCII范围为 [{ascii_lo},{ascii_hi}] {clue_desc} 并且密钥为正整数 请仅根据这些线索确定密钥 输出双方括号格式 [[整数]] 示例 [[12]] 注意不得使用前两问的密钥信息'
+    ans_formula: format_key_answer(k_hidden)
+    ans_text: '_ans'
+    ans_assertion: 'is_unique_key_sum_and_diff(ciphertext3_str, ascii_sum_plain3, ascii_lo, ascii_hi, ascii_span_plain3)'
+
+# =========================
+# 描述：规则说明与统一格式提醒
+# =========================
+desc: '本题采用乘数加密规则 每个字符的ASCII码乘以密钥系数得到对应的密文项 解密则对每个密文项整除密钥系数并按ASCII映射回大写字母 ASCII范围为 [{ascii_lo},{ascii_hi}] 本题包含三问 一二问给出对应密钥 第三问不给出密钥而给出用于确定密钥的线索\n作答格式统一使用双方括号包裹 并保持与示例一致 加密示例 [[780,792,804]] 解密示例 [[ABC]] 密钥示例 [[12]]\n请依次完成以下三问\n{q1}\n{q2}\n{q3}'

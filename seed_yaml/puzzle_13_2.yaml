@@ -1,0 +1,243 @@
+# 自定义操作符：路径、对称、标注与渲染、附加线索与行列和、锚定差、奇偶标注数量选择、M规则去重
+custom_operator:
+  apply_transform_coords: puzzle_13_2.py
+  apply_transform_fixed_cells: puzzle_13_2.py
+  render_matrix_desc_v2: puzzle_13_2.py
+  generate_path: puzzle_13_2.py
+  choose_base_fixed_cells: puzzle_13_2.py
+  pick_parity_cells: puzzle_13_2.py
+  choose_extra_fix_advanced: puzzle_13_2.py
+  pick_mod_cells: puzzle_13_2.py
+  pick_mod_cells_avoid: puzzle_13_2.py
+  choose_sum_clues: puzzle_13_2.py
+  sum_clues_text: puzzle_13_2.py
+  pick_anchor_pairs: puzzle_13_2.py
+  anchor_clues_text: puzzle_13_2.py
+  choose_parity_count: puzzle_13_2.py
+  format_mod_rules: puzzle_13_2.py
+
+# 变量区：维度与多样化控制
+variables:
+  # 网格维度（固定为5，保证可解性与唯一性基线）
+  n:
+    type: int
+    domain: "[5, 5]"
+    diff_factor: 1
+
+  # 坐标索引及字符串键
+  rows_int:
+    formula: "list(range(1, n + 1))"
+  cols_int:
+    formula: "list(range(1, n + 1))"
+  rows:
+    formula: "[str(i) for i in rows_int]"
+  cols:
+    formula: "[str(j) for j in cols_int]"
+
+  # 路径模板选择（多样化哈密顿路径）
+  pattern_id:
+    type: int
+    domain: "[0, 3]"
+  base_path:
+    formula: "generate_path(n, pattern_id)"
+
+  # 基础固定数字个数（越多越易）
+  fixed_target_count:
+    type: int
+    domain: "[6, 9]"
+    diff_factor: -1
+
+  # 附加固定线索最大数量（用于唯一性与难度平衡）
+  extra_fix_max:
+    type: int
+    domain: "[2, 5]"
+
+  # 强制纳入的关键值（破除部分对称）
+  include_vals:
+    formula: "[1, n * n]"
+  base_fixed_cells:
+    formula: "choose_base_fixed_cells(base_path, fixed_target_count, include_vals)"
+
+  # 偶数位与奇数位总数
+  even_total:
+    formula: "len([1 for (r, c, v) in base_path if v % 2 == 0])"
+  odd_total:
+    formula: "len([1 for (r, c, v) in base_path if v % 2 == 1])"
+
+  # 奇偶标注数量（在Python侧夹取，避免YAML中使用min/max）
+  e_mark_count:
+    formula: "choose_parity_count(even_total, 6)"
+  o_mark_count:
+    formula: "choose_parity_count(odd_total, 7)"
+
+  # 基于路径与固定数字选取奇偶标注坐标（未变换）
+  parity_E_cells_base:
+    formula: "pick_parity_cells(base_path, base_fixed_cells, e_mark_count, 'E')"
+  parity_O_cells_base:
+    formula: "pick_parity_cells(base_path, base_fixed_cells, o_mark_count, 'O')"
+
+  # 选取一种对称变换（0..7），用于随机化题面线索的位置
+  transform_id:
+    type: int
+    domain: "[0, 7]"
+
+  # 模余标注组数与参数，支持两组（适度增加约束以缩小解空间）
+  modA_m:
+    type: int
+    domain: "[3, 4]"
+  modA_r:
+    type: int
+    domain: "[0, modA_m - 1]"
+  modA_count:
+    type: int
+    domain: "[1, 6]"
+  # 避开E/O与固定值的M标注（未变换）
+  modA_cells_base:
+    formula: "pick_mod_cells_avoid(base_path, base_fixed_cells, parity_E_cells_base + parity_O_cells_base, modA_count, modA_m, modA_r)"
+  modA_cells:
+    formula: "apply_transform_coords(modA_cells_base, n, transform_id)"
+
+  modB_m:
+    type: int
+    domain: "[3, 4]"
+  modB_r:
+    type: int
+    domain: "[0, modB_m - 1]"
+  modB_count:
+    type: int
+    domain: "[0, 5]"
+  # 避开E/O、固定值与modA以防两组M重叠（未变换）
+  modB_cells_base:
+    formula: "pick_mod_cells_avoid(base_path, base_fixed_cells, parity_E_cells_base + parity_O_cells_base + modA_cells_base, modB_count, modB_m, modB_r)"
+  modB_cells:
+    formula: "apply_transform_coords(modB_cells_base, n, transform_id)"
+
+  # 应用对称变换后的实际线索（用于约束与渲染）
+  fixed_cells:
+    formula: "apply_transform_fixed_cells(base_fixed_cells, n, transform_id)"
+  parity_E_cells:
+    formula: "apply_transform_coords(parity_E_cells_base, n, transform_id)"
+  parity_O_cells:
+    formula: "apply_transform_coords(parity_O_cells_base, n, transform_id)"
+
+  # M标注规则描述去重与拼接
+  mod_rules_sentence:
+    formula: "format_mod_rules(modA_cells, modA_m, modA_r, modB_cells, modB_m, modB_r)"
+
+  # 邻接类型：与路径模板一致
+  adjacency_neighbor_type:
+    formula: "8 if pattern_id == 3 else 4"
+  neighbor_text:
+    formula: "'四邻' if adjacency_neighbor_type == 4 else '八邻含对角'"
+
+  # 新增：行列和与锚定差线索数量控制
+  sum_row_count:
+    type: int
+    domain: "[1, 2]"
+  sum_col_count:
+    type: int
+    domain: "[1, 2]"
+  anchor_pair_count:
+    type: int
+    domain: "[1, 2]"
+
+# 符号：每个格子的整数值（键为字符串行列）
+symbols:
+  cell:
+    source:
+    - rows
+    - cols
+    type: int
+    desc: '位置为{_rows},{_cols}的格子'
+
+# 约束条件：值域、两两不同、固定、奇偶、模余与连续相邻
+conditions:
+  # 数值取值范围
+  value_domain:
+    formula: And([And(cell[(rows[r - 1], cols[c - 1])] >= 1, cell[(rows[r - 1], cols[c - 1])] <= n * n) for r in rows_int for c in cols_int])
+    desc: '所有格子数值在1到{n * n}之间'
+  # 所有格子互不相同
+  all_distinct:
+    formula: Distinct([cell[(rows[r - 1], cols[c - 1])] for r in rows_int for c in cols_int])
+    desc: '所有格子数值两两不同'
+  # 已知数字保持不变
+  fixed_numbers:
+    formula: And([cell[(rows[r - 1], cols[c - 1])] == v for (r, c, v) in fixed_cells])
+    desc: '已知的预设数字保持不变'
+  # 偶数标注
+  parity_even_cells:
+    formula: And([cell[(rows[r - 1], cols[c - 1])] % 2 == 0 for (r, c) in parity_E_cells])
+    desc: '标注为E的格必须为偶数'
+  # 奇数标注
+  parity_odd_cells:
+    formula: And([cell[(rows[r - 1], cols[c - 1])] % 2 == 1 for (r, c) in parity_O_cells])
+    desc: '标注为O的格必须为奇数'
+  # 模余标注组A
+  modA_cells_cond:
+    formula: And([cell[(rows[r - 1], cols[c - 1])] % modA_m == modA_r for (r, c) in modA_cells])
+    desc: '若题面有标注M{modA_m}R{modA_r}则该标注格必须满足余数为{modA_r}'
+  # 模余标注组B
+  modB_cells_cond:
+    formula: And([cell[(rows[r - 1], cols[c - 1])] % modB_m == modB_r for (r, c) in modB_cells])
+    desc: '若题面有标注M{modB_m}R{modB_r}则该标注格必须满足余数为{modB_r}'
+  # 连续邻接：仅保留单向（k与k+1必须相邻）
+  consecutive_adjacency:
+    formula: And([And([Implies(cell[(rows[r - 1], cols[c - 1])] == k, Or([cell[(rows[rp - 1], cols[cp - 1])] == k + 1 for (rp, cp) in ([(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)] + ([(r - 1, c - 1), (r - 1, c + 1), (r + 1, c - 1), (r + 1, c + 1)] if adjacency_neighbor_type == 8 else [])) if 1 <= rp <= n and 1 <= cp <= n])) for r in rows_int for c in cols_int]) for k in range(1, n * n)])
+    desc: '连续数字按{neighbor_text}相邻'
+
+# 先解后约束：从初次解中提取附加线索以确保唯一解
+post_generation:
+  post_gen_vars:
+    # 初次解的完整三元组列表 (r,c,v)
+    sol_tuples: "[(r, c, get_value(_sol, cell[(rows[r - 1], cols[c - 1])])) for r in rows_int for c in cols_int]"
+    # 基于解选择若干关键数字的附加固定线索（最多 extra_fix_max 个）
+    extra_fix_cells: "choose_extra_fix_advanced(sol_tuples, fixed_cells, n, extra_fix_max, [v for v in [3, 8, 18, 24] if v <= n * n], [v for v in [4, 11, 12, 14, 22, 23] if v <= n * n])"
+    # 使用展示线索渲染题面矩阵，包含模余标注（基础固定 + 附加固定）
+    display_fixed_cells: "fixed_cells + extra_fix_cells"
+    matrix_desc: "render_matrix_desc_v2(n, display_fixed_cells, parity_E_cells, parity_O_cells, modA_cells, modA_m, modA_r, modB_cells, modB_m, modB_r)"
+    # 行列和线索包与拆分
+    sum_clues_pack: "choose_sum_clues(sol_tuples, n, sum_row_count, sum_col_count)"
+    row_sum_clues: "sum_clues_pack['rows']"
+    col_sum_clues: "sum_clues_pack['cols']"
+    sum_rules_text: "sum_clues_text(row_sum_clues, col_sum_clues)"
+    # 锚定差线索与文本
+    anchor_pairs: "pick_anchor_pairs(sol_tuples, display_fixed_cells, n, anchor_pair_count)"
+    anchor_rules_text: "anchor_clues_text(anchor_pairs)"
+    # 综合线索文本
+    extra_rules_text: "'；'.join([s for s in [sum_rules_text, anchor_rules_text] if s != ''])"
+  post_gen_conditions:
+    # 将附加固定线索纳入最终约束，确保唯一解
+    extra_fix_constraint:
+      formula: And([cell[(rows[r - 1], cols[c - 1])] == v for (r, c, v) in extra_fix_cells])
+      desc: '附加公开的关键数字位置保持不变'
+    # 行列和约束
+    row_sum_constraints:
+      formula: And([Sum([cell[(rows[r - 1], cols[c - 1])] for c in cols_int]) == s for (r, s) in row_sum_clues])
+      desc: '公布的行数字之和需严格满足'
+    col_sum_constraints:
+      formula: And([Sum([cell[(rows[r - 1], cols[c - 1])] for r in rows_int]) == s for (c, s) in col_sum_clues])
+      desc: '公布的列数字之和需严格满足'
+    # 锚定差约束
+    anchor_diff_constraints:
+      formula: And([cell[(rows[r1 - 1], cols[c1 - 1])] - cell[(rows[r2 - 1], cols[c2 - 1])] == d for ((r1, c1), (r2, c2), d) in anchor_pairs])
+      desc: '公布的锚定差线索需严格满足'
+
+# 计算求解与唯一性限制
+calc_solution: true
+max_solution: 1500
+
+# 查询：输出右下角格子的整数值；输出主对角线序列
+queries:
+  q1:
+    desc: '请输出第{n}行第{n}列格子的数字，答案格式为一个整数，例如 24'
+    ans_formula: 'get_value(_solutions[0], cell[(rows[n - 1], cols[n - 1])])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '请输出主对角线从左上到右下的数字序列，答案格式为python列表字符串，例如 [1, 7, 13, 19, 25]'
+    ans_formula: '[get_value(_solutions[0], cell[(rows[i - 1], cols[i - 1])]) for i in range(1, n + 1)]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# 总描述：题面文本（不暴露内部生成与唯一性验证逻辑）
+desc: '巡线填数与多重标注规则：在一个{n}行{n}列网格中将数字1到{n * n}填入每个格子，所有格子数值两两不同。连续数字按{neighbor_text}相邻，即每个k与k+1必须相邻。标注为E的格必须为偶数，标注为O的格必须为奇数。若题面出现M标注，例如M3R1表示该格数字除以3的余数为1{mod_rules_sentence}。题面中的E、O、M标注互不重叠，所见即约束。此外，还给出若干行列和与锚定差线索，这些线索均必须满足，即{extra_rules_text}。已给定的部分数字与标注如下（矩阵每行独占一行展示）：X为未知，E为偶数位，O为奇数位，M为模余要求：\n{matrix_desc}\n请按要求解出网格，并回答以下两个问题：一，右下角格子的数字，答案格式为一个整数，例如 24；二，主对角线从左上到右下的数字序列，答案格式为python列表字符串，例如 [1, 7, 13, 19, 25]。{q1}\n{q2}'

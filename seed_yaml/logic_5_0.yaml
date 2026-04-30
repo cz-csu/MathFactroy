@@ -1,0 +1,212 @@
+# ================================
+# 自定义操作符映射（必须与 logic_5_0.py 中函数同名）
+# ================================
+custom_operator:
+  # 基础取样与随机
+  choice_from_list: logic_5_0.py
+  pick_vars: logic_5_0.py
+  sample_inputs_random: logic_5_0.py
+  pick_ops_set: logic_5_0.py
+  # 两输入门电路与门网络
+  truth_table_for_gate: logic_5_0.py
+  gate_output: logic_5_0.py
+  gen_gate_network_spec: logic_5_0.py
+  truth_table_for_network: logic_5_0.py
+  net_output: logic_5_0.py
+  truth_table_for_q1: logic_5_0.py
+  output_for_q3: logic_5_0.py
+  network_desc_cn: logic_5_0.py
+  # 表达式相关
+  gen_random_expr: logic_5_0.py
+  gen_random_expr_distinct: logic_5_0.py
+  truth_table_for_expr: logic_5_0.py
+  expr_output: logic_5_0.py
+  first_k_satisfying_assignments: logic_5_0.py
+  choose_target_and_k: logic_5_0.py
+  pretty_expr_cn: logic_5_0.py
+  # 组合电路与唯一性验证
+  choose_i1_i2: logic_5_0.py
+  combined_truth_table: logic_5_0.py
+  combined_desc_cn: logic_5_0.py
+  verify_instance_uniqueness: logic_5_0.py
+  # 差异与校验新增
+  mismatch_count: logic_5_0.py
+  mismatch_e1_vs_g: logic_5_0.py
+  validate_nonneg_int: logic_5_0.py
+  # 答案格式校验（增强版）
+  validate_tt_q1: logic_5_0.py
+  validate_tt_expr: logic_5_0.py
+  validate_cell: logic_5_0.py
+  validate_k_rows: logic_5_0.py
+  validate_tt_with_last_col: logic_5_0.py
+
+# ================================
+# 变量定义：全量随机化与难度系数
+# ================================
+variables:
+  # 难度评估因子：表达式复杂度越高越难
+  op_complexity:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+
+  # 变量池与实际使用的变量名
+  var_pool:
+    formula: "['p', 'q', 'r', 's', 't', 'u']"
+  n_vars:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  var_names:
+    formula: pick_vars(var_pool, n_vars)
+  var_names_str:
+    formula: "', '.join(var_names)"
+
+  # 记号说明：与 expr_style 保持一致
+  expr_style:
+    formula: "choice_from_list(['symbol','math'])"
+  notation_text:
+    formula: "('符号记号 使用 ¬ 表示取反 ∧ 表示与 ∨ 表示或 ⊕ 表示异或' if expr_style == 'symbol' else '中文记号 使用 非 表示取反 与 表示同时为真才为真 或 表示有真则真 异或 表示恰有一个为真才为真')"
+
+  # 子问一：单门或门网络（并在题面中明确采用哪一种）
+  q1_mode:
+    formula: "choice_from_list(['gate','net'])"
+  gate1_type:
+    formula: "choice_from_list(['AND','OR','NAND','NOR','XOR','XNOR'])"
+  net1_spec:
+    formula: "gen_gate_network_spec(['AND','OR','NAND','NOR','XOR','XNOR'])"
+  net1_text:
+    formula: "network_desc_cn(net1_spec)"
+  q1_mode_text:
+    formula: "('单门' if q1_mode == 'gate' else '门网络')"
+  q1_spec_text:
+    formula: "(gate1_type if q1_mode == 'gate' else net1_text)"
+
+  # 子问三：单门或门网络（并在题面中明确采用哪一种）
+  q3_mode:
+    formula: "choice_from_list(['gate','net'])"
+  gate3_type:
+    formula: "choice_from_list(['AND','OR','NAND','NOR','XOR','XNOR'])"
+  net3_spec:
+    formula: "gen_gate_network_spec(['AND','OR','NAND','NOR','XOR','XNOR'])"
+  net3_text:
+    formula: "network_desc_cn(net3_spec)"
+  q3_mode_text:
+    formula: "('单门' if q3_mode == 'gate' else '门网络')"
+  q3_spec_text:
+    formula: "(gate3_type if q3_mode == 'gate' else net3_text)"
+  inputs2_for_gate:
+    formula: "sample_inputs_random(2)"
+  I1:
+    formula: "inputs2_for_gate[0]"
+  I2:
+    formula: "inputs2_for_gate[1]"
+
+  # 表达式允许的操作集与深度
+  ops_set:
+    formula: pick_ops_set(op_complexity)
+  expr_depth:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+
+  # 表达式 E1：用于 q2 真值表与 q4 求值
+  expr1:
+    formula: "gen_random_expr(var_names, expr_depth, ops_set)"
+  expr1_disp:
+    formula: "pretty_expr_cn(expr1, expr_style)"
+  # 同时给出两种展示，避免记号歧义
+  expr1_disp_both:
+    formula: "(expr1 if expr_style == 'symbol' else (expr1 + ' 即 ' + pretty_expr_cn(expr1, expr_style)))"
+
+  # q4 用到的赋值（与 var_names 顺序一致）
+  assign_list:
+    formula: "sample_inputs_random(n_vars)"
+  assign_str:
+    formula: "', '.join(assign_list)"
+
+  # 目标表达式 E2：用于 q5，强制与 E1 非等价
+  expr2:
+    formula: "gen_random_expr_distinct(var_names, expr_depth, ops_set, expr1)"
+  expr2_disp:
+    formula: "pretty_expr_cn(expr2, expr_style)"
+  expr2_disp_both:
+    formula: "(expr2 if expr_style == 'symbol' else (expr2 + ' 即 ' + pretty_expr_cn(expr2, expr_style)))"
+  tk_pair:
+    formula: "choose_target_and_k(expr2, var_names, 4)"
+  target_out:
+    formula: "tk_pair[0]"
+  k_num:
+    formula: "tk_pair[1]"
+
+  # 组合电路所需映射与参数
+  i_pair:
+    formula: "choose_i1_i2(var_names)"
+  I1_name:
+    formula: "i_pair[0]"
+  I2_name:
+    formula: "i_pair[1]"
+  pre_not_e1:
+    formula: "choice_from_list([True, False])"
+  post_not_comb:
+    formula: "choice_from_list([True, False])"
+  comb_op:
+    formula: "choice_from_list(['XNOR','XOR'])"
+  comb_text:
+    formula: "combined_desc_cn(pre_not_e1, post_not_comb, comb_op, q1_mode, gate1_type, net1_spec, I1_name, I2_name)"
+
+# ================================
+# 直接计算模式：自定义函数计算答案
+# ================================
+calc_solution: false
+
+# ================================
+# 查询定义（每个子问独立可评估）
+# ================================
+queries:
+  q1:
+    desc: '子问一 构造两输入{q1_mode_text}的真值表 具体为 {q1_spec_text} 注意 I1 与 I2 为独立输入符号与变量列表无关 输出为表格字符串 表头为 [I1,I2,O] 行顺序按字典序从负到正 即 [-,-],[-,+],[+,-],[+,+] 字典序定义为按变量顺序比较且减小于加 答案必须严格按该格式给出 不要添加引号与多余空格 示例 [[I1,I2,O];[-,-,+];[-,+,-];[+,-,-];[+,+,+]] 示例仅为格式演示'
+    ans_formula: truth_table_for_q1(q1_mode, gate1_type, net1_spec)
+    ans_text: _ans
+    ans_assertion: 'validate_tt_q1(_ans)'
+
+  q2:
+    desc: '子问二 给定布尔表达式的完整真值表 变量顺序为 {var_names_str} 表达式为 {expr1_disp_both} 表头为变量列表加 O 行顺序按字典序从负到正 字典序定义为按变量顺序比较且减小于加 答案必须严格按该格式给出 不要添加引号与多余空格 示例 [[X1,X2,O];[-,-,-];[-,+,+];[+,-,+];[+,+,-]] 示例仅为格式演示 与实际变量名和数量可能不同'
+    ans_formula: truth_table_for_expr(expr1, var_names)
+    ans_text: _ans
+    ans_assertion: 'validate_tt_expr(_ans, var_names)'
+
+  q3:
+    desc: '子问三 在指定两输入下求{q3_mode_text}的输出 具体为 {q3_spec_text} 注意 I1 与 I2 为独立输入符号与变量列表无关 输入分别为 {I1} 和 {I2} 输出为单格表 答案必须严格按该格式给出 不要添加引号与多余空格 示例 [[[+]]] 或 [[[-]]] 示例仅为格式演示'
+    ans_formula: output_for_q3(q3_mode, gate3_type, net3_spec, I1, I2)
+    ans_text: _ans
+    ans_assertion: 'validate_cell(_ans)'
+
+  q4:
+    desc: '子问四 在给定变量赋值下求表达式的输出 表达式为 {expr1_disp_both} 变量顺序为 {var_names_str} 赋值按相同顺序依次为 {assign_str} 输出为单格表 答案必须严格按该格式给出 不要添加引号与多余空格 示例 [[[+]]] 或 [[[-]]] 示例仅为格式演示'
+    ans_formula: expr_output(expr1, var_names, assign_list)
+    ans_text: _ans
+    ans_assertion: 'validate_cell(_ans)'
+
+  q5:
+    desc: '子问五 在指定目标输出下按字典序从前往后给出前 {k_num} 组满足的输入 变量顺序为 {var_names_str} 目标表达式为 {expr2_disp_both} 目标输出为 {target_out} 每组用方括号表示并用分号分隔 字典序定义为按变量顺序比较且减小于加 若 {k_num} 超出满足数量则返回全部满足行 答案必须严格按该格式给出 不要添加引号与多余空格 示例 [[+,-];[+,+]] 示例仅为格式演示 与实际变量数量可能不同'
+    ans_formula: first_k_satisfying_assignments(expr2, var_names, target_out, k_num)
+    ans_text: _ans
+    ans_assertion: 'validate_k_rows(_ans, n_vars, k_num)'
+
+  q6:
+    desc: '子问六 组合电路真值表 变量顺序为 {var_names_str} 其中 E1 即子问二中的表达式 我们定义组合电路 OC 如下 先选取变量 {I1_name} 与 {I2_name} 作为 I1 与 I2 输入 将其输入得到中间量 G 的构成规则与下述描述完全一致 然后将表达式 E1 的输出按是否取反进行处理 再与 G 通过异或或同或组合 最后可选再取非 具体规则为 {comb_text} 请给出该组合电路对全部变量赋值下的完整真值表 表头为变量列表加 OC 行顺序按字典序从负到正 字典序定义为按变量顺序比较且减小于加 输出格式须严格遵循 不要添加引号与多余空格 示例 [[X1,X2,OC];[-,-,+];[-,+,-];[+,-,+];[+,+,-]] 示例仅为格式演示 与实际变量名和数量可能不同'
+    ans_formula: combined_truth_table(expr1, var_names, [I1_name, I2_name], q1_mode, gate1_type, net1_spec, pre_not_e1, post_not_comb, comb_op)
+    ans_text: _ans
+    ans_assertion: 'validate_tt_with_last_col(_ans, var_names, ''OC'') and verify_instance_uniqueness(var_names, expr1, [I1_name, I2_name], q1_mode, gate1_type, net1_spec, pre_not_e1, post_not_comb, comb_op)'
+
+  q7:
+    desc: '子问七 统计在全部输入下 E1 与按与子问一完全相同结构构造的 G 之间输出不相等的行数 其中 G 的构造与子问一保持一致 I1 与 I2 在子问七中映射为 {I1_name} 与 {I2_name} 请输出一个非负整数字符串 不添加多余字符 示例 6 示例仅为格式演示'
+    ans_formula: mismatch_e1_vs_g(expr1, var_names, q1_mode, gate1_type, net1_spec, I1_name, I2_name)
+    ans_text: str(_ans)
+    ans_assertion: 'validate_nonneg_int(_ans)'
+
+# ================================
+# 题干描述：包含必要信息与严格格式说明
+# ================================
+desc: '这是一个多步逻辑计算题 共包含七个子问 使用的变量数量为 {n_vars} 变量名依出现顺序为 {var_names_str} 表达式记号约定为 {notation_text} 取值符号中 加 表示真 减 表示假 字典序定义为按变量列表顺序比较且减小于加 其中 E1 指用于子问二与子问四的布尔表达式 I1 与 I2 在子问一与子问三中为抽象输入符号与变量列表无关 在子问六与子问七中将明确把 I1 与 I2 映射到具体变量名 请注意 七个子问需要分别作答 不要将多个子问的答案拼接或合并输出 题目各子问的答案格式要求与示例均在对应子问说明中给出 请严格遵守'

@@ -1,0 +1,125 @@
+# 自定义操作符与外部函数映射，所有函数定义均在 cipher_1_0.py 中
+custom_operator:
+  encrypt_cipher: cipher_1_0.py
+  decrypt_cipher: cipher_1_0.py
+  gen_substitution_alphabet: cipher_1_0.py
+  gen_plaintext: cipher_1_0.py
+  gen_reversed_alphabet: cipher_1_0.py
+  gen_step_order: cipher_1_0.py
+  gen_pipeline_templates: cipher_1_0.py
+  format_pipeline: cipher_1_0.py
+  format_step_semantics: cipher_1_0.py
+  format_order_list: cipher_1_0.py
+  rotate_alphabet: cipher_1_0.py
+  rand_choice: cipher_1_0.py
+  gen_affine_params: cipher_1_0.py
+  gen_pshift_params: cipher_1_0.py
+  validate_unique_pipeline: cipher_1_0.py
+
+# 变量区：可逆多步加密管线（步骤池 + 受约束随机）
+variables:
+  # 基础字母表与旋转控制
+  base_alphabet:
+    formula: "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'"
+  std_rotate:
+    type: int
+    domain: "[0, 25]"
+    diff_factor: 0
+  standard_alphabet:
+    formula: "rotate_alphabet(base_alphabet, std_rotate)"
+  reversed_alphabet:
+    formula: "gen_reversed_alphabet(standard_alphabet)"
+
+  # 替换表的随机性与可解性控制（两套替换表以支持 sub2 与 mixsub）
+  ensure_derangement:
+    type: bool
+    domain: "[True, False]"
+  substitution_alphabet:
+    formula: "gen_substitution_alphabet(standard_alphabet, ensure_derangement)"
+  substitution_alphabet_2:
+    formula: "gen_substitution_alphabet(standard_alphabet, ensure_derangement)"
+
+  # 文本长度与位移配置
+  text_len:
+    type: int
+    domain: "[8, 14]"
+    diff_factor: 1
+  shift_k:
+    type: int
+    domain: "[1, 12]"
+    diff_factor: 1
+  shift_dir:
+    formula: "rand_choice(['left', 'right'])"
+
+  # 可选步骤开关（用于生成候选池，最终选取时将强制确保至少3步）
+  include_reverse:
+    type: bool
+    domain: "[True, False]"
+  include_affine:
+    type: bool
+    domain: "[True, False]"
+  include_pshift:
+    type: bool
+    domain: "[True, False]"
+  include_sub2:
+    type: bool
+    domain: "[True, False]"
+  include_mixsub:
+    type: bool
+    domain: "[True, False]"
+  include_blockswap:
+    type: bool
+    domain: "[True, False]"
+
+  # 仿射与渐进位移参数
+  affine_params:
+    formula: "gen_affine_params()"
+  affine_a:
+    formula: "affine_params['a']"
+  affine_b:
+    formula: "affine_params['b']"
+  pshift_inc:
+    formula: "gen_pshift_params()"
+
+  # 步骤池与顺序（受约束随机，强制至少三步且包含位移与替换类别）
+  steps_pool:
+    formula: "gen_pipeline_templates(include_reverse, include_affine, include_pshift, include_sub2, include_mixsub, include_blockswap)"
+  order:
+    formula: "gen_step_order(steps_pool)"
+  order_text:
+    formula: "format_order_list(order)"
+
+  # 操作定义文本与规则文本
+  semantics_text:
+    formula: "format_step_semantics(order)"
+  rule_text:
+    formula: "format_pipeline(order, shift_k, shift_dir, affine_a, affine_b, pshift_inc)"
+
+  # 两组独立的明文与密文，避免互相剧透
+  plaintext_1:
+    formula: "gen_plaintext(text_len, standard_alphabet)"
+  ciphertext_1:
+    formula: "encrypt_cipher(plaintext_1, standard_alphabet, substitution_alphabet, shift_k, shift_dir, order, reversed_alphabet, affine_a, affine_b, pshift_inc, substitution_alphabet_2)"
+  plaintext_2:
+    formula: "gen_plaintext(text_len, standard_alphabet)"
+  ciphertext_2:
+    formula: "encrypt_cipher(plaintext_2, standard_alphabet, substitution_alphabet, shift_k, shift_dir, order, reversed_alphabet, affine_a, affine_b, pshift_inc, substitution_alphabet_2)"
+
+# 本题为纯计算模式，答案由确定性管线生成与验证
+calc_solution: false
+
+# 问题区：加密与解密两问，统一答案格式
+queries:
+  q1:
+    desc: '请根据题面给定的规则按步骤顺序对下列明文逐字符执行变换 并将结果用双方括号包裹 答案格式示例 [[ABC]] 明文为 {plaintext_1}'
+    ans_formula: 'encrypt_cipher(plaintext_1, standard_alphabet, substitution_alphabet, shift_k, shift_dir, order, reversed_alphabet, affine_a, affine_b, pshift_inc, substitution_alphabet_2)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: 'len(_ans) == text_len and _ans == ciphertext_1'
+  q2:
+    desc: '请根据同一规则与步骤顺序对下列密文逐字符执行逆操作 并将结果用双方括号包裹 答案格式示例 [[ABC]] 密文为 {ciphertext_2}'
+    ans_formula: 'decrypt_cipher(ciphertext_2, standard_alphabet, substitution_alphabet, shift_k, shift_dir, order, reversed_alphabet, affine_a, affine_b, pshift_inc, substitution_alphabet_2)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: 'len(_ans) == text_len and encrypt_cipher(_ans, standard_alphabet, substitution_alphabet, shift_k, shift_dir, order, reversed_alphabet, affine_a, affine_b, pshift_inc, substitution_alphabet_2) == ciphertext_2'
+
+# 题面描述：给出全部解题所需规则与参数 不暴露内部生成逻辑
+desc: '你是一名加密解密助手 本题在大写字母表上进行可逆多步变换 所有替换字母表均为对标准字母表的一一对应置换 即在相同下标位置替换字符 可能包含如下操作 位移 渐进位移 仿射映射 替换映射 第二替换映射 按奇偶位置使用不同替换映射 左右分段交换位置 逆序映射 实际采用的操作及顺序以规则说明为准 未包含的步骤对应参数可忽略 文本长度保持不变 回答时请严格使用双方括号格式 示例 [[ABC]] 操作定义 {semantics_text} 规则说明 {rule_text} 步骤列表 {order_text} 公开参数 标准字母表 {standard_alphabet} 若包含逆序映射 则对应逆序字母表为 {reversed_alphabet} 替换字母表1 {substitution_alphabet} 若包含第二替换映射或按奇偶位置使用不同替换映射 则对应替换字母表2为 {substitution_alphabet_2} 位移方向 {shift_dir} 起始步数 {shift_k} 若包含仿射映射 参数 a 为 {affine_a} b 为 {affine_b} 若包含渐进位移 步长为 {pshift_inc} 下面给出两问 请按统一格式作答 示例 [[ABC]] 首先 {q1} 接着 {q2}'

@@ -1,0 +1,122 @@
+# =========================
+# Custom operators
+# =========================
+custom_operator:
+  generate_props: logic_1_3.py
+  gen_op_pack: logic_1_3.py
+  gen_q1_specs: logic_1_3.py
+  render_q1_desc: logic_1_3.py
+  symbolize_q1: logic_1_3.py
+  assert_q1: logic_1_3.py
+  gen_q2_specs: logic_1_3.py
+  render_q2_desc: logic_1_3.py
+  symbolize_q2: logic_1_3.py
+  assert_q2: logic_1_3.py
+  gen_q3_formulas: logic_1_3.py
+  render_q3_desc: logic_1_3.py
+  truth_values_q3: logic_1_3.py
+  assert_q3: logic_1_3.py
+  gen_q4_spec: logic_1_3.py
+  render_q4_desc: logic_1_3.py
+  level_q4: logic_1_3.py
+  assert_q4: logic_1_3.py
+  gen_q5_formulas: logic_1_3.py
+  render_q5_desc: logic_1_3.py
+  classify_q5: logic_1_3.py
+  assert_q5: logic_1_3.py
+  gen_q6_spec: logic_1_3.py
+  render_q6_desc: logic_1_3.py
+  solve_q6: logic_1_3.py
+  assert_q6: logic_1_3.py
+  verify_unique_all: logic_1_3.py
+  final_concat: logic_1_3.py
+  assert_final: logic_1_3.py
+  render_q_all_sample: logic_1_3.py
+
+# =========================
+# Variables
+# =========================
+variables:
+  # 难度指示变量（提升下限，保证Q6约束数量与推理深度）
+  difficulty_hint:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+
+  # 命题数量与命题名
+  p_num:
+    type: int
+    domain: '[4, 6]'
+    diff_factor: 1
+  p_names:
+    formula: 'generate_props(p_num)'
+
+  # 全局符号包
+  op_pack:
+    formula: 'gen_op_pack()'
+
+  # Q1 数量、规格与渲染文本
+  q1_count:
+    type: int
+    domain: '[3, 5]'
+  q1_specs:
+    formula: 'gen_q1_specs(p_names, q1_count)'
+  q1_desc_text:
+    formula: 'render_q1_desc(q1_specs, p_names, op_pack)'
+
+  # Q2 数量、规格与渲染文本
+  q2_count:
+    type: int
+    domain: '[3, 5]'
+  q2_specs:
+    formula: 'gen_q2_specs(p_names, q2_count)'
+  q2_desc_text:
+    formula: 'render_q2_desc(q2_specs, p_names, op_pack)'
+
+  # Q3 两公式与三命题的规格与渲染文本
+  q3_spec:
+    formula: 'gen_q3_formulas(p_names)'
+  q3_desc_text:
+    formula: 'render_q3_desc(q3_spec, op_pack)'
+
+  # Q4 单公式规格与渲染文本
+  q4_spec:
+    formula: 'gen_q4_spec(p_names, op_pack)'
+  q4_desc_text:
+    formula: 'render_q4_desc(q4_spec)'
+
+  # Q5 两公式规格与渲染文本
+  q5_spec:
+    formula: 'gen_q5_formulas(p_names, op_pack)'
+  q5_desc_text:
+    formula: 'render_q5_desc(q5_spec)'
+
+  # Q6 综合推理规格与渲染文本（提高下限约束数与结构覆盖）
+  q6_spec:
+    formula: 'gen_q6_spec(p_names, op_pack, difficulty_hint)'
+  q6_desc_text:
+    formula: 'render_q6_desc(q6_spec, op_pack)'
+
+  # 最终作答示例（与符号包一致）
+  q_all_sample:
+    formula: 'render_q_all_sample(op_pack)'
+
+# =========================
+# 直接计算模式（不生成 _solutions/_model）
+# =========================
+calc_solution: false
+
+# =========================
+# Queries 仅保留最终拼接答案
+# =========================
+queries:
+  q_all:
+    desc: '最终作答 请将六个小问的答案按顺序拼接 使用====作为分隔符 示例 {q_all_sample}'
+    ans_formula: 'final_concat(symbolize_q1(q1_specs, op_pack), symbolize_q2(q2_specs, op_pack), truth_values_q3(q3_spec, op_pack), level_q4(q4_spec, op_pack), classify_q5(q5_spec, op_pack), solve_q6(q6_spec, op_pack))'
+    ans_text: '_ans'
+    ans_assertion: 'assert_final(q1_specs, q2_specs, q3_spec, q4_spec, q5_spec, q6_spec, op_pack, _ans)'
+
+# =========================
+# Description
+# =========================
+desc: '命题逻辑符号化与判定综合练习 每个小问都会明确给出所需的符号约定与严格的输出格式与示例 请严格按各小问的格式与示例作答 所有答案均以方括号形式输出 且分隔规则需与示例一致 最终答案为将六个小问的答案按顺序拼接 使用====作为分隔符\n第一部分 {q1_desc_text}\n第二部分 {q2_desc_text}\n第三部分 {q3_desc_text}\n第四部分 {q4_desc_text}\n第五部分 {q5_desc_text}\n第六部分 {q6_desc_text}\n{q_all}'

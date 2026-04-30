@@ -1,0 +1,117 @@
+# 自定义操作符：引用外部Python文件中的加解密、文本描述与随机生成函数
+custom_operator:
+  encrypt_gateway_ext: cipher_17_3.py
+  decrypt_gateway_ext: cipher_17_3.py
+  combined_enc_dec_ext: cipher_17_3.py
+  pick_separator: cipher_17_3.py
+  gen_plaintext: cipher_17_3.py
+  pick_direction_mode: cipher_17_3.py
+  pick_start_down: cipher_17_3.py
+  repeat_char: cipher_17_3.py
+  describe_direction: cipher_17_3.py
+  instance_is_valid_ext: cipher_17_3.py
+  pick_read_order: cipher_17_3.py
+  pick_fill_mode: cipher_17_3.py
+  pick_head_sep: cipher_17_3.py
+  pick_tail_times: cipher_17_3.py
+  describe_order: cipher_17_3.py
+  describe_fill: cipher_17_3.py
+  describe_sep_rules: cipher_17_3.py
+  pick_perm_mode: cipher_17_3.py
+  compute_rot_k: cipher_17_3.py
+  pick_block_size: cipher_17_3.py
+  pick_flip_parity: cipher_17_3.py
+  describe_perm: cipher_17_3.py
+  describe_block: cipher_17_3.py
+  describe_decrypt: cipher_17_3.py
+  unique_answer_check: cipher_17_3.py
+  answer_format_check: cipher_17_3.py
+
+# 变量定义：全面随机化参数与输入（保持高可变性与可逆性）
+variables:
+  # 每行最大字符数，影响网格列数与难度
+  max_chars_per_line:
+    type: int
+    domain: "[4, 12]"
+    diff_factor: 1
+
+  # 分隔符重复次数，提升解析复杂度
+  sep_repeat:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+
+  # 尾部分隔片段追加次数
+  tail_times:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+
+  # 是否在开头追加一个分隔片段
+  head_sep:
+    type: bool
+    domain: "[True, False]"
+
+  # 分隔符字符与完整分隔片段
+  separator_char:
+    formula: pick_separator()
+  separator_full:
+    formula: repeat_char(separator_char, sep_repeat)
+
+  # 列读取方向模式与起始方向及中文描述
+  direction_mode:
+    formula: pick_direction_mode()
+  start_down:
+    formula: pick_start_down()
+  dir_desc:
+    formula: describe_direction(direction_mode, start_down)
+
+  # 列输出顺序、填充模式与中文描述
+  read_order:
+    formula: pick_read_order()
+  fill_mode:
+    formula: pick_fill_mode()
+  order_desc:
+    formula: describe_order(read_order)
+  fill_desc:
+    formula: describe_fill(fill_mode, max_chars_per_line)
+  sep_rule_desc:
+    formula: describe_sep_rules(head_sep, tail_times)
+
+  # 列重排与分组反转参数及描述
+  perm_mode:
+    formula: pick_perm_mode()
+  rot_k:
+    formula: compute_rot_k(max_chars_per_line, sep_repeat, tail_times)
+  block_size:
+    formula: pick_block_size(max_chars_per_line)
+  flip_odd:
+    formula: pick_flip_parity()
+  perm_desc:
+    formula: describe_perm(perm_mode, rot_k)
+  block_desc:
+    formula: describe_block(block_size, flip_odd)
+  decrypt_desc:
+    formula: describe_decrypt(read_order, fill_mode)
+
+  # 加密用明文与解密用隐藏明文、对应密文
+  plaintext_e:
+    formula: gen_plaintext(max_chars_per_line)
+  hidden_plaintext_d:
+    formula: gen_plaintext(max_chars_per_line)
+  ciphertext_d:
+    formula: encrypt_gateway_ext(hidden_plaintext_d, max_chars_per_line, separator_char, sep_repeat, direction_mode, start_down, read_order, fill_mode, head_sep, tail_times, perm_mode, rot_k, block_size, flip_odd)
+
+# 本题为直接计算模式，无需Z3求解
+calc_solution: false
+
+# 问题与答案生成：调用自定义函数组合加密与解密结果并进行唯一性及格式校验
+queries:
+  q1:
+    desc: '物联网网关日志规则如下 行宽为{max_chars_per_line} 即网格列数为{max_chars_per_line} 列索引与分组编号从0开始计数 字符集约束为明文与密文均由大写英文字母组成 分隔符仅取自集合#|@% 且分隔片段为分隔符重复{sep_repeat}次即{separator_full} 填充方式为{fill_desc} 每列的读取方向{dir_desc} 列的输出顺序为{order_desc} 列重排说明为{perm_desc} 分组反转说明为{block_desc} 分隔片段的追加规则为{sep_rule_desc} 执行步骤依次为 步骤1按填充方式得到列序列 步骤2设置列方向 步骤3设置列输出顺序 步骤4执行列置换 步骤5按分组规则进行组内反转 步骤6用分隔片段连接并按规则在首尾追加 解密规则为{decrypt_desc} 现给定一段明文与一段密文 请按相同规则分别进行加密与解密 答案格式必须为[[加密所得密文]]====[[解密所得明文]] 示例[[ABC#]]====[[XYZ]] 需要加密的明文为{plaintext_e} 需要解密的密文为{ciphertext_d} 请严格按照题目中给出的答案格式提交你的最终答案'
+    ans_formula: 'combined_enc_dec_ext(plaintext_e, ciphertext_d, max_chars_per_line, separator_char, sep_repeat, direction_mode, start_down, read_order, fill_mode, head_sep, tail_times, perm_mode, rot_k, block_size, flip_odd)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'answer_format_check(_ans) and instance_is_valid_ext(plaintext_e, ciphertext_d, max_chars_per_line, separator_char, sep_repeat, direction_mode, start_down, read_order, fill_mode, head_sep, tail_times, perm_mode, rot_k, block_size, flip_odd) and unique_answer_check(plaintext_e, ciphertext_d, max_chars_per_line, separator_char, sep_repeat, direction_mode, start_down, read_order, fill_mode, head_sep, tail_times, perm_mode, rot_k, block_size, flip_odd)'
+
+# 描述模板：规则说明、参数展示与作答要求
+desc: '本题要求你严格按照给定的网关日志规则完成加密与解密操作并以固定格式输出 当前参数如下 行宽{max_chars_per_line} 分隔符{separator_char} 分隔片段重复{sep_repeat}次即{separator_full} 输出顺序{order_desc} 列方向{dir_desc} 填充方式{fill_desc} 置换规则{perm_desc} 分组规则{block_desc} 首尾追加规则{sep_rule_desc} 解密逆序说明{decrypt_desc} 明文与密文的字母均为大写 分隔符从#|@%中选取 需要加密的明文为{plaintext_e} 需要解密的密文为{ciphertext_d} 最终答案格式必须为[[加密所得密文]]====[[解密所得明文]] 示例[[ABC#]]====[[XYZ]] {q1}'

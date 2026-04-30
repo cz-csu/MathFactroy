@@ -1,0 +1,98 @@
+# ==========================
+# Custom operators: external Python helpers
+# ==========================
+custom_operator:
+  gen_unique_grid_instance: puzzle_11_0.py
+  solve_grid_fill: puzzle_11_0.py
+
+# ==========================
+# Variables: parameterized puzzle configuration
+# ==========================
+variables:
+  # 尺寸設置
+  rows:
+    type: int
+    domain: '[3, 4]'
+    diff_factor: 1
+  cols:
+    type: int
+    domain: '[4, 6]'
+    diff_factor: 1
+  total_cells:
+    formula: 'rows * cols'
+
+  # 數值範圍
+  range_start:
+    type: int
+    domain: '[1, 40]'
+    diff_factor: 0
+  range_span:
+    type: int
+    domain: '[total_cells + 5, total_cells + 30]'
+    diff_factor: 1
+  min_val:
+    formula: 'range_start'
+  max_val:
+    formula: 'range_start + range_span'
+
+  # 已知格與嘗試上限與時間上限
+  givens_low:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: -1
+  givens_high:
+    type: int
+    domain: '[givens_low + 2, givens_low + 9]'
+    diff_factor: -1
+  max_attempts:
+    type: int
+    domain: '[120, 400]'
+    diff_factor: 0
+  time_limit_sec:
+    type: int
+    domain: '[80, 160]'
+    diff_factor: 0
+
+  # 實例生成
+  instance:
+    formula: 'gen_unique_grid_instance(rows, cols, min_val, max_val, givens_low, givens_high, max_attempts, time_limit_sec)'
+  row_sums:
+    formula: 'instance["row_sums"]'
+  col_sums:
+    formula: 'instance["col_sums"]'
+  given_cells:
+    formula: 'instance["given_cells"]'
+  numbers_set:
+    formula: 'instance["numbers_set"]'
+  grid_text:
+    formula: 'instance["grid_text"]'
+  numbers_text:
+    formula: 'instance["numbers_text"]'
+  extra_rules:
+    formula: 'instance["extra_rules"]'
+  rule_texts:
+    formula: 'instance["rule_texts"]'
+  # 難度評估輔助
+  rule_count:
+    formula: 'len(extra_rules)'
+    diff_factor: 1
+
+# ==========================
+# Direct computation mode (no SMT symbols)
+# ==========================
+calc_solution: false
+
+# ==========================
+# Queries
+# ==========================
+queries:
+  q1:
+    desc: '請按從左到右自上而下的順序給出整盤填數結果 行內數字用單個空格分隔 行與行之間用逗號分隔 逗號後不加空格 並且使用半角字符 最終答案使用雙重中括號包裹 示例 [[1 2 3 4,5 6 7 8,9 10 11 12]]'
+    ans_formula: 'solve_grid_fill(rows, cols, row_sums, col_sums, given_cells, numbers_set, extra_rules, time_limit_sec)'
+    ans_text: _ans
+    ans_assertion: 'True'
+
+# ==========================
+# Description
+# ==========================
+desc: '在一個大小為 {rows} 行 {cols} 列的方格中 已給出部分數字 你需要將其餘空格填入數字 使得每一行的數字之和分別等於給定的行和 每一列的數字之和分別等於給定的列和 並且必須從下列數集中每個數字恰好使用一次 數字均為互不相同的正整數 數集為 {numbers_text} 當前網格表示為 {grid_text} 其中 X 表示尚未填入的空格 行和為 {row_sums} 列和為 {col_sums} 此外還需滿足以下附加規則 馬步指國際象棋中馬的一次走法 斜對角線為自左上至右下或自右上至左下方向的最長斜線 行與列的序號均從1開始 具體規則如下 {rule_texts} {q1}'

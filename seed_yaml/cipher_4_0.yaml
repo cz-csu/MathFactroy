@@ -1,0 +1,142 @@
+# =================================================================
+# 自定义操作符：所有生成与格式化逻辑放入外部Python文件cipher_4_0.py
+# =================================================================
+custom_operator:
+  encrypt_polybius: cipher_4_0.py
+  decrypt_polybius: cipher_4_0.py
+  gen_polybius_square: cipher_4_0.py
+  gen_plaintext: cipher_4_0.py
+  gen_plaintext_force_contains: cipher_4_0.py
+  format_square: cipher_4_0.py
+  str_len: cipher_4_0.py
+  cipher_pair_count: cipher_4_0.py
+  format_example: cipher_4_0.py
+  gen_excluded_letter: cipher_4_0.py
+  gen_transformation_pipeline: cipher_4_0.py
+  apply_pipeline: cipher_4_0.py
+  undo_pipeline: cipher_4_0.py
+  solve_pipeline_ciphertext: cipher_4_0.py
+  format_pipeline_desc: cipher_4_0.py
+  format_rule_text: cipher_4_0.py
+  gen_query_prompts: cipher_4_0.py
+  gen_coord_perm: cipher_4_0.py
+  guard_instance: cipher_4_0.py
+
+# =================================================================
+# 变量定义：随机方格、被排除字母、坐标重编号、三段明文与对应密文、随机多步变换与文本变体
+# =================================================================
+variables:
+  # 被排除的字母与其固定映射对
+  excluded_letter:
+    formula: gen_excluded_letter()
+  excluded_pair:
+    formula: '"66"'
+
+  # 坐标数字重编号置换
+  coord_perm:
+    formula: gen_coord_perm()
+
+  # 随机生成Polybius方格（排除excluded_letter）
+  polybius_square:
+    formula: gen_polybius_square(excluded_letter)
+  # 将方格格式化为文本用于题面展示
+  square_text:
+    formula: format_square(polybius_square)
+
+  # 规则整体说明与示例（包含坐标重编号说明）
+  rule_text:
+    formula: format_rule_text(excluded_letter, excluded_pair, coord_perm)
+  example_text:
+    formula: format_example(polybius_square, excluded_letter, excluded_pair, coord_perm)
+
+  # 第一问的明文长度（难度因子：正相关，越长越难）
+  p_len:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  # 第一问的明文：保证至少含有一次被排除字母
+  plaintext:
+    formula: gen_plaintext_force_contains(p_len, polybius_square, excluded_letter)
+  # 第一问的明文长度（用自定义操作符而非len）
+  plaintext_len:
+    formula: str_len(plaintext)
+    diff_factor: 1
+  # 第一问的密文（由第一问的明文加密得到，含坐标重编号）
+  ciphertext:
+    formula: encrypt_polybius(plaintext, polybius_square, excluded_letter, excluded_pair, coord_perm)
+  # 第一问的密文字母对数量（难度因子：负相关，越短越难）
+  ciphertext_len:
+    formula: cipher_pair_count(ciphertext)
+    diff_factor: -1
+
+  # 第二问的明文长度（独立于第一问）
+  p2_len:
+    type: int
+    domain: "[6, 12]"
+  # 第二问的明文与密文（仅用于生成第二问题面中的密文）
+  plaintext2:
+    formula: gen_plaintext(p2_len, polybius_square, excluded_letter)
+  ciphertext2:
+    formula: encrypt_polybius(plaintext2, polybius_square, excluded_letter, excluded_pair, coord_perm)
+
+  # 第三问：多步变换参数与实例
+  p3_len:
+    type: int
+    domain: "[10, 16]"
+    diff_factor: 1
+  plaintext3:
+    formula: gen_plaintext(p3_len, polybius_square, excluded_letter)
+  ciphertext3:
+    formula: encrypt_polybius(plaintext3, polybius_square, excluded_letter, excluded_pair, coord_perm)
+  ciphertext3_pair_count:
+    formula: cipher_pair_count(ciphertext3)
+  pipeline:
+    formula: gen_transformation_pipeline(ciphertext3_pair_count)
+  challenge_ciphertext:
+    formula: apply_pipeline(ciphertext3, pipeline)
+  transform_desc:
+    formula: format_pipeline_desc(pipeline)
+
+  # 统一的实例有效性与唯一性守卫（不满足则丢弃并重试生成）
+  instance_guard:
+    formula: guard_instance(plaintext, ciphertext, plaintext2, ciphertext2, plaintext3, ciphertext3, challenge_ciphertext, polybius_square, excluded_letter, excluded_pair, coord_perm, pipeline)
+
+  # 问题文本变体
+  q_prompts:
+    formula: gen_query_prompts()
+  q1_prompt:
+    formula: q_prompts[0]
+  q2_prompt:
+    formula: q_prompts[1]
+  q3_prompt:
+    formula: q_prompts[2]
+
+# =================================================================
+# 本题为纯计算型，无需Z3求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：分别调用加密与解密函数，第三问需先逆变换再解密；每问添加正确性与唯一性断言
+# =================================================================
+queries:
+  q1:
+    desc: '{q1_prompt} 明文为 {plaintext} 请依据规则执行加密并以双中括号输出'
+    ans_formula: 'encrypt_polybius(plaintext, polybius_square, excluded_letter, excluded_pair, coord_perm)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'instance_guard and decrypt_polybius(_ans, polybius_square, excluded_letter, excluded_pair, coord_perm) == plaintext'
+  q2:
+    desc: '{q2_prompt} 密文为 {ciphertext2} 请依据规则执行解密并以双中括号输出'
+    ans_formula: 'decrypt_polybius(ciphertext2, polybius_square, excluded_letter, excluded_pair, coord_perm)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'instance_guard and encrypt_polybius(_ans, polybius_square, excluded_letter, excluded_pair, coord_perm) == ciphertext2'
+  q3:
+    desc: '{q3_prompt} 为 {challenge_ciphertext} 变换步骤 {transform_desc} 请先依据步骤逆变换得到原始密文 再按规则解密 并以双中括号输出'
+    ans_formula: 'solve_pipeline_ciphertext(challenge_ciphertext, polybius_square, excluded_letter, excluded_pair, coord_perm, pipeline)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'instance_guard and encrypt_polybius(_ans, polybius_square, excluded_letter, excluded_pair, coord_perm) == undo_pipeline(challenge_ciphertext, pipeline)'
+
+# =================================================================
+# 总体描述：呈现规则、方格、重编号、示例与三问 并给出答案格式说明与示例
+# =================================================================
+desc: '你是一位擅长加解密的助手 本题基于五乘五方格并采用数字重编号输出规则 {rule_text} 例如 {example_text} 当前使用的方格为 {square_text} 答案统一以双中括号包裹 示例 [[112233]] {q1}\n{q2}\n{q3}'

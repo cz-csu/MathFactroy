@@ -1,0 +1,68 @@
+# =========================
+# 自定义操作符：引入外部Python函数
+# =========================
+custom_operator:
+  mars_cipher: cipher_2_2.py
+  gen_upper_alnum: cipher_2_2.py
+  gen_cipher_scheme: cipher_2_2.py
+  apply_scheme: cipher_2_2.py
+  render_scheme_desc: cipher_2_2.py
+  validate_scheme_uniqueness: cipher_2_2.py
+  is_upper_alnum: cipher_2_2.py
+
+# =========================
+# 变量定义
+# =========================
+variables:
+  # 明文长度 控制生成多样性与位置相关操作的复杂度
+  plain_len:
+    type: int
+    domain: "[10, 18]"
+    diff_factor: 1
+  # 明文字符串 只含大写字母与数字 且至少各包含一个
+  plaintext:
+    formula: 'gen_upper_alnum(plain_len)'
+  # 字母基准移位参数
+  base_shift:
+    type: int
+    domain: "[1, 25]"
+    diff_factor: 1
+  # 数字基准移位参数
+  digit_shift:
+    type: int
+    domain: "[1, 9]"
+  # 分块大小 用于分块旋转
+  block_size:
+    type: int
+    domain: "[2, plain_len // 2]"
+  # 本次题目的规则数量 保证至少5步以提升深度
+  rule_count:
+    type: int
+    domain: "[5, 7]"
+    diff_factor: 1
+  # 随机生成的加密方案 由若干可逆步骤按顺序组成
+  scheme:
+    formula: 'gen_cipher_scheme(plain_len, base_shift, digit_shift, block_size, rule_count)'
+  # 规则文本渲染为可阅读说明
+  rules_desc:
+    formula: 'render_scheme_desc(scheme, plain_len)'
+
+# =========================
+# 直接计算模式 不使用Z3求解
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案
+# =========================
+queries:
+  q1:
+    desc: '请将明文 {plaintext} 按上述规则按顺序逐步加密 最终仅输出密文 且答案长度必须为 {plain_len} 仅由大写字母与数字组成 不含空格 示例格式 AAA111 只输出最终密文 不要附加任何说明或空格'
+    ans_formula: 'apply_scheme(plaintext, scheme)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'isinstance(_ans, str) and len(_ans) == plain_len and is_upper_alnum(_ans) and validate_scheme_uniqueness(plain_len, scheme) and _ans != plaintext'
+
+# =========================
+# 描述模板 整体任务说明
+# =========================
+desc: '火星探测器状态码多步加密任务 明文仅由大写字母与数字组成 输入明文为 {plaintext} 本题采用多步可逆规则进行加密 每一步均需要严格按顺序执行 规则如下\n{rules_desc}\n{q1}'

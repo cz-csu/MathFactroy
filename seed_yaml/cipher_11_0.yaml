@@ -1,0 +1,121 @@
+# ===============================
+# 自定义操作符：所有函数均在 cipher_11_0.py 中定义
+# ===============================
+custom_operator:
+  randint_inclusive: cipher_11_0.py
+  choose_one: cipher_11_0.py
+  build_alphabet: cipher_11_0.py
+  alpha_mode_note: cipher_11_0.py
+  make_rule_config: cipher_11_0.py
+  rules_to_text: cipher_11_0.py
+  generate_grid_by_seed: cipher_11_0.py
+  grid_to_text: cipher_11_0.py
+  generate_random_plaintext: cipher_11_0.py
+  encrypt_general: cipher_11_0.py
+  decrypt_general: cipher_11_0.py
+  is_unique_instance_general: cipher_11_0.py
+  len_str: cipher_11_0.py
+  clean_plaintext_for_eval: cipher_11_0.py
+  clean_ciphertext_for_eval: cipher_11_0.py
+  all_in_alphabet: cipher_11_0.py
+
+# ===============================
+# 变量定义：规则随机化 字母表 网格与明文密文
+# ===============================
+variables:
+  # 字母模式与填充字母随机化
+  alpha_mode:
+    formula: choose_one(['drop_Q', 'drop_J', 'merge_IJ'])
+  pad_letter:
+    formula: choose_one(['X', 'Z'])
+  alpha25:
+    formula: build_alphabet(alpha_mode)
+
+  # 随机种子
+  seed1:
+    formula: randint_inclusive(1, 1000000)
+  seed2:
+    formula: randint_inclusive(1, 1000000)
+  seed3:
+    formula: randint_inclusive(1, 1000000)
+  seed4:
+    formula: randint_inclusive(1, 1000000)
+
+  # 四个5x5网格，基于 alpha25 的不同随机排列
+  grid1:
+    formula: generate_grid_by_seed(alpha25, seed1)
+  grid2:
+    formula: generate_grid_by_seed(alpha25, seed2)
+  grid3:
+    formula: generate_grid_by_seed(alpha25, seed3)
+  grid4:
+    formula: generate_grid_by_seed(alpha25, seed4)
+
+  # 网格文本用于题面展示
+  grid1_text:
+    formula: grid_to_text(grid1)
+  grid2_text:
+    formula: grid_to_text(grid2)
+  grid3_text:
+    formula: grid_to_text(grid3)
+  grid4_text:
+    formula: grid_to_text(grid4)
+
+  # 加解密规则配置与可读文本（含交叉 模五偏移 唯一解可逆）
+  rule_cfg:
+    formula: make_rule_config()
+  rule_text:
+    formula: rules_to_text(rule_cfg, pad_letter, alpha_mode)
+
+  # 问题一 明文长度与明文
+  p_len1:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  plaintext_raw:
+    formula: generate_random_plaintext(p_len1, alpha25)
+
+  # 问题二 隐藏明文与对应密文，仅展示密文
+  p_len2:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: -1
+  hidden_plaintext_q2:
+    formula: generate_random_plaintext(p_len2, alpha25)
+  ciphertext_raw:
+    formula: encrypt_general(hidden_plaintext_q2, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter)
+
+  # 展示的答案示例（固定格式）
+  format_example:
+    formula: "'[[ABC]]'"
+
+  # 难度指示变量
+  diff_score:
+    type: int
+    domain: "[1, 10]"
+    diff_factor: 1
+
+# ===============================
+# 计算模式：纯计算，无符号求解
+# ===============================
+calc_solution: false
+
+# ===============================
+# 查询定义：两个独立问题
+# ===============================
+queries:
+  q1:
+    desc: '问题一 加密 依据下文规则对下列明文进行加密 作答须知 仅填写最终密文 严格使用大写字母 不含空格或其他符号 并用双中括号整体包裹 示例 {format_example}\n明文 {plaintext_raw}'
+    ans_formula: 'encrypt_general(plaintext_raw, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_unique_instance_general(plaintext_raw, ciphertext_raw, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter, alpha25) and decrypt_general(_ans, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter) == clean_plaintext_for_eval(plaintext_raw, alpha_mode, pad_letter) and len_str(_ans) == len_str(encrypt_general(plaintext_raw, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter)) and all_in_alphabet(_ans, alpha25)'
+  q2:
+    desc: '问题二 解密 依据下文规则对下列密文进行解密 作答须知 仅填写最终明文 严格使用大写字母 不含空格或其他符号 并用双中括号整体包裹 示例 {format_example}\n密文 {ciphertext_raw}'
+    ans_formula: 'decrypt_general(ciphertext_raw, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_unique_instance_general(plaintext_raw, ciphertext_raw, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter, alpha25) and encrypt_general(_ans, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter) == clean_ciphertext_for_eval(ciphertext_raw) and len_str(_ans) == len_str(decrypt_general(ciphertext_raw, grid1, grid2, grid3, grid4, rule_cfg, alpha_mode, pad_letter)) and all_in_alphabet(_ans, alpha25)'
+
+# ===============================
+# 题面描述：规则文本 四个网格 两个问题（不暴露生成或唯一性信息）
+# ===============================
+desc: '本题采用四表位映射加解密\n规则与网格如下\n{rule_text}\n作答须知 答案统一使用双中括号包裹 全部使用大写字母 且不含空格或其他符号 例如 {format_example}\n以下给出四个五乘五网格 每行以空格分隔\n网格一\n{grid1_text}\n网格二\n{grid2_text}\n网格三\n{grid3_text}\n网格四\n{grid4_text}\n{queries}'

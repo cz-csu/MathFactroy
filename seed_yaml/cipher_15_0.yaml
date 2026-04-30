@@ -1,0 +1,114 @@
+# =========================
+# 自定义算子：引用外部python文件中的函数
+# =========================
+custom_operator:
+  encrypt_cipher_v2: cipher_15_0.py
+  decrypt_cipher_v2: cipher_15_0.py
+  gen_alphabet_without_j: cipher_15_0.py
+  shuffle_list: cipher_15_0.py
+  to_grid25: cipher_15_0.py
+  grid_to_text: cipher_15_0.py
+  gen_plaintext: cipher_15_0.py
+  get_row_markers: cipher_15_0.py
+  get_col_markers: cipher_15_0.py
+  gen_unique_calibrations: cipher_15_0.py
+  unique_rules_ok: cipher_15_0.py
+  rule_text_family: cipher_15_0.py
+  choose_one: cipher_15_0.py
+  validate_roundtrip_v2: cipher_15_0.py
+  format_triple: cipher_15_0.py
+  validate_encrypt_submission: cipher_15_0.py
+
+# =========================
+# 变量定义：随机网格与唯一性校验对生成
+# =========================
+variables:
+  # 网格生成
+  alphabet25:
+    formula: gen_alphabet_without_j()
+  shuffled25:
+    formula: shuffle_list(alphabet25)
+  grid:
+    formula: to_grid25(shuffled25)
+  grid_text:
+    formula: grid_to_text(grid)
+
+  # 隐藏的真实规则三元组
+  row_mode:
+    formula: choose_one(['left', 'right'])
+  col_mode:
+    formula: choose_one(['top', 'bottom'])
+  pair_order:
+    formula: choose_one(['rowcol', 'colrow'])
+
+  # 根据真实三元组计算行列标（题面不直接给出）
+  row_markers:
+    formula: get_row_markers(grid, row_mode)
+  col_markers:
+    formula: get_col_markers(grid, col_mode)
+
+  # 生成两组可唯一锁定规则的校验对（内部保证尽量非退化）
+  cal_info:
+    formula: gen_unique_calibrations(grid, row_mode, col_mode, pair_order, alphabet25)
+  cal_pt1:
+    formula: cal_info[0]
+  cal_ct1:
+    formula: cal_info[1]
+  cal_pt2:
+    formula: cal_info[2]
+  cal_ct2:
+    formula: cal_info[3]
+
+  # 加密与解密任务的长度与文本
+  pt2_len:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  plaintext_q2:
+    formula: gen_plaintext(pt2_len, alphabet25)
+    diff_factor: 1
+  pt3_len:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  plaintext_for_q3:
+    formula: gen_plaintext(pt3_len, alphabet25)
+  ciphertext_q3:
+    formula: encrypt_cipher_v2(plaintext_for_q3, grid, row_markers, col_markers, pair_order)
+
+  # 家族规则说明文本
+  rule_family_text:
+    formula: rule_text_family()
+
+# =========================
+# 本题为纯计算类唯一解推理与加解密问题
+# =========================
+calc_solution: false
+
+# =========================
+# 提问：先推理三元规则 再完成加密与解密
+# =========================
+queries:
+  # 推理三元组
+  q1:
+    desc: '问题一 推理规则三元组 请输出 [[row_mode, col_mode, pair_order]] 其中 row_mode ∈ {{left, right}} col_mode ∈ {{top, bottom}} pair_order ∈ {{rowcol, colrow}} 严格使用英文小写与逗号空格分隔 示例 [[left, top, rowcol]]'
+    ans_formula: format_triple(row_mode, col_mode, pair_order)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'unique_rules_ok(grid, cal_pt1, cal_ct1, cal_pt2, cal_ct2, row_mode, col_mode, pair_order)'
+  # 按同一规则加密
+  q2:
+    desc: '问题二 使用同一规则对下列明文加密 明文为 {plaintext_q2} 答案格式 [[CIPHERTEXT]] 输出为不含空格的纯大写字母序列 不得包含非字母字符 且不包含字母J 示例 [[ABCDEFGH]]'
+    ans_formula: encrypt_cipher_v2(plaintext_q2, grid, row_markers, col_markers, pair_order)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'validate_encrypt_submission(_ans, plaintext_q2, grid, row_markers, col_markers, pair_order)'
+  # 按同一规则解密
+  q3:
+    desc: '问题三 使用同一规则对下列密文解密 密文为 {ciphertext_q3} 答案格式 [[PLAINTEXT]] 输出为不含空格的纯大写字母序列 不得包含非字母字符 且不包含字母J 密文按两字符一组连续书写 示例 [[ABCDEFGH]]'
+    ans_formula: decrypt_cipher_v2(ciphertext_q3, grid, row_markers, col_markers, pair_order)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'validate_roundtrip_v2(ciphertext_q3, grid, row_markers, col_markers, pair_order) and (decrypt_cipher_v2(ciphertext_q3, grid, row_markers, col_markers, pair_order) == plaintext_for_q3)'
+
+# =========================
+# 总体描述：展示网格与规则家族 通过两组校验对唯一确定规则 再完成两项任务
+# =========================
+desc: '有一个5x5字母网格 按行给出 {grid_text}\n{rule_family_text}\n注意 所有字母均为大写 且网格与明密文均不包含字母J 密文按两字符一组表示 但在答案中不得加入空格或任何非字母字符\n校验对一 明文 {cal_pt1} 加密后 {cal_ct1}\n校验对二 明文 {cal_pt2} 加密后 {cal_ct2}\n请先根据两组校验对唯一确定规则三元组 再用同一规则完成加密与解密 所有答案必须用双中括号包裹 示例 [[left, top, rowcol]] 或 [[ABCD]]\n{q1}\n{q2}\n{q3}'

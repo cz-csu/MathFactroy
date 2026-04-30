@@ -1,0 +1,79 @@
+custom_operator:
+  rand_poly_coeffs: operation_17_0.py
+  choose_g_type: operation_17_0.py
+  choose_k: operation_17_0.py
+  choose_op_symbol: operation_17_0.py
+  choose_term_count: operation_17_0.py
+  choose_term_roles: operation_17_0.py
+  choose_orders: operation_17_0.py
+  choose_coeff_list: operation_17_0.py
+  describe_poly: operation_17_0.py
+  describe_g: operation_17_0.py
+  build_rule_text_general: operation_17_0.py
+  build_rule_text_advanced: operation_17_0.py
+  choose_c_w: operation_17_0.py
+  choose_flip_rule: operation_17_0.py
+  compute_general_op_value: operation_17_0.py
+  compute_advanced_op_str: operation_17_0.py
+  compute_advanced_op_value: operation_17_0.py
+  verify_unique_op: operation_17_0.py
+  compute_answer_text: operation_17_0.py
+
+variables:
+  deg_f:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 1
+  bound_abs:
+    type: int
+    domain: "[3, 6]"
+  coeffs_f:
+    formula: "rand_poly_coeffs(deg_f, bound_abs)"
+  g_type:
+    formula: "choose_g_type()"
+  k_abs_max:
+    type: int
+    domain: "[1, 3]"
+  k:
+    formula: "choose_k(k_abs_max)"
+  c_abs_max:
+    type: int
+    domain: "[2, 5]"
+  term_count:
+    formula: "choose_term_count()"
+    diff_factor: 1
+  n_max:
+    type: int
+    domain: "[1, 4]"
+  roles:
+    formula: "choose_term_roles(term_count)"
+  orders:
+    formula: "choose_orders(roles, deg_f, n_max)"
+  coeffs_terms:
+    formula: "choose_coeff_list(c_abs_max, term_count)"
+  c_w:
+    formula: "choose_c_w()"
+  flip_rule:
+    formula: "choose_flip_rule()"
+  x0:
+    type: int
+    domain: "[-2, 2]"
+  operator_symbol:
+    formula: "choose_op_symbol()"
+  f_text:
+    formula: "describe_poly(coeffs_f)"
+  g_text:
+    formula: "describe_g(g_type, k)"
+  rule_text:
+    formula: "build_rule_text_advanced(operator_symbol, roles, orders, coeffs_terms, c_w, flip_rule)"
+
+calc_solution: false
+
+queries:
+  q1:
+    desc: 'According to the rule above, compute the value of f{operator_symbol}g at x={x0}. Output format requirements: wrap the final expression with double square brackets; place the constant term first; then list terms grouped by function in the order e^(t), sin(t), cos(t); within each function type, sort by the integer t in ascending order; merge like terms; omit coefficient 1 and write only a leading minus for coefficient -1; for trigonometric terms, if t is negative, rewrite using parity so that sin uses odd symmetry and cos uses even symmetry to make t nonnegative; for exponential terms, keep t as is even if negative; additionally, treat e^(0)=1 and cos(0)=1 as constants merged into the constant term and discard sin(0); if the result is zero, output [[0]]. Example [[8+e^(-2)]].'
+    ans_formula: 'compute_answer_text(coeffs_f, g_type, k, roles, orders, coeffs_terms, c_w, flip_rule, x0)'
+    ans_text: _ans
+    ans_assertion: 'verify_unique_op(coeffs_f, g_type, k, roles, orders, coeffs_terms, c_w, flip_rule, x0)'
+
+desc: 'A custom binary operation {operator_symbol} is defined on functions by a linear combination of derivatives with an additional Wronskian correction. All parameters are determined within the problem statement. {rule_text} Here f and g are given by {f_text} and {g_text}. The evaluation point is x={x0}. {q1}'

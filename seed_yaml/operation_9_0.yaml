@@ -1,0 +1,123 @@
+# 自定义操作符：引入外部Python文件中的函数（文件名与函数已在 operation_9_0.py 中实现）
+custom_operator:
+  apply_op: operation_9_0.py
+  compute_chain: operation_9_0.py
+  compute_both_chains: operation_9_0.py
+  diff_mod_of_chains: operation_9_0.py
+  chain_to_str: operation_9_0.py
+  gen_chain_nums_generic: operation_9_0.py
+  gen_chain_nums_with_gcd: operation_9_0.py
+  gen_chain_nums_strict: operation_9_0.py
+  gen_chain_nums_strict2: operation_9_0.py
+  gen_inverse_tuple_generic: operation_9_0.py
+  gen_inverse_tuple_with_coprime: operation_9_0.py
+  solve_x_for_op: operation_9_0.py
+  solve_x_with_coprime: operation_9_0.py
+  render_rule_text: operation_9_0.py
+  render_assoc_text: operation_9_0.py
+  gcd_int: operation_9_0.py
+  compute_checksum: operation_9_0.py
+  compute_modulus: operation_9_0.py
+  compute_modulus2: operation_9_0.py
+  mod_of_chain: operation_9_0.py
+  pick_op_code_nonmul: operation_9_0.py
+  pick_op_code_shiftedpow: operation_9_0.py
+  is_small: operation_9_0.py
+
+# 变量定义：随机化规则、参数与可读化文本
+variables:
+  # 运算规则选择：在纯幂与偏移幂之间随机，确保左右结合可能不同且规模可控
+  op_code:
+    formula: pick_op_code_nonmul()
+    diff_factor: 1
+
+  # 偏移量 c 固定为 1（当 op_code 为偏移幂时生效）
+  shift_c:
+    type: int
+    domain: "[1, 1]"
+    diff_factor: 0
+
+  # 为生成器内部使用的结合顺序参考（用于抽样多样性），不直接影响题面
+  assoc_left:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+
+  # 链式长度与底数范围（链长固定为 3）
+  chain_len:
+    type: int
+    domain: "[3, 3]"
+    diff_factor: 1
+  min_base:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 0
+  max_base:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 0
+
+  # 生成链式数字（去除不可满足的互素强制，保证左右结果均小且不同）
+  chain_nums:
+    formula: gen_chain_nums_strict2(chain_len, min_base, max_base, op_code, shift_c, assoc_left)
+  chain_str:
+    formula: chain_to_str(chain_nums)
+
+  # 校验数 S：链式数字的十进制数位和之和
+  checksum:
+    formula: compute_checksum(chain_nums)
+    diff_factor: 1
+
+  # 检验模 m：不小于 chain_len * max_base 加上校验数末位的最小质数再加上 shift_c
+  mod_m:
+    formula: compute_modulus2(chain_len, max_base, shift_c, checksum)
+    diff_factor: 0
+
+  # 文案片段：规则
+  rule_text:
+    formula: render_rule_text(op_code, shift_c)
+
+  # 逆向题的参数元组与拆解（保证 X 与校验数互素）
+  inv_tuple:
+    formula: gen_inverse_tuple_with_coprime(op_code, shift_c, checksum)
+  inv_a:
+    formula: inv_tuple[0]
+    diff_factor: 0
+  inv_b:
+    formula: inv_tuple[1]
+    diff_factor: 0
+  inv_x:
+    formula: inv_tuple[2]
+    diff_factor: 1
+  target2:
+    formula: inv_tuple[3]
+    diff_factor: 0
+
+# 直接计算模式：无需Z3求解
+calc_solution: false
+
+# 问题与答案生成
+queries:
+  # 第一问：分别计算左结合与右结合的结果（先左后右）
+  q1:
+    desc: '{rule_text} 记左结合表示为 ((n1◇n2)◇n3) 右结合表示为 (n1◇(n2◇n3)) 现给定表达式 {chain_str} 请分别计算左结合与右结合两个结果 严格按先左后右的顺序输出 作答时输出两个整数以英文逗号分隔逗号后需保留一个空格并用双方括号整体包裹 示例 [[27, 784]]'
+    ans_formula: compute_both_chains(chain_nums, op_code, shift_c)
+    ans_text: 'str([list(_ans)])'
+    ans_assertion: 'compute_both_chains(chain_nums, op_code, shift_c) == _ans and is_small(_ans[0]) and is_small(_ans[1]) and _ans[0] != _ans[1]'
+
+  # 第二问：先求校验数 S 再在与 S 互素的前提下求正整数 X（左结合）
+  q2:
+    desc: '{rule_text} 已知按左结合计算 a◇b◇X 的值等于给定值 左结合即先计算 a◇b 再用该结果与 X 运算 其中 a 等于 {inv_a} b 等于 {inv_b} 给定值等于 {target2} 另设校验数 S 定义为表达式 {chain_str} 中每个数的十进制数位和之和 请据此先求出 S 并在满足与 S 互素的前提下求正整数 X 作答时输出 S 与 X 两个整数以英文逗号分隔逗号后需保留一个空格并用双方括号整体包裹 示例 [[7, 3]]'
+    ans_formula: '[compute_checksum(chain_nums), solve_x_with_coprime(inv_a, inv_b, target2, op_code, shift_c, checksum)]'
+    ans_text: 'str([_ans])'
+    ans_assertion: 'compute_checksum(chain_nums) == _ans[0] and apply_op(apply_op(inv_a, inv_b, op_code, shift_c), _ans[1], op_code, shift_c) == target2 and solve_x_for_op(inv_a, inv_b, target2, op_code, shift_c) == _ans[1] and gcd_int(_ans[1], _ans[0]) == 1 and is_small(apply_op(inv_a, inv_b, op_code, shift_c))'
+
+  # 第三问：两个结合结果之差的绝对值在检验模 m 下的余数（与 S 相关）
+  q3:
+    desc: '定义检验模 m 为不小于 {chain_len} 乘以 {max_base} 再加上校验数 S 的最后一位数字 的最小质数再加上 {shift_c} 请先依据 {chain_str} 计算 S 再由定义求得 m 随后给出第一题中两个结合结果之差的绝对值对 m 的余数 余数范围为 0 到 m 减 1 作答时只输出一个非负整数并用双方括号包裹 示例 [[5]]'
+    ans_formula: diff_mod_of_chains(chain_nums, op_code, shift_c, mod_m)
+    ans_text: 'str([[_ans]])'
+    ans_assertion: 'diff_mod_of_chains(chain_nums, op_code, shift_c, mod_m) == _ans and _ans >= 0 and _ans < mod_m'
+
+# 整体描述模板：说明规则与答案格式，不暴露内部生成逻辑
+desc: '现在给定一种自定义二元运算与一组正整数 请依据题面定义与结合顺序进行计算 左结合表示 ((n1◇n2)◇n3) 右结合表示 (n1◇(n2◇n3)) 所有出现的数均为正整数 第二题需先求校验数 S 并与 X 一同输出 第三题的检验模与 S 的末位有关 作答时统一使用双方括号包裹答案 并严格按每问的示例格式填写\n{q1}\n{q2}\n{q3}'

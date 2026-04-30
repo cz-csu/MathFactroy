@@ -1,0 +1,152 @@
+# =================================================================
+# 自定义算子：所有辅助函数均在 cipher_25_0.py 中定义
+# =================================================================
+custom_operator:
+  sha256_key: cipher_25_0.py
+  derive_key2: cipher_25_0.py
+  xor_hex_encrypt: cipher_25_0.py
+  xor_hex_decrypt: cipher_25_0.py
+  string_length: cipher_25_0.py
+  gen_key_input: cipher_25_0.py
+  gen_upper_text: cipher_25_0.py
+  gen_upper_text_not_equal: cipher_25_0.py
+  get_hex_prefix: cipher_25_0.py
+  caesar_shift_upper: cipher_25_0.py
+  hex_reverse: cipher_25_0.py
+  hex_rotate: cipher_25_0.py
+  hex_nibble_swap: cipher_25_0.py
+  hex_chunk_reverse: cipher_25_0.py
+  encrypt_pipeline2: cipher_25_0.py
+  decrypt_pipeline2: cipher_25_0.py
+  count_true: cipher_25_0.py
+  count_effective: cipher_25_0.py
+  unique_solution_check: cipher_25_0.py
+
+# =================================================================
+# 变量定义：随机化环境与规则参数
+# =================================================================
+variables:
+  key_min_len:
+    type: int
+    domain: '[6, 12]'
+  key_max_len:
+    type: int
+    domain: '[13, 20]'
+  key_input:
+    formula: gen_key_input(key_min_len, key_max_len)
+  key_hex:
+    formula: sha256_key(key_input)
+  key_hex2:
+    formula: derive_key2(key_input)
+
+  p1_min_len:
+    type: int
+    domain: '[8, 16]'
+  p1_max_len:
+    type: int
+    domain: '[17, 24]'
+  p2_min_len:
+    type: int
+    domain: '[8, 16]'
+  p2_max_len:
+    type: int
+    domain: '[17, 24]'
+
+  plaintext1:
+    formula: gen_upper_text(p1_min_len, p1_max_len)
+  plaintext2:
+    formula: gen_upper_text_not_equal(plaintext1, p2_min_len, p2_max_len)
+
+  use_shift:
+    type: bool
+    domain: '[True, False]'
+  shift_n:
+    type: int
+    domain: '[-5, 5]'
+  use_reverse_hex:
+    type: bool
+    domain: '[True, False]'
+  use_rotation:
+    type: bool
+    domain: '[True, False]'
+  rotation_k:
+    type: int
+    domain: '[0, 24]'
+  use_nibble_swap:
+    type: bool
+    domain: '[True, False]'
+  use_chunk_reverse:
+    type: bool
+    domain: '[True, False]'
+  chunk_size:
+    type: int
+    domain: '[2, 8]'
+  use_dual_xor:
+    type: bool
+    domain: '[True, False]'
+  use_substitute:
+    type: bool
+    domain: '[True, False]'
+  use_interleave:
+    type: bool
+    domain: '[True, False]'
+  interleave_stride:
+    type: int
+    domain: '[2, 6]'
+
+  ciphertext1:
+    formula: encrypt_pipeline2(plaintext1, key_hex, key_hex2, use_shift, shift_n, use_reverse_hex, use_rotation, rotation_k, use_nibble_swap, use_chunk_reverse, chunk_size, use_dual_xor, use_substitute, use_interleave, interleave_stride)
+  ciphertext2:
+    formula: encrypt_pipeline2(plaintext2, key_hex, key_hex2, use_shift, shift_n, use_reverse_hex, use_rotation, rotation_k, use_nibble_swap, use_chunk_reverse, chunk_size, use_dual_xor, use_substitute, use_interleave, interleave_stride)
+
+  validation_ok:
+    formula: unique_solution_check(plaintext1, plaintext2, ciphertext1, ciphertext2, key_hex, key_hex2, use_shift, shift_n, use_reverse_hex, use_rotation, rotation_k, use_nibble_swap, use_chunk_reverse, chunk_size, use_dual_xor, use_substitute, use_interleave, interleave_stride)
+
+  hex_prefix_len:
+    type: int
+    domain: '[6, 12]'
+  hex2_prefix_len:
+    type: int
+    domain: '[6, 12]'
+
+  p1_len:
+    formula: string_length(plaintext1)
+    diff_factor: 1
+  transform_count:
+    formula: count_effective(plaintext1, use_shift, shift_n, use_reverse_hex, use_rotation, rotation_k, use_nibble_swap, use_chunk_reverse, chunk_size, use_dual_xor, use_substitute, use_interleave, interleave_stride)
+    diff_factor: 1
+
+# =================================================================
+# 本题为直接计算模式：所有答案由自定义算子直接计算
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 查询：四问，答案统一使用 [[...]] 格式
+# =================================================================
+queries:
+  q1:
+    desc: '按照题面流程对明文一进行加密 输出纯小写十六进制密文且长度为偶数 使用双中括号包裹 示例 [[27b873]]'
+    ans_formula: ciphertext1
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'validation_ok'
+  q2:
+    desc: '按照题面流程对密文二进行解密 输出仅由大写英文字母A到Z组成的明文 使用双中括号包裹 示例 [[ABCDEF]]'
+    ans_formula: decrypt_pipeline2(ciphertext2, key_hex, key_hex2, use_shift, shift_n, use_reverse_hex, use_rotation, rotation_k, use_nibble_swap, use_chunk_reverse, chunk_size, use_dual_xor, use_substitute, use_interleave, interleave_stride)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'validation_ok'
+  q3:
+    desc: '根据主密钥派生规则 输出主密钥的小写十六进制的前 {hex_prefix_len} 位 使用双中括号包裹 示例 [[abcdef]]'
+    ans_formula: get_hex_prefix(key_hex, hex_prefix_len)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'validation_ok'
+  q4:
+    desc: '根据次密钥派生规则 输出次密钥的小写十六进制的前 {hex2_prefix_len} 位 使用双中括号包裹 示例 [[abcdef]]'
+    ans_formula: get_hex_prefix(key_hex2, hex2_prefix_len)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'validation_ok'
+
+# =================================================================
+# 描述：明确算法细节 顺序 逆操作 公示数据 与四道问题（不泄露内部验证约束）
+# =================================================================
+desc: '你是一名加密解密助手 本题的加密流程如下 密钥输入经SHA256得到主密钥的小写十六进制 次密钥为将密钥输入转大写后与其倒序拼接取SHA256得到 明文处理 先根据是否启用进行字母循环位移 位移为正表示按字母表向后移动 位移为负表示向前移动 然后进行两阶段异或 第一阶段使用主密钥字节循环异或 第二阶段如启用则使用次密钥的字节倒序循环异或 得到字节序列后转为小写十六进制 在十六进制层严格按以下顺序进行可逆后处理 步骤一 倒序 步骤二 左轮转k位 轮转时k按十六进制串长度取模 解密时用长度减去k进行逆轮转 步骤三 半字节交换 将每个字节的两位十六进制字符互换 十六进制长度必须为偶数 步骤四 按固定切片大小进行块级反序 将十六进制串按大小分块 保持块内不变 仅反转块的顺序 步骤五 十六进制替换 构造方法为把十六进制字符集0123456789abcdef按主密钥十六进制的前16位转换为整数作为随机种子做一次洗牌 得到置换表 替换时逐字符应用该置换 解密时使用逆置换 步骤六 交错分组 步长为s 先把原串按位置对s取模分到s条轨道 再按轨道顺序拼接为密文 解密时按总长度在各轨道内分配长度 前extra条轨道长度加一 然后按同样的取模顺序还原原串 本题启用情况如下 明文字母循环位移启用 {use_shift} 位移量 {shift_n} 十六进制倒序启用 {use_reverse_hex} 左轮转启用 {use_rotation} 轮转位数 {rotation_k} 半字节交换启用 {use_nibble_swap} 块级反序启用 {use_chunk_reverse} 块大小 {chunk_size} 二阶段异或启用 {use_dual_xor} 十六进制替换启用 {use_substitute} 交错分组启用 {use_interleave} 步长 {interleave_stride} 输出格式规范 加密输出为纯小写十六进制且长度为偶数 解密输出为仅含A到Z的大写字母 统一答案格式 使用双中括号包裹 示例 [[ABCDEF]] 现给出数据 密钥输入为 {key_input} 明文一为 {plaintext1} 密文二为 {ciphertext2} 请依据上述流程完成以下四问\n{q1}\n{q2}\n{q3}\n{q4}'

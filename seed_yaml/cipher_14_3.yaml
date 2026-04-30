@@ -1,0 +1,77 @@
+# ================================
+# 自定义操作符：外部 Python 函数绑定
+# ================================
+custom_operator:
+  clean_and_caesar: cipher_14_3.py
+  clean_upper_letters: cipher_14_3.py
+  encrypt_caesar: cipher_14_3.py
+  gen_noisy_text_profile: cipher_14_3.py
+  rand_upper_word: cipher_14_3.py
+  rand_pipeline: cipher_14_3.py
+  apply_pipeline: cipher_14_3.py
+  apply_pipeline_upto: cipher_14_3.py
+  prefix_lengths: cipher_14_3.py
+  check_unique_instance: cipher_14_3.py
+  is_upper_letters: cipher_14_3.py
+  validate_prefix_lengths: cipher_14_3.py
+
+# ================================
+# 变量定义（随机文本与随机流水线规则）
+# ================================
+variables:
+  text_len:
+    type: int
+    domain: "[18, 60]"
+    diff_factor: -1
+  noise_profile:
+    type: int
+    domain: "[0, 3]"
+  seed_letters_num:
+    type: int
+    domain: "[6, 14]"
+  shift_k:
+    type: int
+    domain: "[1, 25]"
+    diff_factor: 1
+  plaintext:
+    formula: gen_noisy_text_profile(text_len, noise_profile, seed_letters_num)
+  pipeline_bundle:
+    formula: rand_pipeline(shift_k, plaintext)
+  ops:
+    formula: pipeline_bundle['pipeline']
+  mid_idx:
+    formula: pipeline_bundle['mid_index']
+  rules_desc:
+    formula: pipeline_bundle['rules_text']
+  mid_desc:
+    formula: pipeline_bundle['mid_desc']
+
+# ================================
+# 直接计算模式（无需符号求解）
+# ================================
+calc_solution: false
+
+# ================================
+# 查询（答案生成与断言）
+# ================================
+queries:
+  q1:
+    desc: '请给出全部步骤处理后的最终密文，答案格式为 [[XXXXXXXX]] ，例如 [[ABCDEF]] 。'
+    ans_formula: 'apply_pipeline(plaintext, ops)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_upper_letters(_ans) and check_unique_instance(plaintext, ops, mid_idx)'
+  q2:
+    desc: '请给出{mid_desc}，答案格式为 [[XXXXXXXX]] ，例如 [[HELLOWORLD]] 。'
+    ans_formula: 'apply_pipeline_upto(plaintext, ops, mid_idx)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_upper_letters(_ans)'
+  q3:
+    desc: '请给出前三步处理后每一步结果的长度列表，按顺序用逗号分隔，答案格式为 [[a, b, c]] ，例如 [[12, 10, 10]] 。'
+    ans_formula: 'prefix_lengths(plaintext, ops, 3)'
+    ans_text: "'[['+',' .join([str(x) for x in _ans])+']]'"
+    ans_assertion: 'validate_prefix_lengths(plaintext, ops, 3, _ans)'
+
+# ================================
+# 描述（题面）
+# ================================
+desc: '给定明文为 {plaintext}。请依次按下面的规则对其进行处理：\n{rules_desc}\n操作定义说明：\n清理 保留字母去除其他字符\n大写 将字符串整体转换为大写\n反转 将字符串整体反向\n循环左移k位 将字符串整体向左循环移动k位 右移同理\n凯撒右移k位 指对每个字母按字母表右移k位 超出部分循环回到开头 非字母不参与\n对映规则 将A与Z B与Y互换依次类推\n每第k个删除 从左到右按一为起点删除每第k个字符\n每第k个保留 从左到右按一为起点仅保留每第k个字符\n交错合并 将字符串按左半与右半分割如为奇数左半多一个然后依次交错合并\n分块反序 将字符串按k分块末块不足也算一块随后将各块顺序整体反转但块内顺序保持\n从步骤二开始的所有中间及最终结果仅包含大写英文字母 且不会出现空结果\n本题保证总步骤不少于四步 至少有一步会改变字符串长度 且最终密文与{mid_desc}不同\n请严格遵守答案格式要求 所有答案均以 [[XXXXXXXX]] 或 [[a, b, c]] 形式给出 示例 [[ABCDEF]] 仅为格式说明\n{q1}\n{q2}\n{q3}'

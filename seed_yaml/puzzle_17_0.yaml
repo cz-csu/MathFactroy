@@ -1,0 +1,279 @@
+# ================================================================
+# Generalized Futoshiki puzzle with clarified composite constraints
+# ================================================================
+
+# -----------------------------
+# Custom operator: generator
+# -----------------------------
+custom_operator:
+  gen_futoshiki: puzzle_17_0.py
+
+# -----------------------------
+# Variables: sizes, controls, and generated data
+# -----------------------------
+variables:
+  n:
+    type: int
+    domain: "[4, 5]"
+    diff_factor: 1
+
+  rows:
+    formula: "[str(i) for i in range(1, n + 1)]"
+  cols:
+    formula: "[str(i) for i in range(1, n + 1)]"
+
+  adj_only:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+
+  given_low:
+    formula: "1 if n == 4 else 2"
+  given_high:
+    formula: "3 if n == 4 else 4"
+  given_num:
+    type: int
+    domain: "[given_low, given_high]"
+    diff_factor: -1
+
+  ineq_low:
+    formula: "n + 4"
+  ineq_high:
+    formula: "2 * n * (n - 1) - 1"
+  ineq_target:
+    type: int
+    domain: "[ineq_low, ineq_high]"
+    diff_factor: 1
+
+  diag_mode:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  anti_knight_on:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+  sum_pair_target:
+    type: int
+    domain: "[0, n]"
+    diff_factor: 1
+  parity_target:
+    type: int
+    domain: "[0, n]"
+    diff_factor: 1
+  diff1_target:
+    type: int
+    domain: "[0, n]"
+    diff_factor: 1
+  thermo_target:
+    type: int
+    domain: "[0, n]"
+    diff_factor: 1
+  cage_target:
+    type: int
+    domain: "[0, n]"
+    diff_factor: 1
+
+  gen:
+    formula: gen_futoshiki(n, given_num, ineq_target, adj_only, diag_mode, anti_knight_on, sum_pair_target, parity_target, diff1_target, thermo_target, cage_target)
+
+  pre_r:
+    formula: "gen['pre_r']"
+  pre_c:
+    formula: "gen['pre_c']"
+  pre_v:
+    formula: "gen['pre_v']"
+  gnum:
+    formula: "len(pre_r)"
+
+  ineq_r1:
+    formula: "gen['ineq_r1']"
+  ineq_c1:
+    formula: "gen['ineq_c1']"
+  ineq_r2:
+    formula: "gen['ineq_r2']"
+  ineq_c2:
+    formula: "gen['ineq_c2']"
+  ineq_dir:
+    formula: "gen['ineq_dir']"
+  ineq_num:
+    formula: "len(ineq_r1)"
+
+  # 说明不等式相邻性注记
+  ineq_note:
+    formula: "'inequalities only compare adjacent cells' if adj_only else 'inequalities may compare nonadjacent cells'"
+
+  sum_r1:
+    formula: "gen['sum_r1']"
+  sum_c1:
+    formula: "gen['sum_c1']"
+  sum_r2:
+    formula: "gen['sum_r2']"
+  sum_c2:
+    formula: "gen['sum_c2']"
+  sum_val:
+    formula: "gen['sum_val']"
+  sum_num:
+    formula: "len(sum_r1)"
+
+  parity_r:
+    formula: "gen['parity_r']"
+  parity_c:
+    formula: "gen['parity_c']"
+  parity_even:
+    formula: "gen['parity_even']"
+  parity_num:
+    formula: "len(parity_r)"
+
+  diff_r1:
+    formula: "gen['diff_r1']"
+  diff_c1:
+    formula: "gen['diff_c1']"
+  diff_r2:
+    formula: "gen['diff_r2']"
+  diff_c2:
+    formula: "gen['diff_c2']"
+  diff_num:
+    formula: "len(diff_r1)"
+
+  thermo_r1:
+    formula: "gen['thermo_r1']"
+  thermo_c1:
+    formula: "gen['thermo_c1']"
+  thermo_r2:
+    formula: "gen['thermo_r2']"
+  thermo_c2:
+    formula: "gen['thermo_c2']"
+  thermo_r3:
+    formula: "gen['thermo_r3']"
+  thermo_c3:
+    formula: "gen['thermo_c3']"
+  thermo_num:
+    formula: "len(thermo_r1)"
+
+  cage_r1:
+    formula: "gen['cage_r1']"
+  cage_c1:
+    formula: "gen['cage_c1']"
+  cage_r2:
+    formula: "gen['cage_r2']"
+  cage_c2:
+    formula: "gen['cage_c2']"
+  cage_r3:
+    formula: "gen['cage_r3']"
+  cage_c3:
+    formula: "gen['cage_c3']"
+  cage_sum:
+    formula: "gen['cage_sum']"
+  cage_num:
+    formula: "len(cage_r1)"
+
+  givens_desc_list:
+    formula: "[ '(' + pre_r[i] + ', ' + pre_c[i] + ') equals ' + str(pre_v[i]) for i in range(gnum) ]"
+  givens_desc:
+    formula: "'; '.join(givens_desc_list)"
+  ineq_desc_list:
+    formula: "[ '(' + ineq_r1[i] + ', ' + ineq_c1[i] + ') ' + ('less than' if ineq_dir[i] == '<' else 'greater than') + ' (' + ineq_r2[i] + ', ' + ineq_c2[i] + ')' for i in range(ineq_num) ]"
+  ineq_desc:
+    formula: "'; '.join(ineq_desc_list)"
+
+  diag_desc:
+    formula: "'numbers on the main diagonal are all different' if diag_mode == 1 else ('numbers on both the main and anti diagonals are all different' if diag_mode == 2 else '')"
+  anti_knight_desc:
+    formula: "'no two identical numbers may be located a chess knight move apart' if anti_knight_on else ''"
+  sum_pairs_desc_list:
+    formula: "[ 'the sum of adjacent cells (' + sum_r1[i] + ', ' + sum_c1[i] + ') and (' + sum_r2[i] + ', ' + sum_c2[i] + ') equals ' + str(sum_val[i]) for i in range(sum_num) ]"
+  sum_pairs_desc:
+    formula: "'; '.join(sum_pairs_desc_list)"
+  parity_desc_list:
+    formula: "[ '(' + parity_r[i] + ', ' + parity_c[i] + ') is ' + ('even' if parity_even[i] else 'odd') for i in range(parity_num) ]"
+  parity_desc:
+    formula: "'; '.join(parity_desc_list)"
+  diff1_desc_list:
+    formula: "[ 'adjacent cells (' + diff_r1[i] + ', ' + diff_c1[i] + ') and (' + diff_r2[i] + ', ' + diff_c2[i] + ') differ by exactly 1' for i in range(diff_num) ]"
+  diff1_desc:
+    formula: "'; '.join(diff1_desc_list)"
+  thermo_desc_list:
+    formula: "[ 'contiguous triple along a row or column (' + thermo_r1[i] + ', ' + thermo_c1[i] + '), (' + thermo_r2[i] + ', ' + thermo_c2[i] + '), (' + thermo_r3[i] + ', ' + thermo_c3[i] + ') strictly increase' for i in range(thermo_num) ]"
+  thermo_desc:
+    formula: "'; '.join(thermo_desc_list)"
+  cage_desc_list:
+    formula: "[ 'killer cage of three cells (' + cage_r1[i] + ', ' + cage_c1[i] + '), (' + cage_r2[i] + ', ' + cage_c2[i] + '), (' + cage_r3[i] + ', ' + cage_c3[i] + ') are all different and their sum equals ' + str(cage_sum[i]) for i in range(cage_num) ]"
+  cage_desc:
+    formula: "'; '.join(cage_desc_list)"
+  extra_desc_pieces:
+    formula: "[seg for seg in [diag_desc, anti_knight_desc, sum_pairs_desc if sum_num > 0 else '', parity_desc if parity_num > 0 else '', diff1_desc if diff_num > 0 else '', thermo_desc if thermo_num > 0 else '', cage_desc if cage_num > 0 else ''] if seg != '']"
+  extra_desc:
+    formula: "'; '.join(extra_desc_pieces)"
+  extra_clause:
+    formula: "'' if extra_desc == '' else '; ' + extra_desc"
+
+  example_rows_json:
+    formula: "'[[' + ','.join(['[' + ','.join([str(i) for i in range(1, n + 1)]) + ']' for _ in range(n)]) + ']]'"
+
+# -----------------------------
+# Symbols: grid cell values
+# -----------------------------
+symbols:
+  grid:
+    source:
+    - rows
+    - cols
+    type: int
+    desc: '{_rows},{_cols} cell value'
+
+# -----------------------------
+# Conditions: Latin constraints, givens, inequalities, and optional rules
+# -----------------------------
+conditions:
+  cell_domain:
+    formula: And([And(grid[(r, c)] >= 1, grid[(r, c)] <= n) for r in rows for c in cols])
+    desc: 'every cell value is between 1 and n'
+  rows_distinct:
+    formula: And([Distinct([grid[(r, c)] for c in cols]) for r in rows])
+    desc: 'each row contains numbers 1 to n without repetition'
+  cols_distinct:
+    formula: And([Distinct([grid[(r, c)] for r in rows]) for c in cols])
+    desc: 'each column contains numbers 1 to n without repetition'
+  given_cells:
+    formula: And([grid[(pre_r[i], pre_c[i])] == pre_v[i] for i in range(gnum)])
+    desc: 'the specified given cells equal their given values'
+  inequalities:
+    formula: And([ (grid[(ineq_r1[i], ineq_c1[i])] < grid[(ineq_r2[i], ineq_c2[i])]) if ineq_dir[i] == '<' else (grid[(ineq_r1[i], ineq_c1[i])] > grid[(ineq_r2[i], ineq_c2[i])]) for i in range(ineq_num) ])
+    desc: 'all listed inequalities must hold'
+  diagonal_distinct:
+    formula: And([]) if diag_mode == 0 else (Distinct([grid[(rows[i], cols[i])] for i in range(n)]) if diag_mode == 1 else And(Distinct([grid[(rows[i], cols[i])] for i in range(n)]), Distinct([grid[(rows[i], cols[n - 1 - i])] for i in range(n)])))
+    desc: 'if enabled the diagonal rule requires diagonal numbers be all different'
+  anti_knight:
+    formula: And([]) if not anti_knight_on else And([grid[(rows[r], cols[c])] != grid[(rows[r2], cols[c2])] for r in range(n) for c in range(n) for (r2, c2) in [(r+2, c+1), (r+2, c-1), (r-2, c+1), (r-2, c-1), (r+1, c+2), (r+1, c-2), (r-1, c+2), (r-1, c-2)] if 0 <= r2 < n and 0 <= c2 < n])
+    desc: 'if enabled any two cells at a chess knight move apart must be different'
+  sum_pairs:
+    formula: And([grid[(sum_r1[i], sum_c1[i])] + grid[(sum_r2[i], sum_c2[i])] == sum_val[i] for i in range(sum_num)])
+    desc: 'all listed adjacent two cell sums are enforced'
+  parity_cells:
+    formula: And([ (grid[(parity_r[i], parity_c[i])] % 2 == 0) if parity_even[i] else (grid[(parity_r[i], parity_c[i])] % 2 == 1) for i in range(parity_num) ])
+    desc: 'all listed parity constraints are enforced'
+  diff1_pairs:
+    formula: And([Or(grid[(diff_r1[i], diff_c1[i])] == grid[(diff_r2[i], diff_c2[i])] + 1, grid[(diff_r1[i], diff_c1[i])] + 1 == grid[(diff_r2[i], diff_c2[i])]) for i in range(diff_num)])
+    desc: 'all listed adjacent difference one constraints are enforced'
+  thermo_triples:
+    formula: And([And(grid[(thermo_r1[i], thermo_c1[i])] < grid[(thermo_r2[i], thermo_c2[i])], grid[(thermo_r2[i], thermo_c2[i])] < grid[(thermo_r3[i], thermo_c3[i])]) for i in range(thermo_num)])
+    desc: 'all listed contiguous thermometer triples along a row or column strictly increase'
+  killer_cages:
+    formula: And([And(Distinct([grid[(cage_r1[i], cage_c1[i])], grid[(cage_r2[i], cage_c2[i])], grid[(cage_r3[i], cage_c3[i])]]), grid[(cage_r1[i], cage_c1[i])] + grid[(cage_r2[i], cage_c2[i])] + grid[(cage_r3[i], cage_c3[i])] == cage_sum[i]) for i in range(cage_num)])
+    desc: 'within each killer cage of three cells numbers are all different and sum to the given total'
+
+# -----------------------------
+# Query: exact output format with example
+# -----------------------------
+queries:
+  q1:
+    desc: 'please provide the completed grid as a python style list of lists with no spaces exactly n rows and n columns each row contains n integers from 1 to n strictly in the positions of the solved grid the example below shows only the required format not the solution for this instance example {example_rows_json}'
+    ans_formula: "'[[' + ','.join(['[' + ','.join([str(get_value(_solutions[0], grid[(r, c)])) for c in cols]) + ']' for r in rows]) + ']]'"
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# Description
+# -----------------------------
+desc: 'you are solving a futoshiki style logic puzzle on an n by n grid rows and columns are numbered from 1 to n fill numbers 1 to n without repetition in each row and column the given cells are {givens_desc} the inequalities are {ineq_desc} note {ineq_note}{extra_clause}. definitions adjacent means two cells that share a side in the same row or the same column a chess knight move means two steps in one direction and one step perpendicular a thermometer line uses contiguous three cells strictly increasing along a single row or a single column a killer cage of three cells requires all numbers inside be different and their sum equals the stated target cells in a cage need not be adjacent submit your answer exactly as a python style list of lists without spaces for example {example_rows_json} {q1}'

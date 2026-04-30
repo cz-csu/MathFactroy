@@ -1,0 +1,94 @@
+# 自定义操作符：棋盘生成、规则生成、计算与验证渲染函数
+custom_operator:
+  gen_grid: puzzle_18_3.py
+  compute_metric: puzzle_18_3.py
+  format_grid: puzzle_18_3.py
+  parse_grid: puzzle_18_3.py
+  calc_num_min: puzzle_18_3.py
+  calc_num_max: puzzle_18_3.py
+  gen_rule_config: puzzle_18_3.py
+  format_rules: puzzle_18_3.py
+  visibility_sum: puzzle_18_3.py
+  verify_instance: puzzle_18_3.py
+  verify_unique_answer: puzzle_18_3.py
+  verify_depth: puzzle_18_3.py
+
+# 变量定义：棋盘规模、地形比例、数字格数量、规则与文本
+variables:
+  # 棋盘行数
+  rows:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+  # 棋盘列数
+  cols:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+  # 岩石百分比（整数百分比）
+  rock_pct:
+    type: int
+    domain: "[8, 20]"
+    diff_factor: 1
+  # 水塘百分比（整数百分比）
+  water_pct:
+    type: int
+    domain: "[4, 15]"
+    diff_factor: 1
+  # 随机种子
+  seed:
+    formula: "randint(0, 10**9)"
+    diff_factor: 1
+  # 数字格数量上下界由自定义函数给出
+  num_min:
+    formula: "calc_num_min(rows, cols)"
+    diff_factor: 0
+  num_max:
+    formula: "calc_num_max(rows, cols)"
+    diff_factor: 0
+  # 数字格数量
+  num_count:
+    formula: "randint(num_min, num_max)"
+    diff_factor: 1
+  # 生成棋盘矩阵
+  grid_matrix:
+    formula: "gen_grid(rows, cols, rock_pct, water_pct, num_count, seed)"
+  # 生成内部规则配置与可阅读规则文本
+  rule_config:
+    formula: "gen_rule_config(rows, cols, seed)"
+  rule_text:
+    formula: "format_rules(rule_config)"
+  # 棋盘文本行与整体文本
+  grid_rows_out:
+    formula: "format_grid(grid_matrix)"
+  grid_text:
+    formula: "'\\n'.join(grid_rows_out)"
+  # 实例有效性验证（唯一性与非平凡性）
+  valid_instance:
+    formula: "verify_instance(grid_matrix, rule_config)"
+    diff_factor: 0
+  # 复杂度验证（深度充足性）
+  valid_depth:
+    formula: "verify_depth(grid_matrix, rule_config)"
+    diff_factor: 0
+  # 唯一解验证
+  unique_check:
+    formula: "verify_unique_answer(grid_matrix, rule_config)"
+    diff_factor: 0
+
+# 采用直接计算模式（答案通过自定义函数计算）
+calc_solution: false
+
+# 问题定义：按规则计算所有数字格的加权可视数之和
+queries:
+  q1:
+    # 题面：包含规则摘要、图例、棋盘与答案格式说明
+    desc: '你将看到一个由X # ~与数字组成的棋盘 图例 X为空地 #为岩石 ~为水塘 数字格为观察点 请严格按照下述规则摘要进行计算\n{rule_text}\n请从每个数字格依次沿每个允许方向逐格前进遇到阻挡或越界立即停止 仅计数X空地格并按方向权重叠加 边界加成为平加不乘以方向权重 奇偶临时加权仅对上下或左右生效 对角方向每步同时改变一行与一列各一格 输出一个非负整数 示例 42\n{grid_text}'
+    # 计算答案：调用自定义函数
+    ans_formula: 'compute_metric(grid_matrix, rule_config)'
+    ans_text: 'str(_ans)'
+    # 答案断言：严格深度与唯一性、非平凡
+    ans_assertion: '(_ans > 0) and valid_depth and unique_check and valid_instance'
+
+# 整体描述：任务说明与题目呈现
+desc: '可视范围加权求和进阶变体 棋盘规模为{rows}行{cols}列 规则在题干中已完整给出 请根据规则计算所有数字格在指定方向上的可见X格数按权重与额外说明加总的总和 并按要求给出答案\n{q1}'

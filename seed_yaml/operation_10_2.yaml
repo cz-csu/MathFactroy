@@ -1,0 +1,136 @@
+# 自定义运算与辅助函数所在的 Python 文件
+custom_operator:
+  op_c: operation_10_2.py
+  gen_beta: operation_10_2.py
+  gen_c: operation_10_2.py
+  gen_R_beta: operation_10_2.py
+  format_R: operation_10_2.py
+  format_R_num_den: operation_10_2.py
+  gen_mod_constraints: operation_10_2.py
+  format_mod_constraints: operation_10_2.py
+  gen_forbidden_set: operation_10_2.py
+  format_forbidden_set: operation_10_2.py
+  gen_parity: operation_10_2.py
+  format_parity: operation_10_2.py
+  gen_coprime: operation_10_2.py
+  format_coprime: operation_10_2.py
+  gen_digit_checksum_3: operation_10_2.py
+  format_checksum_3: operation_10_2.py
+  gen_primefactor_min: operation_10_2.py
+  format_primefactor_min: operation_10_2.py
+  combine_constraints_text: operation_10_2.py
+  minimal_Y_general: operation_10_2.py
+  verify_unique_general: operation_10_2.py
+  ensure_extras: operation_10_2.py
+
+# 变量定义：随机生成 β、c、R 以及多类可选约束，并生成展示用文本
+variables:
+  beta:
+    # X 的下界 β ∈ [2, 6]
+    formula: 'gen_beta()'
+    # 难度因子（正相关：β 越大，阈值基准越高，候选起点越大）
+    diff_factor: 1
+  c:
+    # 运算 ￠ 的系数 c ∈ {1, 2}
+    formula: 'gen_c()'
+    # 难度因子（正相关：c 越大，阈值越高，搜索跨度增大）
+    diff_factor: 1
+
+  # 精确分数形式的 R
+  R_result:
+    # 生成满足 R > beta + c/beta 的最简分数
+    formula: 'gen_R_beta(beta, c)'
+  R_num:
+    formula: 'R_result["num"]'
+  R_den:
+    formula: 'R_result["den"]'
+  R_display:
+    # 将 R 的分子分母按 a/b 直接展示
+    formula: 'format_R_num_den(R_num, R_den)'
+
+  # 主同余约束：至少两条互素模数组合
+  mod_result:
+    formula: 'gen_mod_constraints()'
+  m_list:
+    formula: 'mod_result["m_list"]'
+  r_list:
+    formula: 'mod_result["r_list"]'
+  M:
+    formula: 'mod_result["M"]'
+  r0:
+    formula: 'mod_result["r0"]'
+  mod_text:
+    # 文本化同余约束
+    formula: 'format_mod_constraints(m_list, r_list)'
+
+  # 可选附加约束的初始生成
+  forb_result:
+    # 生成 0~2 个与主同余兼容的禁止因子
+    formula: 'gen_forbidden_set(M, r0)'
+  D:
+    formula: 'forb_result["D"]'
+  parity:
+    # 以一定概率加入奇偶约束，且与 r0 保持一致
+    formula: 'gen_parity(M, r0)'
+  g:
+    # 以一定概率加入互素约束，筛选兼容的 g（素数）
+    formula: 'gen_coprime(M, r0)'
+  checksum3_result:
+    # 以一定概率加入数字性质约束，数位和对 3 取模等于 r0 对 3 取模
+    formula: 'gen_digit_checksum_3(M, r0)'
+  checksum3_use:
+    formula: 'checksum3_result["use"]'
+  checksum3_s:
+    formula: 'checksum3_result["s3"]'
+  pf_result:
+    # 以一定概率加入质因子结构约束
+    formula: 'gen_primefactor_min()'
+  pf_min:
+    formula: 'pf_result["pf_min"]'
+
+  # 保障至少两类附加约束启用，并进行可行性检验，输出最终使用的约束参数
+  extras_result:
+    formula: 'ensure_extras(M, r0, parity, g, D, checksum3_use, checksum3_s, pf_min, R_num, R_den, beta, c)'
+  parity2:
+    formula: 'extras_result["parity"]'
+  g2:
+    formula: 'extras_result["g"]'
+  D2:
+    formula: 'extras_result["D"]'
+  checksum3_use2:
+    formula: 'extras_result["checksum3_use"]'
+  pf_min2:
+    formula: 'extras_result["pf_min"]'
+
+  # 文本化最终使用的附加约束
+  parity_text2:
+    formula: 'format_parity(parity2)'
+  coprime_text2:
+    formula: 'format_coprime(g2)'
+  forbidden_text2:
+    formula: 'format_forbidden_set(D2)'
+  checksum3_text2:
+    formula: 'format_checksum_3(checksum3_use2, checksum3_s)'
+  pf_text2:
+    formula: 'format_primefactor_min(pf_min2)'
+
+  # 汇总所有约束文本（主同余 + 最终附加约束）
+  constraints_text:
+    formula: 'combine_constraints_text(mod_text, parity_text2, coprime_text2, forbidden_text2, checksum3_text2, pf_text2)'
+
+# 本题为直接计算模式：无需 Z3 求解
+calc_solution: false
+
+# 问题查询：开放题型，答案由自定义函数直接计算；并用 ans_assertion 验证唯一性
+queries:
+  q1:
+    desc: '求满足全部条件的最小整数 Y'
+    # 直接计算答案，使用最终生效的约束参数（精确分数 R）
+    ans_formula: 'minimal_Y_general(R_num, R_den, beta, c, M, r0, D2, parity2, g2, checksum3_use2, checksum3_s, pf_min2)'
+    # 以纯数值字符串形式输出，便于评测
+    ans_text: 'str(_ans)'
+    # 唯一性验证：答案必须等于完整约束下的唯一最小值
+    ans_assertion: 'verify_unique_general(R_num, R_den, beta, c, M, r0, D2, parity2, g2, _ans, checksum3_use2, checksum3_s, pf_min2)'
+
+# 题面描述：运算定义、已知量与约束、答案格式示例与解释
+desc: '能量电网的冗余度度量为 R = (X ￠ X) ￠ Y，其中 ￠ 定义为 a ￠ b 等于 a 加上 {c} 除以 b，且两次运算中的 c 相同。已知 X 为大于 {beta} 的实数，R 为既约分数 {R_display}，Y 为大于 1 的整数，并满足以下全部约束需同时成立：{constraints_text}。你无需求出 X，只需在满足约束的前提下找到使方程成立的最小整数 Y。答案请填写整数，例如 17。{q1}'

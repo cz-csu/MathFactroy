@@ -1,0 +1,58 @@
+# =========================
+# 并联等效负载等值的最小和四元组（直接计算模式，规则数量与类型可变，带可行唯一预检）
+# =========================
+
+# -------------------------
+# 自定义算子（外部Python）
+# -------------------------
+custom_operator:
+  find_min_parallel_quadruple_gen: operation_5_2.py
+  is_unique_min_parallel_quadruple_gen: operation_5_2.py
+  gen_feasible_rule_pack: operation_5_2.py
+
+# -------------------------
+# 变量定义（参数随机化 + 规则预检生成）
+# -------------------------
+variables:
+  # 难度核心参数：搜索上界（越大越难）
+  max_load:
+    type: int
+    domain: "[20, 80]"
+    diff_factor: 1
+
+  # 规则数量：从 2 到 3 条之间随机，确保多步推理
+  rule_count:
+    type: int
+    domain: "[2, 3]"
+
+  # 通过外部算子生成“存在解且唯一”的规则集合与文本（文本已去重）
+  rules_pack:
+    formula: "gen_feasible_rule_pack(max_load, rule_count)"
+
+  # 有效规则列表
+  rules_active:
+    formula: "rules_pack['rules']"
+
+  # 规则文本（与rules_active严格一致，一条规则一个子句；已去重）
+  rules_text:
+    formula: "rules_pack['text']"
+
+# -------------------------
+# 采用直接计算模式（不生成Z3内置变量）
+# -------------------------
+calc_solution: false
+
+# -------------------------
+# 问题与答案（开放题）
+# -------------------------
+queries:
+  q1:
+    desc: '请在 1 到 {max_load} 范围内寻找四个正整数 a b c d 使并联等效值相等 即 a∞b 等于 c∞d 其中 a∞b 表示 a 乘以 b 除以 a 加 b 并将该值约分为最简分数 两个有序对需不同 并采用规范化顺序 每一对内部非降序 且两对整体按字典序排序 额外约束为 {rules_text} 记 gcd 为最大公约数 互质指最大公约数为 1 目标是使 a 加 b 加 c 加 d 的总和最小 请按格式输出答案 答案格式为 (a, b, c, d) 示例 (1, 2, 3, 4)'
+    ans_formula: 'find_min_parallel_quadruple_gen(max_load, rules_active)'
+    ans_text: 'str(tuple(_ans))'
+    ans_assertion: 'is_unique_min_parallel_quadruple_gen(max_load, rules_active)'
+
+# -------------------------
+# 题面整体描述（汇总与收尾）
+# -------------------------
+desc: '并联等效负载定义为 a∞b 等于 a 乘以 b 除以 a 加 b 并将该值约分为最简分数 给定正整数上界 {max_load} 要求在 1 到 {max_load} 的范围内找到四个正整数 a b c d 使 a∞b 等于 c∞d 且两个有序对不同 按规范化顺序比较 即每一对内部非降序 且两对整体按字典序排序 额外约束为 {rules_text} gcd 表示最大公约数 互质表示最大公约数为 1 {q1}'

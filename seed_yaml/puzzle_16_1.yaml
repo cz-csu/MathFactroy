@@ -1,0 +1,177 @@
+# -----------------------------
+# 自定义操作符：随机解、笼、各类提示与约束
+# -----------------------------
+custom_operator:
+  gen_x_latin: puzzle_16_1.py
+  gen_cages: puzzle_16_1.py
+  format_cages: puzzle_16_1.py
+  all_cage_constraints: puzzle_16_1.py
+  choose_diag_mode: puzzle_16_1.py
+  format_diag_text: puzzle_16_1.py
+  pick_row_hints: puzzle_16_1.py
+  pick_col_hints: puzzle_16_1.py
+  format_hints: puzzle_16_1.py
+  rowcol_sum_constraints: puzzle_16_1.py
+  choose_ineq_hints: puzzle_16_1.py
+  format_ineq_text: puzzle_16_1.py
+  ineq_constraints: puzzle_16_1.py
+  ring_sum_hint: puzzle_16_1.py
+  format_ring_text: puzzle_16_1.py
+  ring_constraints: puzzle_16_1.py
+  diag_sum_hint: puzzle_16_1.py
+  format_diag_sum_text: puzzle_16_1.py
+  diag_sum_constraints: puzzle_16_1.py
+  choose_block_parity_hint: puzzle_16_1.py
+  format_block_parity_text: puzzle_16_1.py
+  block_parity_constraints: puzzle_16_1.py
+
+# -----------------------------
+# 变量定义：规模、索引、随机解、笼、对角模式与多类提示文本
+# -----------------------------
+variables:
+  n:
+    type: int
+    domain: "[4, 5]"
+    diff_factor: 1
+  idx:
+    formula: "list(range(1, n + 1))"
+  rows:
+    formula: "list(map(str, idx))"
+  cols:
+    formula: "list(map(str, idx))"
+  solution_grid:
+    formula: "gen_x_latin(n)"
+  ops_pool:
+    formula: "['add', 'mul', 'sub', 'div', 'eq']"
+  cages:
+    formula: "gen_cages(solution_grid, ops_pool, n)"
+  num_cages:
+    formula: "len(cages)"
+  cage_text:
+    formula: "format_cages(cages)"
+  # 随机对角约束模式：0无 1主 2副 3双
+  diag_mode:
+    formula: "choose_diag_mode(n)"
+  require_main_diag:
+    formula: "diag_mode in [1, 3]"
+  require_anti_diag:
+    formula: "diag_mode in [2, 3]"
+  diag_text:
+    formula: "format_diag_text(diag_mode, n)"
+  # 行列加和提示
+  row_hints:
+    formula: "pick_row_hints(solution_grid, n, diag_mode)"
+  col_hints:
+    formula: "pick_col_hints(solution_grid, n, diag_mode)"
+  hints_text:
+    formula: "format_hints(row_hints, col_hints)"
+  # 不等式比较提示
+  ineq_hints:
+    formula: "choose_ineq_hints(solution_grid, n)"
+  ineq_text:
+    formula: "format_ineq_text(ineq_hints)"
+  # 环形加和提示
+  ring_hint:
+    formula: "ring_sum_hint(solution_grid, n)"
+  ring_text:
+    formula: "format_ring_text(ring_hint)"
+  # 对角线加和提示
+  diag_sum_hint:
+    formula: "diag_sum_hint(solution_grid, n, diag_mode)"
+  diag_sum_text:
+    formula: "format_diag_sum_text(diag_sum_hint, n)"
+  # 2×2 奇偶提示
+  block_parity_hint:
+    formula: "choose_block_parity_hint(solution_grid, n)"
+  block_parity_text:
+    formula: "format_block_parity_text(block_parity_hint)"
+  # 随机提问坐标
+  ask_r:
+    formula: "random.randint(1, n)"
+  ask_c:
+    formula: "random.randint(1, n)"
+
+# -----------------------------
+# 符号定义：棋盘格子
+# -----------------------------
+symbols:
+  cells:
+    source:
+    - rows
+    - cols
+    type: int
+    desc: "{_rows}行{_cols}列的格子"
+
+# -----------------------------
+# 条件约束：域、行列Distinct、可选对角线、笼运算、行列加和、不等式、环加和、对角加和、2×2奇偶
+# -----------------------------
+conditions:
+  # 域约束：所有格子取值在1..n之间
+  cell_domain:
+    formula: And([And(cells[(rows[i - 1], cols[j - 1])] >= 1, cells[(rows[i - 1], cols[j - 1])] <= n) for i in idx for j in idx])
+    desc: '所有格子取值均为1到{n}'
+
+  # 行列Latin约束：每一行每一列均互不相同
+  latin_rows_cols:
+    formula: And([Distinct([cells[(rows[i - 1], cols[j - 1])] for j in idx]) for i in idx] + [Distinct([cells[(rows[i - 1], cols[j - 1])] for i in idx]) for j in idx])
+    desc: '每一行与每一列均为1到{n}的排列'
+
+  # 可选主对角线约束
+  diag_main_opt:
+    formula: Implies(require_main_diag, Distinct([cells[(rows[i - 1], cols[i - 1])] for i in idx]))
+    desc: '若启用主对角线约束 主对角线包含1到{n}恰好一次'
+
+  # 可选副对角线约束
+  diag_anti_opt:
+    formula: Implies(require_anti_diag, Distinct([cells[(rows[i - 1], cols[n - i])] for i in idx]))
+    desc: '若启用副对角线约束 副对角线包含1到{n}恰好一次'
+
+  # 所有笼约束统一装配
+  cages_all:
+    formula: all_cage_constraints(cages, cells, rows, cols)
+    desc: '所有区域的目标值与运算均需满足'
+
+  # 行列加和提示约束
+  rowcol_hints_all:
+    formula: rowcol_sum_constraints(row_hints, col_hints, cells, rows, cols)
+    desc: '给出的行列加和提示也必须满足'
+
+  # 不等式比较提示约束
+  ineq_all:
+    formula: ineq_constraints(ineq_hints, cells, rows, cols)
+    desc: '比较提示给出的大小关系必须满足'
+
+  # 环形加和提示约束
+  ring_sum_all:
+    formula: ring_constraints(ring_hint, cells, rows, cols)
+    desc: '外环或内环的加和提示必须满足'
+
+  # 对角线加和提示约束
+  diag_sum_all:
+    formula: diag_sum_constraints(diag_sum_hint, cells, rows, cols)
+    desc: '若给出对角线加和提示 则必须满足该加和'
+
+  # 2×2 区域奇偶提示约束
+  block_parity_all:
+    formula: block_parity_constraints(block_parity_hint, cells, rows, cols)
+    desc: '给出的2×2区域奇偶性提示必须满足'
+
+# -----------------------------
+# 计算解模式
+# -----------------------------
+calc_solution: true
+
+# -----------------------------
+# 查询：问随机位置的数值
+# -----------------------------
+queries:
+  q1:
+    desc: '请按纯数字作答 第{ask_r}行第{ask_c}列的数字是多少 例如3'
+    ans_formula: 'get_value(_solutions[0], cells[(rows[ask_r - 1], cols[ask_c - 1])])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# 整体描述
+# -----------------------------
+desc: '极地观测站Calcudoku进阶变体 棋盘规模为{n}×{n} 在满足以下所有规则的前提下为每个格子填入1到{n}中的一个数字 规则一 每行与每一列均为1到{n}的排列 规则二 {diag_text} 规则三 各区域的目标值与运算如下 运算包括等于 加和 乘积 差值的绝对值 商 差值的绝对值与商仅用于两格区域\n{cage_text}\n附加线索 一 部分行列的加和提示如下 若无条目表示无此类提示\n{hints_text}\n附加线索 二 比较提示如下 形式为某格数字大于另一格数字\n{ineq_text}\n附加线索 三 环形加和提示如下 外环为棋盘边框所有格 若为内环则指去掉边框后剩余方阵的边框格\n{ring_text}\n附加线索 四 对角线加和提示如下 若未给出则表示不提供此类提示\n{diag_sum_text}\n附加线索 五 某个2×2区域的四格加和奇偶性提示如下\n{block_parity_text}\n答案格式 请输出单个阿拉伯数字作为答案 示例3\n{q1}'

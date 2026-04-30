@@ -1,0 +1,129 @@
+# --- 自定义操作符：外部Python函数映射 ---
+custom_operator:
+  op: operation_2_0.py
+  nested_op_seq: operation_2_0.py
+  nested_op_seq_variant: operation_2_0.py
+  solve_x_target: operation_2_0.py
+  solve_xy_from_constraints: operation_2_0.py
+  gen_seq: operation_2_0.py
+  gen_op_coeffs: operation_2_0.py
+  gen_q2_case: operation_2_0.py
+  gen_xy_case: operation_2_0.py
+  choose_assoc: operation_2_0.py
+  choose_rule_q1: operation_2_0.py
+  rule_desc: operation_2_0.py
+  assoc_desc: operation_2_0.py
+  fmt_op_chain: operation_2_0.py
+  fmt_op_chain_assoc: operation_2_0.py
+  rule3_desc: operation_2_0.py
+  validate_instance: operation_2_0.py
+
+# --- 变量：全面参数化与随机化（稳定生成并保持多样性） ---
+variables:
+  # 系数 (p, q)，保证 p+q 为偶数，且范围为 [1,4]
+  coeffs:
+    formula: gen_op_coeffs()
+  p:
+    formula: coeffs[0]
+    diff_factor: 1
+  q:
+    formula: coeffs[1]
+
+  # 第一问：序列长度、取值范围与序列本身（至少3项，多步推演）
+  seq_len:
+    type: int
+    domain: '[3, 4]'
+    diff_factor: 1
+  val_low:
+    type: int
+    domain: '[1, 5]'
+  val_high:
+    type: int
+    domain: '[6, 12]'
+    diff_factor: 1
+  seq1:
+    formula: gen_seq(seq_len, val_low, val_high)
+
+  # 结合方向与规则族选择
+  rule1_type:
+    formula: choose_rule_q1()
+  assoc1:
+    formula: choose_assoc()
+  # 括号版链式表达式，明确结合次序（避免歧义）
+  seq1_chain_text:
+    formula: fmt_op_chain_assoc(seq1, assoc1)
+
+  # 第一问：规则文本
+  rule1_text:
+    formula: rule_desc(rule1_type, p, q)
+  assoc1_text:
+    formula: assoc_desc(assoc1)
+
+  # 第二问：在 mul_add 规则族下生成 a0, c 与目标值 target2（稳定生成）
+  q2_case:
+    formula: gen_q2_case(p, q)
+  a0:
+    formula: q2_case[0]
+  c:
+    formula: q2_case[1]
+  target2:
+    formula: q2_case[2]
+    diff_factor: 1
+  q2_rule_text:
+    formula: rule_desc('mul_add', p, q)
+  # 为避免歧义，显式给出 α 数值（且 α 为整数，因为 p+q 为偶数）
+  alpha:
+    formula: ((p + q) * c) // 2
+
+  # 第三问：选择 r 为 p 或 q，并生成两条等式参数
+  xy_case:
+    formula: gen_xy_case(p, q)
+  r3:
+    formula: xy_case[0]
+  a1:
+    formula: xy_case[1]
+  b1:
+    formula: xy_case[2]
+  v1:
+    formula: xy_case[3]
+  a2:
+    formula: xy_case[4]
+  b2:
+    formula: xy_case[5]
+  v2:
+    formula: xy_case[6]
+  rule3_text:
+    formula: rule3_desc(r3)
+
+  # 唯一性与安全性统一校验（仅内部使用，不在题面暴露）
+  instance_ok:
+    formula: validate_instance(p, q, seq1, rule1_type, assoc1, a0, c, target2, r3, a1, b1, v1, a2, b2, v2)
+
+# --- 直接计算模式：不使用Z3 ---
+calc_solution: false
+
+# --- 题目与答案（逻辑一致、格式明确） ---
+queries:
+  # 问题一：不同规则族与结合方向下的嵌套计算（括号明确结合次序）
+  q1:
+    desc: '根据规则 {rule1_text}，{assoc1_text}对 {seq1_chain_text} 求值。答案格式为[[整数]]，例如 [[12345]]，不得包含空格'
+    ans_formula: nested_op_seq_variant(seq1, p, q, rule1_type, assoc1)
+    ans_text: "[[_ans]]"
+    ans_assertion: 'instance_ok'
+
+  # 问题二：在 mul_add 规则下求 X 的实数解（根式或常数）
+  q2:
+    desc: '在规则 {q2_rule_text} 下，令 {a0} ○ (X ○ {c}) = {target2}，其中 α = {alpha}（α 为整数）。求 X 的实数解。答案格式为[[字符串]]，若有两个解请按-{alpha}+sqrt(k)在前-{alpha}-sqrt(k)在后并以or连接且无空格；若只有一个解请直接写作-{alpha}。示例 [[-6+sqrt(13)or-6-sqrt(13)]]'
+    ans_formula: solve_x_target(p, q, a0, c, target2)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'instance_ok'
+
+  # 问题三：在规则 A ○ B = (A + rB) × (xA + yB) 下，解整数 x 与 y
+  q3:
+    desc: '在规则 {rule3_text} 下，给定 {a1} ○ {b1} = {v1} 与 {a2} ○ {b2} = {v2}，求整数 x 与 y。答案格式为[[x,y]]，用逗号分隔且无空格，示例 [[2,3]]'
+    ans_formula: solve_xy_from_constraints(r3, a1, b1, v1, a2, b2, v2)
+    ans_text: '[[_ans[0],_ans[1]]]'
+    ans_assertion: 'instance_ok'
+
+# --- 描述：整题说明与三问合并呈现 ---
+desc: '本题包含三个互相独立的小问，每问会明确说明其自定义运算规则与数据。所有需要用到的规则均在各自的问题文本中给出，请按提示计算并按指定格式作答。\n{q1}\n{q2}\n{q3}'

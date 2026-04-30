@@ -1,0 +1,119 @@
+# =========================
+# Custom operators: 所有在yaml中调用的函数都在 operation_4_3.py 中定义
+# =========================
+custom_operator:
+  prog_average: operation_4_3.py
+  solve_ap_average_eq: operation_4_3.py
+  even_average: operation_4_3.py
+  solve_even_average_eq: operation_4_3.py
+  union_ap_list_between: operation_4_3.py
+  union_average: operation_4_3.py
+  solve_union_average_eq: operation_4_3.py
+  kth_xor_member_at_or_after: operation_4_3.py
+  pick_b_with_union: operation_4_3.py
+  union_counts_via_target: operation_4_3.py
+  is_unique_union_solution: operation_4_3.py
+
+# =========================
+# Variables: 随机生成题面参数与隐藏锚点
+# =========================
+variables:
+  # 区间起点
+  a:
+    type: int
+    domain: "[4, 80]"
+    diff_factor: 1
+
+  # 规则一参数 d1, r1
+  d1_choice:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+  r1_choice:
+    formula: "randint(0, d1_choice - 1)"
+
+  # 规则二参数 d2, r2
+  d2_choice:
+    type: int
+    domain: "[2, 7]"
+    diff_factor: 1
+  r2_choice:
+    formula: "randint(0, d2_choice - 1)"
+
+  # 生成唯一解的隐藏锚点：从 a 开始的第 k 个 XOR 成员
+  k_steps:
+    type: int
+    domain: "[1, 18]"
+    diff_factor: 1
+  x_star:
+    formula: "kth_xor_member_at_or_after(a, k_steps, d1_choice, r1_choice, d2_choice, r2_choice)"
+
+  # 反推目标平均值
+  target:
+    formula: "union_average(a, x_star, d1_choice, r1_choice, d2_choice, r2_choice)"
+
+  # 题面可见的 X 范围
+  x_low:
+    formula: "a"
+  x_high_extra:
+    type: int
+    domain: "[0, 8]"
+  x_high:
+    formula: "x_star + x_high_extra"
+
+  # 小问一的 b，确保 [a, b] 的并集非空
+  b:
+    formula: "pick_b_with_union(a, d1_choice, r1_choice, d2_choice, r2_choice)"
+
+  # 文本提示
+  rule_text:
+    formula: "('规则一 所有满足 n 模 ' + str(d1_choice) + ' 等于 ' + str(r1_choice) + ' 的整数 规则二 所有满足 n 模 ' + str(d2_choice) + ' 等于 ' + str(r2_choice) + ' 的整数')"
+
+  # 难度指标
+  diff_d1:
+    formula: "d1_choice"
+    diff_factor: 1
+  diff_d2:
+    formula: "d2_choice"
+    diff_factor: 1
+  diff_k:
+    formula: "k_steps"
+    diff_factor: 1
+  diff_span:
+    formula: "x_high - a"
+    diff_factor: 1
+
+# =========================
+# 直接计算模式：不使用SMT
+# =========================
+calc_solution: false
+
+# =========================
+# Queries: 三个小问，逐层加深推理
+# =========================
+queries:
+  # 小问一：计算并集平均 a#b
+  q1:
+    desc: '1 计算 a#b 其中 a#b 定义为闭区间 a 到 b 内满足至少一条规则的整数的平均值 两条规则如下 规则一 n 模 d1 等于 r1 规则二 n 模 d2 等于 r2 若区间内没有符合条件的数则平均值未定义 本题保证所给区间可计算 现在给出 a 等于 {a} b 等于 {b} d1 等于 {d1_choice} r1 等于 {r1_choice} d2 等于 {d2_choice} r2 等于 {r2_choice} 请计算 {a}#{b} 将答案写为双方括号包裹的单个数值 例如 [[6]] 若为非整数请用小数表示'
+    ans_formula: 'union_average(a, b, d1_choice, r1_choice, d2_choice, r2_choice)'
+    ans_text: 'str([[_ans]])'
+    ans_assertion: 'True'
+
+  # 小问二：反求唯一的 X 满足并集平均等于 target 且 X 为 XOR 成员
+  q2:
+    desc: '2 设 {a}#X 等于 {target} 其中 # 与规则定义同上 并附加如下限制 一 X 至少满足一条规则 二 X 恰好满足其中一条规则 三 {x_low} ≤ X ≤ {x_high} 求 X 若存在多个答案请用 or 连接 并用双方括号包裹 例如 [[8or10]] 本题数据保证存在且唯一'
+    ans_formula: 'solve_union_average_eq(a, target, x_low, x_high, d1_choice, r1_choice, d2_choice, r2_choice, 1)'
+    ans_assertion: 'len(_ans) == 1'
+    ans_text: 'str([[ _ans[0] ]])'
+
+  # 小问三：在唯一 X 下输出计数向量
+  q3:
+    desc: '3 令 X 为你在上一问求得的唯一解 在区间 a 到 X 中 记仅满足规则一的个数为 A 仅满足规则二的个数为 B 同时满足两条规则的个数为 C 并集的总个数为 D 请按 [[[A, B, C, D]]] 的固定格式作答 示例 [[[3, 2, 1, 6]]] 其中 a 等于 {a} X 的取值范围与规则同上'
+    ans_formula: 'union_counts_via_target(a, target, x_low, x_high, d1_choice, r1_choice, d2_choice, r2_choice, 1)'
+    ans_text: 'str([[_ans]])'
+    ans_assertion: 'is_unique_union_solution(a, target, x_low, x_high, d1_choice, r1_choice, d2_choice, r2_choice, 1) and len(_ans) == 4'
+
+# =========================
+# Description: 题干文本，包含规则解释与答案格式说明
+# =========================
+desc: '定义新运算 a#b 为闭区间 a 到 b 内满足至少一条下述规则的整数的平均值 规则一 n 模 d1 等于 r1 规则二 n 模 d2 等于 r2 若区间内没有符合条件的数则平均值未定义 本题保证所给区间均可计算 并在反求问题中加入以下限制 一 X 至少满足一条规则 二 X 恰好满足其中一条规则 三 X 位于给定范围内 请严格按照答案格式作答 单个数值用双方括号包裹 例如 [[6]] 多个用 or 连接 例如 [[8or10]] 向量按 [[[a, b, c, d]]] 的格式作答 为帮助理解 具体到本题的两条规则为 {rule_text} 现在完成以下小问\n{q1}\n{q2}\n{q3}'

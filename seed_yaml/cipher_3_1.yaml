@@ -1,0 +1,119 @@
+# =========================
+# 自定义操作符：多把可变规则维吉尼亚加密与随机生成（含唯一性验证与校验）
+# =========================
+custom_operator:
+  vigenere_encrypt: cipher_3_1.py
+  build_keystream: cipher_3_1.py
+  build_mask_stream: cipher_3_1.py
+  gen_plaintext: cipher_3_1.py
+  gen_keys: cipher_3_1.py
+  choose_strategy_name: cipher_3_1.py
+  choose_repeat_r: cipher_3_1.py
+  choose_op_mode: cipher_3_1.py
+  choose_transform: cipher_3_1.py
+  choose_post_shift: cipher_3_1.py
+  choose_mask_mode: cipher_3_1.py
+  describe_strategy: cipher_3_1.py
+  describe_op: cipher_3_1.py
+  describe_transform: cipher_3_1.py
+  describe_mask: cipher_3_1.py
+  checksum26: cipher_3_1.py
+  unique_ok: cipher_3_1.py
+  join_with: cipher_3_1.py
+  wrap_square: cipher_3_1.py
+  wrap_angles: cipher_3_1.py
+
+# =========================
+# 变量定义：随机明文、多密钥与复合规则
+# =========================
+variables:
+  # 明文长度
+  plaintext_len:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  # 密钥个数
+  key_count:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+  # 单个密钥长度范围
+  min_key_len:
+    type: int
+    domain: "[3, 6]"
+  max_key_len:
+    type: int
+    domain: "[min_key_len + 1, min_key_len + 4]"
+
+  # 随机生成明文与密钥列表（仅A至Z）
+  plaintext:
+    formula: gen_plaintext(plaintext_len)
+  keys:
+    formula: gen_keys(key_count, min_key_len, max_key_len)
+
+  # 规则选择：密钥变换、构造策略、重复次数、运算模式、后移偏移、掩膜模式
+  key_transform:
+    formula: choose_transform()
+  keystream_strategy:
+    formula: choose_strategy_name(key_count)
+  repeat_r:
+    formula: choose_repeat_r()
+  op_mode:
+    formula: choose_op_mode()
+  post_shift:
+    formula: choose_post_shift()
+  mask_mode:
+    formula: choose_mask_mode()
+
+  # 构造等长基础密钥流与掩膜流（备用）
+  keystream_full:
+    formula: build_keystream(keys, plaintext_len, keystream_strategy, repeat_r, key_transform)
+  mask_stream_full:
+    formula: build_mask_stream(keys, plaintext_len, keystream_strategy, repeat_r, key_transform)
+
+  # 规则中文描述
+  keys_desc:
+    formula: join_with(keys, '、')
+  transform_desc_text:
+    formula: describe_transform(key_transform)
+  ks_desc_text:
+    formula: describe_strategy(keystream_strategy, repeat_r)
+  op_desc_text:
+    formula: describe_op(op_mode, post_shift)
+  mask_desc_text:
+    formula: describe_mask(mask_mode)
+
+  # 难度参考量（直接使用随机变量）
+  key_num:
+    formula: key_count
+    diff_factor: 1
+
+# =========================
+# 计算模式：直接计算，不使用Z3
+# =========================
+calc_solution: false
+
+# =========================
+# 查询：开放题，分别返回密文、基础密钥流与校验值
+# =========================
+queries:
+  q1:
+    desc: '请输出最终加密后的密文 答案格式为双方括号包裹的连续大写字母 例如[[ABC]]'
+    ans_formula: wrap_square(vigenere_encrypt(plaintext, keys, keystream_strategy, op_mode, post_shift, repeat_r, key_transform, mask_mode))
+    ans_text: 'str(_ans)'
+    ans_assertion: 'unique_ok(plaintext, keys, keystream_strategy, op_mode, post_shift, repeat_r, key_transform, mask_mode)'
+  q2:
+    desc: '请输出用于加密的与明文等长的基础密钥流 答案格式为双尖括号包裹的连续大写字母 例如<<XYZ>>'
+    ans_formula: wrap_angles(build_keystream(keys, plaintext_len, keystream_strategy, repeat_r, key_transform))
+    ans_text: 'str(_ans)'
+    ans_assertion: 'unique_ok(plaintext, keys, keystream_strategy, op_mode, post_shift, repeat_r, key_transform, mask_mode)'
+  q3:
+    desc: '定义校验值为密文各字母位置值之和的模二十六其中A等于零至Z等于二十五 请输出该校验值 答案格式为双方括号包裹整数 例如[[17]]'
+    ans_formula: wrap_square(checksum26(vigenere_encrypt(plaintext, keys, keystream_strategy, op_mode, post_shift, repeat_r, key_transform, mask_mode)))
+    ans_text: 'str(_ans)'
+    ans_assertion: 'unique_ok(plaintext, keys, keystream_strategy, op_mode, post_shift, repeat_r, key_transform, mask_mode)'
+
+# =========================
+# 整体描述：题面规则与答案格式说明（位置编号从1开始，显式换行）
+# =========================
+desc: '给定明文 {plaintext} 与多把密钥 {keys_desc} 本题仅使用A至Z参与加密 不保留空格和标点 所有字母位置以A等于零至Z等于二十五记。\n先按密钥变换规则 {transform_desc_text} 然后按如下方式构造与明文等长的基础密钥流 {ks_desc_text} 随后对位进行字母运算 采用如下运算规则 {op_desc_text} 所有运算均在模二十六下进行 位置编号从1开始理解偶数位与奇数位。\n在此基础上再引入掩膜流 掩膜构造与应用说明如下 {mask_desc_text} 整体流程为先按基础运算得到中间结果 再按掩膜规则在对应位置作用 最终结果即为密文。\n为便于评估答案 正确答案需满足以下格式要求：\n一 密文以双方括号包裹 且为连续大写字母 例如[[ABC]]\n二 基础密钥流以双尖括号包裹 且为连续大写字母 例如<<XYZ>>\n三 校验值为双方括号包裹的整数 例如[[17]]\n请注意需严格按照示例格式输出 不要添加多余字符。\n{q1}\n{q2}\n{q3}'

@@ -1,0 +1,127 @@
+# ================================================================
+# 自定义操作符：外部 Python 文件函数
+# ================================================================
+custom_operator:
+  compute_fg_expr: operation_22_1.py
+  build_f_text: operation_22_1.py
+  build_g_text: operation_22_1.py
+  build_op_text: operation_22_1.py
+  build_example_text: operation_22_1.py
+  validate_format: operation_22_1.py
+  ensure_uniqueness: operation_22_1.py
+  f_expr_str: operation_22_1.py
+  g_expr_str: operation_22_1.py
+  op_rule_template: operation_22_1.py
+
+# ================================================================
+# 变量：高度参数化 随机模板与系数 与运算规则
+# 至少一个变量包含 diff_factor 以便评估难度
+# ================================================================
+variables:
+  # 模板索引
+  f_form:
+    type: int
+    domain: '[1, 5]'
+    diff_factor: 1
+  g_form:
+    type: int
+    domain: '[1, 5]'
+    diff_factor: 1
+
+  # f 的系数
+  a:
+    type: int
+    domain: '[1, 4]'
+    diff_factor: 1
+  b:
+    type: int
+    domain: '[1, 4]'
+    diff_factor: 1
+  c:
+    type: int
+    domain: '[1, 4]'
+    diff_factor: 1
+  p:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  r:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+
+  # g 的系数
+  d:
+    type: int
+    domain: '[1, 4]'
+    diff_factor: 1
+  e:
+    type: int
+    domain: '[1, 4]'
+    diff_factor: 1
+  q:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  s:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  t:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+
+  # 运算规则模式 与 系数
+  op_mode:
+    type: int
+    domain: '[1, 7]'
+    diff_factor: 1
+  alpha:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  beta:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  gamma:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+
+  # 文本描述（口语化）与标准表达式与规则模板
+  f_text:
+    formula: 'build_f_text(f_form, a, b, c, p, r)'
+  g_text:
+    formula: 'build_g_text(g_form, d, e, q, s, t)'
+  f_expr:
+    formula: 'f_expr_str(f_form, a, b, c, p, r)'
+  g_expr:
+    formula: 'g_expr_str(g_form, d, e, q, s, t)'
+  op_text:
+    formula: 'build_op_text(op_mode, alpha, beta, gamma)'
+  rule_template:
+    formula: 'op_rule_template(op_mode, alpha, beta, gamma)'
+  example_text:
+    formula: 'build_example_text()'
+
+# ================================================================
+# 直接计算模式：无需Z3求解
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# 问题与答案：调用自定义函数生成解析表达式
+# ================================================================
+queries:
+  q1:
+    desc: '根据题面给出的 f 与 g 以及运算规则 求出 f■g 的解析表达式 并以不含空格的标准数学表达式字符串输出 示例见题干'
+    ans_formula: 'compute_fg_expr(op_mode, f_form, g_form, a, b, c, p, r, d, e, q, s, t, alpha, beta, gamma)'
+    ans_text: _ans
+    ans_assertion: 'ensure_uniqueness(op_mode, f_form, g_form, a, b, c, p, r, d, e, q, s, t, alpha, beta, gamma, _ans)'
+
+# ================================================================
+# 题面描述：函数定义 规则说明 答案格式说明与示例
+# ================================================================
+desc: '在二维连续介质中定义两个标量场函数 f 与 g 其具体口语化描述分别为 {f_text} 与 {g_text} 为避免歧义 其标准表达式分别为 f x y 等于 {f_expr} 与 g x y 等于 {g_expr} {op_text} 对应的模板表达式为 {rule_template} 请根据这些定义求出 f■g 的解析表达式 答案格式要求为不含空格的标准数学表达式字符串 仅由 x y 数字 四则运算 幂运算 与函数 ln exp sin cos 构成 幂用两个星号表示 例如 {example_text} 请严格遵循该格式输出最终表达式 然后回答 {q1}'

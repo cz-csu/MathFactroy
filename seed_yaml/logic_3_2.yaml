@@ -1,0 +1,104 @@
+# ------------------------------------------------------------------------------
+# 逻辑题：课程排课、命题公式的主析取范式与性质判断（高泛化造题框架，唯一性验证版）
+# ------------------------------------------------------------------------------
+# 自定义操作符：全部在 logic_3_2.py 中定义
+custom_operator:
+  gen_course_names: logic_3_2.py
+  gen_var_tokens: logic_3_2.py
+  gen_clauses: logic_3_2.py
+  formula_to_string: logic_3_2.py
+  render_rule_texts: logic_3_2.py
+  compute_pdnf_mi: logic_3_2.py
+  analyze_props: logic_3_2.py
+  compute_smallest_model_str: logic_3_2.py
+  compute_solutions_count: logic_3_2.py
+
+# ------------------------------------------------------------------------------
+# 变量定义：完全参数化与随机化（确保至少 200+ 变体）
+variables:
+  # 难度因子：变体级别，影响子句数量与结构复杂度（越大越难）
+  variant_level:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  # 命题变量数量（与课程数量一致）
+  var_num:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  # 课程数量直接指向命题变量数量
+  course_num:
+    formula: var_num
+  # 命题变量记号列表，例如 ['x','y','z'] 或 ['x','y','z','w']
+  var_tokens:
+    formula: gen_var_tokens(var_num)
+  # 课程名称列表，风格随机但与变量数量一致，顺序对应 var_tokens
+  courses:
+    formula: gen_course_names(course_num)
+  # 规则子句列表，结构多样并避免显见线索，集成唯一性验证
+  clauses:
+    formula: gen_clauses(var_tokens, variant_level)
+  # 公式字符串表示：形如 (x→(¬y∨z))∧(¬z→y)∧...
+  formula_text:
+    formula: formula_to_string(var_tokens, clauses)
+  # 变量顺序文本与课程顺序文本
+  var_order_text:
+    formula: "', '.join(var_tokens)"
+  names_order:
+    formula: "', '.join(courses)"
+  # 中文规则渲染，包含变量与课程对应说明及逐条规则
+  rule_text:
+    formula: render_rule_texts(var_tokens, courses, clauses)
+
+# ------------------------------------------------------------------------------
+# 符号定义（题面展示所需，非求解）
+symbols:
+  course_s:
+    source:
+    - courses
+    type: bool
+    desc: "{_courses} 开课为真"
+
+# ------------------------------------------------------------------------------
+# 条件（仅题面说明用，不参与求解）
+conditions:
+  # 规则总览（文本承载）
+  rule_overview:
+    formula: 'True'
+    desc: '{rule_text}'
+
+# ------------------------------------------------------------------------------
+# 直接计算模式（不生成 Z3 内置变量）
+calc_solution: false
+
+# ------------------------------------------------------------------------------
+# 问题与答案：明确答案格式并给出一致示例
+queries:
+  # 主析取范式与 Σm 记法
+  q1:
+    desc: '一 将上述公式化为主析取范式并写成 mi 记法 答案格式为双方括号 示例 [[¬x∧¬y∧¬z; Σm(0)]]'
+    ans_formula: 'compute_pdnf_mi()'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 性质多选：矛盾式/基本/全偶/全奇
+  q2:
+    desc: '二 该公式是否为矛盾式 是否基本 全偶 全奇 为多选题 答案格式为双方括号 约定 A 为矛盾式 B 为基本 C 为全偶 D 为全奇 示例 [[C]]'
+    ans_formula: 'analyze_props()'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 最小满足赋值（按 Σm 索引最小）固定字符串格式
+  q3:
+    desc: '三 给出满足赋值中按 Σm 索引最小的一个 按变量顺序给出每个变量的真值 答案格式为双方括号 示例 [[x:True,y:False,z:True]]'
+    ans_formula: 'compute_smallest_model_str()'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 满足赋值数量
+  q4:
+    desc: '四 该公式共有多少组满足赋值 答案格式为双方括号 示例 [[5]]'
+    ans_formula: 'compute_solutions_count()'
+    ans_text: _ans
+    ans_assertion: 'True'
+
+# ------------------------------------------------------------------------------
+# 题面描述：不包含生成逻辑，只呈现环境与规则与问题（含答案格式说明与示例）
+desc: '共有 {course_num} 门课 顺序为 {names_order} 命题变量按顺序为 {var_order_text} {rule_overview} 上述若 p 则 q 表示 p 为真则 q 必须为真 否则不作要求 公式的主析取范式指将所有满足赋值的最小项做析取 mi 记法用 Σm 表示满足的序号 现给出公式的符号表达为 {formula_text} 请回答如下问题 {q1}\n{q2}\n{q3}\n{q4} 注 各小问答案必须用双方括号包裹 且与示例格式一致 例如 [[¬x∧¬y∧¬z; Σm(0)]] [[C]] [[x:True,y:False,z:True]] [[5]]'

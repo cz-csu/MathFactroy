@@ -1,0 +1,78 @@
+# =========================
+# 自定义算子：全部在 cipher_10_0.py 中定义
+# =========================
+custom_operator:
+  cipher_encrypt: cipher_10_0.py
+  cipher_decrypt: cipher_10_0.py
+  gen_random_text: cipher_10_0.py
+  build_rule_cfg: cipher_10_0.py
+  get_rule_text: cipher_10_0.py
+  choice_direction: cipher_10_0.py
+  count_extra_shift: cipher_10_0.py
+  get_post_map_tag: cipher_10_0.py
+
+# =========================
+# 变量定义：高参数化随机生成与规则组合
+# =========================
+variables:
+  # 明文长度，影响难度：越长推演步骤越多
+  text_len:
+    type: int
+    domain: "[10, 22]"
+    diff_factor: 1
+  # 起始转盘索引（0 到 24）
+  start_idx:
+    type: int
+    domain: "[0, 24]"
+    diff_factor: 1
+  # 规则配置字典：内部随机挑选方向模式 额外偏移触发器 转盘推进方式 与全局后置映射
+  rule_cfg:
+    formula: 'build_rule_cfg(start_idx)'
+  # 可读的规则文本，渲染到题面，包含全部转盘字母序列
+  rule_text:
+    formula: 'get_rule_text(rule_cfg)'
+  # 第一组：加密用的随机明文与对应密文
+  plaintext_e:
+    formula: 'gen_random_text(text_len)'
+  ciphertext_e:
+    formula: 'cipher_encrypt(plaintext_e, rule_cfg)'
+  # 第二组：解密用的随机明文与对应密文
+  plaintext_d:
+    formula: 'gen_random_text(text_len)'
+  ciphertext_d:
+    formula: 'cipher_encrypt(plaintext_d, rule_cfg)'
+
+# =========================
+# 本题为纯计算题 无需Z3求解
+# =========================
+calc_solution: false
+
+# =========================
+# 提问：四小问 输出固定格式答案 并带一致性断言
+# =========================
+queries:
+  q1:
+    desc: '根据题面规则对给定明文进行加密 并将结果按双方括号格式输出 所有字母均为大写'
+    ans_formula: 'cipher_encrypt(plaintext_e, rule_cfg)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'cipher_decrypt(_ans, rule_cfg) == plaintext_e'
+  q2:
+    desc: '根据题面规则对给定密文进行解密 并将结果按双方括号格式输出 所有字母均为大写'
+    ans_formula: 'cipher_decrypt(ciphertext_d, rule_cfg)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'cipher_encrypt(_ans, rule_cfg) == ciphertext_d'
+  q3:
+    desc: '统计在明文一加密过程中由触发器带来的额外位移总和 按整数输出'
+    ans_formula: 'count_extra_shift(plaintext_e, rule_cfg)'
+    ans_text: _ans
+    ans_assertion: 'count_extra_shift(plaintext_e, rule_cfg) == _ans'
+  q4:
+    desc: '指出本题使用的全局后置映射标识 并用双方括号格式输出 标识为 identity mirror 或 rot_k 其中 k 为正整数'
+    ans_formula: 'get_post_map_tag(rule_cfg)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'get_post_map_tag(rule_cfg) == _ans'
+
+# =========================
+# 描述：完整题面 包含规则解释 转盘字母序列 与格式示例
+# =========================
+desc: '本题使用二十五个转盘的逐盘轮换与全局后置映射的复合规则进行加密与解密 所有明文与密文均由大写英文字母组成 不含空格 {rule_text} 为了避免歧义 本题在题干中提供两组示例数据 明文一为 {plaintext_e} 请给出其加密结果 密文一为 {ciphertext_d} 请给出其解密结果 另外请统计明文一在加密过程中由触发器带来的额外位移总和 并指出所用的全局后置映射标识 答案格式说明 第一问与第二问的答案均需用双方括号包裹 示例 [[ABCD]] 第三问为整数 直接输出示例 7 第四问为双方括号包裹的标识 例如 [[mirror]] 或 [[rot_2]]\n{queries}'

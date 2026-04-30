@@ -1,0 +1,129 @@
+# =================================================================
+# 选择逻辑题：环状相邻二条规则（不同时入选 与 至少一人入选）+ 两个锚定窗口计数
+# 目标：增强推理深度，保持唯一解与高多样性
+# =================================================================
+
+# 自定义算子：用于打乱顺序
+custom_operator:
+  shuffle_list: logic_20_2.py
+  pick_family: logic_20_2.py
+
+# =================================================================
+# 变量：人员数量、姓名列表、环顺序、两个锚定窗口起点与渲染文本
+# =================================================================
+variables:
+  p_num:
+    # 偶数人数：6 到 16（含）
+    formula: '2 * randint(3, 8)'
+    diff_factor: 1
+  select_num:
+    # 用于题面示例参考（值为 p_num // 2），不直接参与约束
+    type: int
+    domain: '[p_num // 2, p_num // 2]'
+    diff_factor: 1
+  names:
+    formula: 'generate_letters(p_num)'
+  name_desc:
+    formula: "', '.join(names)"
+  ring_order:
+    # 用于环状相邻关系的排列顺序
+    formula: 'shuffle_list(names)'
+  ring_desc:
+    formula: "', '.join(ring_order)"
+
+  # 第一个锚定窗口（长度3）的起点
+  start_idx:
+    type: int
+    domain: '[0, p_num - 1]'
+  t1:
+    formula: 'ring_order[start_idx]'
+  t2:
+    formula: 'ring_order[(start_idx + 1) % p_num]'
+  t3:
+    formula: 'ring_order[(start_idx + 2) % p_num]'
+
+  # 为第二个锚定窗口（长度5）选择与 start_idx 偶数偏移的起点，确保与交替结构相容
+  even_k:
+    # 取 2, 4, ..., p_num - 2 之间的一个偶数（避免与 start_idx 重合且不为 0 偏移）
+    formula: '2 * randint(1, p_num // 2 - 1)'
+  five_start:
+    formula: '(start_idx + even_k) % p_num'
+  five_t1:
+    formula: 'ring_order[five_start]'
+  five_t2:
+    formula: 'ring_order[(five_start + 1) % p_num]'
+  five_t3:
+    formula: 'ring_order[(five_start + 2) % p_num]'
+  five_t4:
+    formula: 'ring_order[(five_start + 3) % p_num]'
+  five_t5:
+    formula: 'ring_order[(five_start + 4) % p_num]'
+
+# =================================================================
+# 符号：每个人是否被选中
+# =================================================================
+symbols:
+  events:
+    source:
+    - names
+    type: bool
+    desc: '{_names} 被选中'
+
+# =================================================================
+# 约束：相邻两条规则 + 两个锚定窗口计数
+# =================================================================
+conditions:
+  # 相邻不可能同时被选
+  ring_adj_no_both:
+    formula: And([Not(And(events[ring_order[i]], events[ring_order[(i + 1) % p_num]])) for i in range(p_num)])
+    desc: '将候选人按如下顺序首尾相接成环 {ring_desc} 对于每一对相邻候选人 不可能同时被选中 共 {p_num} 对'
+
+  # 相邻至少一人被选
+  ring_adj_at_least_one:
+    formula: And([Or(events[ring_order[i]], events[ring_order[(i + 1) % p_num]]) for i in range(p_num)])
+    desc: '对于每一对相邻候选人 至少一人被选中 共 {p_num} 对'
+
+  # 锚定三人窗口：恰好两人被选
+  anchor_three_two:
+    formula: Sum([If(events[ring_order[(start_idx + j) % p_num]], 1, 0) for j in range(3)]) == 2
+    desc: '在 {t1} {t2} {t3} 三人中 被选中的人数恰好为 2'
+
+  # 锚定五人窗口：恰好三人被选（与交替结构相容 但要求结合多条信息推断相位）
+  anchor_five_three:
+    formula: Sum([If(events[ring_order[(five_start + j) % p_num]], 1, 0) for j in range(5)]) == 3
+    desc: '在 {five_t1} {five_t2} {five_t3} {five_t4} {five_t5} 五人中 被选中的人数恰好为 3'
+
+# =================================================================
+# 查询：三个问题，答案格式严格可比
+# =================================================================
+queries:
+  # Q1 返回被选中人员的有序列表（按编号升序且不包含空格）
+  q1:
+    desc: 'Q1 请返回被选中人员按编号从小到大且不包含空格的逗号分隔列表 示例 A1,A2,A3,A4'
+    ans_formula: '[names[i] for i in range(p_num) if get_value(_solutions[0], events[names[i]])]'
+    ans_text: "','.join(_ans)"
+    ans_assertion: 'len(_solutions) == 1'
+
+  # Q2 返回被选中人数
+  q2:
+    desc: 'Q2 请返回被选中人员的总人数 示例 4'
+    ans_formula: '[names[i] for i in range(p_num) if get_value(_solutions[0], events[names[i]])]'
+    ans_text: 'str(len(_ans))'
+    ans_assertion: 'len(_solutions) == 1'
+
+  # Q3 返回按编号最小的被选中人员
+  q3:
+    desc: 'Q3 请返回按编号最小的被选中人员姓名 示例 A1'
+    ans_formula: '[names[i] for i in range(p_num) if get_value(_solutions[0], events[names[i]])]'
+    ans_text: '_ans[0]'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 使用SMT计算解（由各问的唯一解断言保障唯一性）
+# =================================================================
+calc_solution: true
+
+# =================================================================
+# 题面渲染：呈现必要约束与答题格式
+# =================================================================
+desc: '从 {p_num} 名候选人中选择若干人 候选人名单按编号为 {name_desc}\n用于环状相邻关系的顺序为 {ring_desc}\n需要同时满足以下全部约束\n{ring_adj_no_both}\n{ring_adj_at_least_one}\n{anchor_three_two}\n{anchor_five_three}\n共有三道题请严格按照答案格式作答\n对于 Q1 答案格式为逗号分隔的大写姓名列表 不包含空格 按编号从小到大排序 示例 A1,A2,A3,A4\n对于 Q2 答案格式为单个整数 示例 4\n对于 Q3 答案格式为单个姓名 示例 A1\n{q1}\n{q2}\n{q3}\n'

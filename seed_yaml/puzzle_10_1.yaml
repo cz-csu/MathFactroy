@@ -1,0 +1,88 @@
+# =========================
+# 自定义函数：直接计算与逆向生成（必须与 puzzle_10_1.py 一致）
+# =========================
+custom_operator:
+  generate_instance: puzzle_10_1.py
+  list_all_solutions: puzzle_10_1.py
+
+# =========================
+# 参数与实例生成（逆向生成）
+# =========================
+variables:
+  # 数字取值下界与跨度
+  min_val:
+    type: int
+    domain: "[2, 10]"
+    diff_factor: 0
+  range_span:
+    type: int
+    domain: "[12, 30]"
+    diff_factor: 0
+  max_val:
+    formula: "min_val + range_span"
+  nums_size:
+    type: int
+    domain: "[4, 4]"
+    diff_factor: 0
+  allow_duplicate:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+
+  # 目标值范围与整数要求（强制整数目标，便于稳定作答与校验）
+  require_integer_target:
+    formula: "True"
+    diff_factor: 1
+  target_min:
+    type: int
+    domain: "[20, 120]"
+    diff_factor: 1
+  target_range:
+    type: int
+    domain: "[80, 500]"
+    diff_factor: 1
+  target_max:
+    formula: "target_min + target_range"
+
+  # 生成实例：数字集、唯一解的表达式与目标值、结构与规则文本
+  instance:
+    formula: "generate_instance(min_val, max_val, nums_size, allow_duplicate, require_integer_target, target_min, target_max)"
+  nums:
+    formula: "instance['nums']"
+  target:
+    formula: "instance['target']"
+    diff_factor: 1
+  solution_count:
+    formula: "instance['solution_count']"
+  answer_str:
+    formula: "instance['solution']['expr']"
+  rule_text_primary:
+    formula: "instance['rule_text']"
+  rule_text_secondary:
+    formula: "instance['mid_rule_text']"
+  structure_format:
+    formula: "instance['format_text']"
+  format_example:
+    formula: "instance['format_example']"
+  nums_desc:
+    formula: "', '.join([str(x) for x in nums])"
+
+# =========================
+# 本题直接计算答案，无需Z3
+# =========================
+calc_solution: false
+
+# =========================
+# 提问与答案
+# =========================
+queries:
+  q1:
+    desc: '请将你的答案按上述格式字符串给出'
+    ans_formula: answer_str
+    ans_text: str(_ans)
+    ans_assertion: 'solution_count == 1'
+
+# =========================
+# 题面描述（单行字符串，用 \n 控制换行）
+# =========================
+desc: '四则运算与括号达成目标 给定数字为 {nums_desc} 目标为 {target} 允许使用 加 减 乘 除 并且必须包含两对括号\n结构 {structure_format}\n主规则 {rule_text_primary}\n次规则 面向中间计算量的约束 为 {rule_text_secondary}\n每个给定的数字必须使用且仅使用一次 若某个数字重复出现则其每个出现视为独立的一个数 你可以任意重排数字的顺序 不得出现除以零 若出现除法则按真分数计算 目标值需与结果一致\n符号说明 乘法用 × 表示 除法用 ÷ 表示 可用运算为 + - × ÷ 中间量 A B C 的含义依赖结构 对于结构 (a op1 b) op2 (c op3 d) 其 A 为 a 与 b 的运算结果 C 为 c 与 d 的运算结果 对于结构 ((a op1 b) op2 c) op3 d 其 A 为 a 与 b 的运算结果 B 为随后与 c 运算的结果 对于结构 a op1 (b op2 (c op3 d)) 其 C 为 c 与 d 的运算结果 B 为随后与 b 运算的结果\n格式要求 运算符与数字之间使用单个空格 等号左右各保留一个空格 括号位置与整体结构须与题面结构一致 示例 {format_example} 示例中的 op1 op2 op3 为占位符 仅用于说明空格与括号位置 不代表本题可用的具体运算符顺序\n答案格式 请输出完整表达式字符串 保持与示例完全一致的空格与符号\n{q1}'

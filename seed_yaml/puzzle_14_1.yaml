@@ -1,0 +1,50 @@
+custom_operator:
+  solve_nurikabe: puzzle_14_1.py
+  get_total_walls: puzzle_14_1.py
+  matrix_to_str: puzzle_14_1.py
+  count_clues: puzzle_14_1.py
+  generate_puzzle: puzzle_14_1.py
+  rules_to_text: puzzle_14_1.py
+  choose_query_row: puzzle_14_1.py
+  get_row_wall_count: puzzle_14_1.py
+
+variables:
+  n:
+    type: int
+    domain: "[5, 8]"
+    diff_factor: 1
+  preset_limit:
+    type: int
+    domain: "[20, 40]"
+  max_tries:
+    type: int
+    domain: "[280, 420]"
+  island_size_max:
+    type: int
+    domain: "[4, 7]"
+  puzzle_obj:
+    formula: generate_puzzle(n, preset_limit, max_tries, island_size_max)
+  clues:
+    formula: puzzle_obj['clues']
+  rule_pack:
+    formula: puzzle_obj['rules']
+  matrix_text:
+    formula: matrix_to_str(clues)
+  rules_text:
+    formula: rules_to_text(n, rule_pack)
+  clue_count:
+    formula: count_clues(clues)
+    diff_factor: -1
+  target_row:
+    formula: choose_query_row(rule_pack, n)
+
+calc_solution: false
+
+queries:
+  q1:
+    desc: '在满足所有规则的情况下第 {target_row + 1} 行的墙格数量是多少 答案格式为整数 示例 7'
+    ans_formula: get_row_wall_count(clues, n, rule_pack, target_row)
+    ans_text: str(_ans)
+    ans_assertion: 'isinstance(_ans, int) and _ans >= 0 and _ans <= n'
+
+desc: '海港分区 高阶逻辑版 棋盘为 {n}x{n} 其中X表示无数字线索 矩阵按行给出 各行之间用 \\n 分隔 基本规则如下 墙必须整体连通 禁止出现任何2x2墙块 每个白格岛恰含一个数字且白格数量等于该数字 所有白格必须属于某个包含数字的岛屿 岛屿必须连通且彼此不在四方向相邻 附加规则如下 {rules_text} 题目矩阵为 {matrix_text} 请回答 {q1}'

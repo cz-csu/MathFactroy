@@ -1,0 +1,115 @@
+# =================================================================
+# 自定义操作符：引用 cipher_25_2.py 中的函数
+# =================================================================
+custom_operator:
+  random_uppercase: cipher_25_2.py
+  choose_rule_type: cipher_25_2.py
+  choose_combine_mode: cipher_25_2.py
+  random_bool_prob: cipher_25_2.py
+  encrypt_masked_xor_hex_v3: cipher_25_2.py
+  decrypt_masked_xor_hex_v3: cipher_25_2.py
+  rule_desc_v3: cipher_25_2.py
+  rule_param_summary: cipher_25_2.py
+  compose_answer: cipher_25_2.py
+  validate_consistency_v3: cipher_25_2.py
+
+# =================================================================
+# 变量：复合规则与后处理参数，保持高可变性与难度评估
+# =================================================================
+variables:
+  min_len:
+    type: int
+    domain: "[5, 10]"
+    diff_factor: 1
+  max_len:
+    type: int
+    domain: "[min_len + 6, min_len + 14]"
+
+  rule_type_a:
+    formula: choose_rule_type()
+  use_second_rule:
+    formula: random_bool_prob(0.7)
+  rule_type_b:
+    formula: choose_rule_type()
+  combine_mode:
+    formula: choose_combine_mode()
+
+  stride:
+    type: int
+    domain: "[2, 6]"
+  offset:
+    type: int
+    domain: "[0, stride - 1]"
+  window:
+    type: int
+    domain: "[3, 9]"
+  active_len:
+    type: int
+    domain: "[1, window - 1]"
+  parity_even:
+    type: bool
+    domain: "[True, False]"
+
+  stride2:
+    type: int
+    domain: "[2, 6]"
+  offset2:
+    type: int
+    domain: "[0, stride2 - 1]"
+  window2:
+    type: int
+    domain: "[3, 9]"
+  active_len2:
+    type: int
+    domain: "[1, window2 - 1]"
+  parity_even2:
+    type: bool
+    domain: "[True, False]"
+
+  nibble_swap:
+    type: bool
+    domain: "[True, False]"
+  rot:
+    type: int
+    domain: "[1, 8]"
+    diff_factor: 1
+
+  enc_plaintext:
+    formula: random_uppercase(min_len, max_len)
+  dec_plaintext:
+    formula: random_uppercase(min_len, max_len)
+
+  # 规则文字与参数汇总
+  rule_text:
+    formula: rule_desc_v3(rule_type_a, use_second_rule, rule_type_b, combine_mode, offset, stride, window, active_len, parity_even, offset2, stride2, window2, active_len2, parity_even2, nibble_swap, rot)
+  params_text:
+    formula: rule_param_summary(rule_type_a, use_second_rule, rule_type_b, combine_mode, offset, stride, window, active_len, parity_even, offset2, stride2, window2, active_len2, parity_even2, nibble_swap, rot)
+
+  # 用于解密流程验证的一致性密文
+  ciphertext:
+    formula: encrypt_masked_xor_hex_v3(dec_plaintext, rule_type_a, use_second_rule, rule_type_b, combine_mode, offset, stride, window, active_len, parity_even, offset2, stride2, window2, active_len2, parity_even2, nibble_swap, rot)
+
+  difficulty_factor:
+    type: int
+    domain: "[18, 28]"
+    diff_factor: 1
+
+# =================================================================
+# 直接计算模式：由自定义函数完成解与校验
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 小问：固定格式答案（明确格式约束与示例）
+# =================================================================
+queries:
+  q1:
+    desc: '请按要求输出两个结果 答案格式为 [[加密结果hex]]====[[解密结果明文]] 示例 [[0a1b]]====[[HELLOWORLD]] 其中 加密结果必须为小写十六进制且无空格 解密结果必须为仅含大写英文字母的字符串'
+    ans_formula: 'compose_answer(encrypt_masked_xor_hex_v3(enc_plaintext, rule_type_a, use_second_rule, rule_type_b, combine_mode, offset, stride, window, active_len, parity_even, offset2, stride2, window2, active_len2, parity_even2, nibble_swap, rot), decrypt_masked_xor_hex_v3(ciphertext, rule_type_a, use_second_rule, rule_type_b, combine_mode, offset, stride, window, active_len, parity_even, offset2, stride2, window2, active_len2, parity_even2, nibble_swap, rot))'
+    ans_text: _ans
+    ans_assertion: 'validate_consistency_v3(enc_plaintext, dec_plaintext, ciphertext, rule_type_a, use_second_rule, rule_type_b, combine_mode, offset, stride, window, active_len, parity_even, offset2, stride2, window2, active_len2, parity_even2, nibble_swap, rot)'
+
+# =================================================================
+# 题目描述：提供完整规则与已知参数（不暴露生成逻辑，仅呈现必要环境）
+# =================================================================
+desc: '密钥由 SECRET_KEY 通过 sha二五六得到三十二字节序列并循环使用 索引 i 从0开始计数 所有字节操作基于ASCII编码 字节旋转为循环移位 规则统一定义 取模规则 指满足 i 加 offset 对 stride 取模等于零的位置 窗口规则 指周期为 window 的循环结构中从偏移 offset 开始的连续 active_len 个位置 奇偶规则 指 i 加 offset 后为偶数位置或奇数位置 组合方式 可选 并集 交集 对称差 最终掩码由规则A与可选规则B按组合方式得到 规则概述 {rule_text} 参数汇总 {params_text} 加密流程 仅对掩码位置的字节与密钥字节异或 若启用则仅对掩码位置在异或后执行半字节交换 未掩码位置保持原样 然后将整个字节序列整体右旋 {rot} 个位置 并将结果输出为小写十六进制 解密流程 将小写十六进制复原为字节流 后整体左旋 {rot} 个位置 仅对掩码位置按相反顺序执行操作 其余位置保持原样 并解析为仅含大写字母的字符串 已知用于加密的明文为 {enc_plaintext} 已知用于解密的密文为 {ciphertext}\n{q1}'

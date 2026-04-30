@@ -1,0 +1,58 @@
+# =========================
+# 自定义运算符：引入外部Python函数
+# =========================
+custom_operator:
+  generate_scenarios: logic_17_0.py
+  compute_answers: logic_17_0.py
+
+# =========================
+# 变量定义：参数化控制与叙述展开
+# =========================
+variables:
+  # 标签与中文别称（用于题面展示与答案格式映射）
+  method_aliases:
+    formula: "['同现法', '差异法', '联合同异法', '共变法', '剩余法']"
+
+  # 难度、正负向、噪声等级
+  difficulty:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  use_negative:
+    type: bool
+    domain: "[True, False]"
+  noise_level:
+    type: int
+    domain: "[0, 2]"
+
+  # 一次生成完整场景，包含五段叙述及对应标签序列
+  scenario:
+    formula: generate_scenarios(difficulty, use_negative, noise_level)
+
+  # 五段叙述按出题顺序展开
+  stories:
+    formula: "scenario['stories']"
+
+  # 与题面顺序一致的标签序列，用于答案生成
+  label_seq:
+    formula: "scenario['labels']"
+
+# =========================
+# 关闭Z3求解，使用直接计算模式
+# =========================
+calc_solution: false
+
+# =========================
+# 查询定义：开放题形式，直接计算答案
+# =========================
+queries:
+  q_all:
+    desc: '请将第1至第5段各自采用的方法用标签表示并按顺序输出，标签与中文别称对应为 A {method_aliases[0]}，B {method_aliases[1]}，C {method_aliases[2]}，D {method_aliases[3]}，E {method_aliases[4]}。统一格式要求：用四个等号连接五个带双中括号的标签，且必须严格按照例如 [[A]]====[[B]]====[[C]]====[[D]]====[[E]] 的格式书写。'
+    ans_formula: compute_answers(label_seq)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+# =========================
+# 整体描述：场景与任务说明（含方法判定要点）
+# =========================
+desc: '现有研究者准备比较多组案例以探究某结果的原因。五种方法分别用字母和中文别称表示：A {method_aliases[0]}，B {method_aliases[1]}，C {method_aliases[2]}，D {method_aliases[3]}，E {method_aliases[4]}。为保证自洽，给出五种方法的简要判定要点：A 结果一致且只有某因素在所有场景中同时出现；B 两组仅一处不同，加入该因素的一组出现结果，未加入者不出现；C 只要出现该因素结果便出现且移除该因素后结果消失；D 在多次测量或多个水平下该因素与结果同步变化且体现正负两个方向的共变；E 已知总体效应，扣除其他已知贡献后剩余部分只能由某因素解释。请阅读以下五段叙述，判断每段对应的方法标签，并按统一格式输出答案。统一格式要求：将第1段至第5段对应的方法标签按顺序用====连接，且每个标签需带双中括号，示例 [[A]]====[[B]]====[[C]]====[[D]]====[[E]]。\n（1）{stories[0]}\n（2）{stories[1]}\n（3）{stories[2]}\n（4）{stories[3]}\n（5）{stories[4]}\n{q_all}'

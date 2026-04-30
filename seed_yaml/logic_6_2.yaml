@@ -1,0 +1,175 @@
+# =================================================================
+# 自定义操作符：外部Python文件 logic_6_2.py
+# =================================================================
+custom_operator:
+  format_assignment_from_solutions: logic_6_2.py
+  bool_op_pair: logic_6_2.py
+  bool_op_triple: logic_6_2.py
+  pair_op_desc: logic_6_2.py
+  triple_op_desc: logic_6_2.py
+  sym_key: logic_6_2.py
+  sample_cardinality: logic_6_2.py
+  cardinality_expr: logic_6_2.py
+  cardinality_text: logic_6_2.py
+  sample_parity: logic_6_2.py
+  sample_half_diff: logic_6_2.py
+  parity_all_expr: logic_6_2.py
+  parity_count_desc: logic_6_2.py
+  half_diff_expr: logic_6_2.py
+  block_compare_expr: logic_6_2.py
+  block_compare_desc: logic_6_2.py
+  chain_implies_xor_expr: logic_6_2.py
+
+# =================================================================
+# 变量部分：命题数量、名称、展示、全局计数与新增全局参数
+# =================================================================
+variables:
+  p_num:
+    type: int
+    domain: "[5, 9]"
+    diff_factor: 1
+  names:
+    formula: "generate_letters(p_num)"
+  sorted_names:
+    formula: "sorted(names)"
+  left_names:
+    formula: "sorted_names[:p_num // 2]"
+  right_names:
+    formula: "sorted_names[p_num // 2:]"
+  name_desc:
+    formula: "', '.join(sorted_names)"
+  left_desc:
+    formula: "', '.join(left_names)"
+  right_desc:
+    formula: "', '.join(right_names)"
+  card_pack:
+    formula: "sample_cardinality(p_num)"
+  card_type:
+    formula: "card_pack[0]"
+  card_a:
+    formula: "card_pack[1]"
+  card_b:
+    formula: "card_pack[2]"
+  pair_ops:
+    formula: "['xor', 'imp', 'iff', 'nand', 'and', 'or']"
+  triple_ops:
+    formula: "['one', 'two', 'odd', 'all', 'none']"
+  compare_ops:
+    formula: "['eq', 'gt', 'lt']"
+  g_parity:
+    formula: "sample_parity()"
+  half_diff_d:
+    formula: "sample_half_diff(p_num)"
+
+# =================================================================
+# 符号部分：每个命题名映射为布尔符号
+# =================================================================
+symbols:
+  p_s:
+    source:
+    - names
+    type: bool
+    desc: '{_names} 是一个命题'
+
+# =================================================================
+# 条件部分：全局计数 + 全局奇偶性 + 半区平衡 + 动态规则
+# =================================================================
+conditions:
+  cardinality_cond:
+    formula: cardinality_expr(Sum([If(p_s[n], 1, 0) for n in names]), card_type, card_a, card_b)
+    desc: '全局计数约束 为真的命题个数满足 {cardinality_text(card_type, card_a, card_b)}'
+  parity_all:
+    formula: parity_all_expr(names, p_s, g_parity)
+    desc: '全局奇偶性约束 为真的命题个数为 {parity_count_desc(g_parity)}'
+  half_balance:
+    formula: half_diff_expr(names, p_s, half_diff_d)
+    desc: '左右平衡约束 将命题按名称字典序升序排列后均分为左右两半 两半中为真的个数差的绝对值为 {half_diff_d}'
+  pair_rules:
+    domain: "[2, 3]"
+    domain_cond: true
+    source:
+    - p_s
+    - pair_ops
+    amount:
+    - '2'
+    - '1'
+    order:
+    - false
+    - true
+    duplicate:
+    - false
+    - true
+    formula: bool_op_pair(_sym[1][0], _sym[0][0], _sym[0][1])
+    desc: '二元规则 第 {_index + 1} 条 使用 {pair_op_desc(_sym[1][0])} 作用于 {sym_key(p_s, _sym[0][0])} 与 {sym_key(p_s, _sym[0][1])}。'
+  triple_rules:
+    domain: "[1, 2]"
+    domain_cond: true
+    source:
+    - p_s
+    - triple_ops
+    amount:
+    - '3'
+    - '1'
+    order:
+    - false
+    - true
+    duplicate:
+    - false
+    - true
+    formula: bool_op_triple(_sym[1][0], _sym[0][0], _sym[0][1], _sym[0][2])
+    desc: '三元规则 第 {_index + 1} 条 使用 {triple_op_desc(_sym[1][0])} 作用于 {sym_key(p_s, _sym[0][0])} 以及 {sym_key(p_s, _sym[0][1])} 和 {sym_key(p_s, _sym[0][2])}。'
+  block_compare_rules:
+    domain: "[1, 2]"
+    domain_cond: true
+    source:
+    - p_s
+    - compare_ops
+    amount:
+    - '4'
+    - '1'
+    order:
+    - false
+    - true
+    duplicate:
+    - false
+    - true
+    custom_cond:
+    - scope: dim
+      fields: [0]
+      constraint: 'lambda l: not ((l[0][0][0] == l[0][0][2] and l[0][0][1] == l[0][0][3]) or (l[0][0][0] == l[0][0][3] and l[0][0][1] == l[0][0][2]))'
+    formula: block_compare_expr(_sym[1][0], _sym[0][0], _sym[0][1], _sym[0][2], _sym[0][3])
+    desc: '数量比较规则 第 {_index + 1} 条 前组 {sym_key(p_s, _sym[0][0])} 与 {sym_key(p_s, _sym[0][1])} 的为真数量 与 后组 {sym_key(p_s, _sym[0][2])} 与 {sym_key(p_s, _sym[0][3])} 的为真数量 满足 {block_compare_desc(_sym[1][0])}。'
+  chain_rules:
+    domain: "[1, 2]"
+    domain_cond: true
+    source:
+    - p_s
+    amount:
+    - '3'
+    order:
+    - false
+    duplicate:
+    - false
+    formula: chain_implies_xor_expr(_sym[0][0], _sym[0][1], _sym[0][2])
+    desc: '条件异或规则 第 {_index + 1} 条 若 {sym_key(p_s, _sym[0][0])} 为真 则 {sym_key(p_s, _sym[0][1])} 与 {sym_key(p_s, _sym[0][2])} 中恰有一个为真。'
+
+# =================================================================
+# 求解与唯一性控制
+# =================================================================
+calc_solution: true
+max_solution: 6000
+
+# =================================================================
+# 问题与答案：统一固定格式输出 [[A1=1, A2=0, ...]]
+# =================================================================
+queries:
+  q1:
+    desc: '请根据题目给出的所有规则求出每个命题的真假并按固定格式输出 格式说明 使用双方括号包裹并以逗号分隔 名称按字典序升序排列 值用1表示真 0表示假 示例格式为 [[X1=1, X2=0, X3=1]]'
+    ans_formula: 'format_assignment_from_solutions(_solutions, names, p_s)'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 描述部分：完整题面 仅呈现可见约束与提问
+# =================================================================
+desc: '设有 {p_num} 个命题 名称为 {name_desc} 为便于应用左右平衡规则 按名称字典序升序排列后 左半为 {left_desc} 右半为 {right_desc} 以下规则同时成立：\n{cardinality_cond}\n{parity_all}\n{half_balance}\n{pair_rules}\n{triple_rules}\n{block_compare_rules}\n{chain_rules}\n为方便理解 本题可能出现的二元运算含义如下 与表示两个都为真 或表示至少一个为真 异或表示恰有一个为真 蕴含表示若前者真则后者也真 等价表示两者真假相同 非与表示不能同时为真\n本题可能出现的三元运算含义如下 恰好一个为真 恰好两个为真 奇数个为真 全真 全假\n数量比较规则含义 前组与后组分别由两个命题构成 比较的是各自为真的数量 关系取值包括 相等 严格多于 严格少于\n条件异或规则含义 若前件命题为真 则后面两个命题中恰有一个为真 若前件为假则该条不施加限制\n请给出每个命题的真假 答案需使用格式[[名称=取值]] 取值用1表示真 0表示假 名称按字典序升序排列 示例格式为 [[X1=1, X2=0, X3=1]]\n{q1}'

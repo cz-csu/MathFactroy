@@ -1,0 +1,583 @@
+# =================================================================
+# 自定义操作符：Python辅助函数（文件名与问题名一致，函数名一致）
+# =================================================================
+custom_operator:
+  word_to_codes: puzzle_24_3.py
+  num_to_char: puzzle_24_3.py
+  grid_letters: puzzle_24_3.py
+  get_word_bank: puzzle_24_3.py
+  build_word_grid: puzzle_24_3.py
+
+# =================================================================
+# 变量区：参数化题目环境与可见线索
+# =================================================================
+variables:
+  # 网格大小（3或4），难度正相关
+  grid_size:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+
+  # 行列标识符
+  rows:
+    formula: "['r' + str(i) for i in range(grid_size)]"
+  cols:
+    formula: "['c' + str(j) for j in range(grid_size)]"
+
+  # 单词库与逆向生成实例包
+  word_bank:
+    formula: "get_word_bank(grid_size)"
+  grid_pack:
+    formula: "build_word_grid(grid_size, word_bank)"
+
+  # 行列单词集合（来自实例包）
+  across_words:
+    formula: "grid_pack['across']"
+  down_words:
+    formula: "grid_pack['down']"
+
+  # 文本描述用
+  across_desc:
+    formula: "','.join(across_words)"
+  down_desc:
+    formula: "','.join(down_words)"
+
+  # 进制权重与编码（把单词编码为base-26数字用于整词匹配）
+  base_pows:
+    formula: "[26**(grid_size - 1 - j) for j in range(grid_size)]"
+  across_codes:
+    formula: "[word_to_codes(w) for w in across_words]"
+  down_codes:
+    formula: "[word_to_codes(w) for w in down_words]"
+  across_codes_num:
+    formula: "[sum([base_pows[j] * across_codes[i][j] for j in range(grid_size)]) for i in range(grid_size)]"
+  down_codes_num:
+    formula: "[sum([base_pows[j] * down_codes[i][j] for j in range(grid_size)]) for i in range(grid_size)]"
+
+  # 元音编码
+  vowel_codes:
+    formula: "word_to_codes('AEIOU')"
+
+  # 是否有中心格以及中心格是否为元音（仅奇数阶有效）
+  has_center:
+    formula: "grid_size % 2 == 1"
+  center_is_vowel:
+    formula: "grid_pack['center_is_vowel'] if has_center else False"
+  center_text:
+    formula: "('中心格为元音字母' if center_is_vowel else '中心格为辅音字母') if has_center else ''"
+  center_clause:
+    formula: "'' if not has_center else ' 且 ' + center_text"
+
+  # 基础线索一：成对位置与相等性（来自实例包）
+  p1_i1:
+    formula: "grid_pack['pair1'][0]"
+  p1_j1:
+    formula: "grid_pack['pair1'][1]"
+  p1_i2:
+    formula: "grid_pack['pair1'][2]"
+  p1_j2:
+    formula: "grid_pack['pair1'][3]"
+  p1_eq:
+    formula: "grid_pack['pair1_eq']"
+
+  # 基础线索二：类型与参数（可能是成对相等性，或元音/辅音指示）
+  clue2_type:
+    formula: "grid_pack['clue2_type']"
+  c2_i1:
+    formula: "grid_pack['c2_i1'] if clue2_type == 'pair' else 0"
+  c2_j1:
+    formula: "grid_pack['c2_j1'] if clue2_type == 'pair' else 0"
+  c2_i2:
+    formula: "grid_pack['c2_i2'] if clue2_type == 'pair' else 0"
+  c2_j2:
+    formula: "grid_pack['c2_j2'] if clue2_type == 'pair' else 0"
+  c2_eq:
+    formula: "grid_pack['c2_eq'] if clue2_type == 'pair' else False"
+  c2_pi:
+    formula: "grid_pack['c2_pi'] if clue2_type == 'vowel' else 0"
+  c2_pj:
+    formula: "grid_pack['c2_pj'] if clue2_type == 'vowel' else 0"
+  c2_is_vowel:
+    formula: "grid_pack['c2_is_vowel'] if clue2_type == 'vowel' else False"
+
+  # 可选额外线索一（类型与参数，含高级类型）
+  extra1_type:
+    formula: "grid_pack['extra1_type'] if 'extra1_type' in grid_pack else 'none'"
+  e1_i1:
+    formula: "grid_pack['e1_i1'] if extra1_type == 'pair' else 0"
+  e1_j1:
+    formula: "grid_pack['e1_j1'] if extra1_type == 'pair' else 0"
+  e1_i2:
+    formula: "grid_pack['e1_i2'] if extra1_type == 'pair' else 0"
+  e1_j2:
+    formula: "grid_pack['e1_j2'] if extra1_type == 'pair' else 0"
+  e1_eq:
+    formula: "grid_pack['e1_eq'] if extra1_type == 'pair' else False"
+  e1_fi:
+    formula: "grid_pack['e1_fi'] if extra1_type == 'fix' else 0"
+  e1_fj:
+    formula: "grid_pack['e1_fj'] if extra1_type == 'fix' else 0"
+  e1_code:
+    formula: "grid_pack['e1_code'] if extra1_type == 'fix' else 0"
+  e1_axis:
+    formula: "grid_pack['e1_axis'] if extra1_type == 'vowel_count' else 'row'"
+  e1_idx:
+    formula: "grid_pack['e1_idx'] if extra1_type == 'vowel_count' else 0"
+  e1_k:
+    formula: "grid_pack['e1_k'] if extra1_type == 'vowel_count' else 0"
+  # 高级线索一参数
+  e1_s1_axis:
+    formula: "grid_pack['e1_s1_axis'] if extra1_type == 'sum_rel' else 'row'"
+  e1_s1_idx:
+    formula: "grid_pack['e1_s1_idx'] if extra1_type == 'sum_rel' else 0"
+  e1_s2_axis:
+    formula: "grid_pack['e1_s2_axis'] if extra1_type == 'sum_rel' else 'row'"
+  e1_s2_idx:
+    formula: "grid_pack['e1_s2_idx'] if extra1_type == 'sum_rel' else 0"
+  e1_rel:
+    formula: "grid_pack['e1_rel'] if extra1_type == 'sum_rel' else 'eq'"
+  e1_ri:
+    formula: "grid_pack['e1_ri'] if extra1_type == 'row_order' else 0"
+  e1_rj:
+    formula: "grid_pack['e1_rj'] if extra1_type == 'row_order' else 1 if grid_size > 1 else 0"
+  e1_r_lt:
+    formula: "grid_pack['e1_r_lt'] if extra1_type == 'row_order' else True"
+  e1_diag:
+    formula: "grid_pack['e1_diag'] if extra1_type == 'diag_vowel' else 'main'"
+  e1_dv_k:
+    formula: "grid_pack['e1_dv_k'] if extra1_type == 'diag_vowel' else 0"
+
+  # 可选额外线索二
+  extra2_type:
+    formula: "grid_pack['extra2_type'] if 'extra2_type' in grid_pack else 'none'"
+  e2_i1:
+    formula: "grid_pack['e2_i1'] if extra2_type == 'pair' else 0"
+  e2_j1:
+    formula: "grid_pack['e2_j1'] if extra2_type == 'pair' else 0"
+  e2_i2:
+    formula: "grid_pack['e2_i2'] if extra2_type == 'pair' else 0"
+  e2_j2:
+    formula: "grid_pack['e2_j2'] if extra2_type == 'pair' else 0"
+  e2_eq:
+    formula: "grid_pack['e2_eq'] if extra2_type == 'pair' else False"
+  e2_fi:
+    formula: "grid_pack['e2_fi'] if extra2_type == 'fix' else 0"
+  e2_fj:
+    formula: "grid_pack['e2_fj'] if extra2_type == 'fix' else 0"
+  e2_code:
+    formula: "grid_pack['e2_code'] if extra2_type == 'fix' else 0"
+  e2_axis:
+    formula: "grid_pack['e2_axis'] if extra2_type == 'vowel_count' else 'row'"
+  e2_idx:
+    formula: "grid_pack['e2_idx'] if extra2_type == 'vowel_count' else 0"
+  e2_k:
+    formula: "grid_pack['e2_k'] if extra2_type == 'vowel_count' else 0"
+  # 高级线索二参数
+  e2_s1_axis:
+    formula: "grid_pack['e2_s1_axis'] if extra2_type == 'sum_rel' else 'row'"
+  e2_s1_idx:
+    formula: "grid_pack['e2_s1_idx'] if extra2_type == 'sum_rel' else 0"
+  e2_s2_axis:
+    formula: "grid_pack['e2_s2_axis'] if extra2_type == 'sum_rel' else 'row'"
+  e2_s2_idx:
+    formula: "grid_pack['e2_s2_idx'] if extra2_type == 'sum_rel' else 0"
+  e2_rel:
+    formula: "grid_pack['e2_rel'] if extra2_type == 'sum_rel' else 'eq'"
+  e2_ri:
+    formula: "grid_pack['e2_ri'] if extra2_type == 'row_order' else 0"
+  e2_rj:
+    formula: "grid_pack['e2_rj'] if extra2_type == 'row_order' else 1 if grid_size > 1 else 0"
+  e2_r_lt:
+    formula: "grid_pack['e2_r_lt'] if extra2_type == 'row_order' else True"
+  e2_diag:
+    formula: "grid_pack['e2_diag'] if extra2_type == 'diag_vowel' else 'main'"
+  e2_dv_k:
+    formula: "grid_pack['e2_dv_k'] if extra2_type == 'diag_vowel' else 0"
+
+  # 可选额外线索三
+  extra3_type:
+    formula: "grid_pack['extra3_type'] if 'extra3_type' in grid_pack else 'none'"
+  e3_i1:
+    formula: "grid_pack['e3_i1'] if extra3_type == 'pair' else 0"
+  e3_j1:
+    formula: "grid_pack['e3_j1'] if extra3_type == 'pair' else 0"
+  e3_i2:
+    formula: "grid_pack['e3_i2'] if extra3_type == 'pair' else 0"
+  e3_j2:
+    formula: "grid_pack['e3_j2'] if extra3_type == 'pair' else 0"
+  e3_eq:
+    formula: "grid_pack['e3_eq'] if extra3_type == 'pair' else False"
+  e3_fi:
+    formula: "grid_pack['e3_fi'] if extra3_type == 'fix' else 0"
+  e3_fj:
+    formula: "grid_pack['e3_fj'] if extra3_type == 'fix' else 0"
+  e3_code:
+    formula: "grid_pack['e3_code'] if extra3_type == 'fix' else 0"
+  e3_axis:
+    formula: "grid_pack['e3_axis'] if extra3_type == 'vowel_count' else 'row'"
+  e3_idx:
+    formula: "grid_pack['e3_idx'] if extra3_type == 'vowel_count' else 0"
+  e3_k:
+    formula: "grid_pack['e3_k'] if extra3_type == 'vowel_count' else 0"
+  # 高级线索三参数
+  e3_s1_axis:
+    formula: "grid_pack['e3_s1_axis'] if extra3_type == 'sum_rel' else 'row'"
+  e3_s1_idx:
+    formula: "grid_pack['e3_s1_idx'] if extra3_type == 'sum_rel' else 0"
+  e3_s2_axis:
+    formula: "grid_pack['e3_s2_axis'] if extra3_type == 'sum_rel' else 'row'"
+  e3_s2_idx:
+    formula: "grid_pack['e3_s2_idx'] if extra3_type == 'sum_rel' else 0"
+  e3_rel:
+    formula: "grid_pack['e3_rel'] if extra3_type == 'sum_rel' else 'eq'"
+  e3_ri:
+    formula: "grid_pack['e3_ri'] if extra3_type == 'row_order' else 0"
+  e3_rj:
+    formula: "grid_pack['e3_rj'] if extra3_type == 'row_order' else 1 if grid_size > 1 else 0"
+  e3_r_lt:
+    formula: "grid_pack['e3_r_lt'] if extra3_type == 'row_order' else True"
+  e3_diag:
+    formula: "grid_pack['e3_diag'] if extra3_type == 'diag_vowel' else 'main'"
+  e3_dv_k:
+    formula: "grid_pack['e3_dv_k'] if extra3_type == 'diag_vowel' else 0"
+
+  # 线索文本（中文、无英文引号）
+  p1_text:
+    formula: "'位置r' + str(p1_i1 + 1) + 'c' + str(p1_j1 + 1) + ' 与 r' + str(p1_i2 + 1) + 'c' + str(p1_j2 + 1) + (' 相同' if p1_eq else ' 不同')"
+  c2_text:
+    formula: "('位置r' + str(c2_i1 + 1) + 'c' + str(c2_j1 + 1) + ' 与 r' + str(c2_i2 + 1) + 'c' + str(c2_j2 + 1) + (' 相同' if c2_eq else ' 不同')) if clue2_type == 'pair' else ('位置r' + str(c2_pi + 1) + 'c' + str(c2_pj + 1) + (' 为元音字母' if c2_is_vowel else ' 为辅音字母'))"
+
+  # 额外线索文本一与二与三（涵盖全部类型）
+  extra1_text:
+    formula: "'' if extra1_type == 'none' else (('位置r' + str(e1_i1 + 1) + 'c' + str(e1_j1 + 1) + ' 与 r' + str(e1_i2 + 1) + 'c' + str(e1_j2 + 1) + (' 相同' if e1_eq else ' 不同')) if extra1_type == 'pair' else (('位置r' + str(e1_fi + 1) + 'c' + str(e1_fj + 1) + ' 为第' + str(e1_code) + '号字母其中A为0Z为25') if extra1_type == 'fix' else (('第' + str(e1_idx + 1) + ('行' if e1_axis == 'row' else '列') + ' 中元音字母数量等于 ' + str(e1_k)) if extra1_type == 'vowel_count' else (('第' + str(e1_s1_idx + 1) + ('行' if e1_s1_axis == 'row' else '列') + ' 的字母编码和' + (' 小于 ' if e1_rel == 'lt' else (' 大于 ' if e1_rel == 'gt' else ' 等于 ')) + '第' + str(e1_s2_idx + 1) + ('行' if e1_s2_axis == 'row' else '列')) if extra1_type == 'sum_rel' else (('按26进制将整行视作数值时第' + str(e1_ri + 1) + '行' + (' 小于 ' if e1_r_lt else ' 大于 ') + '第' + str(e1_rj + 1) + '行') if extra1_type == 'row_order' else (('对角线' + ('主' if e1_diag == 'main' else '副') + ' 的元音字母数量等于 ' + str(e1_dv_k)) if extra1_type == 'diag_vowel' else ''))))))"
+  extra2_text:
+    formula: "'' if extra2_type == 'none' else (('位置r' + str(e2_i1 + 1) + 'c' + str(e2_j1 + 1) + ' 与 r' + str(e2_i2 + 1) + 'c' + str(e2_j2 + 1) + (' 相同' if e2_eq else ' 不同')) if extra2_type == 'pair' else (('位置r' + str(e2_fi + 1) + 'c' + str(e2_fj + 1) + ' 为第' + str(e2_code) + '号字母其中A为0Z为25') if extra2_type == 'fix' else (('第' + str(e2_idx + 1) + ('行' if e2_axis == 'row' else '列') + ' 中元音字母数量等于 ' + str(e2_k)) if extra2_type == 'vowel_count' else (('第' + str(e2_s1_idx + 1) + ('行' if e2_s1_axis == 'row' else '列') + ' 的字母编码和' + (' 小于 ' if e2_rel == 'lt' else (' 大于 ' if e2_rel == 'gt' else ' 等于 ')) + '第' + str(e2_s2_idx + 1) + ('行' if e2_s2_axis == 'row' else '列')) if extra2_type == 'sum_rel' else (('按26进制将整行视作数值时第' + str(e2_ri + 1) + '行' + (' 小于 ' if e2_r_lt else ' 大于 ') + '第' + str(e2_rj + 1) + '行') if extra2_type == 'row_order' else (('对角线' + ('主' if e2_diag == 'main' else '副') + ' 的元音字母数量等于 ' + str(e2_dv_k)) if extra2_type == 'diag_vowel' else ''))))))"
+  extra3_text:
+    formula: "'' if extra3_type == 'none' else (('位置r' + str(e3_i1 + 1) + 'c' + str(e3_j1 + 1) + ' 与 r' + str(e3_i2 + 1) + 'c' + str(e3_j2 + 1) + (' 相同' if e3_eq else ' 不同')) if extra3_type == 'pair' else (('位置r' + str(e3_fi + 1) + 'c' + str(e3_fj + 1) + ' 为第' + str(e3_code) + '号字母其中A为0Z为25') if extra3_type == 'fix' else (('第' + str(e3_idx + 1) + ('行' if e3_axis == 'row' else '列') + ' 中元音字母数量等于 ' + str(e3_k)) if extra3_type == 'vowel_count' else (('第' + str(e3_s1_idx + 1) + ('行' if e3_s1_axis == 'row' else '列') + ' 的字母编码和' + (' 小于 ' if e3_rel == 'lt' else (' 大于 ' if e3_rel == 'gt' else ' 等于 ')) + '第' + str(e3_s2_idx + 1) + ('行' if e3_s2_axis == 'row' else '列')) if extra3_type == 'sum_rel' else (('按26进制将整行视作数值时第' + str(e3_ri + 1) + '行' + (' 小于 ' if e3_r_lt else ' 大于 ') + '第' + str(e3_rj + 1) + '行') if extra3_type == 'row_order' else (('对角线' + ('主' if e3_diag == 'main' else '副') + ' 的元音字母数量等于 ' + str(e3_dv_k)) if extra3_type == 'diag_vowel' else ''))))))"
+
+  # 额外线索汇总文本
+  extras_desc:
+    formula: "(' ' + extra1_text if extra1_text != '' else '') + (' ' + extra2_text if extra2_text != '' else '') + (' ' + extra3_text if extra3_text != '' else '')"
+
+  # 答案格式示例文本（不泄露答案）
+  ans_example:
+    formula: "'[[A,B,C],[D,E,F],[G,H,I]]' if grid_size == 3 else '[[A,B,C,D],[E,F,G,H],[I,J,K,L],[M,N,O,P]]'"
+
+  # 编码说明句
+  code_guide:
+    formula: "'字母编码从A对应0到Z对应25'"
+
+# =================================================================
+# 符号区：每个格子的字母编码（0..25）
+# =================================================================
+symbols:
+  cell:
+    source:
+    - rows
+    - cols
+    type: int
+    desc: '矩阵单元字母编码'
+
+# =================================================================
+# 约束区：与题面一致的可见规则
+# =================================================================
+conditions:
+  # 字母编码范围
+  letter_domain:
+    formula: "And([And(cell[(rows[i], cols[j])] >= 0, cell[(rows[i], cols[j])] <= 25) for i in range(grid_size) for j in range(grid_size)])"
+    desc: '所有格子的字母编码在0到25之间'
+
+  # 每一行严格匹配横向单词集合中的某一个单词，且各行互不相同
+  rows_membership:
+    formula: "And([Or([Sum([base_pows[j] * cell[(rows[i], cols[j])] for j in range(grid_size)]) == across_codes_num[k] for k in range(grid_size)]) for i in range(grid_size)])"
+    desc: '每一行均严格匹配给定横向单词集合中的某个单词'
+  rows_distinct:
+    formula: "gen_event_count_condition([Sum([base_pows[j] * cell[(rows[i], cols[j])] for j in range(grid_size)]) for i in range(grid_size)], 'distinct')"
+    desc: '各行对应的单词相互不同'
+
+  # 每一列严格匹配纵向单词集合中的某一个单词，且各列互不相同
+  cols_membership:
+    formula: "And([Or([Sum([base_pows[i] * cell[(rows[i], cols[j])] for i in range(grid_size)]) == down_codes_num[k] for k in range(grid_size)]) for j in range(grid_size)])"
+    desc: '每一列均严格匹配给定纵向单词集合中的某个单词'
+  cols_distinct:
+    formula: "gen_event_count_condition([Sum([base_pows[i] * cell[(rows[i], cols[j])] for i in range(grid_size)]) for j in range(grid_size)], 'distinct')"
+    desc: '各列对应的单词相互不同'
+
+  # 中心格元音或辅音（仅在奇数阶时生效）
+  center_vowel_or_consonant:
+    formula: "True if not has_center else (Or([cell[(rows[grid_size // 2], cols[grid_size // 2])] == v for v in vowel_codes]) if center_is_vowel else And([cell[(rows[grid_size // 2], cols[grid_size // 2])] != v for v in vowel_codes]))"
+    desc: '若存在中心格则其满足题面给定的元音或辅音条件'
+
+  # 基础线索一：成对相等或不相等
+  clue_pair_1:
+    formula: "cell[(rows[p1_i1], cols[p1_j1])] == cell[(rows[p1_i2], cols[p1_j2])] if p1_eq else cell[(rows[p1_i1], cols[p1_j1])] != cell[(rows[p1_i2], cols[p1_j2])]"
+    desc: '线索一要求两个位置的字母相同或不同'
+
+  # 基础线索二：成对相等性或元音辅音线索（非对应类型时恒真以忽略）
+  clue_pair_2:
+    formula: "True if clue2_type != 'pair' else (cell[(rows[c2_i1], cols[c2_j1])] == cell[(rows[c2_i2], cols[c2_j2])] if c2_eq else cell[(rows[c2_i1], cols[c2_j1])] != cell[(rows[c2_i2], cols[c2_j2])])"
+    desc: '线索二可能是另一对位置相同或不同'
+  clue_vowel_2:
+    formula: "True if clue2_type != 'vowel' else (Or([cell[(rows[c2_pi], cols[c2_pj])] == v for v in vowel_codes]) if c2_is_vowel else And([cell[(rows[c2_pi], cols[c2_pj])] != v for v in vowel_codes]))"
+    desc: '线索二可能是某格为元音或为辅音'
+
+  # 额外线索一：按类型启用（基础与高级类型）
+  extra1_pair:
+    formula: "True if extra1_type != 'pair' else (cell[(rows[e1_i1], cols[e1_j1])] == cell[(rows[e1_i2], cols[e1_j2])] if e1_eq else cell[(rows[e1_i1], cols[e1_j1])] != cell[(rows[e1_i2], cols[e1_j2])])"
+    desc: '额外线索一若为成对相等性则施加对应约束'
+  extra1_fix:
+    formula: "True if extra1_type != 'fix' else (cell[(rows[e1_fi], cols[e1_fj])] == e1_code)"
+    desc: '额外线索一若为定值约束则该位置字母编码已知'
+  extra1_vowel_count:
+    formula: "True if extra1_type != 'vowel_count' else ((Sum([If(Or([cell[(rows[e1_idx], cols[j])] == v for v in vowel_codes]), 1, 0) for j in range(grid_size)]) == e1_k) if e1_axis == 'row' else (Sum([If(Or([cell[(rows[i], cols[e1_idx])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e1_k))"
+    desc: '额外线索一若为元音计数则相应行或列的元音个数受限'
+  extra1_sum_rel:
+    formula: >
+      True if extra1_type != 'sum_rel' else (
+        (
+          (Sum([cell[(rows[e1_s1_idx], cols[j])] for j in range(grid_size)]) <
+           Sum([cell[(rows[e1_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e1_s1_axis == 'row' and e1_s2_axis == 'row' and e1_rel == 'lt') else
+        (
+          (Sum([cell[(rows[e1_s1_idx], cols[j])] for j in range(grid_size)]) >
+           Sum([cell[(rows[e1_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e1_s1_axis == 'row' and e1_s2_axis == 'row' and e1_rel == 'gt') else
+        (
+          (Sum([cell[(rows[e1_s1_idx], cols[j])] for j in range(grid_size)]) ==
+           Sum([cell[(rows[e1_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e1_s1_axis == 'row' and e1_s2_axis == 'row' and e1_rel == 'eq') else
+        (
+          (Sum([cell[(rows[e1_s1_idx], cols[j])] for j in range(grid_size)]) <
+           Sum([cell[(rows[i], cols[e1_s2_idx])] for i in range(grid_size)]))
+        ) if (e1_s1_axis == 'row' and e1_s2_axis == 'col' and e1_rel == 'lt') else
+        (
+          (Sum([cell[(rows[e1_s1_idx], cols[j])] for j in range(grid_size)]) >
+           Sum([cell[(rows[i], cols[e1_s2_idx])] for i in range(grid_size)]))
+        ) if (e1_s1_axis == 'row' and e1_s2_axis == 'col' and e1_rel == 'gt') else
+        (
+          (Sum([cell[(rows[e1_s1_idx], cols[j])] for j in range(grid_size)]) ==
+           Sum([cell[(rows[i], cols[e1_s2_idx])] for i in range(grid_size)]))
+        ) if (e1_s1_axis == 'row' and e1_s2_axis == 'col' and e1_rel == 'eq') else
+        (
+          (Sum([cell[(rows[i], cols[e1_s1_idx])] for i in range(grid_size)]) <
+           Sum([cell[(rows[e1_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e1_s1_axis == 'col' and e1_s2_axis == 'row' and e1_rel == 'lt') else
+        (
+          (Sum([cell[(rows[i], cols[e1_s1_idx])] for i in range(grid_size)]) >
+           Sum([cell[(rows[e1_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e1_s1_axis == 'col' and e1_s2_axis == 'row' and e1_rel == 'gt') else
+        (
+          (Sum([cell[(rows[i], cols[e1_s1_idx])] for i in range(grid_size)]) ==
+           Sum([cell[(rows[e1_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e1_s1_axis == 'col' and e1_s2_axis == 'row' and e1_rel == 'eq') else
+        (
+          (Sum([cell[(rows[i], cols[e1_s1_idx])] for i in range(grid_size)]) <
+           Sum([cell[(rows[i], cols[e1_s2_idx])] for i in range(grid_size)]))
+        ) if (e1_s1_axis == 'col' and e1_s2_axis == 'col' and e1_rel == 'lt') else
+        (
+          (Sum([cell[(rows[i], cols[e1_s1_idx])] for i in range(grid_size)]) >
+           Sum([cell[(rows[i], cols[e1_s2_idx])] for i in range(grid_size)]))
+        ) if (e1_s1_axis == 'col' and e1_s2_axis == 'col' and e1_rel == 'gt') else
+        (
+          (Sum([cell[(rows[i], cols[e1_s1_idx])] for i in range(grid_size)]) ==
+           Sum([cell[(rows[i], cols[e1_s2_idx])] for i in range(grid_size)]))
+        )
+      )
+    desc: '额外线索一若为行列和比较则施加对应约束'
+  extra1_row_order:
+    formula: >
+      True if extra1_type != 'row_order' else (
+        Sum([base_pows[j] * cell[(rows[e1_ri], cols[j])] for j in range(grid_size)]) <
+        Sum([base_pows[j] * cell[(rows[e1_rj], cols[j])] for j in range(grid_size)])
+        if e1_r_lt else
+        Sum([base_pows[j] * cell[(rows[e1_ri], cols[j])] for j in range(grid_size)]) >
+        Sum([base_pows[j] * cell[(rows[e1_rj], cols[j])] for j in range(grid_size)])
+      )
+    desc: '额外线索一若为行按26进制比较则施加对应约束'
+  extra1_diag_vowel:
+    formula: >
+      True if extra1_type != 'diag_vowel' else (
+        Sum([If(Or([cell[(rows[i], cols[i])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e1_dv_k
+        if e1_diag == 'main' else
+        Sum([If(Or([cell[(rows[i], cols[grid_size - 1 - i])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e1_dv_k
+      )
+    desc: '额外线索一若为对角线元音计数则施加对应约束'
+
+  # 额外线索二：按类型启用
+  extra2_pair:
+    formula: "True if extra2_type != 'pair' else (cell[(rows[e2_i1], cols[e2_j1])] == cell[(rows[e2_i2], cols[e2_j2])] if e2_eq else cell[(rows[e2_i1], cols[e2_j1])] != cell[(rows[e2_i2], cols[e2_j2])])"
+    desc: '额外线索二若为成对相等性则施加对应约束'
+  extra2_fix:
+    formula: "True if extra2_type != 'fix' else (cell[(rows[e2_fi], cols[e2_fj])] == e2_code)"
+    desc: '额外线索二若为定值约束则该位置字母编码已知'
+  extra2_vowel_count:
+    formula: "True if extra2_type != 'vowel_count' else ((Sum([If(Or([cell[(rows[e2_idx], cols[j])] == v for v in vowel_codes]), 1, 0) for j in range(grid_size)]) == e2_k) if e2_axis == 'row' else (Sum([If(Or([cell[(rows[i], cols[e2_idx])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e2_k))"
+    desc: '额外线索二若为元音计数则相应行或列的元音个数受限'
+  extra2_sum_rel:
+    formula: >
+      True if extra2_type != 'sum_rel' else (
+        (
+          (Sum([cell[(rows[e2_s1_idx], cols[j])] for j in range(grid_size)]) <
+           Sum([cell[(rows[e2_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e2_s1_axis == 'row' and e2_s2_axis == 'row' and e2_rel == 'lt') else
+        (
+          (Sum([cell[(rows[e2_s1_idx], cols[j])] for j in range(grid_size)]) >
+           Sum([cell[(rows[e2_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e2_s1_axis == 'row' and e2_s2_axis == 'row' and e2_rel == 'gt') else
+        (
+          (Sum([cell[(rows[e2_s1_idx], cols[j])] for j in range(grid_size)]) ==
+           Sum([cell[(rows[e2_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e2_s1_axis == 'row' and e2_s2_axis == 'row' and e2_rel == 'eq') else
+        (
+          (Sum([cell[(rows[e2_s1_idx], cols[j])] for j in range(grid_size)]) <
+           Sum([cell[(rows[i], cols[e2_s2_idx])] for i in range(grid_size)]))
+        ) if (e2_s1_axis == 'row' and e2_s2_axis == 'col' and e2_rel == 'lt') else
+        (
+          (Sum([cell[(rows[e2_s1_idx], cols[j])] for j in range(grid_size)]) >
+           Sum([cell[(rows[i], cols[e2_s2_idx])] for i in range(grid_size)]))
+        ) if (e2_s1_axis == 'row' and e2_s2_axis == 'col' and e2_rel == 'gt') else
+        (
+          (Sum([cell[(rows[e2_s1_idx], cols[j])] for j in range(grid_size)]) ==
+           Sum([cell[(rows[i], cols[e2_s2_idx])] for i in range(grid_size)]))
+        ) if (e2_s1_axis == 'row' and e2_s2_axis == 'col' and e2_rel == 'eq') else
+        (
+          (Sum([cell[(rows[i], cols[e2_s1_idx])] for i in range(grid_size)]) <
+           Sum([cell[(rows[e2_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e2_s1_axis == 'col' and e2_s2_axis == 'row' and e2_rel == 'lt') else
+        (
+          (Sum([cell[(rows[i], cols[e2_s1_idx])] for i in range(grid_size)]) >
+           Sum([cell[(rows[e2_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e2_s1_axis == 'col' and e2_s2_axis == 'row' and e2_rel == 'gt') else
+        (
+          (Sum([cell[(rows[i], cols[e2_s1_idx])] for i in range(grid_size)]) ==
+           Sum([cell[(rows[e2_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e2_s1_axis == 'col' and e2_s2_axis == 'row' and e2_rel == 'eq') else
+        (
+          (Sum([cell[(rows[i], cols[e2_s1_idx])] for i in range(grid_size)]) <
+           Sum([cell[(rows[i], cols[e2_s2_idx])] for i in range(grid_size)]))
+        ) if (e2_s1_axis == 'col' and e2_s2_axis == 'col' and e2_rel == 'lt') else
+        (
+          (Sum([cell[(rows[i], cols[e2_s1_idx])] for i in range(grid_size)]) >
+           Sum([cell[(rows[i], cols[e2_s2_idx])] for i in range(grid_size)]))
+        ) if (e2_s1_axis == 'col' and e2_s2_axis == 'col' and e2_rel == 'gt') else
+        (
+          (Sum([cell[(rows[i], cols[e2_s1_idx])] for i in range(grid_size)]) ==
+           Sum([cell[(rows[i], cols[e2_s2_idx])] for i in range(grid_size)]))
+        )
+      )
+    desc: '额外线索二若为行列和比较则施加对应约束'
+  extra2_row_order:
+    formula: >
+      True if extra2_type != 'row_order' else (
+        Sum([base_pows[j] * cell[(rows[e2_ri], cols[j])] for j in range(grid_size)]) <
+        Sum([base_pows[j] * cell[(rows[e2_rj], cols[j])] for j in range(grid_size)])
+        if e2_r_lt else
+        Sum([base_pows[j] * cell[(rows[e2_ri], cols[j])] for j in range(grid_size)]) >
+        Sum([base_pows[j] * cell[(rows[e2_rj], cols[j])] for j in range(grid_size)])
+      )
+    desc: '额外线索二若为行按26进制比较则施加对应约束'
+  extra2_diag_vowel:
+    formula: >
+      True if extra2_type != 'diag_vowel' else (
+        Sum([If(Or([cell[(rows[i], cols[i])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e2_dv_k
+        if e2_diag == 'main' else
+        Sum([If(Or([cell[(rows[i], cols[grid_size - 1 - i])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e2_dv_k
+      )
+    desc: '额外线索二若为对角线元音计数则施加对应约束'
+
+  # 额外线索三：按类型启用
+  extra3_pair:
+    formula: "True if extra3_type != 'pair' else (cell[(rows[e3_i1], cols[e3_j1])] == cell[(rows[e3_i2], cols[e3_j2])] if e3_eq else cell[(rows[e3_i1], cols[e3_j1])] != cell[(rows[e3_i2], cols[e3_j2])])"
+    desc: '额外线索三若为成对相等性则施加对应约束'
+  extra3_fix:
+    formula: "True if extra3_type != 'fix' else (cell[(rows[e3_fi], cols[e3_fj])] == e3_code)"
+    desc: '额外线索三若为定值约束则该位置字母编码已知'
+  extra3_vowel_count:
+    formula: "True if extra3_type != 'vowel_count' else ((Sum([If(Or([cell[(rows[e3_idx], cols[j])] == v for v in vowel_codes]), 1, 0) for j in range(grid_size)]) == e3_k) if e3_axis == 'row' else (Sum([If(Or([cell[(rows[i], cols[e3_idx])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e3_k))"
+    desc: '额外线索三若为元音计数则相应行或列的元音个数受限'
+  extra3_sum_rel:
+    formula: >
+      True if extra3_type != 'sum_rel' else (
+        (
+          (Sum([cell[(rows[e3_s1_idx], cols[j])] for j in range(grid_size)]) <
+           Sum([cell[(rows[e3_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e3_s1_axis == 'row' and e3_s2_axis == 'row' and e3_rel == 'lt') else
+        (
+          (Sum([cell[(rows[e3_s1_idx], cols[j])] for j in range(grid_size)]) >
+           Sum([cell[(rows[e3_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e3_s1_axis == 'row' and e3_s2_axis == 'row' and e3_rel == 'gt') else
+        (
+          (Sum([cell[(rows[e3_s1_idx], cols[j])] for j in range(grid_size)]) ==
+           Sum([cell[(rows[e3_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e3_s1_axis == 'row' and e3_s2_axis == 'row' and e3_rel == 'eq') else
+        (
+          (Sum([cell[(rows[e3_s1_idx], cols[j])] for j in range(grid_size)]) <
+           Sum([cell[(rows[i], cols[e3_s2_idx])] for i in range(grid_size)]))
+        ) if (e3_s1_axis == 'row' and e3_s2_axis == 'col' and e3_rel == 'lt') else
+        (
+          (Sum([cell[(rows[e3_s1_idx], cols[j])] for j in range(grid_size)]) >
+           Sum([cell[(rows[i], cols[e3_s2_idx])] for i in range(grid_size)]))
+        ) if (e3_s1_axis == 'row' and e3_s2_axis == 'col' and e3_rel == 'gt') else
+        (
+          (Sum([cell[(rows[e3_s1_idx], cols[j])] for j in range(grid_size)]) ==
+           Sum([cell[(rows[i], cols[e3_s2_idx])] for i in range(grid_size)]))
+        ) if (e3_s1_axis == 'row' and e3_s2_axis == 'col' and e3_rel == 'eq') else
+        (
+          (Sum([cell[(rows[i], cols[e3_s1_idx])] for i in range(grid_size)]) <
+           Sum([cell[(rows[e3_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e3_s1_axis == 'col' and e3_s2_axis == 'row' and e3_rel == 'lt') else
+        (
+          (Sum([cell[(rows[i], cols[e3_s1_idx])] for i in range(grid_size)]) >
+           Sum([cell[(rows[e3_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e3_s1_axis == 'col' and e3_s2_axis == 'row' and e3_rel == 'gt') else
+        (
+          (Sum([cell[(rows[i], cols[e3_s1_idx])] for i in range(grid_size)]) ==
+           Sum([cell[(rows[e3_s2_idx], cols[j])] for j in range(grid_size)]))
+        ) if (e3_s1_axis == 'col' and e3_s2_axis == 'row' and e3_rel == 'eq') else
+        (
+          (Sum([cell[(rows[i], cols[e3_s1_idx])] for i in range(grid_size)]) <
+           Sum([cell[(rows[i], cols[e3_s2_idx])] for i in range(grid_size)]))
+        ) if (e3_s1_axis == 'col' and e3_s2_axis == 'col' and e3_rel == 'lt') else
+        (
+          (Sum([cell[(rows[i], cols[e3_s1_idx])] for i in range(grid_size)]) >
+           Sum([cell[(rows[i], cols[e3_s2_idx])] for i in range(grid_size)]))
+        ) if (e3_s1_axis == 'col' and e3_s2_axis == 'col' and e3_rel == 'gt') else
+        (
+          (Sum([cell[(rows[i], cols[e3_s1_idx])] for i in range(grid_size)]) ==
+           Sum([cell[(rows[i], cols[e3_s2_idx])] for i in range(grid_size)]))
+        )
+      )
+    desc: '额外线索三若为行列和比较则施加对应约束'
+  extra3_row_order:
+    formula: >
+      True if extra3_type != 'row_order' else (
+        Sum([base_pows[j] * cell[(rows[e3_ri], cols[j])] for j in range(grid_size)]) <
+        Sum([base_pows[j] * cell[(rows[e3_rj], cols[j])] for j in range(grid_size)])
+        if e3_r_lt else
+        Sum([base_pows[j] * cell[(rows[e3_ri], cols[j])] for j in range(grid_size)]) >
+        Sum([base_pows[j] * cell[(rows[e3_rj], cols[j])] for j in range(grid_size)])
+      )
+    desc: '额外线索三若为行按26进制比较则施加对应约束'
+  extra3_diag_vowel:
+    formula: >
+      True if extra3_type != 'diag_vowel' else (
+        Sum([If(Or([cell[(rows[i], cols[i])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e3_dv_k
+        if e3_diag == 'main' else
+        Sum([If(Or([cell[(rows[i], cols[grid_size - 1 - i])] == v for v in vowel_codes]), 1, 0) for i in range(grid_size)]) == e3_dv_k
+      )
+    desc: '额外线索三若为对角线元音计数则施加对应约束'
+
+# =================================================================
+# 查询：按行输出矩阵（答案格式严格约定）
+# =================================================================
+queries:
+  q1:
+    desc: '请按行输出{grid_size}x{grid_size}矩阵的字母排列 答案输出格式为{ans_example} 注意字母均为大写且不含空格'
+    ans_formula: "grid_letters(_solutions[0], rows, cols, cell)"
+    ans_text: "'[[' + '],['.join([','.join(_ans[i]) for i in range(grid_size)]) + ']]'"
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 描述：题面文本（不含引号，必要换行用\\n）
+# =================================================================
+desc: '在一个{grid_size}x{grid_size}字母矩阵中 每一行必须严格匹配以下横向单词集合 {across_desc} 每一列必须严格匹配以下纵向单词集合 {down_desc} 且所有行两两不同 所有列两两不同 为便于理解涉及编码的线索约定 {code_guide} 另给出若干线索 其一为 {p1_text} 其二为 {c2_text}{center_clause}{extras_desc} \\n请根据以上条件唯一确定该矩阵并回答下述问题 \\n{q1}'

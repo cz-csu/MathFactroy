@@ -1,0 +1,114 @@
+# =========================
+# 自定义运算与生成逻辑函数
+# =========================
+custom_operator:
+  op_yen: operation_11_1.py
+  compute_expr: operation_11_1.py
+  compute_expr_terms: operation_11_1.py
+  build_blueprint: operation_11_1.py
+  apply_eq: operation_11_1.py
+  gen_triple: operation_11_1.py
+
+# =========================
+# 变量定义（参数与蓝图）
+# =========================
+variables:
+  # 基本取值范围控制，含难度因子
+  min_val:
+    type: int
+    domain: "[2, 9]"
+    diff_factor: -1
+  max_val:
+    type: int
+    domain: "[min_val + 4, min_val + 12]"
+    diff_factor: 1
+
+  # 未知量名称（顺序即为 X Y Z）
+  names:
+    formula: "['X', 'Y', 'Z']"
+
+  # 统一蓝图生成：包含真值、约束与表达式文本
+  bp:
+    formula: "build_blueprint(min_val, max_val)"
+  x:
+    formula: "bp['x']"
+  y:
+    formula: "bp['y']"
+  z:
+    formula: "bp['z']"
+
+  eq_types:
+    formula: "bp['eq_types']"
+  eq_params:
+    formula: "bp['params']"
+
+  # 规则块（渲染给玩家）：区间与线性约束文本
+  rules_block:
+    formula: "'\\n'.join([f'所有变量取值均在闭区间 [{min_val},{max_val}] 内'] + bp['texts'])"
+
+  # 表达式项与展示文本（规模受控）
+  expr_terms:
+    formula: "bp['expr_terms']"
+  expr_text:
+    formula: "bp['expr_text']"
+
+# =========================
+# 符号定义（未知量 Z3 建模）
+# =========================
+symbols:
+  vals:
+    source:
+    - names
+    type: int
+    desc: '变量 {_names} 的取值'
+
+# =========================
+# 条件约束（题目环境规则）
+# =========================
+conditions:
+  # 取值范围限制（正整数且在闭区间内）
+  range_limit:
+    formula: 'And([And(vals[names[0]] >= min_val, vals[names[0]] <= max_val), And(vals[names[1]] >= min_val, vals[names[1]] <= max_val), And(vals[names[2]] >= min_val, vals[names[2]] <= max_val)])'
+    desc: '所有变量取值均在闭区间 [{min_val},{max_val}] 内'
+
+  # 线性约束 1（跨变量和）
+  eq_1:
+    formula: 'apply_eq(vals[names[0]], vals[names[1]], vals[names[2]], eq_types[0], eq_params[0])'
+
+  # 线性约束 2（跨变量加权和）
+  eq_2:
+    formula: 'apply_eq(vals[names[0]], vals[names[1]], vals[names[2]], eq_types[1], eq_params[1])'
+
+  # 线性约束 3（三元和或三元加权和）
+  eq_3:
+    formula: 'apply_eq(vals[names[0]], vals[names[1]], vals[names[2]], eq_types[2], eq_params[2])'
+
+  # 线性约束 4（方向性不等式或互异或奇偶性，用于一致性提示）
+  eq_4:
+    formula: 'apply_eq(vals[names[0]], vals[names[1]], vals[names[2]], eq_types[3], eq_params[3])'
+
+# =========================
+# 求解模式：使用 Z3（确保唯一解）
+# =========================
+calc_solution: true
+max_solution: 1
+
+# =========================
+# 问题与答案（严格从求解器解集中取值）
+# =========================
+queries:
+  q1:
+    desc: '在上述条件下计算下列表达式的值 表达式为 {expr_text} 仅输出一个整数 不要包含空格或其他字符 示例 42'
+    ans_formula: 'compute_expr_terms(get_value(_solutions[0], vals[names[0]]), get_value(_solutions[0], vals[names[1]]), get_value(_solutions[0], vals[names[2]]), expr_terms)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '请输出按顺序的三元组 形如 [X,Y,Z] 不要包含空格 示例 [3,5,2]'
+    ans_formula: '[get_value(_solutions[0], vals[names[0]]), get_value(_solutions[0], vals[names[1]]), get_value(_solutions[0], vals[names[2]])]'
+    ans_text: '"[" + ",".join([str(v) for v in _ans]) + "]"'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =========================
+# 题面描述（仅呈现必要条件与题问）
+# =========================
+desc: '定义符号运算 ¥ 满足 a¥b 等于 a 的 b 次幂减去 b 的 a 次幂 a 和 b 为正整数 现有三个未知整数 X Y Z 均为正整数 满足以下条件\n{rules_block}\n{q1}\n{q2}'

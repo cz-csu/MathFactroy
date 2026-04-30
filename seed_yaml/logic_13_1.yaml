@@ -1,0 +1,97 @@
+# 自定义操作符：统一引用 logic_13_1.py 中的函数
+custom_operator:
+  gen_var_list: logic_13_1.py
+  gen_targets: logic_13_1.py
+  gen_pairs_from_targets: logic_13_1.py
+  render_pairs_text: logic_13_1.py
+  classify_pairs_batch: logic_13_1.py
+  validate_generation: logic_13_1.py
+  gen_text_pack: logic_13_1.py
+  get_text_item: logic_13_1.py
+  gen_intro_text: logic_13_1.py
+  gen_sample_format: logic_13_1.py
+  compute_var_stats: logic_13_1.py
+  gen_q2_pack: logic_13_1.py
+  gen_q3_pack: logic_13_1.py
+  render_mc_options: logic_13_1.py
+  get_pack_field: logic_13_1.py
+  unique_verify_all: logic_13_1.py
+
+# 变量定义：参数化与文本风格、复合推理所需的辅助变量
+variables:
+  pair_count:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+  alphabet_size:
+    type: int
+    domain: "[5, 9]"
+    diff_factor: 1
+  min_types:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  text_pack:
+    formula: gen_text_pack()
+  g_word:
+    formula: get_text_item(text_pack, 0)
+  f_word:
+    formula: get_text_item(text_pack, 1)
+  neg_word:
+    formula: get_text_item(text_pack, 2)
+  and_word:
+    formula: get_text_item(text_pack, 3)
+  group_prefix:
+    formula: get_text_item(text_pack, 4)
+  var_names:
+    formula: gen_var_list(alphabet_size)
+  targets:
+    formula: gen_targets(pair_count, min_types)
+  pairs:
+    formula: gen_pairs_from_targets(targets, var_names)
+  pairs_text:
+    formula: render_pairs_text(pairs, and_word, group_prefix)
+  intro_text:
+    formula: gen_intro_text(g_word, f_word, neg_word)
+  sample_format:
+    formula: gen_sample_format(pair_count)
+  q2_pack:
+    formula: gen_q2_pack(pairs, var_names)
+  q2_options_text:
+    formula: render_mc_options(q2_pack)
+  q2_answer:
+    formula: get_pack_field(q2_pack, 'answer')
+  q2_property:
+    formula: get_pack_field(q2_pack, 'property')
+  q3_pack:
+    formula: gen_q3_pack(pairs)
+  q3_options_text:
+    formula: render_mc_options(q3_pack)
+  q3_answer:
+    formula: get_pack_field(q3_pack, 'answer')
+  q3_property:
+    formula: get_pack_field(q3_pack, 'property')
+
+# 直接计算模式：无需Z3，所有答案由自定义函数合成
+calc_solution: false
+
+# 问题与答案
+queries:
+  q1:
+    desc: '任务1 按照关系类型对每一组进行判定 A等价 B矛盾 C蕴涵 D独立 答案长度必须严格等于 {pair_count} 固定格式为 [[X1];[X2];...;[Xk]] 其中每个 Xi 属于 A B C D 且全部为大写字母 不得包含空格 示例与本题长度一致 {sample_format}'
+    ans_formula: classify_pairs_batch(pairs)
+    ans_text: str(_ans)
+    ans_assertion: 'validate_generation(pairs) and unique_verify_all(pairs, q2_pack, q3_pack)'
+  q2:
+    desc: '任务2 性质说明 {q2_property} 请选择唯一满足该性质的变元 选项 {q2_options_text} 答案格式为单个大写字母 例如 A'
+    ans_formula: q2_answer
+    ans_text: str(_ans)
+    ans_assertion: 'validate_generation(pairs) and unique_verify_all(pairs, q2_pack, q3_pack)'
+  q3:
+    desc: '任务3 性质说明 {q3_property} 请选择唯一满足该性质的选项 选项 {q3_options_text} 答案格式为单个大写字母 例如 B'
+    ans_formula: q3_answer
+    ans_text: str(_ans)
+    ans_assertion: 'validate_generation(pairs) and unique_verify_all(pairs, q2_pack, q3_pack)'
+
+# 题目描述
+desc: '{intro_text} 现给出 {pair_count} 组公式 每组由两个子公式以 {and_word} 连接 你的任务包含三部分\n一 逐组判断并填写类型 答案格式 [[X1];[X2];...;[Xk]] 示例 {sample_format}\n二 在选项中确定唯一满足性质的变元 答案为单个大写字母 不得包含空格\n三 在选项中确定唯一满足性质的组索引集合 答案为单个大写字母 不得包含空格\n以下为本题的公式列表 每行以 {group_prefix}i组 开头 i 为行号\n{pairs_text}\n{q1}\n{q2}\n{q3}'

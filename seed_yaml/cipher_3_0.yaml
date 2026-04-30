@@ -1,0 +1,117 @@
+# 自定义操作符：全部来自同名外部Python文件cipher_3_0.py
+custom_operator:
+  generate_layout: cipher_3_0.py
+  layout_to_desc: cipher_3_0.py
+  pick_separator: cipher_3_0.py
+  sep_to_desc: cipher_3_0.py
+  gen_plaintext: cipher_3_0.py
+  encrypt_multitap: cipher_3_0.py
+  gen_ciphertext_from_layout: cipher_3_0.py
+  decrypt_multitap: cipher_3_0.py
+  decrypt_reverse_groups: cipher_3_0.py
+  count_groups: cipher_3_0.py
+  compute_length: cipher_3_0.py
+  verify_bijective: cipher_3_0.py
+  unique_tokenization: cipher_3_0.py
+  compute_checksum: cipher_3_0.py
+  groups_and_checksum: cipher_3_0.py
+  decrypt_mirror_positions: cipher_3_0.py
+  mirror_plaintext: cipher_3_0.py
+  get_group_lengths: cipher_3_0.py
+  group_lengths_to_desc: cipher_3_0.py
+  is_upper_letters: cipher_3_0.py
+  verify_instance_uniqueness: cipher_3_0.py
+  wrap_brackets: cipher_3_0.py
+  unwrap_brackets: cipher_3_0.py
+  wrap_brackets_pair: cipher_3_0.py
+  decrypt_reverse_then_mirror: cipher_3_0.py
+  decrypt_shift_by_checksum: cipher_3_0.py
+
+# 变量定义：全面参数化，拒绝硬编码
+variables:
+  # 分隔符规则
+  separator:
+    formula: pick_separator()
+  sep_desc:
+    formula: sep_to_desc(separator)
+
+  # 随机布局：字母到编码 d^k 的映射
+  layout:
+    formula: generate_layout()
+  layout_desc:
+    formula: layout_to_desc(layout)
+  group_lengths_desc:
+    formula: group_lengths_to_desc(layout)
+
+  # 主明文及其加密结果
+  plaintext_len:
+    type: int
+    domain: "[6, 14]"
+    diff_factor: 1
+  plaintext:
+    formula: gen_plaintext(plaintext_len)
+  ciphertext:
+    formula: encrypt_multitap(plaintext, layout, separator)
+  cipher_groups:
+    formula: count_groups(ciphertext, separator)
+    diff_factor: 1
+
+  # 第二组明文与密文，用于组合任务
+  plaintext2_len:
+    type: int
+    domain: "[5, 12]"
+    diff_factor: 1
+  plaintext2:
+    formula: gen_plaintext(plaintext2_len)
+  ciphertext2:
+    formula: gen_ciphertext_from_layout(plaintext2, layout, separator)
+  cipher2_groups:
+    formula: count_groups(ciphertext2, separator)
+
+  # 示例用：展示加解密与镜像示例
+  example_plain:
+    formula: gen_plaintext(4)
+  encrypt_example:
+    formula: encrypt_multitap(example_plain, layout, separator)
+  decrypt_example:
+    formula: decrypt_multitap(encrypt_example, layout, separator)
+  mirror_example:
+    formula: decrypt_mirror_positions(encrypt_example, layout, separator)
+
+# 本题为纯计算类任务，不引入符号与约束求解
+calc_solution: false
+
+# 问题与答案生成：五问覆盖加密、解密、校验偏移解密、计数与校验、逆序后镜像解密
+queries:
+  q1:
+    desc: '1 明文为 {plaintext} 请按当前编码表加密并按分隔符规则输出 使用格式 [[加密结果]]'
+    ans_formula: 'wrap_brackets(encrypt_multitap(plaintext, layout, separator))'
+    ans_text: _ans
+    ans_assertion: 'verify_instance_uniqueness(layout, ciphertext, separator, ciphertext2) and decrypt_multitap(unwrap_brackets(_ans), layout, separator) == plaintext'
+
+  q2:
+    desc: '2 密文为 {ciphertext2} 请按当前编码表与分隔符规则解密 输出明文 使用格式 [[明文]]'
+    ans_formula: 'wrap_brackets(decrypt_multitap(ciphertext2, layout, separator))'
+    ans_text: _ans
+    ans_assertion: 'verify_bijective(layout) and unique_tokenization(ciphertext2, separator) and encrypt_multitap(unwrap_brackets(_ans), layout, separator) == ciphertext2 and is_upper_letters(unwrap_brackets(_ans))'
+
+  q3:
+    desc: '3 校验偏移解密 先计算密文 {ciphertext} 的校验和r r为所有编码组的数字与幂指数之和对10取模 然后将密文 {ciphertext2} 的每个编码 d^k 改为 d^{{((k-1+r) 以该数字组长度L为模再加1)}} 再按编码表解密 输出明文 使用格式 [[明文]]'
+    ans_formula: 'wrap_brackets(decrypt_shift_by_checksum(ciphertext2, layout, separator, ciphertext))'
+    ans_text: _ans
+    ans_assertion: 'is_upper_letters(unwrap_brackets(_ans)) and compute_length(unwrap_brackets(_ans)) == plaintext2_len and unique_tokenization(ciphertext2, separator) and verify_bijective(layout)'
+
+  q4:
+    desc: '4 请给出密文 {ciphertext} 的编码组数与校验和 校验和定义为所有编码组的数字与幂指数之和对10取模 使用格式 [[组数, 校验和]]'
+    ans_formula: 'wrap_brackets_pair(count_groups(ciphertext, separator), compute_checksum(ciphertext, separator))'
+    ans_text: _ans
+    ans_assertion: 'wrap_brackets_pair(count_groups(ciphertext, separator), compute_checksum(ciphertext, separator)) == _ans'
+
+  q5:
+    desc: '5 逆序后镜像解密 先按编码组逆序排列密文 {ciphertext2} 再将每个编码 d^k 的k替换为该数字对应分组长度加1减k 然后按编码表解密 输出明文 使用格式 [[明文]]（即 d^{{L+1-k}} 的规则）'
+    ans_formula: 'wrap_brackets(decrypt_reverse_then_mirror(ciphertext2, layout, separator))'
+    ans_text: _ans
+    ans_assertion: 'is_upper_letters(unwrap_brackets(_ans)) and compute_length(unwrap_brackets(_ans)) == plaintext2_len and unique_tokenization(ciphertext2, separator) and verify_bijective(layout)'
+
+# 描述模板：题目环境完整呈现，说明答案格式与示例与规则
+desc: '你是一名加密解密助手 采用多键盘编码表完成编码与解码 编码表将每个大写字母映射为 数字d与组内位置k 的组合 记作 d^k 组内位置从1开始 同一数字d对应的一组字母其长度由布局决定 当前编码表为 {layout_desc} 各数字组长度为 {group_lengths_desc} 编码组以 {sep_desc} 表示 例如 A 对应的编码可能是 2^1\n统一答案格式使用双方括号包裹 如 [[ABC]] 或 [[3, 7]] 示例1 加密输出 [[{encrypt_example}]] 示例2 解密输出 [[{decrypt_example}]] 示例3 镜像位置解密输出 [[{mirror_example}]]\n规则说明 逆序解密 将密文按编码组逆序再解密 镜像位置解密 将每个编码 d^k 替换为 d^{{L+1-k}} 其中L为该数字组长度 校验偏移解密 先计算某一段密文的校验和r 然后将另一段密文的每个编码 d^k 改为 d^{{((k-1+r) 以该数字组长度L为模再加1)}} 再解密\n请按下列小问完成 注意所有小问都遵循同一编码表与分隔符规则\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

@@ -1,0 +1,90 @@
+# -------------------------------
+# 自定义运算符：统一指向 logic_1_1.py 中的函数
+# -------------------------------
+custom_operator:
+  gen_props: logic_1_1.py
+  build_conf: logic_1_1.py
+  build_rules_text: logic_1_1.py
+  build_statements: logic_1_1.py
+  solve_unique_assignment: logic_1_1.py
+  ensure_unique: logic_1_1.py
+  evaluate_exprs: logic_1_1.py
+  format_expr_list: logic_1_1.py
+  format_assignment: logic_1_1.py
+  format_truth_list: logic_1_1.py
+  props_text: logic_1_1.py
+  symbolization_guide: logic_1_1.py
+
+# -------------------------------
+# 变量定义：难度、名称、规则、陈述与求值
+# -------------------------------
+variables:
+  difficulty_factor:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  prop_count:
+    type: int
+    domain: '[4, 10]'
+    diff_factor: 1
+  prop_names:
+    formula: gen_props(prop_count)
+  with_explainer:
+    formula: 'False'
+    diff_factor: 0
+  lang_style:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 0
+  conf:
+    formula: build_conf(prop_names, difficulty_factor)
+  rules_text:
+    formula: build_rules_text(conf, with_explainer, lang_style)
+  props_list_text:
+    formula: props_text(prop_names)
+  stmt_complexity:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  stmt_pack:
+    formula: build_statements(prop_names, stmt_complexity, lang_style)
+  statements_text:
+    formula: "stmt_pack['nat_text']"
+  statements_exprs:
+    formula: "stmt_pack['sym_list']"
+  stmt_num:
+    formula: "len(statements_exprs)"
+  assignment:
+    formula: solve_unique_assignment(conf)
+  symb_guide_text:
+    formula: symbolization_guide(lang_style)
+
+# -------------------------------
+# 直接计算模式：不使用Z3，使用自定义计算与唯一性校验
+# -------------------------------
+calc_solution: false
+
+# -------------------------------
+# 问题与答案：严格格式输出与唯一性断言
+# -------------------------------
+queries:
+  q1:
+    desc: '问题一 将上述每条陈述用仅含 与 或 非 的符号表达式表示 使用符号 & || ~ 与括号 并按陈述顺序输出 且必须遵循上文符号化规则与零空格规范 答案格式 [[[expr1];[expr2];...]]] 示例 [[[p1&~p2];[p2||p3]]]'
+    ans_formula: format_expr_list(statements_exprs)
+    ans_text: _ans
+    ans_assertion: 'ensure_unique(conf)'
+  q2:
+    desc: '问题二 给出所有命题的真值赋值 按名次序输出 p1 在前 且必须遵循零空格规范 答案格式 [[p1=T;p2=F;...]] 示例 [[p1=T;p2=F]]'
+    ans_formula: format_assignment(prop_names, assignment)
+    ans_text: _ans
+    ans_assertion: 'ensure_unique(conf)'
+  q3:
+    desc: '问题三 在问题二得到的真值赋值下 依次给出每条陈述的真值 且必须遵循零空格规范 答案格式 [[T;F;...]] 示例 [[T;F]]'
+    ans_formula: format_truth_list(evaluate_exprs(statements_exprs, assignment))
+    ans_text: _ans
+    ans_assertion: 'ensure_unique(conf)'
+
+# -------------------------------
+# 题面描述：仅呈现必要求解信息与格式示例
+# -------------------------------
+desc: '有 {prop_count} 个命题 其名依次为 {props_list_text} 其真值未知 满足如下约束条件与辅助信息：\n{rules_text}\n为避免歧义 现给出符号化规则 请严格遵循以下格式输出 并特别注意零空格规范 即所有输出不得包含空格：\n{symb_guide_text}\n共有 {stmt_num} 条陈述 请先根据上述约束唯一确定每个命题的真值 随后阅读下列陈述并完成三小问：\n{statements_text}\n注意 仅可使用与 或 非的符号化表达式 即 & || ~ 和括号 并严格按照示例的括号风格与零空格规范\n问题一答案格式 [[[expr1];[expr2];...]]] 示例 [[[p1&~p2];[p2||p3]]]\n问题二答案格式 [[p1=T;p2=F;...]] 示例 [[p1=T;p2=F]]\n问题三答案格式 [[T;F;...]] 示例 [[T;F]]\n{q1}\n{q2}\n{q3}'

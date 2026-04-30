@@ -1,0 +1,78 @@
+# 自定义操作符：统一打包与答案计算
+custom_operator:
+  make_all_pack: logic_13_3.py
+  get_ans: logic_13_3.py
+
+# 基础变量与素材池
+variables:
+  # 难度种子，正相关
+  difficulty_seed:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  # 随机种子
+  rand_seed:
+    type: int
+    domain: "[100000, 999999]"
+  # 人名池（扩充以提升多样性）
+  person_pool:
+    formula: "['张强', '林敏', '老李', '王阿姨', '老赵', '老陈', '小周', '小马', '小刘', '小杨', '陈明', '李红', '赵磊', '王芳', '周楠', '郭亮', '冯雪', '宋琪', '郑凯', '韩梅', '刘洋', '许静', '许伟', '贾鹏', '钱坤', '吴越', '孙杰', '马飞', '吕明', '程伟', '戴欣', '姚云', '曹雷', '姜涛', '袁雪', '薛凌', '丘越']"
+  # 城市池（扩充）
+  city_pool:
+    formula: "['北京', '宁波', '上海', '广州', '成都', '杭州', '深圳', '重庆', '天津', '苏州', '西安', '武汉']"
+  # 谓词池（保留地点类与非地点类）
+  verb_pool:
+    formula: "['工作', '居住', '认真工作', '获过大奖', '身体好', '努力学习', '通过考试']"
+  # 时间短语池
+  time_phrases:
+    formula: "['过去某时', '过去时期', '过去一直', '未来某时', '未来时期', '未来一直', '现在']"
+
+  # 统一生成一整套题目并通过内部验证模块把关（难度参与链式概率）
+  qpack:
+    formula: make_all_pack(person_pool, city_pool, verb_pool, time_phrases, rand_seed, difficulty_seed)
+
+  # 渲染各小问题干文本（用于 queries.desc）
+  q1_text:
+    formula: "qpack['q1_text']"
+  q2_text:
+    formula: "qpack['q2_text']"
+  q3_text:
+    formula: "qpack['q3_text']"
+  q4_text:
+    formula: "qpack['q4_text']"
+  q5_text:
+    formula: "qpack['q5_text']"
+
+# 直接计算模式，无需Z3求解
+calc_solution: false
+
+# 五个小问分别作为独立的开放题（严格格式化答案）
+queries:
+  q1:
+    desc: '{q1_text}'
+    ans_formula: 'get_ans(qpack, ''q1'')'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q2:
+    desc: '{q2_text}'
+    ans_formula: 'get_ans(qpack, ''q2'')'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q3:
+    desc: '{q3_text}'
+    ans_formula: 'get_ans(qpack, ''q3'')'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q4:
+    desc: '{q4_text}'
+    ans_formula: 'get_ans(qpack, ''q4'')'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q5:
+    desc: '{q5_text}'
+    ans_formula: 'get_ans(qpack, ''q5'')'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+
+# 题面描述（题目环境与规则，包含答案格式统一说明与公式编号说明）
+desc: '智能助理逻辑任务 时间命题算子与中文短语对照如下 H 表示过去时点 对应短语 过去某时 A 表示过去时期 对应短语 过去时期 与 过去一直 F 表示未来时点 对应短语 未来某时 G 表示未来时期 对应短语 未来时期 与 未来一直 T 表示现在 否定词对照 没有 与 并非 均对应逻辑否定 ¬ 本题使用四类关系 定义如下 ※ 关系 成对如 Ap 与 H¬p A¬p 与 Hp Gp 与 F¬p G¬p 与 Fp 不能同真也不能同假 ↦ 关系 成对如 Ap 与 A¬p Gp 与 G¬p 不能同真但可同假 ⚭ 关系 成对如 Hp 与 H¬p Fp 与 F¬p 不能同假但可同真 ⁂ 关系 成对如 Ap 与 Hp A¬p 与 H¬p Gp 与 Fp G¬p 与 F¬p 可同真或同假 公式编号与内容如下 1 Hp → ¬H¬p 2 Fp → ¬F¬p 3 Gp → ¬G¬p 4 H¬p ↔ ¬Ap 5 Ap → ¬A¬p 7 ¬Hp → H¬p 8 ¬Fp → F¬p 编号6未使用 本题统一答案格式 双中括号包裹 示例 [[Hp]] [[A¬p]] [[A]] [[4]] 各小问处均再次给出对应示例 请严格按各小问指示的格式作答 严禁输出除示例格式外的任何字符\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

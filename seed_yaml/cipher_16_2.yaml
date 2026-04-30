@@ -1,0 +1,76 @@
+# 自定义操作符：引用外部python文件中的辅助函数，函数名需与python中一致
+custom_operator:
+  decrypt_uav_log: cipher_16_2.py
+  reconstruct_rows: cipher_16_2.py
+  gen_uav_instance: cipher_16_2.py
+  infer_shift_k: cipher_16_2.py
+  count_valid_shifts: cipher_16_2.py
+  solve_uav: cipher_16_2.py
+  find_missing_row_index: cipher_16_2.py
+
+# 变量定义：参数化日志与加密环境，并引入校验与唯一性检测
+variables:
+  # 行数：随机在3到8之间
+  row_count:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+  # 加密移位k：随机在1到25之间，用于生成但不在题面直接给出
+  shift_k:
+    type: int
+    domain: "[1, 25]"
+    diff_factor: 1
+  # 随机生成具体实例（密文、明文、分隔符、缺失行索引等），每行末尾含校验字母；生成阶段增强唯一k的命中率
+  instance:
+    formula: 'gen_uav_instance(row_count, shift_k)'
+  # 密文字符串：按规则构造并删去某一行的末尾token分隔符，行以row分隔符分隔
+  ciphertext:
+    formula: 'instance["ciphertext"]'
+  # 明文字符串：仅包含各行的基础字母序列，不含校验字母
+  plaintext:
+    formula: 'instance["plaintext"]'
+  # 行分隔符（例如*、|、~）
+  row_sep:
+    formula: 'instance["row_sep"]'
+  # token分隔符（例如#、/、@）
+  token_sep:
+    formula: 'instance["token_sep"]'
+  # 行数镜像变量：用于题面描述引用
+  line_count:
+    formula: 'row_count'
+  # 枚举有效k的数量，用于唯一性验证
+  k_candidates_count:
+    formula: 'count_valid_shifts(ciphertext, row_sep, token_sep)'
+  # 推断得到的k（若唯一），用于内部校验
+  inferred_k:
+    formula: 'infer_shift_k(ciphertext, row_sep, token_sep)'
+  # 缺失行索引（从0开始）
+  missing_idx:
+    formula: 'instance["missing_idx"]'
+
+# 本题为直接计算模式，无符号与约束求解，唯一性通过自定义函数枚举验证
+calc_solution: false
+
+# 问题查询：多问输出，格式严格为[[...]]
+queries:
+  # 小问1：输出恢复后的明文（不含校验字母）
+  q1:
+    desc: '小问一 推断并恢复解密明文 按[[明文]]输出'
+    ans_formula: 'solve_uav(ciphertext, row_sep, token_sep)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'solve_uav(ciphertext, row_sep, token_sep) == plaintext'
+  # 小问2：输出唯一的加密移位参数k
+  q2:
+    desc: '小问二 求未知的加密移位参数k 按[[k]]输出'
+    ans_formula: 'infer_shift_k(ciphertext, row_sep, token_sep)'
+    ans_text: '[[_ans]]'
+    ans_assertion: 'count_valid_shifts(ciphertext, row_sep, token_sep) == 1 and _ans == shift_k'
+  # 小问3：输出缺失行的索引（从0开始计数）
+  q3:
+    desc: '小问三 确定缺失行的索引 从0开始计数 按[[索引]]输出'
+    ans_formula: 'find_missing_row_index(ciphertext, row_sep, token_sep)'
+    ans_text: '[[_ans]]'
+    ans_assertion: '_ans == missing_idx'
+
+# 描述模板：说明环境、校验字母规则、数据异常与密文，并附题问与答案格式示例
+desc: '场景 无人机航线日志复原 解密任务 环境 日志共{line_count}行 每行内字母以{token_sep}分隔且通常以{token_sep}结尾 行与行以{row_sep}分隔 全部字母均为大写英文A到Z 每行末尾多附加一个校验字母 其计算方法为本行除末尾校验字母外的所有字母按A为0到Z为25求和取模26并映射为相应大写字母 加密方式 每个字母按向后循环右移未知参数k位 且k在1到25之间 数据异常 恰有一行末尾的一个{token_sep}被误删 密文 {ciphertext} 要求 先修复缺失行末尾{token_sep} 再依据每行校验字母规则确定k 随后对A到Z按向前循环左移k位进行解密 去除所有{token_sep} 得到各行的基础字母序列拼接成明文 明文不包含每行的校验字母 答案格式 小问一 按[[明文]]输出 示例 [[ABCDEF]] 小问二 按[[k]]输出 示例 [[13]] 小问三 按[[索引]]输出 示例 [[2]] {q1}\n{q2}\n{q3}'

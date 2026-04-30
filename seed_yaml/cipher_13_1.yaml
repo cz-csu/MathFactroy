@@ -1,0 +1,109 @@
+# 自定义操作符：双方阵Bifid Period加密、规则文本、旋转与唯一性验证、随机与基础构造、答案校验与格式化、明文标准化、首块序列可视化
+custom_operator:
+  gen_plaintext: cipher_13_1.py
+  gen_keyword: cipher_13_1.py
+  rand_select: cipher_13_1.py
+  build_square_rows_adv: cipher_13_1.py
+  build_rules_text_dual: cipher_13_1.py
+  bifid_period_encrypt_dual_adv: cipher_13_1.py
+  bifid_period_encrypt_dual_blocks: cipher_13_1.py
+  calc_rotation_k: cipher_13_1.py
+  uniqueness_check: cipher_13_1.py
+  is_upper_letters: cipher_13_1.py
+  validate_blocks: cipher_13_1.py
+  wrap_double_brackets: cipher_13_1.py
+  blocks_to_str_no_quotes: cipher_13_1.py
+  sanitize_plaintext: cipher_13_1.py
+  join_equals_full: cipher_13_1.py
+  first_block_sequence: cipher_13_1.py
+  render_int_list_no_quotes: cipher_13_1.py
+  validate_int_seq: cipher_13_1.py
+  validate_int_seq_len: cipher_13_1.py
+  seq_equals_first_block: cipher_13_1.py
+
+# 变量定义：参数随机化、关键字、方阵行文本、规则文本与标准化明文
+variables:
+  # 分块大小b，越大越难
+  block_size:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 1
+  # 关键字长度A
+  keyword_len_a:
+    type: int
+    domain: "[4, 12]"
+    diff_factor: 0
+  # 关键字长度B
+  keyword_len_b:
+    type: int
+    domain: "[4, 12]"
+    diff_factor: 0
+  # 随机关键字A与B
+  polybius_key_a:
+    formula: gen_keyword(keyword_len_a)
+  polybius_key_b:
+    formula: gen_keyword(keyword_len_b)
+  # 方阵填充方式A与B
+  fill_mode_a:
+    formula: "rand_select(['row', 'column'])"
+  fill_mode_b:
+    formula: "rand_select(['row', 'column'])"
+  # 坐标拼接顺序
+  order_mode:
+    formula: "rand_select(['rows_then_cols', 'cols_then_rows', 'interleave_rc', 'interleave_cr'])"
+  # 尾段处理（不允许drop，确保参与加密）
+  end_mode:
+    formula: "rand_select(['keep_partial', 'pad_with_x'])"
+  # 奇偶交换模式（不允许none）
+  parity_mode:
+    formula: "rand_select(['swap_pairs_on_odd_index', 'swap_global'])"
+  # 明文长度，至少一个完整块，至多六个块
+  plaintext_length:
+    type: int
+    domain: "[block_size, block_size * 6]"
+    diff_factor: 1
+  # 随机生成的明文（大写A到Z，J在加密时按I处理）
+  plaintext:
+    formula: gen_plaintext(plaintext_length)
+  # 标准化明文（用于题面显示，避免J/I歧义）
+  plaintext_sanitized:
+    formula: sanitize_plaintext(plaintext)
+  # 旋转步数k，保证在[1, b-1]
+  rotation_k:
+    formula: calc_rotation_k(polybius_key_a, polybius_key_b, block_size)
+  # 方阵A与B的行文本
+  square_rows_a:
+    formula: build_square_rows_adv(polybius_key_a, fill_mode_a)
+  square_rows_b:
+    formula: build_square_rows_adv(polybius_key_b, fill_mode_b)
+  square_rows_a_text:
+    formula: "', '.join(square_rows_a)"
+  square_rows_b_text:
+    formula: "', '.join(square_rows_b)"
+  # 规则中文说明（步骤化描述，统一术语为b与2b）
+  rules_text:
+    formula: build_rules_text_dual(block_size, fill_mode_a, fill_mode_b, order_mode, end_mode, parity_mode, rotation_k, polybius_key_a, polybius_key_b)
+
+# 直接计算模式：不进行Z3求解
+calc_solution: false
+
+# 多问设计：q1为整串密文，q2为每块密文列表，q3为首块坐标序列经过右旋与奇偶交换后的整数列表
+queries:
+  q1:
+    desc: '请按题面给定的双方阵Bifid Period加密规则计算整串密文 并以双中括号包裹输出 示例 [[ABCDEF]]'
+    ans_formula: bifid_period_encrypt_dual_adv(plaintext, block_size, polybius_key_a, polybius_key_b, order_mode, end_mode, fill_mode_a, fill_mode_b, parity_mode, rotation_k)
+    ans_text: wrap_double_brackets(_ans)
+    ans_assertion: 'uniqueness_check(plaintext, block_size, polybius_key_a, polybius_key_b, order_mode, end_mode, fill_mode_a, fill_mode_b, parity_mode, rotation_k) and is_upper_letters(_ans)'
+  q2:
+    desc: '请给出按块的密文列表 按块顺序排列 答案需用方括号包裹的逗号加一个空格分隔的连续大写字母片段 不含引号 示例 [ABC, DEF] 表示第一块密文ABC 第二块密文DEF'
+    ans_formula: bifid_period_encrypt_dual_blocks(plaintext, block_size, polybius_key_a, polybius_key_b, order_mode, end_mode, fill_mode_a, fill_mode_b, parity_mode, rotation_k)
+    ans_text: blocks_to_str_no_quotes(_ans)
+    ans_assertion: 'validate_blocks(_ans) and join_equals_full(plaintext, block_size, polybius_key_a, polybius_key_b, order_mode, end_mode, fill_mode_a, fill_mode_b, parity_mode, rotation_k, _ans)'
+  q3:
+    desc: '请输出首块在坐标拼接 右旋 与奇偶交换之后的整数序列 答案需为方括号包裹的以逗号和一个空格分隔的整数列表 取值均在1到5之间 长度为2b 示例 [1, 2, 3, 4]'
+    ans_formula: first_block_sequence(plaintext, block_size, polybius_key_a, order_mode, end_mode, fill_mode_a, parity_mode, rotation_k)
+    ans_text: render_int_list_no_quotes(_ans)
+    ans_assertion: 'validate_int_seq_len(_ans, block_size) and seq_equals_first_block(plaintext, block_size, polybius_key_a, order_mode, end_mode, fill_mode_a, parity_mode, rotation_k, _ans)'
+
+# 描述：规则说明、双方阵与方阵行展示、题目陈述与答案格式提示（显示标准化明文，统一术语b与2b）
+desc: '本题采用双方阵Bifid Period加密规则 方阵大小为5乘5且I与J合并 明文中的J按I处理 方阵A用于取坐标 方阵B用于回映射 行列编号自上到下与自左到右分别为1到5 具体规则如下 {rules_text} 方阵A各行如下 {square_rows_a_text} 方阵B各行如下 {square_rows_b_text} 输入明文为 {plaintext_sanitized} 按规则分块并依次执行提取坐标 拼接 序列右旋 奇偶交换 与回映射得到密文 注：每块长度为b 坐标拼接后的序列长度为2b 右旋为循环右移 奇偶交换的坐标对从1开始编号 q1要求输出整串密文 答案格式须为双中括号包裹 示例 [[ABCDEF]] q2要求输出每块密文的方括号列表 元素之间用逗号和一个空格分隔 元素为连续的大写字母片段 不要包含引号 示例 [ABC, DEF] 表示逐块结果 q3要求输出首块在坐标拼接 右旋 与奇偶交换之后的整数序列 答案格式为方括号整数列表 示例 [1, 2, 3, 4] 请严格按照格式作答\n{q1}\n{q2}\n{q3}'

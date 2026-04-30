@@ -1,0 +1,173 @@
+# -------------------------------
+# 高阶多加数字母算式生成与唯一性强化版 puzzle_5_5（优化版）
+# -------------------------------
+
+# 自定义操作符：所有函数位于 puzzle_5_1.py
+custom_operator:
+  build_answer_from_model: puzzle_5_1.py
+  generate_addend_letters: puzzle_5_1.py
+  generate_result_letters_multi: puzzle_5_1.py
+  merge_unique_multi: puzzle_5_1.py
+  make_carry_names: puzzle_5_1.py
+  display_word: puzzle_5_1.py
+  display_words_list: puzzle_5_1.py
+  compute_answer_order_multi: puzzle_5_1.py
+  make_example_list_by_order: puzzle_5_1.py
+  choose_random_element: puzzle_5_1.py
+  choose_two_distinct: puzzle_5_1.py
+  choose_three_distinct: puzzle_5_1.py
+  generate_consistent_structure: puzzle_5_1.py
+
+# -------------------------------
+# 变量定义（先生成可行数字解再映射为字母布局）
+# -------------------------------
+variables:
+  word_len:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+  addend_num:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  base_struct:
+    formula: generate_consistent_structure(word_len, addend_num)
+  addend_letters_list:
+    formula: base_struct['addends']
+  result_letters:
+    formula: base_struct['result']
+  letters:
+    formula: merge_unique_multi(addend_letters_list, result_letters)
+  carry_names:
+    formula: make_carry_names(word_len)
+  addends_display:
+    formula: display_words_list(addend_letters_list)
+  result_display:
+    formula: display_word(result_letters)
+  addends_text:
+    formula: "'加'.join(addends_display)"
+  answer_order:
+    formula: compute_answer_order_multi(addend_letters_list, result_letters)
+  answer_order_text:
+    formula: "', '.join(answer_order)"
+  example_str:
+    formula: make_example_list_by_order(answer_order)
+  parity_letter:
+    formula: choose_random_element(letters)
+  ineq_letters:
+    formula: choose_two_distinct(letters)
+  delta_letters:
+    formula: choose_two_distinct(letters)
+  odd_subset_letters:
+    formula: choose_three_distinct(letters)
+  sum_relation_letters:
+    formula: choose_three_distinct(letters)
+
+# -------------------------------
+# 符号定义：字母对应数字、进位对应取值
+# -------------------------------
+symbols:
+  digits_s:
+    source:
+    - letters
+    type: int
+    desc: '{_letters}对应的数字'
+  carry_s:
+    source:
+    - carry_names
+    type: int
+    desc: '{_carry_names}对应的进位值'
+
+# -------------------------------
+# 基础约束（阶段一：建立可解的多加数等式模型）
+# -------------------------------
+conditions:
+  digits_domain:
+    formula: And([And(digits_s[l] >= 0, digits_s[l] <= 9) for l in letters])
+    desc: '所有字母对应的数字在0到9之间'
+  carry_domain:
+    formula: And([And(carry_s[c] >= 0, carry_s[c] <= (addend_num - 1)) for c in carry_names])
+    desc: '每一位的进位值在0到{addend_num - 1}之间'
+  all_distinct:
+    formula: Distinct([digits_s[l] for l in letters])
+    desc: '不同字母代表不同数字'
+  leading_nonzero_addends:
+    formula: And([digits_s[addend_letters_list[j][word_len - 1]] != 0 for j in range(addend_num)])
+    desc: '每个加数的最高位不能为0'
+  leading_nonzero_sum:
+    formula: digits_s[result_letters[word_len]] != 0
+    desc: '结果的最高位不能为0'
+  eq_units_general:
+    formula: Sum([digits_s[addend_letters_list[j][0]] for j in range(addend_num)]) == digits_s[result_letters[0]] + 10 * carry_s[carry_names[0]]
+    desc: '个位列等式成立'
+  eq_inners_general:
+    formula: And([Sum([digits_s[addend_letters_list[j][i]] for j in range(addend_num)]) + carry_s[carry_names[i - 1]] == digits_s[result_letters[i]] + 10 * carry_s[carry_names[i]] for i in range(1, word_len)])
+    desc: '各中间列等式成立'
+  eq_top_general:
+    formula: digits_s[result_letters[word_len]] == carry_s[carry_names[word_len - 1]]
+    desc: '最高位由最终进位产生'
+
+# -------------------------------
+# 求解设置（阶段一先行求一个可行解）
+# -------------------------------
+calc_solution: true
+max_solution: 6000
+
+# -------------------------------
+# 阶段二：基于求得解提取显性线索并固化为新约束
+# -------------------------------
+post_generation:
+  post_gen_vars:
+    carry_required: "sum([get_value(_sol, carry_s[c]) for c in carry_names])"
+    parity_val: "get_value(_sol, digits_s[parity_letter]) % 2"
+    parity_text: "'偶数' if parity_val == 0 else '奇数'"
+    ineq_l1: "ineq_letters[0]"
+    ineq_l2: "ineq_letters[1]"
+    ineq_type: "'gt' if get_value(_sol, digits_s[ineq_l1]) > get_value(_sol, digits_s[ineq_l2]) else 'lt'"
+    ineq_text: "'大于' if ineq_type == 'gt' else '小于'"
+    ineq_dir: "1 if ineq_type == 'gt' else -1"
+    delta_l1: "delta_letters[0]"
+    delta_l2: "delta_letters[1]"
+    delta_diff: "get_value(_sol, digits_s[delta_l1]) - get_value(_sol, digits_s[delta_l2])"
+    delta_abs: "abs(delta_diff)"
+    delta_dir: "'gt' if delta_diff > 0 else 'lt'"
+    delta_text: "'大' if delta_dir == 'gt' else '小'"
+    delta_signed: "delta_abs if delta_dir == 'gt' else -delta_abs"
+    odd_a: "odd_subset_letters[0]"
+    odd_b: "odd_subset_letters[1]"
+    odd_c: "odd_subset_letters[2]"
+    odd_subset_count: "sum([(get_value(_sol, digits_s[odd_a]) % 2), (get_value(_sol, digits_s[odd_b]) % 2), (get_value(_sol, digits_s[odd_c]) % 2)])"
+    sr_a: "sum_relation_letters[0]"
+    sr_b: "sum_relation_letters[1]"
+    sr_c: "sum_relation_letters[2]"
+    sr_k: "get_value(_sol, digits_s[sr_a]) + get_value(_sol, digits_s[sr_b]) - get_value(_sol, digits_s[sr_c])"
+  post_gen_conditions:
+    carry_count_cond:
+      formula: Sum([carry_s[c] for c in carry_names]) == carry_required
+      desc: '所有列的进位值累计为{carry_required}'
+    parity_cond:
+      formula: digits_s[parity_letter] % 2 == parity_val
+      desc: '字母{parity_letter}对应的数字为{parity_text}'
+    ineq_cond:
+      formula: (digits_s[ineq_l1] - digits_s[ineq_l2]) * ineq_dir >= 1
+      desc: '字母{ineq_l1}对应的数字{ineq_text}字母{ineq_l2}'
+    delta_cond:
+      formula: digits_s[delta_l1] - digits_s[delta_l2] == delta_signed
+      desc: '字母{delta_l1}比字母{delta_l2}{delta_text}{delta_abs}'
+    odd_subset_cond:
+      formula: Sum([If(digits_s[odd_a] % 2 == 1, 1, 0), If(digits_s[odd_b] % 2 == 1, 1, 0), If(digits_s[odd_c] % 2 == 1, 1, 0)]) == odd_subset_count
+      desc: '在字母{odd_a}、字母{odd_b}、字母{odd_c}之中恰有{odd_subset_count}个对应奇数'
+    sum_relation_cond:
+      formula: digits_s[sr_a] + digits_s[sr_b] - digits_s[sr_c] == sr_k
+      desc: '字母{sr_a}加字母{sr_b}减字母{sr_c}等于{sr_k}'
+
+# -------------------------------
+# 问题与答案输出
+# -------------------------------
+queries:
+  q1:
+    desc: '你需要破解一个字母加法密码。规则为标准十进制竖式加法（从个位列开始逐列相加，每列相加后产生的进位会加到更高一列，结果的最高位由最终进位产生）：{addends_text}等于{result_display}。不同字母代表0到9中的不同数字，且每个加数的最高位与结果的最高位不能为0。题目给出线索：所有列的进位值累计为{carry_required}（进位值指每一列在相加时产生并传入更高一列的数值），字母{parity_letter}对应的数字为{parity_text}，字母{ineq_l1}对应的数字{ineq_text}字母{ineq_l2}，字母{delta_l1}比字母{delta_l2}{delta_text}{delta_abs}，在字母{odd_a}、字母{odd_b}、字母{odd_c}之中恰有{odd_subset_count}个对应奇数，并且字母{sr_a}加字母{sr_b}减字母{sr_c}等于{sr_k}。请按{answer_order_text}的顺序以Python列表形式输出各字母对应的数字，答案格式示例为{example_str}'
+    ans_formula: build_answer_from_model(_solutions[0], digits_s, answer_order)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+desc: '{queries}'

@@ -1,0 +1,116 @@
+# 自定义操作符：引用外部 python 文件 cipher_2_0.py 中的函数
+custom_operator:
+  rand_upper_string: cipher_2_0.py
+  rand_plaintext: cipher_2_0.py
+  rand_base_type: cipher_2_0.py
+  rand_rotate: cipher_2_0.py
+  rand_shift: cipher_2_0.py
+  rand_bool: cipher_2_0.py
+  rand_join_mode: cipher_2_0.py
+  rand_insert_pos: cipher_2_0.py
+  rand_group_size: cipher_2_0.py
+  make_sub_table_general: cipher_2_0.py
+  encrypt_general: cipher_2_0.py
+  decrypt_general: cipher_2_0.py
+  verify_unique_mapping: cipher_2_0.py
+  compute_complexity: cipher_2_0.py
+  format_rules_desc: cipher_2_0.py
+  rand_letter_segment: cipher_2_0.py
+  get_mapping_list_str: cipher_2_0.py
+  wrap_enc: cipher_2_0.py
+  wrap_dec: cipher_2_0.py
+  wrap_map: cipher_2_0.py
+
+# 变量定义：随机化的规则参数与派生数据
+variables:
+  # 关键词原文，后续在规则中去重保序
+  keyword_raw:
+    formula: rand_upper_string(5, 9)
+  # 基础顺序类型 alpha reverse rotate
+  base_type:
+    formula: rand_base_type()
+  # 若为 rotate 才起作用，否则设为 0
+  rotate_by:
+    formula: "rand_rotate() if base_type == 'rotate' else 0"
+  # 拼接方式 front end insert
+  join_mode:
+    formula: rand_join_mode()
+  # 若为 insert 才起作用，否则设为 0
+  insert_pos:
+    formula: "rand_insert_pos(keyword_raw) if join_mode == 'insert' else 0"
+  # 在加入前是否反转去重关键词
+  keyword_reverse:
+    formula: rand_bool()
+  # 最终整体右移位数
+  final_shift:
+    formula: rand_shift()
+    diff_factor: 1
+  # 是否最终反转
+  final_reverse:
+    formula: rand_bool()
+  # 是否交换两半
+  swap_halves:
+    formula: rand_bool()
+  # 是否在交换后交织两半
+  interleave_halves:
+    formula: rand_bool()
+  # 分块反转的块大小 0 表示未启用
+  group_size:
+    formula: rand_group_size()
+  # 是否按偶位在前奇位在后重排
+  even_odd_shuffle:
+    formula: rand_bool()
+  # 两段随机明文，均只含大写字母
+  plaintext1:
+    formula: rand_plaintext(6, 10)
+  plaintext2:
+    formula: rand_plaintext(6, 10)
+  # 随机连续字母片段，用于第三第四小问
+  segment_letters:
+    formula: rand_letter_segment(4, 6)
+  # 用相同规则加密 plaintext2 得到用于解密题的密文
+  cipher_for_q2:
+    formula: "encrypt_general(plaintext2, keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle)"
+  # 唯一性与可逆性校验：必须为真，否则题目作废
+  unique_ok:
+    formula: "verify_unique_mapping(keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle)"
+  # 难度指标：根据启用的步骤与强度估算
+  rule_complexity:
+    formula: "compute_complexity(base_type, final_shift, final_reverse, join_mode, group_size, swap_halves, keyword_reverse, interleave_halves, even_odd_shuffle)"
+    diff_factor: 1
+  # 规则说明文本
+  rules_text:
+    formula: "format_rules_desc(keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle)"
+
+# 本题为纯计算类：所有答案由自定义函数直接计算，不使用 Z3 求解
+calc_solution: false
+
+# 提问：四个子问，固定答案格式（均要求双方括号包裹的固定前缀）
+queries:
+  # 子问一：加密
+  q1:
+    desc: '子问一 明文为 {plaintext1} 请按题干规则加密 并输出 [[ENC:结果]]'
+    ans_formula: "wrap_enc(encrypt_general(plaintext1, keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle))"
+    ans_text: _ans
+    ans_assertion: 'unique_ok and len(encrypt_general(plaintext1, keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle)) == len(plaintext1)'
+  # 子问二：解密
+  q2:
+    desc: '子问二 密文为 {cipher_for_q2} 请按题干规则解密 并输出 [[DEC:结果]]'
+    ans_formula: "wrap_dec(decrypt_general(cipher_for_q2, keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle))"
+    ans_text: _ans
+    ans_assertion: 'unique_ok and len(decrypt_general(cipher_for_q2, keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle)) == len(cipher_for_q2)'
+  # 子问三：输出 AEIOU 的映射，以列表形式
+  q3:
+    desc: '子问三 请给出 AEIOU 五个字母的替换结果 请按列表输出 例如 若映射分别为 P Q R S U 则输出 [[MAP:[P, Q, R, S, U]]]'
+    ans_formula: "wrap_map(get_mapping_list_str('AEIOU', keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle))"
+    ans_text: _ans
+    ans_assertion: 'unique_ok'
+  # 子问四：输出随机连续片段的映射
+  q4:
+    desc: '子问四 给定连续片段 {segment_letters} 请按题干规则给出该片段每个字母的替换结果 并按列表输出 例如 若片段为 ABCD 且映射为 Z Y X W 则输出 [[MAP:[Z, Y, X, W]]]'
+    ans_formula: "wrap_map(get_mapping_list_str(segment_letters, keyword_raw, base_type, rotate_by, join_mode, insert_pos, final_shift, final_reverse, swap_halves, group_size, keyword_reverse, interleave_halves, even_odd_shuffle))"
+    ans_text: _ans
+    ans_assertion: 'unique_ok'
+
+# 整体描述文本：提供完整构造步骤、参数与答案格式说明
+desc: '请根据以下多步规则构造一张单表替换的加密映射 并完成四道小题 步骤如下 {rules_text} 所有答案输出格式必须严格为双方括号包裹 三种类型如下 ENC题用 [[ENC:内容]] DEC题用 [[DEC:内容]] MAP题用 [[MAP:列表]] 示例 与本题无关 例如 若示例明文 ABC 经规则得到 XYZ 则输出 [[ENC:XYZ]] 若示例密文 XYZ 经规则得到 ABC 则输出 [[DEC:ABC]] 若示例 AEIOU 的映射分别为 P Q R S U 则输出 [[MAP:[P, Q, R, S, U]]] 现在请解答以下四问 明文一为 {plaintext1} 密文二为 {cipher_for_q2} 另有片段 {segment_letters} 请直接在各子问后给出符合格式的答案 {q1}\n{q2}\n{q3}\n{q4}'

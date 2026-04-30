@@ -1,0 +1,149 @@
+# ================================
+# 自定义运算与唯一性校验（外部 Python 函数）
+# ================================
+custom_operator:
+  compute_final_score: operation_2_1.py
+  verify_unique_final_score: operation_2_1.py
+  make_ops_list: operation_2_1.py
+  sample_coprime_p: operation_2_1.py
+
+# ================================
+# 变量定义（提供足够的取值范围以生成200+不同题目）
+# ================================
+variables:
+  # 评分轮数（多步推演），难度正相关：越多越难
+  rounds:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+
+  # 基础分
+  s0:
+    type: int
+    domain: "[3, 12]"
+    diff_factor: 1
+
+  # 操作符系数 k、m 的随机化（避免硬编码）
+  k:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 0
+  m:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 0
+
+  # 操作符变体类型：1,2,3
+  op_type:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+
+  # 轮间调整参数与规则族
+  c:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 0
+  d:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+  adjust_type:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+  # 阈值 h（用于调整类型 2）
+  h:
+    type: int
+    domain: "[10, 50]"
+    diff_factor: 0
+  # 取模基数 adj_mod（用于调整类型 3，避免0）
+  adj_mod:
+    type: int
+    domain: "[2, 7]"
+    diff_factor: 0
+
+  # 每轮结果收敛模数 M（控制数值规模）
+  cap_mod:
+    type: int
+    domain: "[2000, 10000]"
+    diff_factor: 0
+
+  # 收尾奖励参数与规则族
+  # p 通过自定义函数生成，确保与 adj_mod 互质，范围 [3, 9]
+  p:
+    formula: sample_coprime_p(adj_mod)
+    diff_factor: 0
+  t:
+    type: int
+    domain: "[10, 50]"
+    diff_factor: 0
+  bonus_type:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+  # 个位数 e（用于奖励类型 2）
+  e:
+    type: int
+    domain: "[0, 9]"
+    diff_factor: 0
+  # 余数 q（用于奖励类型 3，需依赖 p）
+  q:
+    type: int
+    domain: "[1, p - 1]"
+    diff_factor: 0
+
+  # 影子变换相关参数
+  magic_mod:
+    type: int
+    domain: "[3, 9]"
+    diff_factor: 1
+  magic_target:
+    type: int
+    domain: "[0, magic_mod - 1]"
+    diff_factor: 0
+  warp_type:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 0
+
+  # 操作数序列（长度与 rounds 一致），包含正负，增强推演复杂度（使用自定义算子保证至少一正一负且不全为零）
+  b_list:
+    formula: make_ops_list(rounds)
+  # 文本渲染辅助：将操作数序列格式化为无引号的展示
+  ops_desc:
+    formula: "'[' + ', '.join([str(x) for x in b_list]) + ']'"
+
+  # 操作符描述文本（随 op_type 变化）
+  op_desc:
+    formula: "('操作符 ○ 定义为 A○B 等于 (A + ' + str(k) + 'B) 乘以 (A + ' + str(m) + 'B)' if op_type == 1 else ('操作符 ○ 定义为 A○B 等于 (A - ' + str(k) + 'B) 乘以 (A + ' + str(m) + 'B)' if op_type == 2 else '操作符 ○ 定义为 A○B 等于 (A + ' + str(k) + 'B) 乘以 (A - ' + str(m) + 'B)'))"
+  # 轮间调整规则描述（随 adjust_type 变化）
+  rule_desc:
+    formula: "('每一轮开始前若上一轮分数为偶数则加上 ' + str(c) + ' 若为奇数则减去 ' + str(d) if adjust_type == 1 else ('每一轮开始前若上一轮分数大于 ' + str(h) + ' 则加上 ' + str(c) + ' 否则减去 ' + str(d) if adjust_type == 2 else '每一轮开始前若上一轮分数对 ' + str(adj_mod) + ' 取模的结果为 0 则加上 ' + str(c) + ' 否则减去 ' + str(d)))"
+  # 影子变换描述（随 warp_type 变化，shadow 的定义在题干统一给出）
+  warp_desc:
+    formula: "('在完成所有轮次后进行一次影子变换 记最终分数的各位数字之和对 ' + str(magic_mod) + ' 取模 若结果等于 ' + str(magic_target) + ' 则将最终分数加上正数操作数之和乘以 ' + str(c) + ' 再减去负数操作数绝对值之和乘以 ' + str(d) + ' 并额外加上 shadow 否则从最终分数中减去 shadow' if warp_type == 1 else '在完成所有轮次后进行一次影子变换 记最终分数的各位数字之和对 ' + str(magic_mod) + ' 取模 若结果等于 ' + str(magic_target) + ' 则将最终分数加上最终分数对 ' + str(p) + ' 取模乘以 ' + str(c) + ' 再减去最终分数对 ' + str(adj_mod) + ' 取模乘以 ' + str(d) + ' 否则从最终分数中减去最终分数对 ' + str(p) + ' 取模乘以 ' + str(c))"
+  # 收尾奖励描述（新增以修复 NameError）
+  bonus_desc:
+    formula: "('若最终分数可以被 ' + str(p) + ' 整除 则加上 ' + str(t) + ' 否则不加' if bonus_type == 1 else ('若最终分数的个位等于 ' + str(e) + ' 则加上 ' + str(t) + ' 否则不加' if bonus_type == 2 else '若最终分数对 ' + str(p) + ' 取模等于 ' + str(q) + ' 则加上 ' + str(t) + ' 否则不加'))"
+
+# ================================
+# 直接计算模式（避免 Z3 中对 Mod 的依赖）
+# ================================
+calc_solution: false
+max_solution: 6000
+
+# ================================
+# 问题与答案（唯一性由外部函数校验）
+# ================================
+queries:
+  q1:
+    desc: '请输出最终得分为不带空格的整数例如 12345'
+    ans_formula: 'compute_final_score(s0, k, m, b_list, c, d, p, t, adjust_type, h, adj_mod, bonus_type, e, q, op_type, magic_mod, magic_target, warp_type, rounds, cap_mod)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_unique_final_score(s0, k, m, b_list, c, d, p, t, adjust_type, h, adj_mod, bonus_type, e, q, op_type, magic_mod, magic_target, warp_type, rounds, cap_mod)'
+
+# ================================
+# 题面描述（呈现必要规则与条件）
+# ================================
+desc: '在一个积分系统中{op_desc} 设基础分为 {s0} 记取模基数 M 等于 {cap_mod} 取模一律取非负余数范围为 0 到 M 减 1 操作数序列长度等于轮数 共进行 {rounds} 轮 操作数序列按顺序为 {ops_desc}\n步骤1 第1轮计算 S1 等于 S0○第1个操作数 然后令 S1 为 S1 对 M 的非负余数\n步骤2 对于第 i 轮 i 从 2 到 {rounds} 先按如下规则调整上一轮分数 {rule_desc} 记调整后为 T 然后计算 Si 等于 T○第 i 个操作数 并在该轮计算完成后立刻将 Si 置为 Si 对 M 的非负余数 注意仅在各轮计算后取模 影子变换与收尾奖励阶段不再取模\n步骤3 完成所有轮次后进行影子变换 其中各位数字之和按绝对值计算 例如 对于 -1203 其各位数字之和为 1 加 2 加 0 加 3 等于 6 影子变换规则如下 {warp_desc} 其中 shadow 定义为 全部操作数的平方和 加上 所有正数操作数的和 再加上 所有负数操作数绝对值之和\n步骤4 收尾奖励 {bonus_desc}\n{q1}'

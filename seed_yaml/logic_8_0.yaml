@@ -1,0 +1,180 @@
+# -------------------------
+# 扩展版：范畴命题与对当关系（直接计算模式，含全局唯一解验证）
+# -------------------------
+custom_operator:
+  # generation helpers
+  pick_two_terms: logic_8_0.py
+  pick_form: logic_8_0.py
+  build_sentence: logic_8_0.py
+  build_q1_tokens: logic_8_0.py
+  make_q1_options_line: logic_8_0.py
+  make_numbered_block: logic_8_0.py
+  join_by_semicolon: logic_8_0.py
+  select_rule_variant: logic_8_0.py
+  gen_q2_lists: logic_8_0.py
+  gen_q2_pairs_indices: logic_8_0.py
+  build_pair_line_text: logic_8_0.py
+  gen_q3: logic_8_0.py
+  gen_q5_cases: logic_8_0.py
+  gen_q6_forms: logic_8_0.py
+  # solvers
+  solve_q1: logic_8_0.py
+  solve_q2: logic_8_0.py
+  solve_q3: logic_8_0.py
+  solve_q4: logic_8_0.py
+  solve_q5: logic_8_0.py
+  solve_q6: logic_8_0.py
+  # validators
+  validate_q1: logic_8_0.py
+  validate_q2: logic_8_0.py
+  validate_q3: logic_8_0.py
+  validate_q4: logic_8_0.py
+  validate_q5: logic_8_0.py
+  validate_q6: logic_8_0.py
+  validate_global: logic_8_0.py
+  # metrics
+  compute_complexity_score: logic_8_0.py
+
+# 变量定义与随机化控制
+variables:
+  # 难度评估因子（用于控制变体与生成细节）
+  difficulty_level:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+
+  # 规则变体与关系代号图例（难度联动）
+  variant_pack:
+    formula: select_rule_variant(difficulty_level)
+  variant_name:
+    formula: variant_pack['name']
+  allowed_relations:
+    formula: variant_pack['allowed_relations']
+  rel_map:
+    formula: variant_pack['letter_for_rel']
+  legend_text:
+    formula: variant_pack['legend_text']
+  rule_desc:
+    formula: variant_pack['rule_desc']
+
+  # Q1 随机生成
+  q1_s_p:
+    formula: pick_two_terms()
+  q1_form:
+    formula: pick_form()
+  q1_sentence:
+    formula: build_sentence(q1_form, q1_s_p[0], q1_s_p[1])
+  q1_tokens:
+    formula: build_q1_tokens(q1_form, q1_s_p[0], q1_s_p[1])
+  q1_options_line:
+    formula: make_q1_options_line(q1_tokens)
+
+  # Q2 四句与随机判断的三对（保证同时存在可比与不可比）
+  q2_s_p:
+    formula: pick_two_terms()
+  q2_pack:
+    formula: gen_q2_lists(q2_s_p[0], q2_s_p[1], difficulty_level)
+  q2_forms:
+    formula: q2_pack['forms']
+  q2_s_list:
+    formula: q2_pack['s_list']
+  q2_p_list:
+    formula: q2_pack['p_list']
+  q2_sentences:
+    formula: q2_pack['sentences']
+  q2_block:
+    formula: make_numbered_block(q2_sentences)
+  q2_pairs_idx:
+    formula: gen_q2_pairs_indices(q2_s_list, q2_p_list)
+  q2_pairs_line:
+    formula: build_pair_line_text(q2_pairs_idx)
+
+  # Q3 两对形式受变体约束
+  q3_s_p:
+    formula: pick_two_terms()
+  q3_pack:
+    formula: gen_q3(q3_s_p[0], q3_s_p[1], allowed_relations)
+  q3_pairs:
+    formula: q3_pack['pairs']
+  q3_sentences:
+    formula: q3_pack['sentences']
+  q3_block:
+    formula: make_numbered_block(q3_sentences)
+
+  # Q4 随机句子
+  q4_s_p:
+    formula: pick_two_terms()
+  q4_form:
+    formula: pick_form()
+  q4_sentence:
+    formula: build_sentence(q4_form, q4_s_p[0], q4_s_p[1])
+
+  # Q5 按变体选取四条可判定的蕴涵
+  q5_pack:
+    formula: gen_q5_cases(variant_name)
+  q5_cases:
+    formula: q5_pack['cases']
+  q5_texts:
+    formula: q5_pack['texts']
+  q5_block:
+    formula: join_by_semicolon(q5_texts)
+
+  # Q6 两条陈述受变体约束
+  q6_s_p:
+    formula: pick_two_terms()
+  q6_pack:
+    formula: gen_q6_forms(q6_s_p[0], q6_s_p[1], allowed_relations)
+  q6_forms:
+    formula: q6_pack['forms']
+  q6_texts:
+    formula: q6_pack['texts']
+  q6_block:
+    formula: join_by_semicolon(q6_texts)
+
+  # 复杂度评分（用于生成质量监控）
+  complexity_score:
+    formula: compute_complexity_score(difficulty_level, variant_name, q2_pairs_idx, allowed_relations, q3_pairs, q5_cases, q6_forms)
+
+# 直接计算模式
+calc_solution: false
+
+# 六个子问与答案计算（每个子问均叠加全局唯一性验证）
+queries:
+  q1:
+    desc: 'Question 1 {q1_sentence} Identify the positions of S P C Q respectively S means the subject term P means the predicate term C means the copula are or are not Q means the quantifier all or no or some Options are {q1_options_line} Please answer in the format of [[A/B/C/D];[A/B/C/D];[A/B/C/D];[A/B/C/D]] example [[B];[D];[C];[A]]'
+    ans_formula: 'solve_q1(q1_form, q1_s_p, q1_tokens)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_q1(q1_form, q1_s_p, q1_tokens) and validate_global(difficulty_level, variant_name, allowed_relations, rel_map, legend_text, rule_desc, q1_form, q1_s_p, q1_tokens, q2_forms, q2_s_list, q2_p_list, q2_pairs_idx, q3_pairs, q4_form, q5_cases, q6_forms)'
+
+  q2:
+    desc: 'Question 2 Statements are {q2_block} Two statements are comparable if and only if they share identical subject and predicate Decide comparability for the following three pairs {q2_pairs_line} Output A for Yes and B for No Please answer in the format of [[A/B];[A/B];[A/B]] example [[A];[B];[A]]'
+    ans_formula: 'solve_q2(q2_forms, q2_s_list, q2_p_list, q2_pairs_idx)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_q2(q2_forms, q2_s_list, q2_p_list, q2_pairs_idx) and validate_global(difficulty_level, variant_name, allowed_relations, rel_map, legend_text, rule_desc, q1_form, q1_s_p, q1_tokens, q2_forms, q2_s_list, q2_p_list, q2_pairs_idx, q3_pairs, q4_form, q5_cases, q6_forms)'
+
+  q3:
+    desc: 'Question 3 Given {q3_block} Determine the relationship between 1 and 2 and between 3 and 4 {legend_text} Please answer in the format of [[A/B/C/D];[A/B/C/D]] example [[B];[A]]'
+    ans_formula: 'solve_q3(q3_pairs, rel_map)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_q3(q3_pairs, allowed_relations) and validate_global(difficulty_level, variant_name, allowed_relations, rel_map, legend_text, rule_desc, q1_form, q1_s_p, q1_tokens, q2_forms, q2_s_list, q2_p_list, q2_pairs_idx, q3_pairs, q4_form, q5_cases, q6_forms)'
+
+  q4:
+    desc: 'Question 4 What type of proposition is the statement {q4_sentence} Use codes SAP SEP SIP SOP Please answer in the format of [[SAP/SEP/SIP/SOP]] example [[SIP]]'
+    ans_formula: 'solve_q4(q4_form)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_q4(q4_form) and validate_global(difficulty_level, variant_name, allowed_relations, rel_map, legend_text, rule_desc, q1_form, q1_s_p, q1_tokens, q2_forms, q2_s_list, q2_p_list, q2_pairs_idx, q3_pairs, q4_form, q5_cases, q6_forms)'
+
+  q5:
+    desc: 'Question 5 Under the {variant_name} rule set {rule_desc} The cases are {q5_block} Output true or false for each Please answer in the format of [[true/false];[true/false];[true/false];[true/false]] example [[false];[false];[true];[true]]'
+    ans_formula: 'solve_q5(q5_cases, variant_name)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_q5(q5_cases, variant_name) and validate_global(difficulty_level, variant_name, allowed_relations, rel_map, legend_text, rule_desc, q1_form, q1_s_p, q1_tokens, q2_forms, q2_s_list, q2_p_list, q2_pairs_idx, q3_pairs, q4_form, q5_cases, q6_forms)'
+
+  q6:
+    desc: 'Question 6 Two statements are {q6_block} Determine their relationship type {legend_text} Please answer in the format of [[A/B/C/D]] example [[C]]'
+    ans_formula: 'solve_q6(q6_forms, rel_map)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_q6(q6_forms, allowed_relations) and validate_global(difficulty_level, variant_name, allowed_relations, rel_map, legend_text, rule_desc, q1_form, q1_s_p, q1_tokens, q2_forms, q2_s_list, q2_p_list, q2_pairs_idx, q3_pairs, q4_form, q5_cases, q6_forms)'
+
+# 总体题干（解释关键规则与格式，避免显见线索，确保可解且有唯一解）
+desc: 'Apply the square of opposition for categorical propositions A E I O The adopted rule variant is {variant_name} described as {rule_desc} The legend for relation codes is as follows {legend_text} Answer the following six subquestions Each subquestion specifies a strict answer format and gives an example Your final answers must strictly follow the required formats\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}'

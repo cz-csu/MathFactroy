@@ -1,0 +1,154 @@
+# ================================================================
+# Customizable nibble-substitution cipher v3 with randomized internal rules
+# ================================================================
+custom_operator:
+  # 核心加解密与流水线/规则文本生成
+  encrypt_cipher_v3: cipher_22_0.py
+  decrypt_cipher_v3: cipher_22_0.py
+  choose_pipeline_id: cipher_22_0.py
+  pipeline_to_text_v3: cipher_22_0.py
+  choose_rotation_pattern: cipher_22_0.py
+  make_rot_pattern_text: cipher_22_0.py
+  make_rot_dir_text: cipher_22_0.py
+  choose_sbox_id: cipher_22_0.py
+  sbox_to_text: cipher_22_0.py
+  choose_schedule_mode: cipher_22_0.py
+  make_schedule_text: cipher_22_0.py
+  choose_mask_schedule: cipher_22_0.py
+  make_mask_text: cipher_22_0.py
+  build_alphabet_desc: cipher_22_0.py
+  # 明文、密钥与辅助阶段
+  gen_plaintext: cipher_22_0.py
+  gen_key: cipher_22_0.py
+  first_stage_block_v3: cipher_22_0.py
+  pad_len: cipher_22_0.py
+  text_len: cipher_22_0.py
+  # 一致性与答案校验
+  verify_unique_instance: cipher_22_0.py
+  verify_instance_full: cipher_22_0.py
+  check_upper_hex_str: cipher_22_0.py
+  check_hex_len: cipher_22_0.py
+  check_ascii_text_format: cipher_22_0.py
+  check_nonneg_int: cipher_22_0.py
+
+# ================================================================
+# Variables: randomized parameters, plaintexts and derived ciphertexts
+# ================================================================
+variables:
+  # ---- 核心参数 ----
+  block_size:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  rot_left:
+    type: bool
+    domain: "[True, False]"
+  rot_bits:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+  rounds:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+  key_length:
+    type: int
+    domain: "[16, 32]"
+  use_space:
+    type: bool
+    domain: "[True, False]"
+  use_digits:
+    type: bool
+    domain: "[True, False]"
+
+  # ---- 规则随机化 ----
+  pipeline_id:
+    formula: choose_pipeline_id()
+  rot_pattern:
+    formula: choose_rotation_pattern()
+  sbox_id:
+    formula: choose_sbox_id()
+  schedule_mode:
+    formula: choose_schedule_mode()
+  mask_schedule:
+    formula: choose_mask_schedule()
+
+  # ---- 人类可读文本（含精确公式） ----
+  rot_dir_text:
+    formula: make_rot_dir_text(rot_left)
+  rot_pattern_text:
+    formula: make_rot_pattern_text(rot_pattern)
+  schedule_text:
+    formula: make_schedule_text(schedule_mode)
+  mask_text:
+    formula: make_mask_text(mask_schedule)
+  alphabet_desc:
+    formula: build_alphabet_desc(use_space, use_digits)
+  sbox_desc:
+    formula: sbox_to_text(sbox_id)
+  pipeline_text:
+    formula: pipeline_to_text_v3(pipeline_id, rot_dir_text, rot_bits, mask_text)
+
+  # ---- 密钥与明文 ----
+  key_text:
+    formula: gen_key(key_length)
+  plen1:
+    type: int
+    domain: "[8, 20]"
+    diff_factor: 1
+  plen2:
+    type: int
+    domain: "[8, 20]"
+  plaintext1:
+    formula: gen_plaintext(plen1, use_space, use_digits)
+  plaintext2:
+    formula: gen_plaintext(plen2, use_space, use_digits)
+
+  # ---- 派生密文与一致性校验 ----
+  ciphertext2:
+    formula: encrypt_cipher_v3(plaintext2, key_text, sbox_id, block_size, rot_left, rot_bits, schedule_mode, use_space, use_digits, rot_pattern, pipeline_id, rounds, mask_schedule)
+  consistency_ok:
+    formula: verify_instance_full(plaintext1, plaintext2, ciphertext2, key_text, sbox_id, block_size, rot_left, rot_bits, schedule_mode, use_space, use_digits, rot_pattern, pipeline_id, rounds, mask_schedule)
+
+  # ---- 额外长度变量（用于断言，不使用内置len） ----
+  padded_bytes1:
+    formula: text_len(plaintext1) + pad_len(plaintext1, block_size)
+
+# ================================================================
+# Direct calculation mode (no SMT solving)
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# Queries: four tasks requiring multi-step reasoning
+# ================================================================
+queries:
+  # q1: 直接按题面规则加密明文1
+  q1:
+    desc: '已知明文为 {plaintext1}，请根据题面给出的加密规则输出其密文，答案需用双方括号包裹并严格匹配，结果为连续的大写十六进制字符串且不含空格与0x前缀，密文长度等于填充后总字节数乘以2个十六进制字符，示例 [[FACE12]]'
+    ans_formula: 'encrypt_cipher_v3(plaintext1, key_text, sbox_id, block_size, rot_left, rot_bits, schedule_mode, use_space, use_digits, rot_pattern, pipeline_id, rounds, mask_schedule)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'consistency_ok and check_upper_hex_str(_ans) and check_hex_len(_ans, padded_bytes1)'
+  # q2: 逆向解密由系统生成的密文2
+  q2:
+    desc: '已知密文为 {ciphertext2}，请按照题面给出的解密规则输出其明文，解密后需去除尾部零填充，答案需用双方括号包裹并严格匹配，输出为大写ASCII字符串且内部空格需原样保留，示例 [[HELLO WORLD]]'
+    ans_formula: 'decrypt_cipher_v3(ciphertext2, key_text, sbox_id, block_size, rot_left, rot_bits, schedule_mode, rot_pattern, pipeline_id, rounds, mask_schedule)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'consistency_ok and check_ascii_text_format(_ans, use_space, use_digits) and (encrypt_cipher_v3(_ans, key_text, sbox_id, block_size, rot_left, rot_bits, schedule_mode, use_space, use_digits, rot_pattern, pipeline_id, rounds, mask_schedule) == ciphertext2)'
+  # q3: 第一轮第一步（按键异或）后首个分组的十六进制表示
+  q3:
+    desc: '针对明文 {plaintext1}，请给出第一轮第一步按键异或阶段后首个分组的十六进制表示，答案需用双方括号包裹并严格匹配，结果为连续的大写十六进制字符串且不含空格与0x前缀，长度应为 {block_size} 乘以2 个十六进制字符，示例 [[0F1A2B3C4D5E6F70]]'
+    ans_formula: 'first_stage_block_v3(plaintext1, key_text, block_size, schedule_mode, use_space, use_digits)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'consistency_ok and check_upper_hex_str(_ans) and check_hex_len(_ans, block_size)'
+  # q4: 填充字节数
+  q4:
+    desc: '针对明文 {plaintext1} 和分组长度 {block_size}，请给出需要填充的字节数，答案需为非负整数并用双方括号包裹并严格匹配，示例 [[3]]'
+    ans_formula: 'pad_len(plaintext1, block_size)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'consistency_ok and check_nonneg_int(_ans)'
+
+# ================================================================
+# Description: precise rule summary and tasks
+# ================================================================
+desc: '本题使用自定义分组密码。分组长度为 {block_size}，填充方式为在末尾补零字节直到长度是分组长度的整数倍；解密时需先去除尾部零填充再还原明文。所有明文在加密前将转换为大写ASCII。每个分组的加密流程为：重复 {rounds} 轮，{pipeline_text}；最后再进行一次与密钥按字节异或。旋转方向为 {rot_dir_text}，旋转位数为 {rot_bits}，旋转模式为 {rot_pattern_text}。按键流调度为 {schedule_text}。索引约定为：字节位置 j 从0开始计数，分组索引从0开始计数，掩码的轮索引从1开始计数。与密钥按字节异或时，密钥取自密钥字符串的ASCII字节。首个分组视为索引0（偶数）。密钥为 {key_text}。替代盒映射为 {sbox_desc}。允许的字符集为 {alphabet_desc}。所有十六进制输出需为连续大写字符串且不含空格与0x前缀，所有答案必须用双方括号包裹并严格匹配，示例 [[FACE12]]、[[3]]。\n{q1}\n{q2}\n{q3}\n{q4}'

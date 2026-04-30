@@ -1,0 +1,97 @@
+# 逻辑三段论生成框架：逆向生成，随机选取合法图式与式型后构造前提与结论，并加入显示多样化、弱线索控制与一致性验证
+# 自定义操作符：全部函数来自 logic_10_2.py
+custom_operator:
+  determine_syllogism: logic_10_2.py
+  generate_syllogism_instance: logic_10_2.py
+  get_display_templates: logic_10_2.py
+  fill_line: logic_10_2.py
+  fill_parentheses_for_lines: logic_10_2.py
+  is_valid_instance: logic_10_2.py
+  compute_difficulty: logic_10_2.py
+  existential_count_from_mood: logic_10_2.py
+  choose_clue_config: logic_10_2.py
+  apply_clues_to_templates: logic_10_2.py
+  ensure_unique_puzzle: logic_10_2.py
+  classify_validity_and_distribution: logic_10_2.py
+  classify_validity_and_distribution_flat: logic_10_2.py
+  verbalize_statement: logic_10_2.py
+  build_premises_display: logic_10_2.py
+  get_letter_mapping_text: logic_10_2.py
+
+# 变量：随机生成一个合法且具深度的三段论实例，随机决定提示行，生成显示文本、难度与一致性验证
+variables:
+  # 随机实例，包含 figure, mood, p1, p2, c（过滤低深度式型）
+  inst:
+    formula: generate_syllogism_instance()
+  figure:
+    formula: inst['figure']
+  mood:
+    formula: inst['mood']
+  p1_str:
+    formula: inst['p1']
+  p2_str:
+    formula: inst['p2']
+  c_str:
+    formula: inst['c']
+  # 三行结构模板
+  templates_dict:
+    formula: get_display_templates(figure)
+  # 决定是否给出0行或1行预填提示，仅可能在两条前提中预填，结论不预填
+  clues:
+    formula: choose_clue_config(figure, mood)
+  # 将三行模板按提示策略渲染（预填字母以括号内显示，如 M(A)P）
+  display_lines:
+    formula: apply_clues_to_templates(templates_dict, mood, clues)
+  major_disp:
+    formula: display_lines['major']
+  minor_disp:
+    formula: display_lines['minor']
+  concl_disp:
+    formula: display_lines['conclusion']
+  # 前提与结论的展示风格与顺序：符号体或口语体或混合，且可能交换两个前提的显示顺序
+  premise_display:
+    formula: build_premises_display(p1_str, p2_str, c_str)
+  p1_show:
+    formula: premise_display['p1']
+  p2_show:
+    formula: premise_display['p2']
+  c_show:
+    formula: premise_display['c']
+  # 明确A E I O与形式及汉语表达的映射文本（多模板随机）
+  mapping_text:
+    formula: get_letter_mapping_text()
+  # 难度估计分数，作为diff_factor依据
+  problem_difficulty:
+    formula: compute_difficulty(figure, mood, clues['strength'])
+    diff_factor: 1
+  # 一致性与深度验证：Mood与Figure可由题面解析且与内部一致，模板完整，提示字母与式型一致，结论不预填，且式型包含至少一个否定或存在成分
+  unique_ok:
+    formula: ensure_unique_puzzle(figure, mood, templates_dict, clues, p1_str, p2_str, c_str)
+
+# 不进行Z3求解，直接计算答案
+calc_solution: false
+
+# 查询：三问，均为固定格式字符串作答
+queries:
+  # 问题1：判定图式与式型
+  q1:
+    desc: 'Q1 判定该论证对应的图式与式型并按格式作答 作答格式 [[I或II或III或IV];[三字母Mood]] 示例 [[I];[AAA]]'
+    ans_formula: 'determine_syllogism(p1_str, p2_str, c_str)'
+    ans_text: _ans
+    ans_assertion: 'is_valid_instance(p1_str, p2_str, c_str) and unique_ok'
+  # 问题2：根据三行结构为括号填入字母
+  q2:
+    desc: 'Q2 按给定三行的项位顺序为括号填入字母 若某行已预填该字母也需按顺序完整返回三行字母 三行结构如下 {major_disp} {minor_disp} {concl_disp} 括号预填仅可能出现在两条前提中的某一行且至多一行 结论不预填 请按格式返回三行括号对应的字母 作答格式 [[Major];[Minor];[Conclusion]] 示例 [[A];[I];[I]]'
+    ans_formula: 'fill_parentheses_for_lines(figure, mood)'
+    ans_text: _ans
+    ans_assertion: 'unique_ok'
+  # 问题3：分配与存在性分析与有效性判定
+  q3:
+    desc: 'Q3 根据分配规则与存在前提 判定该论证是否为经典有效 并指出是否需要存在前提 同时给出三项S P M的分配情况 分配规则说明 A中主项分配谓项不分配 E中主项分配谓项分配 I中主项不分配谓项不分配 O中主项不分配谓项分配 作答格式 valid:布尔; requires_existential:布尔; S:(premise:布尔, conclusion:布尔); P:(premise:布尔, conclusion:布尔); M:(major:布尔, minor:布尔) 示例 valid=True; requires_existential=False; S=(premise:True, conclusion:True); P=(premise:False, conclusion:True); M=(major:True, minor:False)'
+    ans_formula: 'classify_validity_and_distribution_flat(p1_str, p2_str, c_str, figure, mood)'
+    ans_text: _ans
+    ans_assertion: 'unique_ok'
+
+# 题面描述：给出必要环境定义与任务及答案格式示例
+# desc必须单引号，内部不使用英文引号，引用变量时用单花括号，其余字面花括号均双花括号
+desc: '在下列范畴三段论中 字母A表示全称肯定 E表示全称否定 I表示特称肯定 O表示特称否定 四种图式I II III IV由中项在两前提中的位置确定 使用大写字母S表示主项 M表示中项 P表示谓项 给出两个前提与结论的陈述 注意两前提的呈现顺序可能与传统的大前提小前提顺序不同 但图式判定以项位关系为准不受顺序影响 大前提涉及谓项P 小前提涉及主项S 结论恒为S到P 其中 ∀表示对所有对象成立 ∃表示存在某些对象成立 ¬表示否定 为避免歧义 {mapping_text} 论证为 {p1_show} {p2_show} 故 {c_show} 三行结构为 {major_disp} {minor_disp} {concl_disp} 括号预填仅可能出现在前提行且至多一行 结论不预填\nQ1 作答格式 [[图式];[式型]] 示例 [[I];[AAA]]\nQ2 作答格式 [[Major];[Minor];[Conclusion]] 示例 [[A];[I];[I]]\nQ3 作答格式 valid:布尔; requires_existential:布尔; S:(premise:布尔, conclusion:布尔); P:(premise:布尔, conclusion:布尔); M:(major:布尔, minor:布尔) 示例 valid=True; requires_existential=False; S=(premise:True, conclusion:True); P=(premise:False, conclusion:True); M=(major:True, minor:False)\n{q1}\n{q2}\n{q3}'

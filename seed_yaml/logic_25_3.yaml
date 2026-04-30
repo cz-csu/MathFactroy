@@ -1,0 +1,109 @@
+# -------------------------------
+# Custom operators (external Python functions)
+# -------------------------------
+custom_operator:
+  craft_fallacy_instance: logic_25_3.py
+  craft_two_instances: logic_25_3.py
+  craft_three_instances: logic_25_3.py
+  craft_three_instances_strict: logic_25_3.py
+  craft_four_instances_strict: logic_25_3.py
+  craft_four_instances_unified: logic_25_3.py
+  detect_fallacy: logic_25_3.py
+  format_bracket_answer: logic_25_3.py
+  format_pair_bracket_answer: logic_25_3.py
+  format_triple_bracket_answer: logic_25_3.py
+  format_quad_bracket_answer: logic_25_3.py
+  answer_format_ok: logic_25_3.py
+  answer_format_ok_quad: logic_25_3.py
+  get_field: logic_25_3.py
+  validate_instance: logic_25_3.py
+  validate_dual_instance: logic_25_3.py
+  validate_triple_instance: logic_25_3.py
+  validate_quad_instance: logic_25_3.py
+
+# -------------------------------
+# Variables
+# -------------------------------
+variables:
+  # 标签 A-J
+  labels:
+    formula: "['A','B','C','D','E','F','G','H','I','J']"
+  # 按索引映射到人类可读方法名
+  method_names:
+    formula: "['Denying the Antecedent','Affirming the Consequent','Quantifier Order Swap','Negation Scope Error','Invalid Disjunction Inference','Quantifier Switch','Illicit Transposition','Incorrect Inference','Invalid Substitution on Arguments','Let-Clause Distribution Shift']"
+  # 难度旋钮，正相关
+  diff_knob:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  # 生成四个相互独立且标签互异的实例，并覆盖至少一类命题与一类量词，且同题内风格统一
+  inst_quad:
+    formula: "craft_four_instances_unified(labels, method_names, diff_knob)"
+
+  # 拆出四个实例
+  inst1:
+    formula: "get_field(inst_quad, 'inst1')"
+  inst2:
+    formula: "get_field(inst_quad, 'inst2')"
+  inst3:
+    formula: "get_field(inst_quad, 'inst3')"
+  inst4:
+    formula: "get_field(inst_quad, 'inst4')"
+
+  # 抽取字段 Case 1
+  premise_form1:
+    formula: "get_field(inst1, 'premise')"
+  conclusion_form1:
+    formula: "get_field(inst1, 'conclusion')"
+  correct_label1:
+    formula: "get_field(inst1, 'label')"
+  explain_text1:
+    formula: "get_field(inst1, 'explain')"
+
+  # 抽取字段 Case 2
+  premise_form2:
+    formula: "get_field(inst2, 'premise')"
+  conclusion_form2:
+    formula: "get_field(inst2, 'conclusion')"
+  correct_label2:
+    formula: "get_field(inst2, 'label')"
+
+  # 抽取字段 Case 3
+  premise_form3:
+    formula: "get_field(inst3, 'premise')"
+  conclusion_form3:
+    formula: "get_field(inst3, 'conclusion')"
+  correct_label3:
+    formula: "get_field(inst3, 'label')"
+
+  # 抽取字段 Case 4
+  premise_form4:
+    formula: "get_field(inst4, 'premise')"
+  conclusion_form4:
+    formula: "get_field(inst4, 'conclusion')"
+  correct_label4:
+    formula: "get_field(inst4, 'label')"
+
+  # 标签对照串
+  choices_text:
+    formula: "', '.join([labels[i] + ' ' + method_names[i] for i in range(10)])"
+
+# -------------------------------
+# 直接计算模式（由自定义函数给出答案）
+# -------------------------------
+calc_solution: false
+
+# -------------------------------
+# Query（开放题，严格格式）
+# -------------------------------
+queries:
+  q1:
+    desc: '请按顺序给出 Case 1, Case 2, Case 3, Case 4 的标签答案，格式必须为 [[W]];[[X]];[[Y]];[[Z]]，例如 [[C]];[[F]];[[A]];[[G]]。'
+    ans_formula: 'format_quad_bracket_answer(detect_fallacy(premise_form1, conclusion_form1, labels), detect_fallacy(premise_form2, conclusion_form2, labels), detect_fallacy(premise_form3, conclusion_form3, labels), detect_fallacy(premise_form4, conclusion_form4, labels))'
+    ans_text: '_ans'
+    ans_assertion: 'validate_quad_instance(premise_form1, conclusion_form1, correct_label1, premise_form2, conclusion_form2, correct_label2, premise_form3, conclusion_form3, correct_label3, premise_form4, conclusion_form4, correct_label4) and answer_format_ok_quad(format_quad_bracket_answer(detect_fallacy(premise_form1, conclusion_form1, labels), detect_fallacy(premise_form2, conclusion_form2, labels), detect_fallacy(premise_form3, conclusion_form3, labels), detect_fallacy(premise_form4, conclusion_form4, labels)))'
+
+# -------------------------------
+# Problem description
+# -------------------------------
+desc: '下面给出四个相互独立的谓词逻辑场景，每个场景内记号统一且仅在该场景内自洽，且各自的前提为真。你的任务是判断每个结论所犯的形式谬误标签。{explain_text1} Case 1 前提为 {premise_form1} 且结论为 {conclusion_form1}。Case 2 前提为 {premise_form2} 且结论为 {conclusion_form2}。Case 3 前提为 {premise_form3} 且结论为 {conclusion_form3}。Case 4 前提为 {premise_form4} 且结论为 {conclusion_form4}。从以下标签中选择：{choices_text}。按顺序对应 Case 1, Case 2, Case 3, Case 4 作答。答案格式必须为 [[W]];[[X]];[[Y]];[[Z]]，例如 [[C]];[[F]];[[A]];[[G]]。\n{q1}'

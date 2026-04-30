@@ -1,0 +1,74 @@
+# 说明：
+# 本规范文件采用策略 B（泛化扩增），每次运行都会随机生成两段明文与一套高级随机规则，形成多样化且具有高阶推理价值的三网格密码题。
+# 使用 custom_operator 引入外部 Python 文件 cipher_14_2.py，并在 queries 中调用函数得到答案与闭环与唯一性验证。
+# 本题无 SMT，故设置 calc_solution: false。
+
+custom_operator:
+  encrypt_r: cipher_14_2.py
+  decrypt_r: cipher_14_2.py
+  gen_plain: cipher_14_2.py
+  build_rule: cipher_14_2.py
+  describe_rule: cipher_14_2.py
+  verify_uniqueness: cipher_14_2.py
+
+variables:
+  min_len:
+    type: int
+    domain: "[6, 18]"
+  max_len:
+    type: int
+    domain: "[min_len, min_len + 12]"
+
+  group_min:
+    type: int
+    domain: "[4, 12]"
+  group_max:
+    type: int
+    domain: "[group_min, group_min + 12]"
+  pair_mode_pool:
+    formula: "['adjacent', 'mirror', 'stride2']"
+  idx_base_pool:
+    formula: "[0, 1]"
+  shuffle_grids:
+    type: bool
+    domain: "[True, False]"
+  digit_map_enabled_pool:
+    formula: "[True, False]"
+
+  rule:
+    formula: build_rule(group_min, group_max, pair_mode_pool, idx_base_pool, shuffle_grids, digit_map_enabled_pool)
+
+  time_limit_sec:
+    type: int
+    domain: "[120, 180]"
+
+  uni_ok:
+    formula: verify_uniqueness(rule, time_limit_sec)
+
+  rule_desc:
+    formula: describe_rule(rule)
+
+  plaintext_q1:
+    formula: gen_plain(min_len, max_len)
+  plaintext_q2:
+    formula: gen_plain(min_len, max_len)
+
+  ciphertext_q2:
+    formula: encrypt_r(plaintext_q2, rule)
+
+calc_solution: false
+
+queries:
+  q1:
+    desc: '1: Given a plaintext (uppercase letters only, no spaces or punctuation) shown as (plaintext_q1 = {plaintext_q1}). Using the random rule described above, output the encrypted numeric string wrapped in double square brackets. Format example for encryption answer: [[123456]].'
+    ans_formula: encrypt_r(plaintext_q1, rule)
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: "decrypt_r(_ans, rule) == plaintext_q1 and uni_ok"
+
+  q2:
+    desc: '2: Given a ciphertext (numeric string without spaces or punctuation) shown as (ciphertext_q2 = {ciphertext_q2}). Using the same random rule, output the decrypted plaintext wrapped in double square brackets. Format example for decryption answer: [[ABCDEF]].'
+    ans_formula: decrypt_r(ciphertext_q2, rule)
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: "encrypt_r(_ans, rule) == ciphertext_q2 and uni_ok"
+
+desc: 'Advanced tri-grid cipher with composite random rules. Summary: {rule_desc}. Notes: valid plaintext is uppercase letters only; it is chunked by the group size with # padding; within each group, pairs follow the chosen pairing mode and the explicit output order; digits in each triple use the configured field order and may be remapped by a digit map where map[i] replaces digit i; decryption inverts all steps and strips trailing #. Answers must be wrapped in double square brackets with examples [[123456]] and [[ABCDEF]]. {q1}\n{q2}'

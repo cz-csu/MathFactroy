@@ -1,0 +1,61 @@
+# =================================================================
+# 自定义操作符：引用外部 Python 文件中的函数
+# =================================================================
+custom_operator:
+  solve_problem: operation_20_1.py
+  verify_unique_answer: operation_20_1.py
+  pick_properties: operation_20_1.py
+  property_desc: operation_20_1.py
+  generate_k: operation_20_1.py
+  gen_ab_pair: operation_20_1.py
+  generate_target: operation_20_1.py
+  formula_text: operation_20_1.py
+
+# =================================================================
+# 变量定义：题面所需的常量与随机性质说明
+# =================================================================
+variables:
+  # 随机选择一个或两个全局性质（优先双性质以增加推理深度）
+  property_types:
+    formula: pick_properties()
+    diff_factor: 0
+  # 将性质标签列表转为题面友好的中文说明文本
+  property_text:
+    formula: property_desc(property_types)
+  # 常数项 k：若含反交换性则取 0，否则在范围内随机
+  k_value:
+    formula: generate_k(property_types)
+  # 生成检验端点对 (a, b)，优先保证 a 不等于 b
+  ab_pair:
+    formula: gen_ab_pair()
+  a_value:
+    formula: ab_pair[0]
+  b_value:
+    formula: ab_pair[1]
+  # 目标值：依据性质与 a,b,k 的关系在可实现与不可实现间均衡采样
+  target_value:
+    formula: generate_target(property_types, k_value, a_value, b_value)
+    diff_factor: 1
+  # 具体计算式说明文本（用于题面展示，非求解）
+  calc_text:
+    formula: formula_text()
+
+# =================================================================
+# 直接计算模式：不进行 Z3 求解，答案由自定义操作符计算
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 查询：开放题，输出参数条件与存在性结论，固定答案格式字符串
+# =================================================================
+queries:
+  q1:
+    desc: '运算定义为 a★b 等于从 a 到 b 的积分 p x^3 加 q x 加 r 的值再加上常数 k 其中 k 等于 {k_value}。其显式计算式为 {calc_text}。本题的全局性质为 {property_text}。检验点为 a 等于 {a_value}，b 等于 {b_value}，目标值为 {target_value}。a 和 b 可能相等。请先根据性质写出由性质必然推出的最弱约束 仅允许从 p=0,q=0,r=0,k=0 中选择并按 p,q,r,k 的固定顺序列出 未出现者必须省略 若没有任何约束则写 无显式约束。之后给出结论 只能写 存在 或 不存在。答案必须严格使用无空格的固定格式 条件:...;结论:存在 或 条件:...;结论:不存在 示例一：条件:p=0,q=0;结论:存在 示例二：条件:p=0,q=0,r=0;结论:不存在'
+    ans_formula: 'solve_problem(property_types, target_value, k_value, a_value, b_value)'
+    ans_text: '_ans'
+    ans_assertion: 'verify_unique_answer(property_types, target_value, k_value, a_value, b_value)'
+
+# =================================================================
+# 整体描述：问题背景与查询（包含答案格式与示例；避免显见线索）
+# =================================================================
+desc: '在一个简化的交通强度模型中 抽象运算 a★b 定义为从 a 到 b 的积分 p x^3 加 q x 加 r 的值再加上常数 k 其中 k 等于 {k_value}。其显式计算式为 {calc_text}。其中 p q r 为实数 k 为本题给定的常数。给定的全局性质说明为：{property_text}。请先根据性质写出由性质必然推出的最弱约束 仅允许从 p=0,q=0,r=0,k=0 中选择并按 p,q,r,k 的固定顺序列出 未出现者必须省略 若没有任何约束则写 无显式约束 然后给出结论 存在 或 不存在。设定检验点 a 等于 {a_value}，b 等于 {b_value}，目标值为 {target_value}。所有给定的数值 a b k 以及目标值均为整数 而 p q r 为实数。答案必须严格使用无空格的固定格式 并参考示例 条件:p=0,q=0;结论:存在 与 条件:p=0,q=0,r=0;结论:不存在。\n{q1}'

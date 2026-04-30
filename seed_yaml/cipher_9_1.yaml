@@ -1,0 +1,79 @@
+# ================================
+# 自定义操作符：引用外部 Python 文件
+# ================================
+custom_operator:
+  encrypt_disk_cipher_general: cipher_9_1.py
+  gen_outer_disk: cipher_9_1.py
+  gen_inner_disk: cipher_9_1.py
+  gen_rule_config: cipher_9_1.py
+  gen_plaintext: cipher_9_1.py
+  rules_to_text: cipher_9_1.py
+  validate_cipher_general: cipher_9_1.py
+  ensure_unique_cipher: cipher_9_1.py
+  random_include_digits: cipher_9_1.py
+  get_total_period: cipher_9_1.py
+  get_enc_period: cipher_9_1.py
+  get_step_complexity: cipher_9_1.py
+  get_trigger_count: cipher_9_1.py
+  get_cooldown: cipher_9_1.py
+  get_lock_span: cipher_9_1.py
+  get_mode_switch_complexity: cipher_9_1.py
+
+# ================================
+# 变量定义：题面参数，全部随机化
+# ================================
+variables:
+  include_digits:
+    formula: random_include_digits()
+  outer_disk:
+    formula: gen_outer_disk(include_digits)
+  inner_disk:
+    formula: gen_inner_disk(outer_disk)
+  rule_config:
+    formula: gen_rule_config(outer_disk)
+  # 难度刻画相关变量（至少一个需要 diff_factor）
+  total_period_value:
+    formula: get_total_period(rule_config)
+    diff_factor: -1
+  enc_period_value:
+    formula: get_enc_period(rule_config)
+    diff_factor: -1
+  step_complexity:
+    formula: get_step_complexity(rule_config)
+    diff_factor: 1
+  trigger_count:
+    formula: get_trigger_count(rule_config)
+    diff_factor: 1
+  cooldown_len:
+    formula: get_cooldown(rule_config)
+    diff_factor: 1
+  lock_span:
+    formula: get_lock_span(rule_config)
+    diff_factor: 1
+  mode_switch_complexity:
+    formula: get_mode_switch_complexity(rule_config)
+    diff_factor: 1
+  rules_text:
+    formula: rules_to_text(rule_config)
+  plaintext:
+    formula: gen_plaintext()
+
+# ================================
+# 直接计算模式：不进行 SMT 求解
+# ================================
+calc_solution: false
+
+# ================================
+# 题目查询：输出密文
+# ================================
+queries:
+  q1:
+    desc: '请根据下述双盘加密规则计算密文 答案为单个字符串 完全等于加密后的输出 需保留空格与连字符 不添加任何额外符号或引号 示例 若加密结果为 HELLO WORLD 则答案填写 HELLO WORLD'
+    ans_formula: 'encrypt_disk_cipher_general(outer_disk, inner_disk, rule_config, plaintext)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_cipher_general(outer_disk, inner_disk, rule_config, plaintext, _ans) and ensure_unique_cipher(outer_disk, inner_disk, rule_config, plaintext, _ans)'
+
+# ================================
+# 题面描述
+# ================================
+desc: '某小队使用双盘加密器传递信息 加密器由外盘与内盘组成 二者长度相等且每个字符唯一 加密方式如下\n1 逐字符从左到右处理明文 若字符出现在外盘中 则以其在外盘中的索引映射到当前内盘相同索引位置的字符 否则该字符保持不变 分类判断与是否在外盘中无关\n2 每处理一个字符后 依次检查触发规则 先检查周期触发 再检查分类触发 若同一字符满足多条触发 则按顺序逐条执行 可能发生多次连续旋转 在同一字符内 若周期触发已导致旋转且冻结窗口大于 0 则该字符的分类触发不生效\n3 方向模式可能为 固定 交替 或 门控 门控模式下仅当发生周期触发时切换门状态 使后续旋转方向在基方向与其相反方向之间切换 分类触发不改变门状态\n4 步长模式可能为 常量 等差 循环序列 或 斐波那契取模 步长序列统一以已发生旋转次数 r 计数 从 0 开始 第 r 次旋转的步长按对应规则计算 分类触发的步长为 当前规则步长加上该分类的额外步长 斐波那契取模指以给定首两项为初值 其后项为前两项之和取模 若结果为 0 则视为模数值作为步长\n5 每发生一次旋转后 会启动长度为 cooldown 的冻结窗口 在冻结窗口内 分类触发不生效 周期触发仍可生效 若 cooldown 为 0 则无冻结窗口\n6 锁定跳过规则 当处理到指定类别字符时 从该字符起立即启动长度为 lock 的锁定期 在锁定期内跳过周期触发 分类触发是否生效仍受冻结窗口约束 若 lock 为 0 或未指定类别 则无锁定\n7 字符分类定义如下 VOWEL 指 AEIOU 大写字母 CONSONANT 指除 AEIOU 以外的大写字母 DIGIT 指 0 到 9 HYPHEN 指连字符 - SPACE 指空格\n本题已给出全部参数 请严格按参数与规则计算密文 并按答案格式填写\n参数如下\n外盘 outer 为 {outer_disk}\n内盘 inner 为 {inner_disk}\n旋转步长与触发规则为 {rules_text}\n明文为 {plaintext}\n答案格式为 单个字符串 与加密结果完全一致 需保留空格与连字符 不添加多余符号或引号 示例 若加密结果为 HELLO WORLD 则答案填写 HELLO WORLD\n请计算对应的密文 并作答\n{q1}'

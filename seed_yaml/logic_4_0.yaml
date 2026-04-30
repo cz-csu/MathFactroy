@@ -1,0 +1,95 @@
+# =========================
+# 自定义操作符：引用 logic_4_0.py
+# =========================
+custom_operator:
+  compute_sym_count: logic_4_0.py
+  gen_symbols: logic_4_0.py
+  gen_pair_can_resolve: logic_4_0.py
+  gen_pair_with_k_resolves: logic_4_0.py
+  gen_cnf_for_first_round: logic_4_0.py
+  gen_cnf_for_cycles: logic_4_0.py
+  render_cnf_items: logic_4_0.py
+  render_pairs_items: logic_4_0.py
+  make_rule_profile: logic_4_0.py
+  render_rule_profile: logic_4_0.py
+  gen_format_example: logic_4_0.py
+  build_final_answer: logic_4_0.py
+  verify_uniqueness: logic_4_0.py
+
+# =========================
+# 变量：随机生成输入参数与规则说明
+# =========================
+variables:
+  # 难度（用于调节命题数与子句长度以及部分规则取值）
+  difficulty_level:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+
+  # 命题个数（随难度）
+  sym_count:
+    formula: compute_sym_count(difficulty_level)
+
+  # 原子命题名列表
+  atom_names:
+    formula: gen_symbols(sym_count)
+
+  # 规则配置（归结模式、去重开关、标签方案、第一轮配对上限）
+  rule_profile:
+    formula: make_rule_profile(difficulty_level)
+
+  # 规则中文说明（插入题面，包含执行细则）
+  rule_profile_text:
+    formula: render_rule_profile(rule_profile)
+
+  # 第1问子句对：随机可归结或不可归结
+  c1_pair:
+    formula: gen_pair_can_resolve(atom_names, difficulty_level)
+
+  # 第2问子句对：至少1个互补对
+  c2_pair:
+    formula: gen_pair_with_k_resolves(atom_names, 1, difficulty_level)
+
+  # 第3问子句对：至少2个互补对
+  c3_pair:
+    formula: gen_pair_with_k_resolves(atom_names, 2, difficulty_level)
+
+  # 第4问CNF与第一轮归结配对序列
+  cnf4:
+    formula: gen_cnf_for_first_round(atom_names, difficulty_level)
+
+  # 第4问渲染：初始CNF与配对序列（不含外层花括号）
+  cnf4_cnf_str:
+    formula: render_cnf_items(cnf4)
+  cnf4_pairs_str:
+    formula: render_pairs_items(cnf4)
+
+  # 第5问CNF（按贪心归结）
+  cnf5:
+    formula: gen_cnf_for_cycles(atom_names, difficulty_level)
+  cnf5_cnf_str:
+    formula: render_cnf_items(cnf5)
+
+  # 答案格式示例（与当前规则一致）
+  example_answer:
+    formula: gen_format_example(rule_profile)
+
+# =========================
+# 直接计算模式：无需Z3
+# =========================
+calc_solution: false
+
+# =========================
+# 查询：输出最终答案串，并进行唯一性验证
+# =========================
+queries:
+  final_answer:
+    desc: '依据题目中的五个子问将各自答案按====连接后一次性输出'
+    ans_formula: build_final_answer(c1_pair, c2_pair, c3_pair, cnf4, cnf5, rule_profile)
+    ans_text: _ans
+    ans_assertion: 'verify_uniqueness(c1_pair, c2_pair, c3_pair, cnf4, cnf5, rule_profile)'
+
+# =========================
+# 题面描述与格式说明（全量信息，便于多步推理）
+# =========================
+desc: '本题考察命题逻辑中的归结规则与一致性判定 请严格按照规则集进行推理 规则集说明如下 {rule_profile_text} 术语解释 互补文字指某文字与其否定文字如 p 与 ¬p 子句由若干文字用∨连接 空子句用∅表示 CNF为若干子句的集合 归结指两子句中存在一对互补文字时去除该互补对并合并其他文字得到新子句 第一轮归结按给定配对序列执行 先截取前述配对序列的前若干对作为尝试列表 且当模式为unit时仅在一方为单位子句时归结 未满足条件的配对跳过 ∅表示产生空子句 ε表示未产生 答案格式要求如下 将五段答案按====连接成一个字符串 其中每段的格式为 第1问输出[[A]]或[[B]] A表示该对子至少存在一对互补文字可归结 B表示该对子无互补文字不可归结 第2问与第3问输出所有一次归结所得子句 采用[[子句]]或[[子句1];[子句2];...]] 若无归结则[[0]] 空子句用[[∅]]表示 第2与第3问的去重仅对子句内部重复文字进行去重 不对重复出现的相同子句进行去重 第4问输出[[是否产生空子句标记]];[{{初始CNF}}];[[是否产生空子句标记]];[{{第一轮新增子句的文字并集}}] ∅表示产生空子句 ε表示未产生 第5问输出[[状态标签]]以及所用轮次 格式[[状态标签];[轮次]] 贪心归结轮次定义为 每一轮在当前集合上尝试所有可归结对子生成新子句 若本轮至少新增一个子句则记为一轮 产生空子句立即停止 对已出现过的子句不重复加入集合 状态标签方案由规则集决定 english方案使用Implausible与Plausible symbolic方案使用Unsat与Sat 答案格式示例与当前规则一致 示例{example_answer} 题目数据如下 第1问 子句对 C1={c1_pair[0]} C2={c1_pair[1]} 第2问 子句对 C3={c2_pair[0]} C4={c2_pair[1]} 第3问 子句对 C5={c3_pair[0]} C6={c3_pair[1]} 第4问 CNF集合S={{{cnf4_cnf_str}}} 第一轮归结配对序列P={{{cnf4_pairs_str}}} 第5问 CNF集合T={{{cnf5_cnf_str}}} 请将五段答案按====连接输出 {final_answer}'

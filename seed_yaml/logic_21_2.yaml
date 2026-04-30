@@ -1,0 +1,98 @@
+# 自定义操作符：全部从 logic_21_2.py 引入
+custom_operator:
+  pick_bool: logic_21_2.py
+  pick_theme: logic_21_2.py
+  pick_label: logic_21_2.py
+  rand_seed: logic_21_2.py
+  gen_utterance: logic_21_2.py
+  classify_speech_act: logic_21_2.py
+  validate_ans_full: logic_21_2.py
+  pick_tone: logic_21_2.py
+  ensure_unique_label: logic_21_2.py
+  classify_attrs_string: logic_21_2.py
+  validate_attrs_string: logic_21_2.py
+  marker_counts_list: logic_21_2.py
+  marker_counts_str: logic_21_2.py
+  validate_counts: logic_21_2.py
+  validate_counts_str: logic_21_2.py
+  marker_catalog_text: logic_21_2.py
+
+# 变量定义：参数化多维风格与规则
+variables:
+  # 干扰强度，影响填充短语，数值越大句式越复杂
+  distractor_strength:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  # 主题域，控制词汇场景
+  theme:
+    formula: pick_theme()
+  # 是否偏向问句式指令
+  prefer_question:
+    formula: pick_bool(0.5)
+  # 指令强度，0 小建议或非请求 1 建议或需要 2 强制必须
+  directive_strength:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  # 是否允许出现否定式指令
+  allow_negation:
+    formula: pick_bool(0.5)
+  # 风格语气
+  tone:
+    formula: pick_tone()
+  # 是否强行指定目标类别
+  force_target:
+    formula: pick_bool(0.2)
+  # 若强行指定类别，则为 A B C D 中之一，否则生成器内部忽略
+  forced_label:
+    formula: pick_label()
+  # 是否注入次要类别线索，以触发优先级判定
+  allow_conflict:
+    formula: pick_bool(0.6)
+  # 要求必定出现冲突线索，用于提升推理深度
+  require_conflict:
+    formula: pick_bool(0.7)
+  # 风格随机种子，细粒度控制用词变化
+  style_seed:
+    formula: rand_seed()
+  # 依据上述参数生成待分类句子，可能包含多类线索
+  utterance:
+    formula: gen_utterance(distractor_strength, theme, prefer_question, force_target, forced_label, style_seed, allow_negation, directive_strength, tone, allow_conflict, require_conflict)
+
+  # 唯一解验证变量：不直接在题面暴露
+  unique_ok:
+    formula: ensure_unique_label(utterance)
+
+  # 关键词清单文本，用于题面公开判定规则
+  catalog_text:
+    formula: marker_catalog_text()
+
+# 直接计算模式：无需Z3
+calc_solution: false
+
+# 问题与答案
+queries:
+  # 第一问：主类别判定
+  q1:
+    desc: '第一问 将下列句子归入四类之一 A 陳述与报告 B 请求或要求 C 承诺或计划 D 情感表达 当句子同时包含多类线索时采用优先级 A 高于 C 高于 B 高于 D 答案格式为 [[A]] [[B]] [[C]] [[D]] 只能填写其一 示例 [[A]]\n待分类句子为 {utterance}'
+    ans_formula: classify_speech_act(utterance)
+    ans_text: str(_ans)
+    ans_assertion: 'validate_ans_full(utterance, _ans) and unique_ok'
+
+  # 第二问：属性串判定
+  q2:
+    desc: '第二问 请给出属性串 neg 表示是否包含否定短语 q 表示是否为问句 strength 表示请求强度 若非请求则强度填0 强度判定仅对B类请求生效 2 包含 must 或 you must 1 包含 should need to you should you need to 0 其他请求例如 please kindly could you would you 或问号结尾 答案格式 neg=数字,q=数字,strength=数字 示例 neg=0,q=1,strength=2'
+    ans_formula: classify_attrs_string(utterance)
+    ans_text: str(_ans)
+    ans_assertion: 'validate_attrs_string(utterance, _ans)'
+
+  # 第三问：四类线索出现次数统计（无空格列表）
+  q3:
+    desc: '第三问 请统计四类线索出现次数 按顺序 A B C D 输出一个无空格列表 示例 [1,0,2,0]'
+    ans_formula: marker_counts_str(utterance)
+    ans_text: _ans
+    ans_assertion: 'validate_counts_str(utterance, _ans)'
+
+# 最终题面描述：公开关键词清单与计数规则，不暴露生成逻辑
+desc: '请阅读并完成复合言语行为推理任务 共有四类 A 陳述与报告 B 请求或要求 C 承诺或计划 D 情感表达 当句子同时包含来自不同类别的线索时采用优先级 A 高于 C 高于 B 高于 D 匹配不区分大小写 中性短语不计入线索 例如 Given the update, In summary, As discussed, For context, Per latest review, From the QBR, Heads up, 关键词与强度判定规则如下 {catalog_text} 答案格式如下 q1 仅填写 [[A]] 或 [[B]] 或 [[C]] 或 [[D]] 示例 [[A]] q2 填写固定串 neg=数字,q=数字,strength=数字 示例 neg=0,q=1,strength=2 q3 统计四类线索出现次数并按无空格列表输出顺序为A B C D 示例 [2,0,1,0]\n句子如下 {utterance}\n{q1}\n{q2}\n{q3}'

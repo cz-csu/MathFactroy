@@ -1,0 +1,135 @@
+# =========================================
+# 自定义操作符：生成、加密、重排、合成与校验
+# =========================================
+custom_operator:
+  preprocess_text: cipher_15_3.py
+  caesar_encrypt: cipher_15_3.py
+  choose_shift_mode: cipher_15_3.py
+  choose_actions: cipher_15_3.py
+  actions_to_labels: cipher_15_3.py
+  encrypt_segments: cipher_15_3.py
+  compute_shifts: cipher_15_3.py
+  compute_checksums: cipher_15_3.py
+  choose_reorder_rule: cipher_15_3.py
+  reorder_by_checksum: cipher_15_3.py
+  combine_by_pattern: cipher_15_3.py
+  final_assemble: cipher_15_3.py
+  generate_segments: cipher_15_3.py
+  gen_dirs: cipher_15_3.py
+  dirs_to_labels: cipher_15_3.py
+  make_order: cipher_15_3.py
+  to_order_labels: cipher_15_3.py
+  generate_labels: cipher_15_3.py
+  choose_pattern: cipher_15_3.py
+  list_to_csv: cipher_15_3.py
+  render_segments: cipher_15_3.py
+  choose_separator: cipher_15_3.py
+  separator_repeat_num: cipher_15_3.py
+  cipher_uniqueness_check: cipher_15_3.py
+  validate_ciphers: cipher_15_3.py
+  validate_shifts: cipher_15_3.py
+  validate_reorder: cipher_15_3.py
+
+# =========================================
+# 变量定义：全参数随机化与辅助量
+# =========================================
+variables:
+  seg_num:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  base_shift:
+    type: int
+    domain: "[1, 23]"
+    diff_factor: 1
+  delta:
+    type: int
+    domain: "[-3, 3]"
+    diff_factor: 1
+  group_size:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  pattern:
+    formula: choose_pattern()
+  shift_mode:
+    formula: choose_shift_mode()
+  segments:
+    formula: generate_segments(seg_num)
+  dirs:
+    formula: gen_dirs(seg_num)
+  dirs_label:
+    formula: dirs_to_labels(dirs)
+  actions:
+    formula: choose_actions(seg_num)
+  actions_label:
+    formula: actions_to_labels(actions)
+  order:
+    formula: make_order(seg_num)
+  order_label:
+    formula: to_order_labels(order)
+  labels:
+    formula: generate_labels(seg_num)
+  labels_str:
+    formula: list_to_csv(labels)
+  order_label_str:
+    formula: list_to_csv(order_label)
+  dirs_label_str:
+    formula: list_to_csv(dirs_label)
+  actions_label_str:
+    formula: list_to_csv(actions_label)
+  segments_desc:
+    formula: render_segments(labels, segments)
+  ciphers:
+    formula: encrypt_segments(segments, base_shift, delta, dirs, shift_mode, actions)
+  checksums:
+    formula: compute_checksums(ciphers)
+  reorder_rule:
+    formula: choose_reorder_rule()
+  reordered_order:
+    formula: reorder_by_checksum(ciphers, order, checksums, reorder_rule)
+  order2_label:
+    formula: to_order_labels(reordered_order)
+  order2_label_str:
+    formula: list_to_csv(order2_label)
+  separator_char:
+    formula: choose_separator()
+  sep_repeat:
+    formula: separator_repeat_num(base_shift, delta)
+  shift_list:
+    formula: compute_shifts(base_shift, delta, seg_num, shift_mode)
+
+# =========================================
+# 求解模式：直接计算，无符号求解
+# =========================================
+calc_solution: false
+
+# =========================================
+# 问题与答案：Q1 合并密文；Q2 各段密文列表；Q3 位移量；Q4 重排顺序
+# =========================================
+queries:
+  q1:
+    desc: '问题一 输出最终合并密文 答案格式为 [[密文]] 例如 若密文为 abcd 则答案写作 [[abcd]]'
+    ans_formula: final_assemble(ciphers, pattern, reordered_order, group_size, separator_char, sep_repeat)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'cipher_uniqueness_check(ciphers, order, reordered_order, _ans, pattern, separator_char, sep_repeat, group_size)'
+  q2:
+    desc: '问题二 输出各段加密后的密文列表 按标签自然顺序 S1到S{seg_num} 用逗号分隔并置于双中括号 例如 [[abc,def]]'
+    ans_formula: ciphers
+    ans_text: "'[['+','.join(_ans)+']]'"
+    ans_assertion: 'validate_ciphers(segments, base_shift, delta, dirs, shift_mode, actions, _ans)'
+  q3:
+    desc: '问题三 输出每段的非符号位移量列表 s1到s{seg_num} 其中位移量为对二十六取模的非负整数 输出格式为 [[s1,s2,...]] 例如 [[3,5,2]]'
+    ans_formula: shift_list
+    ans_text: "'[['+','.join([str(x) for x in _ans])+']]'"
+    ans_assertion: 'validate_shifts(base_shift, delta, seg_num, shift_mode, _ans)'
+  q4:
+    desc: '问题四 输出经过校验重排后的合成顺序标签列表 输出格式为 [[Sx,Sy,...]] 例如 [[S2,S1,S3]]'
+    ans_formula: order2_label
+    ans_text: "'[['+','.join(_ans)+']]'"
+    ans_assertion: 'validate_reorder(ciphers, order, checksums, reorder_rule, _ans)'
+
+# =========================================
+# 题面描述：多步规则与严格答案格式（含明确重排算法与索引定义）
+# =========================================
+desc: '加密规则说明 共 {seg_num} 段文本 标记为 {labels_str} 各段原文依次为 {segments_desc} 步骤一 预处理 每段仅保留英文字母并转为小写 例如 Attack at Dawn 变为 attackatdawn 步骤二 位移设定 基础位移为 {base_shift} 每段位移增量为 {delta} 方向标签为 {dirs_label_str} 其中 R 表示向右 L 表示向左 位移规则模式为 {shift_mode} 若为 linear 则 i 从 1 开始计数 第 i 段位移量等于 base_shift 加上 (i减一) 乘以 delta 再对二十六取模 记为 s_i 若为 alternating 则 i 从 1 开始计数 当 i 为偶数取正 delta 当 i 为奇数取负 delta 再对二十六取模 记为 s_i 若该段方向为 L 则向左移动 s_i 位 若为 R 则向右移动 s_i 位 使用凯撒加密 步骤三 段后处理 标签为 {actions_label_str} 其中 N 表示不处理 Rev 表示整体反转 Even 表示保留偶数索引字符 Odd 表示保留奇数索引字符 并且索引从0开始 即 Even 保留索引 0 2 4 等 Odd 保留索引 1 3 5 等 步骤四 校验值与重排 对每段加密后的密文计算校验值 将字母a到z映射为0到25 累加后对二十六取模 得到每段校验值 原合成顺序为 {order_label_str} 重排规则为 {reorder_rule} 其算法定义如下 若为 even_first 则先放置校验值为偶数的段 再放置校验值为奇数的段 同类内部保持原合成顺序稳定不变 若为 rotate_by_sum 则令 k 为所有段校验值之和对 {seg_num} 取模 将原合成顺序向左轮转 k 位 步骤五 合成模式为 {pattern} 若为 concat 则在重排后的顺序中相邻段之间插入分隔符 字母 {separator_char} 连续 {sep_repeat} 次 然后依次拼接 若为 round_robin 则以组大小 {group_size} 进行轮询交织 从重排后顺序的首段开始 每轮依次从各段取 {group_size} 个字符 若某段不足则取其余直至该段用尽 直到所有段用尽 分隔符在 round_robin 模式下不使用 问题一 输出最终合并密文 答案格式 [[密文]] 例如 [[abcd]] 问题二 输出各段加密后的密文列表 按标签自然顺序 S1到S{seg_num} 用逗号分隔 例如 [[abc,def]] 问题三 输出每段的非符号位移量列表 例如 [[3,5,2]] 问题四 输出经过校验重排后的合成顺序标签列表 例如 [[S2,S1,S3]] {q1}\n{q2}\n{q3}\n{q4}'

@@ -1,0 +1,100 @@
+# ===============================
+# 自定义操作符：引用外部Python函数
+# ===============================
+custom_operator:
+  pick_method_label: logic_17_3.py
+  scenario_attr: logic_17_3.py
+  render_scenario_text: logic_17_3.py
+  compute_method_label: logic_17_3.py
+  verify_unique_label: logic_17_3.py
+  method_legend_text: logic_17_3.py
+  format_bracket_ans: logic_17_3.py
+  compute_impossible_labels: logic_17_3.py
+  format_list_bracket: logic_17_3.py
+  verify_impossible_labels_equal: logic_17_3.py
+
+# ===============================
+# 变量定义：场景参数与逻辑标志
+# ===============================
+variables:
+  # 方法标签池
+  methods_labels:
+    formula: "['A', 'B', 'C', 'D', 'E']"
+  # 工厂数量（难度相关：越多，推理线索组合越复杂）
+  site_num:
+    type: int
+    domain: "[3, 12]"
+    diff_factor: 1
+  # 证据密度（控制题面证据块数量，越多难度越高）
+  evidence_density:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  # 目标方法标签，依据site_num的可行性随机选取
+  method_label:
+    formula: "pick_method_label(methods_labels, site_num)"
+
+  # 从场景缓存中提取原子属性，保证一致性（ensure_unique_scenario在Python端保证唯一性）
+  adopters_count:
+    formula: "scenario_attr(method_label, site_num, 'adopters_count')"
+  non_adopters_count:
+    formula: "scenario_attr(method_label, site_num, 'non_adopters_count')"
+  confounders_varied:
+    formula: "scenario_attr(method_label, site_num, 'confounders_varied')"
+  confounders_constant:
+    formula: "scenario_attr(method_label, site_num, 'confounders_constant')"
+  effect_reduction_in_adopters:
+    formula: "scenario_attr(method_label, site_num, 'effect_reduction_in_adopters')"
+  effect_high_in_non_adopters:
+    formula: "scenario_attr(method_label, site_num, 'effect_high_in_non_adopters')"
+  matched_pair:
+    formula: "scenario_attr(method_label, site_num, 'matched_pair')"
+  pair_count:
+    formula: "scenario_attr(method_label, site_num, 'pair_count')"
+  dosage_levels:
+    formula: "scenario_attr(method_label, site_num, 'dosage_levels')"
+  effects_by_level:
+    formula: "scenario_attr(method_label, site_num, 'effects_by_level')"
+  dosage_monotonic:
+    formula: "scenario_attr(method_label, site_num, 'dosage_monotonic')"
+  unique_common_cause:
+    formula: "scenario_attr(method_label, site_num, 'unique_common_cause')"
+  residual_flag:
+    formula: "scenario_attr(method_label, site_num, 'residual_flag')"
+  known_interventions_present:
+    formula: "scenario_attr(method_label, site_num, 'known_interventions_present')"
+  known_effects_accounted:
+    formula: "scenario_attr(method_label, site_num, 'known_effects_accounted')"
+
+  # 方法说明文本
+  legend_text:
+    formula: "method_legend_text()"
+
+  # 文本渲染（多模板随机，受证据密度控制，包含排除性信息）
+  scenario_text_v:
+    formula: "render_scenario_text(method_label, site_num, evidence_density)"
+
+# ===============================
+# 解算方式：直接计算模式（无SMT）
+# ===============================
+calc_solution: false
+
+# ===============================
+# 问题与答案生成
+# ===============================
+queries:
+  q1:
+    desc: '请选择最符合上述证据的推理方法并用[[A/B/C/D/E]]格式作答 示例 [[A]]'
+    ans_formula: 'compute_method_label(adopters_count, non_adopters_count, confounders_varied, confounders_constant, effect_reduction_in_adopters, effect_high_in_non_adopters, matched_pair, dosage_levels, effects_by_level, dosage_monotonic, unique_common_cause, residual_flag, known_interventions_present, known_effects_accounted)'
+    ans_text: format_bracket_ans(_ans)
+    ans_assertion: 'verify_unique_label(methods_labels, adopters_count, non_adopters_count, confounders_varied, confounders_constant, effect_reduction_in_adopters, effect_high_in_non_adopters, matched_pair, dosage_levels, effects_by_level, dosage_monotonic, unique_common_cause, residual_flag, known_interventions_present, known_effects_accounted) and compute_method_label(adopters_count, non_adopters_count, confounders_varied, confounders_constant, effect_reduction_in_adopters, effect_high_in_non_adopters, matched_pair, dosage_levels, effects_by_level, dosage_monotonic, unique_common_cause, residual_flag, known_interventions_present, known_effects_accounted) == method_label'
+  q2:
+    desc: '请将所有不可能的方法标签按字母升序并用[[A,B,C,D]]格式作答 示例 [[A,B,C,D]]'
+    ans_formula: 'compute_impossible_labels(methods_labels, adopters_count, non_adopters_count, confounders_varied, confounders_constant, effect_reduction_in_adopters, effect_high_in_non_adopters, matched_pair, dosage_levels, effects_by_level, dosage_monotonic, unique_common_cause, residual_flag, known_interventions_present, known_effects_accounted)'
+    ans_text: format_list_bracket(_ans)
+    ans_assertion: 'verify_impossible_labels_equal(methods_labels, adopters_count, non_adopters_count, confounders_varied, confounders_constant, effect_reduction_in_adopters, effect_high_in_non_adopters, matched_pair, dosage_levels, effects_by_level, dosage_monotonic, unique_common_cause, residual_flag, known_interventions_present, known_effects_accounted, _ans)'
+
+# ===============================
+# 题面描述
+# ===============================
+desc: '{scenario_text_v}方法说明：{legend_text}。{q1}\n{q2}'

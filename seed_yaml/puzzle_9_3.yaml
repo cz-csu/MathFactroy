@@ -1,0 +1,182 @@
+# -----------------------------
+# 自定义算子：用于变量随机生成与文本渲染
+# -----------------------------
+custom_operator:
+  gen_weight_vector: puzzle_9_3.py
+  gen_weight_matrix: puzzle_9_3.py
+  gen_target: puzzle_9_3.py
+  gen_placeholders: puzzle_9_3.py
+  gen_check_num: puzzle_9_3.py
+  gen_sign: puzzle_9_3.py
+  gen_product_pair: puzzle_9_3.py
+  format_checks: puzzle_9_3.py
+  gen_mod_bases: puzzle_9_3.py
+  format_mods: puzzle_9_3.py
+
+# -----------------------------
+# 变量定义（参数与结构随机化）
+# -----------------------------
+variables:
+  # 难度控制范围：bound 越大，可行空间越大，难度越高
+  bound:
+    type: int
+    domain: "[6, 14]"
+    diff_factor: 1
+
+  # 六个占位符名称：a, b, c, d, e, f
+  placeholders:
+    formula: gen_placeholders(6)
+
+  # 商占位符（整数商 q）
+  q_placeholder:
+    formula: "['q']"
+
+  # 表达式目标值（向玩家公开）
+  target:
+    formula: gen_target(bound)
+    diff_factor: 1
+
+  # 乘积对：在 c、d、e、f 中随机选择两个不同字母
+  prod_pair:
+    formula: gen_product_pair(placeholders, 2, 4)
+
+  # 乘积项符号：1 表示加，-1 表示减
+  sign_cd:
+    formula: gen_sign()
+
+  # q 项符号：1 表示加，-1 表示减
+  sign_q:
+    formula: gen_sign()
+
+  # 用于题面描述的人类可读词语
+  op_cd_word:
+    formula: "'加' if sign_cd == 1 else '减'"
+  op_q_word:
+    formula: "'加' if sign_q == 1 else '减'"
+
+  # 线性校验条数：2 或 3 随机
+  check_num:
+    formula: gen_check_num(2, 3)
+
+  # 线性校验权重矩阵：每行长度为 6，共 check_num 行
+  w_list:
+    formula: gen_weight_matrix(6, check_num, 1, 30)
+
+  # 同余校验条数：1 或 2 随机
+  mod_num:
+    formula: gen_check_num(1, 2)
+
+  # 同余校验的权重矩阵：每行长度为 6，共 mod_num 行，系数较小以提升可读性
+  mw_list:
+    formula: gen_weight_matrix(6, mod_num, 1, 12)
+
+  # 同余校验的模数列表：取奇数且不为 1
+  mod_base_list:
+    formula: gen_mod_bases(mod_num, 5, 19)
+
+# -----------------------------
+# 符号定义（未知数与整数商）
+# -----------------------------
+symbols:
+  # a, b, c, d, e, f 六个未知整数
+  vals:
+    source:
+    - placeholders
+    type: int
+    desc: '{_placeholders}对应的取值'
+  # q 的整数符号，避免直接使用除法
+  quot:
+    source:
+    - q_placeholder
+    type: int
+    desc: '{_q_placeholder}对应的取值'
+
+# -----------------------------
+# 约束条件（基础与目标等式约束）
+# -----------------------------
+conditions:
+  # b ∈ {2, 3}
+  exp_is_2_or_3:
+    formula: Or(vals["b"] == 2, vals["b"] == 3)
+    desc: '指数b只能取2或3'
+
+  # 分母不等于 0
+  denom_nonzero:
+    formula: vals["f"] != 0
+    desc: '分母不等于0'
+
+  # q 不为 0
+  q_nonzero:
+    formula: quot["q"] != 0
+    desc: 'q不为0'
+
+  # e 可以被 f 整除并通过 q 表示：e == q * f
+  divisible_relation:
+    formula: vals["e"] == quot["q"] * vals["f"]
+    desc: 'e可以被f整除且其商为q'
+
+  # 所有未知数取值限制在 [-bound, bound]
+  in_bounds:
+    formula: And([And(-bound <= vals[p], vals[p] <= bound) for p in placeholders])
+    desc: '所有未知数均在负bound到正bound之间'
+
+  # 商 q 的取值范围同样限制在 [-bound, bound]
+  q_in_bounds:
+    formula: And(-bound <= quot["q"], quot["q"] <= bound)
+    desc: '商q也在负bound到正bound之间'
+
+  # 乘积对奇偶性与符号联动：符号为加则两数同奇偶，符号为减则两数不同奇偶
+  pair_parity:
+    formula: If(sign_cd == 1, (vals[prod_pair[0]] + vals[prod_pair[1]]) % 2 == 0, (vals[prod_pair[0]] + vals[prod_pair[1]]) % 2 == 1)
+    desc: '乘积对的奇偶性与符号相关'
+
+  # 核心等式：a^b 与随机乘积项及 q 项共同组成，符号由 sign_cd 与 sign_q 控制
+  # 形式：a^b {op_cd_word} prod_pair[0]*prod_pair[1] {op_q_word} q == target
+  target_equation:
+    formula: (If(vals["b"] == 2, vals["a"] * vals["a"], vals["a"] * vals["a"] * vals["a"])) + sign_cd * (vals[prod_pair[0]] * vals[prod_pair[1]]) + sign_q * quot["q"] == target
+    desc: '目标等式成立'
+
+# -----------------------------
+# 二次生成：抽取校验值并回填，确保唯一解
+# -----------------------------
+post_generation:
+  # 从第一阶段求得的一组解中取出具体数值与线性校验目标值与同余残差
+  post_gen_vars:
+    a: get_value(_sol, vals["a"])
+    b: get_value(_sol, vals["b"])
+    c: get_value(_sol, vals["c"])
+    d: get_value(_sol, vals["d"])
+    e: get_value(_sol, vals["e"])
+    f: get_value(_sol, vals["f"])
+    q: get_value(_sol, quot["q"])
+    # 计算每条线性校验的目标值 s_list
+    x_vec: "[get_value(_sol, vals[p]) for p in placeholders]"
+    s_list: "[sum([w_list[i][j] * x_vec[j] for j in range(6)]) for i in range(check_num)]"
+    # 计算每条同余校验的残差 r_list_m
+    r_list_m: "[sum([mw_list[i][j] * x_vec[j] for j in range(6)]) % mod_base_list[i] for i in range(mod_num)]"
+    # 渲染校验文本块，便于题面展示
+    checks_block: format_checks(w_list, s_list)
+    mods_block: format_mods(mw_list, mod_base_list, r_list_m)
+  # 将线性校验与同余校验固化为题面可见约束，从而过滤掉其它可行解，达到唯一解
+  post_gen_conditions:
+    checks_lock:
+      formula: And([Sum([w_list[i][j] * vals[placeholders[j]] for j in range(6)]) == s_list[i] for i in range(check_num)])
+      desc: '所有线性校验等式成立'
+    mods_lock:
+      formula: And([Sum([mw_list[i][j] * vals[placeholders[j]] for j in range(6)]) % mod_base_list[i] == r_list_m[i] for i in range(mod_num)])
+      desc: '所有同余校验成立'
+
+# -----------------------------
+# 提问与答案
+# -----------------------------
+queries:
+  q1:
+    desc: '在一次设备标定中，需要在表达式中填入六个整数使该表达式的值等于{target}。可用运算为{{+, -, *, /, ^, ( )}}。本题的表达式为 a^b {op_cd_word} {prod_pair[0]} * {prod_pair[1]} {op_q_word} q，并满足：\n1 指数b只能取2或3；\n2 分母f不等于0，且e可以被f整除，因此q为e除以f的整数商且q不为0；\n3 商q也在负{bound}到正{bound}之间；\n4 乘积对的奇偶性与符号相关：若符号为加则两数同奇偶，若符号为减则两数不同奇偶；\n5 所有未知数的取值均在负{bound}到正{bound}之间；\n6 下列线性校验同时成立：\n{checks_block}\n7 下列同余校验同时成立：\n{mods_block}\n答案格式要求：请以Python列表形式返回六元组，顺序为[a, b, c, d, e, f]，示例：[1, 2, 3, 4, 5, 6]'
+    ans_formula: '[a, b, c, d, e, f]'
+    ans_text: 'str([a, b, c, d, e, f])'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# 题干描述
+# -----------------------------
+desc: '请完成一个整数标定任务。表达式为 a^b {op_cd_word} {prod_pair[0]} * {prod_pair[1]} {op_q_word} q，且该表达式的值等于{target}。已知指数b只能取2或3；分母f不等于0且e可以被f整除从而使q为e除以f的整数商且q不为0；商q也在负{bound}到正{bound}之间；乘积对的奇偶性与符号相关；所有未知数的取值均在负{bound}到正{bound}之间。为确保标定唯一，还需满足以下线性校验与同余校验：\n{checks_block}\n{mods_block}\n答案格式为Python列表，顺序为[a, b, c, d, e, f]，例如：[1, 2, 3, 4, 5, 6]。请作答：\n{q1}'

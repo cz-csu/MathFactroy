@@ -1,0 +1,237 @@
+# 逆向生成的可变规则KenKen风格拉丁方谜题生成框架（控制线索预算与唯一性验证）
+# =================================================================
+# 自定义操作符：随机布尔、笼生成与文本、提问坐标选择、全局线索构造与高级线索、线索预算限制
+# =================================================================
+custom_operator:
+  rand_bool: puzzle_16_2.py
+  make_cages: puzzle_16_2.py
+  cages_to_text: puzzle_16_2.py
+  select_query_cell: puzzle_16_2.py
+  make_row_sum_hints: puzzle_16_2.py
+  make_col_sum_hints: puzzle_16_2.py
+  make_row_even_hints: puzzle_16_2.py
+  make_row_diff_hint: puzzle_16_2.py
+  make_center_cross_sum_hint: puzzle_16_2.py
+  build_global_text: puzzle_16_2.py
+  limit_global_flags: puzzle_16_2.py
+
+# =================================================================
+# 变量定义：尺寸、索引与键映射
+# =================================================================
+variables:
+  n:
+    type: int
+    domain: "[4, 5]"
+    diff_factor: 1
+  rows_n:
+    formula: "list(range(1, n + 1))"
+  cols_n:
+    formula: "list(range(1, n + 1))"
+  row_keys:
+    formula: "[\"r\" + str(i) for i in range(1, n + 1)]"
+  col_keys:
+    formula: "[\"c\" + str(i) for i in range(1, n + 1)]"
+  row_key_of:
+    formula: "{i: (\"r\" + str(i)) for i in range(1, n + 1)}"
+  col_key_of:
+    formula: "{i: (\"c\" + str(i)) for i in range(1, n + 1)}"
+
+# =================================================================
+# 符号定义：每个格子的整数值
+# =================================================================
+symbols:
+  grid:
+    source:
+    - row_keys
+    - col_keys
+    type: int
+    desc: '{_row_keys}行{_col_keys}列的数值'
+
+# =================================================================
+# 基本约束：拉丁方环境（求第一步解）
+# =================================================================
+conditions:
+  cell_domain:
+    formula: And([And(grid[(row_key_of[r], col_key_of[c])] >= 1, grid[(row_key_of[r], col_key_of[c])] <= n) for r in rows_n for c in cols_n])
+    desc: '每个格子的数值在1到{n}之间'
+  row_distinct:
+    formula: And([Distinct([grid[(row_key_of[r], ck)] for ck in col_keys]) for r in rows_n])
+    desc: '每一行数值互不相同'
+  col_distinct:
+    formula: And([Distinct([grid[(rk, col_key_of[c])] for rk in row_keys]) for c in cols_n])
+    desc: '每一列数值互不相同'
+
+# =================================================================
+# 启用求解（第一步得到一个可行拉丁方解）
+# =================================================================
+calc_solution: true
+max_solution: 6000
+
+# =================================================================
+# 基于第一步解生成笼、全局线索与额外结构规则，并锁定到最终题目
+# =================================================================
+post_generation:
+  post_gen_vars:
+    # 提取第一步解为二维列表，1-based索引在下面使用
+    sol_grid: '[[get_value(_sol, grid[(row_key_of[r], col_key_of[c])]) for c in cols_n] for r in rows_n]'
+
+    # 两格运算开关与单格比例
+    use_mul: 'rand_bool()'
+    use_div: 'rand_bool()'
+    single_ratio: '0.25 if rand_bool() else 0.33'
+
+    # 基于解生成笼与文本
+    cages: 'make_cages(sol_grid, allow_mul=use_mul, allow_div=use_div, single_ratio=single_ratio)'
+    cage_text: 'cages_to_text(cages)'
+
+    # 可选结构规则开关（先随机尝试，再校验sol_grid是否满足）
+    use_antiknight: 'rand_bool() and all([sol_grid[r-1][c-1] != sol_grid[r+dr-1][c+dc-1] for r in range(1, n+1) for c in range(1, n+1) for (dr, dc) in [(1,2),(2,1),(-1,2),(-2,1),(1,-2),(2,-1),(-1,-2),(-2,-1)] if 1 <= r + dr <= n and 1 <= c + dc <= n])'
+    use_antiking: 'rand_bool() and all([sol_grid[r-1][c-1] != sol_grid[r+dr-1][c+dc-1] for r in range(1, n+1) for c in range(1, n+1) for dr in [-1,0,1] for dc in [-1,0,1] if not (dr == 0 and dc == 0) and 1 <= r + dr <= n and 1 <= c + dc <= n])'
+
+    # 候选全局线索开关（先随机，后预算限制）
+    cand_diag: 'rand_bool()'
+    cand_diag2: 'rand_bool()'
+    cand_corner: 'rand_bool()'
+    cand_border: 'rand_bool()'
+    cand_diag_even: 'rand_bool()'
+    cand_row_sum: 'rand_bool()'
+    cand_col_sum: 'rand_bool()'
+    cand_row_even: 'rand_bool()'
+    cand_row_diff: 'rand_bool()'
+    cand_center_cross: 'rand_bool()'
+    global_hint_cap: '3 if n > 4 else 2'
+    global_flags: 'limit_global_flags({"diag": cand_diag, "diag2": cand_diag2, "corner": cand_corner, "border": cand_border, "diag_even": cand_diag_even, "row_sum": cand_row_sum, "col_sum": cand_col_sum, "row_even": cand_row_even, "row_diff": cand_row_diff, "center_cross": cand_center_cross}, global_hint_cap)'
+
+    # 最终全局线索开关（受预算限制后）
+    use_diag: 'global_flags["diag"]'
+    use_diag2: 'global_flags["diag2"]'
+    use_corner: 'global_flags["corner"]'
+    use_border: 'global_flags["border"]'
+    use_diag_even: 'global_flags["diag_even"]'
+    use_row_sum: 'global_flags["row_sum"]'
+    use_col_sum: 'global_flags["col_sum"]'
+    use_row_even: 'global_flags["row_even"]'
+    use_row_diff: 'global_flags["row_diff"]'
+    use_center_cross: 'global_flags["center_cross"]'
+
+    # 计算常见全局线索目标值
+    diag_sum_target: 'sum([sol_grid[i-1][i-1] for i in rows_n])'
+    diag2_sum_target: 'sum([sol_grid[i-1][n - i] for i in rows_n])'
+    corner_sum_target: 'sol_grid[0][0] + sol_grid[0][n - 1] + sol_grid[n - 1][0] + sol_grid[n - 1][n - 1]'
+    border_sum_target: 'sum(sol_grid[0]) + sum(sol_grid[n-1]) + sum([sol_grid[r][0] for r in range(1, n-1)]) + sum([sol_grid[r][n-1] for r in range(1, n-1)])'
+    diag_even_count: 'sum([1 for i in rows_n if sol_grid[i-1][i-1] % 2 == 0])'
+
+    # 高级行列线索集合
+    row_sum_hints: 'make_row_sum_hints(sol_grid, n, 1 if rand_bool() else 2) if use_row_sum else []'
+    col_sum_hints: 'make_col_sum_hints(sol_grid, n, 1 if rand_bool() else 2) if use_col_sum else []'
+    row_even_hints: 'make_row_even_hints(sol_grid, n, 1) if use_row_even else []'
+    row_diff_hint: 'make_row_diff_hint(sol_grid, n) if use_row_diff else None'
+    center_cross_hint: 'make_center_cross_sum_hint(sol_grid, n) if use_center_cross else None'
+
+    # 随机选择一个要提问的坐标（避开单格等于笼及首行首列）
+    query_cell: 'select_query_cell(n, cages)'
+    ask_r: 'query_cell[0]'
+    ask_c: 'query_cell[1]'
+
+    # 首行固定必给，首列固定为可选
+    fix_first_row_on: 'True'
+    fix_first_col_on: 'rand_bool()'
+
+    # 预填首行与首列文本（仅在启用时展示）
+    fixed_row_text: '"首行为 " + " ".join([str(x) for x in sol_grid[0]]) if fix_first_row_on else ""'
+    fixed_col_text: '" 首列为 " + " ".join([str(sol_grid[r][0]) for r in range(n)]) if fix_first_col_on else ""'
+
+    # 额外结构规则文本
+    extra_rule_text: '(" 骑士不等规则 形如国际象棋马步的两个格子内数字不得相同" if use_antiknight else "") + (" 国王不等规则 相邻八方向的两个格子内数字不得相同" if use_antiking else "")'
+
+    # 全局线索文本（仅汇总最终保留的线索）
+    global_text: 'build_global_text(n, use_diag, diag_sum_target, use_diag2, diag2_sum_target, use_corner, corner_sum_target, use_border, border_sum_target, use_diag_even, diag_even_count, row_sum_hints, col_sum_hints, row_even_hints, row_diff_hint, center_cross_hint)'
+
+  post_gen_conditions:
+    # 固定首行与首列以打破同构（首列为可选）
+    fix_first_row:
+      formula: 'True if not fix_first_row_on else And([grid[(row_key_of[1], col_key_of[c])] == sol_grid[0][c-1] for c in cols_n])'
+      desc: '若启用则首行已预填为第一步解的对应数值'
+    fix_first_col:
+      formula: 'True if not fix_first_col_on else And([grid[(row_key_of[r], col_key_of[1])] == sol_grid[r-1][0] for r in rows_n])'
+      desc: '若启用则首列已预填为第一步解的对应数值'
+
+    # 将笼线索转为约束：eq、add、sub必备，mul、div为两格专用
+    cage_constraints:
+      formula: 'And([ (grid[(row_key_of[c["cells"][0][0]], col_key_of[c["cells"][0][1]])] == c["target"]) if c["op"] == "eq" else (Sum([grid[(row_key_of[r], col_key_of[k])] for (r, k) in c["cells"]]) == c["target"]) if c["op"] == "add" else (Or(grid[(row_key_of[c["cells"][0][0]], col_key_of[c["cells"][0][1]])] - grid[(row_key_of[c["cells"][1][0]], col_key_of[c["cells"][1][1]])] == c["target"], grid[(row_key_of[c["cells"][1][0]], col_key_of[c["cells"][1][1]])] - grid[(row_key_of[c["cells"][0][0]], col_key_of[c["cells"][0][1]])] == c["target"])) if c["op"] == "sub" else (grid[(row_key_of[c["cells"][0][0]], col_key_of[c["cells"][0][1]])] * grid[(row_key_of[c["cells"][1][0]], col_key_of[c["cells"][1][1]])] == c["target"]) if c["op"] == "mul" else (Or(grid[(row_key_of[c["cells"][0][0]], col_key_of[c["cells"][0][1]])] * c["target"] == grid[(row_key_of[c["cells"][1][0]], col_key_of[c["cells"][1][1]])], grid[(row_key_of[c["cells"][1][0]], col_key_of[c["cells"][1][1]])] * c["target"] == grid[(row_key_of[c["cells"][0][0]], col_key_of[c["cells"][0][1]])])) if c["op"] == "div" else True for c in cages ])'
+      desc: '根据给定的分区与运算目标施加约束'
+
+    # 可选结构规则：骑士不等
+    antiknight_cond:
+      formula: 'True if not use_antiknight else And([And([grid[(row_key_of[r], col_key_of[c])] != grid[(row_key_of[r + dr], col_key_of[c + dc])] for (dr, dc) in [(1,2),(2,1),(-1,2),(-2,1),(1,-2),(2,-1),(-1,-2),(-2,-1)] if 1 <= r + dr <= n and 1 <= c + dc <= n]) for r in rows_n for c in cols_n])'
+      desc: '若启用骑士不等规则则施加该约束'
+
+    # 可选结构规则：国王不等
+    antiking_cond:
+      formula: 'True if not use_antiking else And([And([grid[(row_key_of[r], col_key_of[c])] != grid[(row_key_of[r + dr], col_key_of[c + dc])] for dr in [-1,0,1] for dc in [-1,0,1] if not (dr == 0 and dc == 0) and 1 <= r + dr <= n and 1 <= c + dc <= n]) for r in rows_n for c in cols_n])'
+      desc: '若启用国王不等规则则施加该约束'
+
+    # 可选全局线索：主对角线和
+    diag_sum_cond:
+      formula: 'True if not use_diag else (Sum([grid[(row_key_of[i], col_key_of[i])] for i in rows_n]) == diag_sum_target)'
+      desc: '若给出主对角线和线索则施加该约束'
+
+    # 可选全局线索：副对角线和
+    diag2_sum_cond:
+      formula: 'True if not use_diag2 else (Sum([grid[(row_key_of[i], col_key_of[n - i + 1])] for i in rows_n]) == diag2_sum_target)'
+      desc: '若给出副对角线和线索则施加该约束'
+
+    # 可选全局线索：四角和
+    corner_sum_cond:
+      formula: 'True if not use_corner else (grid[(row_key_of[1], col_key_of[1])] + grid[(row_key_of[1], col_key_of[n])] + grid[(row_key_of[n], col_key_of[1])] + grid[(row_key_of[n], col_key_of[n])] == corner_sum_target)'
+      desc: '若给出四角和线索则施加该约束'
+
+    # 可选全局线索：边框格子和
+    border_sum_cond:
+      formula: 'True if not use_border else ((Sum([grid[(row_key_of[1], col_key_of[c])] for c in cols_n]) + Sum([grid[(row_key_of[n], col_key_of[c])] for c in cols_n]) + Sum([grid[(row_key_of[r], col_key_of[1])] for r in rows_n if r != 1 and r != n]) + Sum([grid[(row_key_of[r], col_key_of[n])] for r in rows_n if r != 1 and r != n])) == border_sum_target)'
+      desc: '若给出边框格子和线索则施加该约束'
+
+    # 可选全局线索：主对角线偶数个数（显式枚举偶数）
+    diag_even_cond:
+      formula: 'True if not use_diag_even else (Sum([If(Or(grid[(row_key_of[i], col_key_of[i])] == 2, grid[(row_key_of[i], col_key_of[i])] == 4), 1, 0) for i in rows_n]) == diag_even_count)'
+      desc: '若给出主对角线偶数个数线索则施加该约束'
+
+    # 高级行线索：若给出行和则施加约束
+    row_sum_cond:
+      formula: 'True if not use_row_sum else And([Sum([grid[(row_key_of[h["r"]], col_key_of[c])] for c in cols_n]) == h["target"] for h in row_sum_hints])'
+      desc: '若给出若干行的和线索则施加该约束'
+
+    # 高级列线索：若给出列和则施加约束
+    col_sum_cond:
+      formula: 'True if not use_col_sum else And([Sum([grid[(row_key_of[r], col_key_of[h["c"]])] for r in rows_n]) == h["target"] for h in col_sum_hints])'
+      desc: '若给出若干列的和线索则施加该约束'
+
+    # 高级行线索：若给出行偶数计数则施加该约束（显式枚举偶数）
+    row_even_cond:
+      formula: 'True if not use_row_even else And([Sum([If(Or(grid[(row_key_of[h["r"]], col_key_of[c])] == 2, grid[(row_key_of[h["r"]], col_key_of[c])] == 4), 1, 0) for c in cols_n]) == h["target"] for h in row_even_hints])'
+      desc: '若给出若干行的偶数个数线索则施加该约束'
+
+    # 行和差线索：第r1行之和减第r2行之和等于目标
+    row_diff_cond:
+      formula: 'True if (not use_row_diff or row_diff_hint is None) else (Sum([grid[(row_key_of[row_diff_hint["r1"]], col_key_of[c])] for c in cols_n]) - Sum([grid[(row_key_of[row_diff_hint["r2"]], col_key_of[c])] for c in cols_n]) == row_diff_hint["target"])'
+      desc: '若给出两行之和的差线索则施加该约束'
+
+    # 中心十字之和线索
+    center_cross_cond:
+      formula: 'True if (not use_center_cross or center_cross_hint is None) else ((Sum([grid[(row_key_of[center_cross_hint["m"]], col_key_of[c])] for c in cols_n]) + Sum([grid[(row_key_of[r], col_key_of[center_cross_hint["m"]])] for r in rows_n]) - grid[(row_key_of[center_cross_hint["m"]], col_key_of[center_cross_hint["m"]])]) == center_cross_hint["target"])'
+      desc: '若给出中心十字之和线索则施加该约束'
+
+# =================================================================
+# 查询：询问一个随机坐标的数值（避免落在单格等于笼及首行首列）
+# =================================================================
+queries:
+  q1:
+    desc: '请给出第{ask_r}行第{ask_c}列的数值 答案格式 输入一个整数 例如 3'
+    ans_formula: get_value(_solutions[0], grid[(row_key_of[ask_r], col_key_of[ask_c])])
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 题目描述：说明规则与线索
+# =================================================================
+desc: '在一个{n}×{n}的棋盘上需要在每行与每列填入1到{n}且互不相同 若下列额外结构规则被列出则同样必须遵守{extra_rule_text} 线索记号说明 单格为t表示该格等于t 记号+表示分区内数字之和为t 记号-表示两格差值绝对值为t 记号×表示两格乘积为t 记号÷表示两格整比为t 即较大数除以较小数等于t 题目给出的分区与运算线索如下 {cage_text} 此外可能给出如下全局数值线索 若为空则无 {global_text} 另提供起始参考 {fixed_row_text}{fixed_col_text} 最终请回答 {q1}'

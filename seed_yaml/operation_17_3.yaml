@@ -1,0 +1,81 @@
+# =================================================================
+# 自定义操作符：引用 operation_17_3.py 中的辅助函数
+# =================================================================
+custom_operator:
+  inf_conv_expr_str: operation_17_3.py
+  inf_conv_vals_list_str: operation_17_3.py
+  inf_conv_t_vals_list_str: operation_17_3.py
+  inf_conv_props_str: operation_17_3.py
+  inf_conv_metrics: operation_17_3.py
+  inf_conv_kkt_residuals_str: operation_17_3.py
+  fvg_value: operation_17_3.py
+  choose_style_seeded: operation_17_3.py
+  uniqueness_guard: operation_17_3.py
+
+# =================================================================
+# 随机变量定义：参数化生成，至少一个变量包含diff_factor
+# =================================================================
+variables:
+  difficulty_level:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  coef_a:
+    type: int
+    domain: "[1, 6]"
+  coef_b:
+    type: int
+    domain: "[1, 6]"
+  eval_count:
+    type: int
+    domain: "[4, 9]"
+    diff_factor: 1
+  eval_xs:
+    formula: "[(x) / 2 for x in generate_random_list(eval_count, 'int', [-12, 12])]"
+  intro_style:
+    formula: "choose_style_seeded(coef_a, coef_b, eval_count)"
+
+# =================================================================
+# 本题为纯计算类：直接计算答案，无需符号求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题定义
+# =================================================================
+queries:
+  q1:
+    desc: '已知f(x)=a·x^2与g(x)=b·|x|^3，其中a与b为正实数。定义infimal卷积(f▽g)(x)=inf_y f(y)+g(x-y)。利用对称性可将x替换为|x|并记最优y为t(x)≥0且满足0≤t(x)≤|x|，此时一阶最优性条件化为 2*a*t(x)-3*b*(|x|-t(x))^2=0。本题给定a={coef_a}与b={coef_b}。请在全体实数上写出(f▽g)(x)的定义域与显式表达式，并按固定格式输出 固定字符串 Domain=R; Expr: t(x)=(3*b*|x|+a-sqrt(a^2+6*a*b*|x|))/(3*b); F(x)=a*t^2+b*(|x|-t)^3 将a与b替换为题目给定数值，保持大小写、符号、空格与分号位置完全一致。此处示例仅用于格式展示'
+    ans_formula: 'inf_conv_expr_str(coef_a, coef_b, eval_xs)'
+    ans_text: _ans
+    ans_assertion: 'uniqueness_guard(coef_a, coef_b, eval_xs)'
+  q2:
+    desc: '在问题一的表达式下，给出如下自变量列表eval_xs={eval_xs}。请计算对应的函数值列表[(f▽g)(x) for x in eval_xs]，并按从左到右的顺序输出一个Python列表字符串，元素为保留六位小数的十进制小数，例如 [1.234567, 0.000000, 3.210000]'
+    ans_formula: 'inf_conv_vals_list_str(coef_a, coef_b, eval_xs)'
+    ans_text: _ans
+    ans_assertion: 'uniqueness_guard(coef_a, coef_b, eval_xs)'
+  q3:
+    desc: '按问题一中的t(x)定义，在eval_xs={eval_xs}上输出对应的t值列表t_vals=[t(x) for x in eval_xs]，以Python列表字符串给出，元素为保留六位小数的十进制小数。示例 [0.000000, 0.123456, 1.000000]'
+    ans_formula: 'inf_conv_t_vals_list_str(coef_a, coef_b, eval_xs)'
+    ans_text: _ans
+    ans_assertion: 'uniqueness_guard(coef_a, coef_b, eval_xs)'
+  q4:
+    desc: '基于化简后的一阶最优性条件 2*a*t(x)-3*b*(|x|-t(x))^2=0，在eval_xs={eval_xs}上输出KKT残差列表res=[2*a*t(x)-3*b*(|x|-t(x))^2 for x in eval_xs]，以Python列表字符串给出，元素为保留六位小数的十进制小数。示例 [0.000000, 0.000000]'
+    ans_formula: 'inf_conv_kkt_residuals_str(coef_a, coef_b, eval_xs)'
+    ans_text: _ans
+    ans_assertion: 'uniqueness_guard(coef_a, coef_b, eval_xs)'
+  q5:
+    desc: '输出复合度量字典字符串 metrics 该字典包含四个键 t_vals、fvg_vals、avg_ratio、max_gap，其中 t_vals 与 fvg_vals 的值均为按题目要求保留六位小数的Python列表字符串，avg_ratio 与 max_gap 为保留六位小数的十进制小数。键顺序固定。示例 {{t_vals: [0.000000], fvg_vals: [0.000000], avg_ratio: 0.000000, max_gap: 0.000000}}'
+    ans_formula: 'inf_conv_metrics(coef_a, coef_b, eval_xs)'
+    ans_text: _ans
+    ans_assertion: 'uniqueness_guard(coef_a, coef_b, eval_xs)'
+  q6:
+    desc: '输出性质字典字符串 props 固定键顺序为convex、even、nondecreasing_on_[0,∞)，值为True或False，示例 {{convex: True, even: True, nondecreasing_on_[0,∞): True}}'
+    ans_formula: 'inf_conv_props_str(coef_a, coef_b, eval_xs)'
+    ans_text: _ans
+    ans_assertion: 'uniqueness_guard(coef_a, coef_b, eval_xs)'
+
+# =================================================================
+# 题面描述：明确t(x)=y*的定义与KKT条件，提供必要格式说明
+# =================================================================
+desc: '{intro_style}。定义infimal卷积(f▽g)(x)=inf_y f(y)+g(x-y)。由对称性知最优值仅依赖|x|，记最优y为t(x)≥0且满足0≤t(x)≤|x|，一阶最优性条件为 2*a*t(x)-3*b*(|x|-t(x))^2=0。本题给定a={coef_a}与b={coef_b}，并提供自变量列表eval_xs={eval_xs}。\n请回答如下六问，所有答案须严格按指定格式书写，示例仅用于说明格式：\n1 问题一 输出固定格式字符串 Domain=R; Expr: t(x)=(3*b*|x|+a-sqrt(a^2+6*a*b*|x|))/(3*b); F(x)=a*t^2+b*(|x|-t)^3 实际作答需将a与b替换为本题给定数值，大小写、符号、空格与分号位置须完全一致。\n2 问题二 输出Python列表字符串，元素为按题目说明保留六位小数的十进制小数，例如 [1.234567, 0.000000, 3.210000]\n3 问题三 输出t值列表t_vals=[t(x) for x in eval_xs]，以Python列表字符串表示，元素为保留六位小数的十进制小数，示例 [0.000000, 0.123456, 1.000000]\n4 问题四 基于化简后的一阶最优性条件输出KKT残差列表，示例 [0.000000, 0.000000]\n5 问题五 输出复合度量字典字符串 metrics，固定键顺序为t_vals、fvg_vals、avg_ratio、max_gap，示例 {{t_vals: [0.000000], fvg_vals: [0.000000], avg_ratio: 0.000000, max_gap: 0.000000}}\n6 问题六 输出性质字典字符串 props，固定键顺序为convex、even、nondecreasing_on_[0,∞)，示例 {{convex: True, even: True, nondecreasing_on_[0,∞): True}}\n注 为了统一判分，请严格按照各题的答案格式作答。示例中的字典花括号以双花括号展示 {{t_vals: [0.000000], fvg_vals: [0.000000], avg_ratio: 0.000000, max_gap: 0.000000}}'

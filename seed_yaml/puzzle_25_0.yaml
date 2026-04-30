@@ -1,0 +1,182 @@
+# -----------------------------
+# Skyscrapers puzzle (n in [4,6]) with multi-layer clues and uniqueness check
+# -----------------------------
+
+# -----------------------------
+# Custom Operators
+# -----------------------------
+custom_operator:
+  format_grid_str: puzzle_25_0.py
+  compute_left: puzzle_25_0.py
+  compute_right: puzzle_25_0.py
+  compute_top: puzzle_25_0.py
+  compute_bottom: puzzle_25_0.py
+  choose_types: puzzle_25_0.py
+  select_fixed_cells: puzzle_25_0.py
+  build_vis_text: puzzle_25_0.py
+  build_hint_text: puzzle_25_0.py
+  choose_cages: puzzle_25_0.py
+  build_cage_text: puzzle_25_0.py
+  compute_peaks: puzzle_25_0.py
+  choose_peaks: puzzle_25_0.py
+  build_peak_text: puzzle_25_0.py
+  select_adj_diffs: puzzle_25_0.py
+  build_adj_text: puzzle_25_0.py
+
+# -----------------------------
+# Variables
+# -----------------------------
+variables:
+  n:
+    type: int
+    domain: '[4, 6]'
+    diff_factor: 1
+  rows:
+    formula: "['R' + str(i + 1) for i in range(n)]"
+  cols:
+    formula: "['C' + str(i + 1) for i in range(n)]"
+  max_hints:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: -1
+  max_cages:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: -1
+  max_peaks:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: -1
+  max_adjs:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: -1
+  eq_ratio:
+    type: float
+    domain: '[0.55, 0.8]'
+    diff_factor: 1
+
+# -----------------------------
+# Symbols
+# -----------------------------
+symbols:
+  grid:
+    source:
+    - rows
+    - cols
+    type: int
+    desc: 'height at ({_rows}, {_cols})'
+
+# -----------------------------
+# Conditions (Step 1: Base Latin constraints)
+# -----------------------------
+conditions:
+  value_range:
+    formula: 'And([And(grid[(rows[r], cols[c])] >= 1, grid[(rows[r], cols[c])] <= n) for r in range(n) for c in range(n)])'
+    desc: '每个单元格高度在1到n之间'
+  row_all_diff:
+    formula: 'And([Distinct([grid[(rows[r], cols[c])] for c in range(n)]) for r in range(n)])'
+    desc: '每行的高度值两两不同'
+  col_all_diff:
+    formula: 'And([Distinct([grid[(rows[r], cols[c])] for r in range(n)]) for c in range(n)])'
+    desc: '每列的高度值两两不同'
+
+# -----------------------------
+# Post Generation: compute clues and lock them
+# -----------------------------
+post_generation:
+  post_gen_vars:
+    sol_grid: '[[get_value(_sol, grid[(rows[r], cols[c])]) for c in range(n)] for r in range(n)]'
+    left: 'compute_left(sol_grid)'
+    right: 'compute_right(sol_grid)'
+    top: 'compute_top(sol_grid)'
+    bottom: 'compute_bottom(sol_grid)'
+    left_type: 'choose_types(n, "row", eq_ratio)'
+    right_type: 'choose_types(n, "row", eq_ratio)'
+    top_type: 'choose_types(n, "col", eq_ratio)'
+    bottom_type: 'choose_types(n, "col", eq_ratio)'
+    hints: 'select_fixed_cells(sol_grid, n, max_hints)'
+    hint_text: 'build_hint_text(hints, rows, cols)'
+    vis_text: 'build_vis_text(left, right, top, bottom, left_type, right_type, top_type, bottom_type)'
+    cages: 'choose_cages(sol_grid, n, max_cages, eq_ratio)'
+    cage_text: 'build_cage_text(cages, rows, cols)'
+    row_peaks_collected: 'compute_peaks(sol_grid)'
+    row_peaks: 'row_peaks_collected[0]'
+    col_peaks: 'row_peaks_collected[1]'
+    peaks: 'choose_peaks(row_peaks, col_peaks, n, max_peaks)'
+    peak_text: 'build_peak_text(peaks, rows, cols)'
+    adjs: 'select_adj_diffs(sol_grid, n, max_adjs)'
+    adj_text: 'build_adj_text(adjs, rows, cols)'
+  post_gen_conditions:
+    visibility_cond:
+      formula: |
+        And(
+          And([
+            (Sum([If(And([grid[(rows[r], cols[i])] > grid[(rows[r], cols[j])] for j in range(i)]), 1, 0) for i in range(n)]) == left[r]) if left_type[r] == 'eq' else
+            (Sum([If(And([grid[(rows[r], cols[i])] > grid[(rows[r], cols[j])] for j in range(i)]), 1, 0) for i in range(n)]) >= left[r]) if left_type[r] == 'ge' else
+            (Sum([If(And([grid[(rows[r], cols[i])] > grid[(rows[r], cols[j])] for j in range(i)]), 1, 0) for i in range(n)]) <= left[r])
+            for r in range(n)
+          ]),
+          And([
+            (Sum([If(And([grid[(rows[r], cols[n - 1 - i])] > grid[(rows[r], cols[n - 1 - j])] for j in range(i)]), 1, 0) for i in range(n)]) == right[r]) if right_type[r] == 'eq' else
+            (Sum([If(And([grid[(rows[r], cols[n - 1 - i])] > grid[(rows[r], cols[n - 1 - j])] for j in range(i)]), 1, 0) for i in range(n)]) >= right[r]) if right_type[r] == 'ge' else
+            (Sum([If(And([grid[(rows[r], cols[n - 1 - i])] > grid[(rows[r], cols[n - 1 - j])] for j in range(i)]), 1, 0) for i in range(n)]) <= right[r])
+            for r in range(n)
+          ]),
+          And([
+            (Sum([If(And([grid[(rows[i], cols[c])] > grid[(rows[j], cols[c])] for j in range(i)]), 1, 0) for i in range(n)]) == top[c]) if top_type[c] == 'eq' else
+            (Sum([If(And([grid[(rows[i], cols[c])] > grid[(rows[j], cols[c])] for j in range(i)]), 1, 0) for i in range(n)]) >= top[c]) if top_type[c] == 'ge' else
+            (Sum([If(And([grid[(rows[i], cols[c])] > grid[(rows[j], cols[c])] for j in range(i)]), 1, 0) for i in range(n)]) <= top[c])
+            for c in range(n)
+          ]),
+          And([
+            (Sum([If(And([grid[(rows[n - 1 - i], cols[c])] > grid[(rows[n - 1 - j], cols[c])] for j in range(i)]), 1, 0) for i in range(n)]) == bottom[c]) if bottom_type[c] == 'eq' else
+            (Sum([If(And([grid[(rows[n - 1 - i], cols[c])] > grid[(rows[n - 1 - j], cols[c])] for j in range(i)]), 1, 0) for i in range(n)]) >= bottom[c]) if bottom_type[c] == 'ge' else
+            (Sum([If(And([grid[(rows[n - 1 - i], cols[c])] > grid[(rows[n - 1 - j], cols[c])] for j in range(i)]), 1, 0) for i in range(n)]) <= bottom[c])
+            for c in range(n)
+          ])
+        )
+      desc: '四侧可见性规则按给定提示生效'
+    fixed_cells_cond:
+      formula: 'And([grid[(rows[h[0]], cols[h[1]])] == h[2] for h in hints])'
+      desc: '下列单元格的高度已知 提示 {hint_text}'
+    cages_cond:
+      formula: |
+        And([
+          (Sum([grid[(rows[rc[0]], cols[rc[1]])] for rc in cage[0]]) == cage[1]) if cage[2] == 'eq' else
+          (Sum([grid[(rows[rc[0]], cols[rc[1]])] for rc in cage[0]]) >= cage[1]) if cage[2] == 'ge' else
+          (Sum([grid[(rows[rc[0]], cols[rc[1]])] for rc in cage[0]]) <= cage[1])
+          for cage in cages
+        ])
+      desc: '以下区域总和规则需要满足 {cage_text}'
+    peaks_cond:
+      formula: |
+        And(
+          [grid[(rows[p[1]], cols[p[2]])] == n for p in peaks if p[0] == 'row'] +
+          [grid[(rows[p[2]], cols[p[1]])] == n for p in peaks if p[0] == 'col']
+        )
+      desc: '最高楼的位置提示如下 {peak_text}'
+    adj_cond:
+      formula: |
+        And([Or(
+          grid[(rows[a[0]], cols[a[1]])] - grid[(rows[b[0]], cols[b[1]])] == d,
+          grid[(rows[b[0]], cols[b[1]])] - grid[(rows[a[0]], cols[a[1]])] == d
+        ) for (a, b, d) in adjs])
+      desc: '相邻差值规则如下 {adj_text}'
+
+# -----------------------------
+# Queries
+# -----------------------------
+queries:
+  q1:
+    desc: '请根据题面给出的规则求解摩天楼谜题并提交完整网格的高度排列 答案格式要求 使用双中括号包裹整体 每行内以空格分隔单元格 各行之间以逗号分隔 示例 [[1 2 3 4,2 3 4 1,3 4 1 2,4 1 2 3]]'
+    ans_formula: 'format_grid_str(_solutions[0], grid, rows, cols, n)'
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# Global Settings and Description
+# -----------------------------
+calc_solution: true
+
+desc: '这是一个{n}乘{n}的摩天楼谜题 每行每列都包含一到{n}的不重复高度 从某一侧观察时 可见楼数为从该方向沿途高度记录的递增次数 为便于描述 本题使用Ri与Cj分别表示第i行与第j列 四侧可见性规则的类型与数值如下 {vis_text} 若有已知单元格提示 列示如下 {hint_text} 若有区域总和规则 列示如下 {cage_text} 若有最高楼位置规则 列示如下 {peak_text} 若有相邻两格高度差规则 列示如下 {adj_text} 请按要求求解并提交答案 答案输出格式需严格遵循 使用双中括号包裹整体 每行内以空格分隔单元格 各行之间以逗号分隔 示例 [[1 2 3 4,2 3 4 1,3 4 1 2,4 1 2 3]] 最终请给出整个网格的高度排列 {q1}'

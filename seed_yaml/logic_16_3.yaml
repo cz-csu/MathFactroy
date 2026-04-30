@@ -1,0 +1,98 @@
+# =================================================================
+# 自定义操作符：引用外部Python文件中的函数
+# =================================================================
+custom_operator:
+  gen_location: logic_16_3.py
+  pick_property: logic_16_3.py
+  gen_subareas: logic_16_3.py
+  gen_population: logic_16_3.py
+  gen_samples: logic_16_3.py
+  gen_names: logic_16_3.py
+  all_true: logic_16_3.py
+  list_sum: logic_16_3.py
+  format_subarea_info: logic_16_3.py
+  gen_rules: logic_16_3.py
+  format_rules_text: logic_16_3.py
+  classify_argument_dynamic: logic_16_3.py
+  symbolise_argument: logic_16_3.py
+  calc_missing_count_dynamic: logic_16_3.py
+  coverage_ratio: logic_16_3.py
+  validate_unique_solution: logic_16_3.py
+
+# =================================================================
+# 变量定义：场景参数、样本信息、规则与唯一性验证
+# =================================================================
+variables:
+  subarea_num:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 1
+  subarea_labels:
+    formula: gen_subareas(subarea_num)
+  population_by_area:
+    formula: gen_population(subarea_num)
+  sample_counts_by_area:
+    formula: gen_samples(population_by_area)
+  sample_size:
+    formula: list_sum(sample_counts_by_area)
+    diff_factor: -1
+  total_swan_num:
+    formula: list_sum(population_by_area)
+    diff_factor: 1
+  sample_names:
+    formula: gen_names(sample_size)
+  location:
+    formula: gen_location()
+  property_name:
+    formula: pick_property()
+  sample_observed:
+    formula: all_true(sample_size)
+  subarea_info_list:
+    formula: format_subarea_info(subarea_labels, population_by_area, sample_counts_by_area, property_name)
+  subarea_info_text:
+    formula: "'，'.join(subarea_info_list)"
+  subarea_labels_text:
+    formula: "'，'.join(subarea_labels)"
+  rules_config:
+    formula: gen_rules(subarea_num, population_by_area, sample_counts_by_area)
+  rules_text_lines:
+    formula: format_rules_text(rules_config, subarea_labels)
+  rules_text:
+    formula: "'\\n'.join(rules_text_lines)"
+  unique_ok:
+    formula: validate_unique_solution(sample_counts_by_area, population_by_area, rules_config)
+
+# =================================================================
+# 直接计算模式：不使用Z3求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 查询：四个开放题目（答案为固定格式的易评估对象）
+# =================================================================
+queries:
+  q1:
+    desc: '任务1 判断论证类型 输出[[A]]或[[B]]'
+    ans_formula: classify_argument_dynamic(sample_counts_by_area, population_by_area, rules_config)
+    ans_text: str(_ans)
+    ans_assertion: 'unique_ok'
+  q2:
+    desc: '任务2 符号化 输出形如[premise symbolisation; conclusion symbolisation]的固定格式字符串'
+    ans_formula: symbolise_argument(sample_names, location, property_name)
+    ans_text: str(_ans)
+    ans_assertion: 'unique_ok'
+  q3:
+    desc: '任务3 若要使论证成为[[A]] 至少需要补充观测的天鹅数量 输出整数'
+    ans_formula: calc_missing_count_dynamic(sample_counts_by_area, population_by_area, rules_config)
+    ans_text: str(_ans)
+    ans_assertion: 'unique_ok'
+  q4:
+    desc: '任务4 抽样覆盖率约分后形式 输出分数字符串X/Y'
+    ans_formula: coverage_ratio(sample_size, total_swan_num)
+    ans_text: str(_ans)
+    ans_assertion: 'unique_ok'
+
+# =================================================================
+# 描述：整体问题叙述与答案格式说明（不暴露生成逻辑）
+# =================================================================
+desc: '生态调查 在{location}中共划分{subarea_num}个分区 分别为{subarea_labels_text} 各分区的总体与抽样信息为{subarea_info_text} 样本中每只天鹅观测到均具有性质{property_name}\n判定规则如下：\n{rules_text}\n结论主张为{location}中的所有天鹅都具有性质P\n术语与约定 性质P指{property_name} 样本集记作a1…a{sample_size} 地点记作{location} 非关键分区指除关键分区之外的其它分区\n补充观测说明 补充观测可以在任意分区分配 但不得超过各分区的总体数\n答题说明：\n1 任务1 输出[[A]]或[[B]] 示例 [[B]]\n2 任务2 输出形如[premise symbolisation; conclusion symbolisation]的固定格式字符串 示例 [∀i∈样本集a1…a{sample_size} P(i); ∀x∈{location} P(x)]\n3 任务3 输出整数 示例 15\n4 任务4 输出分数字符串X/Y 示例 3/5\n{q1}\n{q2}\n{q3}\n{q4}'

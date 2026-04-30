@@ -1,0 +1,134 @@
+# 自定义操作符：邻接、网格与线索生成、渲染与计数
+custom_operator:
+  orth_neighbors: puzzle_21_2.py
+  king_neighbors: puzzle_21_2.py
+  get_neighbors: puzzle_21_2.py
+  gen_random_mine_layout: puzzle_21_2.py
+  select_given_cells: puzzle_21_2.py
+  assign_local_modes_covering: puzzle_21_2.py
+  build_clue_grid_from_layout: puzzle_21_2.py
+  format_grid2: puzzle_21_2.py
+  row_counts_from_layout: puzzle_21_2.py
+  col_counts_from_layout: puzzle_21_2.py
+  select_row_indices: puzzle_21_2.py
+  select_col_indices: puzzle_21_2.py
+  format_hints: puzzle_21_2.py
+  count_mines: puzzle_21_2.py
+  count_border_mines: puzzle_21_2.py
+  row_mine_counts: puzzle_21_2.py
+  col_mine_counts: puzzle_21_2.py
+  to_str: puzzle_21_2.py
+  # 新增：矩形区域选择、计数与渲染
+  select_blocks: puzzle_21_2.py
+  block_counts_from_layout: puzzle_21_2.py
+  cells_in_block: puzzle_21_2.py
+  format_block_hints: puzzle_21_2.py
+
+# 变量定义：尺寸、随机布局、线索与提示、渲染文本
+variables:
+  R:
+    type: int
+    domain: "[6, 9]"
+    diff_factor: 1
+  C:
+    formula: "R"
+  rows:
+    formula: "list(range(R))"
+  cols:
+    formula: "list(range(C))"
+  # 将整数索引转换为字符串索引（用于符号键）
+  rows_s:
+    formula: "list(map(to_str, rows))"
+  cols_s:
+    formula: "list(map(to_str, cols))"
+  # 随机生成地雷布局（0或1）
+  mine_layout:
+    formula: "gen_random_mine_layout(R, C)"
+  # 覆盖式选择部分格子设置数字线索（保证覆盖率高），并且数字格一定是安全格（非雷）
+  given_cells:
+    formula: "select_given_cells(mine_layout, R, C)"
+  # 为每个数字格分配邻接模式，确保覆盖
+  local_modes:
+    formula: "assign_local_modes_covering(given_cells, R, C)"
+  # 由布局与模式计算对应数字
+  clue_grid:
+    formula: "build_clue_grid_from_layout(mine_layout, given_cells, local_modes)"
+  # 行列真实地雷计数
+  row_counts_true:
+    formula: "row_counts_from_layout(mine_layout)"
+  col_counts_true:
+    formula: "col_counts_from_layout(mine_layout)"
+  # 选择若干行列作为题面提示（提升至3到5条）
+  row_hint_idx:
+    formula: "select_row_indices(R)"
+  col_hint_idx:
+    formula: "select_col_indices(C)"
+  row_hint_values:
+    formula: "[row_counts_true[i] for i in row_hint_idx]"
+  col_hint_values:
+    formula: "[col_counts_true[i] for i in col_hint_idx]"
+  # 选择2到3个矩形区域并给出雷数提示
+  blocks:
+    formula: "select_blocks(R, C)"
+  block_hint_values:
+    formula: "block_counts_from_layout(mine_layout, blocks)"
+  # 网格渲染与提示文本
+  grid_str:
+    formula: "format_grid2(clue_grid, local_modes)"
+  hints_text:
+    formula: "format_hints(row_hint_idx, row_hint_values, col_hint_idx, col_hint_values)"
+  area_hints_text:
+    formula: "format_block_hints(blocks, block_hint_values)"
+  rule_line:
+    formula: "('All shown digits are on safe cells not mines Shown digits are followed by a letter o or k indicating the neighbor set counted o means orth neighbors up down left right only k means king neighbors including diagonals A digit n means there are exactly n mines among its shown neighbors X marks a cell without a clue Rows and columns are indexed from 0')"
+
+# 符号：每个格子的地雷布尔变量（键使用字符串行列坐标）
+symbols:
+  mine:
+    source:
+    - rows_s
+    - cols_s
+    type: bool
+    desc: 'Cell at ({_rows_s}, {_cols_s}) is a mine'
+
+# 约束：数字格非雷、邻域计数匹配、行列提示匹配、矩形区域提示匹配
+conditions:
+  number_cells_are_not_mines:
+    formula: And([Not(mine[(to_str(r), to_str(c))]) for (r, c) in given_cells])
+    desc: 'All numbered cells are non mines'
+  neighbor_counts_match_clues:
+    formula: And([Sum([If(mine[(to_str(nr), to_str(nc))], 1, 0) for (nr, nc) in get_neighbors(local_modes.get((r, c), 'orth'), R, C, r, c)]) == clue_grid[r][c] for (r, c) in given_cells])
+    desc: 'For every numbered cell the count of neighboring mines equals the shown digit in its shown mode'
+  row_hint_constraints:
+    formula: And([Sum([If(mine[(to_str(r), to_str(c))], 1, 0) for c in cols]) == row_hint_values[i] for i in range(len(row_hint_idx)) for r in [row_hint_idx[i]]])
+    desc: 'Row hints must be satisfied'
+  col_hint_constraints:
+    formula: And([Sum([If(mine[(to_str(rr), to_str(c))], 1, 0) for rr in rows]) == col_hint_values[i] for i in range(len(col_hint_idx)) for c in [col_hint_idx[i]]])
+    desc: 'Column hints must be satisfied'
+  block_hint_constraints:
+    formula: And([Sum([If(mine[(to_str(rr), to_str(cc))], 1, 0) for (rr, cc) in cells_in_block(blocks[i])]) == block_hint_values[i] for i in range(len(blocks))])
+    desc: 'Rectangular area hints must be satisfied'
+
+# 计算解：默认启用
+calc_solution: true
+
+# 查询：三问并要求唯一解
+queries:
+  q1:
+    desc: 'How many mines are there in the grid write a single integer for example 12'
+    ans_formula: 'count_mines(_solutions[0], rows, cols, mine)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: 'How many mines lie on the border write a single integer for example 8'
+    ans_formula: 'count_border_mines(_solutions[0], R, C, mine)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q3:
+    desc: 'Give the list of mine counts per column from left to right write a Python list of length {C} for example [2, 3, 4]'
+    ans_formula: 'col_mine_counts(_solutions[0], R, C, mine)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# 整体描述：规则说明、网格、提示与答案格式说明
+desc: 'This is a mines on grid logic puzzle. {rule_line} Additional row column and rectangular area sum hints are provided below\n{hints_text}\n{area_hints_text}\nThe grid size is {R} by {C}. The grid is below\n{grid_str}\nAnswer format requirements\n1 Total mines enter a single integer for example 12\n2 Border mines enter a single integer for example 8\n3 Column mine counts enter a Python list of length {C} for example [2, 3, 4]\n{q1}\n{q2}\n{q3}'

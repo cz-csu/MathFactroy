@@ -1,0 +1,203 @@
+# =========================
+# 自定义操作符：用于多样化规则与线索（均在 puzzle_11_2.py 中定义）
+# =========================
+custom_operator:
+  pick_fixed_positions: puzzle_11_2.py
+  pick_question_position: puzzle_11_2.py
+  choose_parity_type: puzzle_11_2.py
+  choose_diag_sum_type: puzzle_11_2.py
+  choose_gap_limits: puzzle_11_2.py
+  choose_edge_band_type: puzzle_11_2.py
+  choose_subblock_clues: puzzle_11_2.py
+  choose_parity_count_targets: puzzle_11_2.py
+
+# =========================
+# 变量定义（参数化与随机化）
+# =========================
+variables:
+  # 行数与列数
+  row_num:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  col_num:
+    type: int
+    domain: "[row_num, 5]"
+    diff_factor: 1
+  # 值域上界
+  max_val:
+    formula: "row_num * col_num"
+    diff_factor: 1
+  # 行列标签
+  rows:
+    formula: "['R' + str(i + 1) for i in range(row_num)]"
+  cols:
+    formula: "['C' + str(j + 1) for j in range(col_num)]"
+  # 行列相邻格最小差值选择
+  gap_pair:
+    formula: "choose_gap_limits(row_num, col_num)"
+  row_gap_min:
+    formula: "gap_pair[0]"
+  col_gap_min:
+    formula: "gap_pair[1]"
+  # 固定格子数量与位置（适度）
+  fixed_k:
+    type: int
+    domain: "[3, 5]"
+  fixed_positions:
+    formula: "pick_fixed_positions(row_num, col_num, fixed_k)"
+  # 提问位置（不与固定格子重复）
+  ask_pos:
+    formula: "pick_question_position(row_num, col_num, fixed_positions)"
+  ask_r:
+    formula: "ask_pos[0]"
+  ask_c:
+    formula: "ask_pos[1]"
+  ask_pos_text:
+    formula: "'第' + str(ask_r + 1) + '行第' + str(ask_c + 1) + '列'"
+  # 主对角与副对角和（固定公开）
+  diag_sum_type:
+    formula: "choose_diag_sum_type(row_num, col_num)"
+  # 边带线索：公开四角和
+  edge_band_type:
+    formula: "choose_edge_band_type(row_num, col_num)"
+  # 2×2子块线索：随机子集
+  subblock_clues:
+    formula: "choose_subblock_clues(row_num, col_num)"
+  # 行与列奇数计数：随机子集
+  parity_count_targets:
+    formula: "choose_parity_count_targets(row_num, col_num)"
+  odd_rows:
+    formula: "parity_count_targets['rows']"
+  odd_cols:
+    formula: "parity_count_targets['cols']"
+  # 难度估计因子
+  grid_complexity:
+    formula: "row_num * col_num"
+    diff_factor: 1
+
+# =========================
+# 符号定义
+# =========================
+symbols:
+  # 每格的数字，键为 (row, col)
+  cells:
+    source:
+    - rows
+    - cols
+    type: int
+    desc: '{_rows}-{_cols}位置的数字'
+
+# =========================
+# 基础约束（首轮求解）
+# =========================
+conditions:
+  # 取值域限制：1..max_val
+  val_domain:
+    formula: And([And(cells[(rows[i], cols[j])] >= 1, cells[(rows[i], cols[j])] <= max_val) for i in range(row_num) for j in range(col_num)])
+    desc: '所有格子均填入1到{max_val}之间的整数'
+  # 所有格子取值两两不同
+  all_distinct:
+    formula: Distinct([cells[(rows[i], cols[j])] for i in range(row_num) for j in range(col_num)])
+    desc: '整体每个数字恰好使用一次'
+  # 行相邻格最小差值约束
+  row_gap_constraint:
+    formula: And([cells[(rows[i], cols[j])] + row_gap_min <= cells[(rows[i], cols[j + 1])] for i in range(row_num) for j in range(col_num - 1)])
+    desc: '每一行从左到右严格递增 相邻格差至少为{row_gap_min}'
+  # 列相邻格最小差值约束
+  col_gap_constraint:
+    formula: And([cells[(rows[i], cols[j])] + col_gap_min <= cells[(rows[i + 1], cols[j])] for i in range(row_num - 1) for j in range(col_num)])
+    desc: '每一列从上到下严格递增 相邻格差至少为{col_gap_min}'
+
+# =========================
+# 计算方案
+# =========================
+calc_solution: true
+# 唯一性在最终阶段由题面线索保障，若不唯一则自动丢弃
+max_solution: 6000
+
+# =========================
+# 先解后约束：抽取行列和、固定格子值、主副对角线和、子集2×2子块和、角和与部分行列的奇数计数 并锁定为题面线索
+# =========================
+post_generation:
+  post_gen_vars:
+    # 行和、列和（全部公开）
+    row_targets: "[sum([get_value(_sol, cells[(rows[r], cols[c])]) for c in range(col_num)]) for r in range(row_num)]"
+    col_targets: "[sum([get_value(_sol, cells[(rows[r], cols[c])]) for r in range(row_num)]) for c in range(col_num)]"
+    # 主/副对角线的和（按最短维度计）
+    min_rc: "min(row_num, col_num)"
+    main_diag_sum: "sum([get_value(_sol, cells[(rows[i], cols[i])]) for i in range(min_rc)])"
+    anti_diag_sum: "sum([get_value(_sol, cells[(rows[i], cols[col_num - 1 - i])]) for i in range(min_rc)])"
+    # 固定格子的具体数值（与fixed_positions对齐）
+    fixed_vals: "[get_value(_sol, cells[(rows[p[0]], cols[p[1]])]) for p in fixed_positions]"
+    # 2×2子块和与文本（随机子集）
+    subblock_sums: "[sum([get_value(_sol, cells[(rows[a[0] + dr], cols[a[1] + dc])]) for dr in range(2) for dc in range(2)]) for a in subblock_clues]"
+    subblock_text: "'、'.join(['以第' + str(a[0] + 1) + '行第' + str(a[1] + 1) + '列为左上角的2x2子块的四数之和为' + str(subblock_sums[i]) for i, a in enumerate(subblock_clues)])"
+    # 边带和与文本（四角和）
+    edge_band_sum: "(get_value(_sol, cells[(rows[0], cols[0])]) + get_value(_sol, cells[(rows[0], cols[col_num - 1])]) + get_value(_sol, cells[(rows[row_num - 1], cols[0])]) + get_value(_sol, cells[(rows[row_num - 1], cols[col_num - 1])]))"
+    edge_band_text: "('四个角的数字和为' + str(edge_band_sum))"
+    # 奇数集合（值域内所有奇数）
+    odd_values: "[x for x in range(1, max_val + 1) if x % 2 == 1]"
+    # 奇数计数与文本（部分行与部分列）
+    odd_row_counts: "[sum([get_value(_sol, cells[(rows[r], cols[c])]) % 2 for c in range(col_num)]) for r in odd_rows]"
+    odd_col_counts: "[sum([get_value(_sol, cells[(rows[r], cols[c])]) % 2 for r in range(row_num)]) for c in odd_cols]"
+    odd_rows_text: "'、'.join(['第' + str(odd_rows[i] + 1) + '行中奇数的个数为' + str(odd_row_counts[i]) for i in range(len(odd_rows))])"
+    odd_cols_text: "'、'.join(['第' + str(odd_cols[i] + 1) + '列中奇数的个数为' + str(odd_col_counts[i]) for i in range(len(odd_cols))])"
+    # 文本渲染用（显式说明顺序）
+    row_targets_text: "'、'.join([str(x) for x in row_targets])"
+    col_targets_text: "'、'.join([str(x) for x in col_targets])"
+    fixed_clues_text: "'、'.join(['第' + str(p[0] + 1) + '行第' + str(p[1] + 1) + '列为' + str(fixed_vals[i]) for i, p in enumerate(fixed_positions)])"
+    diag_sum_text: "('主对角线的数字和为' + str(main_diag_sum) + ' 且 ' + '副对角线的数字和为' + str(anti_diag_sum))"
+    extra_text: "('；' + edge_band_text) + ('；' + subblock_text if len(subblock_clues) > 0 else '') + ('；' + odd_rows_text if len(odd_rows) > 0 else '') + ('；' + odd_cols_text if len(odd_cols) > 0 else '')"
+    # 提问位置的兜底答案
+    fallback_ask_val: "get_value(_sol, cells[(rows[ask_r], cols[ask_c])])"
+  post_gen_conditions:
+    # 锁定行和
+    lock_row_sums:
+      formula: And([Sum([cells[(rows[r], cols[c])] for c in range(col_num)]) == row_targets[r] for r in range(row_num)])
+      desc: '各行的数字和依次为{row_targets_text}'
+    # 锁定列和
+    lock_col_sums:
+      formula: And([Sum([cells[(rows[r], cols[c])] for r in range(row_num)]) == col_targets[c] for c in range(col_num)])
+      desc: '各列的数字和依次为{col_targets_text}'
+    # 锁定固定格子数值
+    lock_fixed_cells:
+      formula: And([cells[(rows[fixed_positions[i][0]], cols[fixed_positions[i][1]])] == fixed_vals[i] for i in range(len(fixed_positions))])
+      desc: '部分格子的已知数值为{fixed_clues_text}'
+    # 锁定主/副对角线和（均锁定）
+    lock_main_diag_sum:
+      formula: "Sum([cells[(rows[i], cols[i])] for i in range(min_rc)]) == main_diag_sum"
+      desc: '主对角线的数字和为{main_diag_sum}'
+    lock_anti_diag_sum:
+      formula: "Sum([cells[(rows[i], cols[col_num - 1 - i])] for i in range(min_rc)]) == anti_diag_sum"
+      desc: '副对角线的数字和为{anti_diag_sum}'
+    # 锁定2×2子块和（随机子集）
+    lock_subblocks:
+      formula: And([Sum([cells[(rows[a[0] + dr], cols[a[1] + dc])] for dr in range(2) for dc in range(2)]) == subblock_sums[idx] for idx, a in enumerate(subblock_clues)])
+      desc: '以给定左上角为锚点的2x2子块的四数之和为题面所给'
+    # 锁定边带和（四个角）
+    lock_edge_band:
+      formula: "(cells[(rows[0], cols[0])] + cells[(rows[0], cols[col_num - 1])] + cells[(rows[row_num - 1], cols[0])] + cells[(rows[row_num - 1], cols[col_num - 1])] == edge_band_sum)"
+      desc: '四个角的数字和为题面所给'
+    # 锁定奇数计数（部分行与部分列）——使用奇数常量集合避免未定义的Mod
+    lock_odd_rows:
+      formula: And([Sum([If(Or([cells[(rows[r], cols[c])] == ov for ov in odd_values]), 1, 0) for c in range(col_num)]) == odd_row_counts[i] for i, r in enumerate(odd_rows)])
+      desc: '各指定行中奇数的个数为题面所给'
+    lock_odd_cols:
+      formula: And([Sum([If(Or([cells[(rows[r], cols[c])] == ov for ov in odd_values]), 1, 0) for r in range(row_num)]) == odd_col_counts[i] for i, c in enumerate(odd_cols)])
+      desc: '各指定列中奇数的个数为题面所给'
+
+# =========================
+# 询问
+# =========================
+queries:
+  q1:
+    desc: '{ask_pos_text}的数字是多少 答案格式为一个整数 例如 7'
+    ans_formula: 'get_value(_solutions[0], cells[(rows[ask_r], cols[ask_c])]) if len(_solutions) > 0 else fallback_ask_val'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =========================
+# 描述（题面）
+# =========================
+desc: '在一个由{row_num}行{col_num}列组成的网格中 用1到{max_val}的所有整数恰好各使用一次填入所有格子 每一行从左到右严格递增 相邻格差至少为{row_gap_min} 每一列从上到下严格递增 相邻格差至少为{col_gap_min} 此外 已知各行按从上到下顺序的数字和依次为{row_targets_text} 各列按从左到右顺序的数字和依次为{col_targets_text} {diag_sum_text} {extra_text} 且部分格子的已知数值为{fixed_clues_text} 请回答问题 {q1}'

@@ -1,0 +1,105 @@
+# ---------------------------------------------------------------
+# 自定义操作函数：全部在 cipher_18_1.py 中定义
+# ---------------------------------------------------------------
+custom_operator:
+  choose_even_grid_n: cipher_18_1.py
+  random_base_holes: cipher_18_1.py
+  holes_to_text: cipher_18_1.py
+  filler_pool: cipher_18_1.py
+  filler_pool_text: cipher_18_1.py
+  random_plaintext_length_nonmultiple: cipher_18_1.py
+  random_plaintext: cipher_18_1.py
+  setup_unique_puzzle: cipher_18_1.py
+  get_field: cipher_18_1.py
+  mask_type_to_text: cipher_18_1.py
+  grille_encrypt: cipher_18_1.py
+  deduce_params_direction: cipher_18_1.py
+  deduce_params_filler: cipher_18_1.py
+  deduce_and_encrypt: cipher_18_1.py
+
+# ---------------------------------------------------------------
+# 变量定义：参数化并引入隐式线索，确保唯一解
+# ---------------------------------------------------------------
+variables:
+  # 网格边长（偶数），保证四轮旋转覆盖
+  grid_n:
+    formula: 'choose_even_grid_n(4, 10)'
+    diff_factor: 1
+
+  # 基准孔位集合（按行优先排序便于核对）
+  base_holes:
+    formula: 'random_base_holes(grid_n)'
+  # 友好文本形式的孔位列表 [[r,c], ...]
+  base_holes_text:
+    formula: 'holes_to_text(base_holes)'
+
+  # 候选填充字符集合与其无引号展示文本
+  fill_candidates:
+    formula: 'filler_pool()'
+  fill_candidates_text:
+    formula: 'filler_pool_text(fill_candidates)'
+
+  # 每块大小
+  block_size:
+    formula: 'grid_n * grid_n'
+
+  # 明文长度（非整块，且保证至少两块，首块不填充）
+  plaintext_len:
+    formula: 'random_plaintext_length_nonmultiple(block_size)'
+    diff_factor: 1
+
+  # 明文内容（大写字母）
+  plaintext:
+    formula: 'random_plaintext(plaintext_len)'
+
+  # 构造唯一线索的综合字典（包含方向、填充、校验值、掩码、模数）
+  puzzle_dict:
+    formula: 'setup_unique_puzzle(grid_n, base_holes, plaintext, fill_candidates)'
+
+  # 从综合字典中解构出题面使用的各项线索与描述文本
+  mask_type:
+    formula: "get_field(puzzle_dict, 'mask_type')"
+  mask_text:
+    formula: 'mask_type_to_text(mask_type)'
+  mod_base:
+    formula: "get_field(puzzle_dict, 'mod_base')"
+  clue_sum1:
+    formula: "get_field(puzzle_dict, 'sum1')"
+  clue_sum2_mod:
+    formula: "get_field(puzzle_dict, 'sum2_mod')"
+  last_block_sum:
+    formula: "get_field(puzzle_dict, 'last_block_sum')"
+  pad_count:
+    formula: "get_field(puzzle_dict, 'pad_count')"
+  unique_ok:
+    formula: "get_field(puzzle_dict, 'unique_ok')"
+
+# ---------------------------------------------------------------
+# 直接计算模式：解题由自定义函数完成
+# ---------------------------------------------------------------
+calc_solution: false
+
+# ---------------------------------------------------------------
+# 查询：分步输出隐藏参数与最终密文，明确答案格式
+# ---------------------------------------------------------------
+queries:
+  q1:
+    desc: '请输出旋转方向 仅允许 cw 或 ccw 示例 cw'
+    ans_formula: 'deduce_params_direction(grid_n, base_holes, plaintext, fill_candidates, clue_sum1, clue_sum2_mod, mod_base, mask_type)'
+    ans_text: _ans
+    ans_assertion: 'unique_ok == True'
+  q2:
+    desc: '请输出填充字符 示例 @'
+    ans_formula: 'deduce_params_filler(plaintext, plaintext_len, block_size, fill_candidates, last_block_sum)'
+    ans_text: _ans
+    ans_assertion: 'unique_ok == True'
+  q3:
+    desc: '请根据题面规则计算密文 输出格式为 [[ciphertext]] 示例 [[ABCD]]'
+    ans_formula: 'deduce_and_encrypt(grid_n, base_holes, plaintext, fill_candidates, clue_sum1, clue_sum2_mod, mod_base, mask_type, last_block_sum, plaintext_len, block_size)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'unique_ok == True'
+
+# ---------------------------------------------------------------
+# 题面描述：规则与三条校验线索 以及答案格式示例
+# ---------------------------------------------------------------
+desc: '使用{grid_n}×{grid_n}模板的旋转栅栏加密 坐标系采用行列从0开始 左上角为0,0 模板初始孔位列表为 {base_holes_text} 每轮均按同一未知方向在cw顺时针或ccw逆时针中选择并旋转一次 在每一轮中按该轮孔位的行优先顺序依次填入明文字母 四轮累计恰好覆盖整个网格 首块仅由前{grid_n}×{grid_n}个明文字母组成 不进行填充 最终密文按行优先读取 明文为 {plaintext} 现给出三条校验信息 校验一 基于首块加密后网格字符串 取其中{mask_text}字符的ASCII值之和为 {clue_sum1} 校验二 基于首块加密后网格字符串 主对角线字符的ASCII值之和对{mod_base}取模等于 {clue_sum2_mod} 校验三 将明文按每块{grid_n}×{grid_n}切分并补齐后 最后一个块的ASCII值总和为 {last_block_sum} 且需要填充 {pad_count} 个字符 候选填充字符集合为 {fill_candidates_text} 题目要求的答案格式如下 方向仅允许cw或ccw示例 cw 填充字符示例 @ 密文格式示例 [[ABCD]] 请先根据三条校验信息确定旋转方向和填充字符 再按规则计算密文 {q1}\n{q2}\n{q3}'

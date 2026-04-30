@@ -1,0 +1,121 @@
+# =================================================================
+# 自定义操作符：引用外部 cipher_19_3.py 中的函数
+# =================================================================
+custom_operator:
+  random_int: cipher_19_3.py
+  random_bool: cipher_19_3.py
+  choose_from: cipher_19_3.py
+  gen_symbol_seq: cipher_19_3.py
+  build_matrix_generic: cipher_19_3.py
+  gen_char_set: cipher_19_3.py
+  generate_random_text: cipher_19_3.py
+  string_length: cipher_19_3.py
+  encrypt_with_params_generic: cipher_19_3.py
+  check_uniqueness_generic: cipher_19_3.py
+  compute_r_shift: cipher_19_3.py
+  compute_c_shift: cipher_19_3.py
+  encrypt_pipeline: cipher_19_3.py
+  perm_order_text: cipher_19_3.py
+  check_pipeline_uniqueness: cipher_19_3.py
+  format_matrix_rows: cipher_19_3.py
+
+# =================================================================
+# 变量定义：多阶段复合加密的全面参数化
+# =================================================================
+variables:
+  # 矩阵规模 N 以及序列生成与排列策略
+  grid_n:
+    formula: random_int(5, 7)
+    diff_factor: 1
+  seq_mode:
+    formula: "choose_from(['AZ', 'AZ09', 'AZ09_rev', 'AZaz09'])"
+  order_mode:
+    formula: "choose_from(['rotate', 'shuffle'])"
+  rotate_k:
+    formula: "random_int(0, grid_n * grid_n - 1)"
+  base_seq:
+    formula: gen_symbol_seq(seq_mode, grid_n, rotate_k, order_mode)
+
+  # 矩阵填充与构造
+  fill_mode:
+    formula: "choose_from(['row', 'col'])"
+  matrix:
+    formula: build_matrix_generic(base_seq, fill_mode, grid_n)
+  # 增强可操作性：矩阵各行的直观文本
+  matrix_rows_text:
+    formula: format_matrix_rows(matrix)
+
+  # 索引拼接顺序与编码字符集策略
+  rc_order:
+    formula: "choose_from(['row_col', 'col_row'])"
+  char_strategy:
+    formula: "choose_from(['letters', 'digits', 'letters_digits'])"
+  char_set:
+    formula: gen_char_set(char_strategy, grid_n)
+
+  # 明文长度及明文内容
+  pt_len:
+    formula: "random_int(grid_n + 3, grid_n * 3)"
+    diff_factor: 1
+  plaintext:
+    formula: generate_random_text(pt_len, base_seq)
+
+  # 每对编码的后处理变换
+  pair_transform:
+    formula: "choose_from(['none', 'reverse_pair'])"
+
+  # 索引混洗掩码与移位
+  mask_text_len:
+    formula: "random_int(3, 7)"
+  mask_text:
+    formula: generate_random_text(mask_text_len, base_seq)
+  r_shift:
+    formula: compute_r_shift(mask_text, grid_n)
+  c_shift:
+    formula: compute_c_shift(mask_text, grid_n)
+
+  # 分组置换
+  block_size:
+    formula: "choose_from([2, 3])"
+  perm_hint_len:
+    formula: "random_int(block_size, block_size + 5)"
+  perm_hint:
+    formula: generate_random_text(perm_hint_len, base_seq)
+  perm_desc:
+    formula: perm_order_text(perm_hint, block_size)
+
+  # 描述辅助变量
+  seq_text:
+    formula: "''.join(base_seq)"
+  fill_desc:
+    formula: "('按行填充 每行从左到右 逐行从上到下' if fill_mode == 'row' else '按列填充 每列从上到下 逐列从左到右')"
+  order_desc:
+    formula: "('先行索引后列索引' if rc_order == 'row_col' else '先列索引后行索引')"
+  transform_desc:
+    formula: "('无后处理 直接输出' if pair_transform == 'none' else '反转处理 即第二位在前 第一位在后')"
+  char_map_desc:
+    formula: "', '.join([str(i) + '->' + char_set[i] for i in range(grid_n)])"
+  format_example:
+    formula: "char_set[0] + char_set[1] + char_set[2] + char_set[3]"
+  ct_len:
+    formula: "2 * string_length(plaintext)"
+
+# =================================================================
+# 本题为直接计算类题目 使用自定义流水线函数计算答案
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 提问：输出密文
+# =================================================================
+queries:
+  q1:
+    desc: '按照题面规则对给定明文加密 输出密文 答案格式为连续字符串 不含空格 密文长度为 {ct_len} 示例仅用于演示格式 如 {format_example}'
+    ans_formula: 'encrypt_pipeline(plaintext, matrix, char_set, rc_order, pair_transform, r_shift, c_shift, block_size, perm_hint)'
+    ans_text: '_ans'
+    ans_assertion: 'check_pipeline_uniqueness(plaintext, matrix, char_set, rc_order, pair_transform, r_shift, c_shift, block_size, perm_hint) and string_length(_ans) == ct_len'
+
+# =================================================================
+# 题目整体描述（题面）
+# =================================================================
+desc: '采用{grid_n}x{grid_n}矩阵编码 构造长度为{grid_n * grid_n}的唯一字符序列为{seq_text} 将其按{fill_desc}依次填入矩阵 矩阵各行如下 {matrix_rows_text} 将整数索引0到{grid_n - 1}分别映射到编码字符集 {char_map_desc}\n第一步 索引混洗 在矩阵中找到每个明文字母的行索引r和列索引c 然后按r2等于r加{r_shift}后对{grid_n}取模 c2等于c加{c_shift}后对{grid_n}取模进行混洗\n第二步 二元编码 若采用{order_desc} 则二元编码为上述r2与c2在编码字符集中的索引字符按该顺序拼接 然后对每个二元编码进行{transform_desc}\n第三步 分组置换 将得到的二元编码序列按每{block_size}对为一组 最后一组若不足{block_size}对则保持原顺序不重排 每个完整分组内按固定置换进行重排 置换提示串为{perm_hint} 对i从0到{block_size - 1}计算权重wi为提示串第i个字符按循环取用的Unicode码值加7乘i后对1000取模 然后按权重从小到大稳定排序 若权重相同按i从小到大排序 排序得到的新顺序以位置从1开始计数为{perm_desc}\n第四步 将所有处理后的二元编码字符顺序拼接得到密文 给定明文为{plaintext} 密文长度为{ct_len} 答案格式为连续字符串 不含空格 示例仅用于演示格式 如 {format_example}\n{q1}'

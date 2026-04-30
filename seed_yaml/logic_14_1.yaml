@@ -1,0 +1,94 @@
+# ------------------------------
+# KD 风格信念推理题生成规范（直接计算模式，保证目标多步推导且一致性）
+# ------------------------------
+custom_operator:
+  gen_scenario: logic_14_1.py
+  answer_for_scenario: logic_14_1.py
+  unique_answer: logic_14_1.py
+
+# ------------------------------
+# 变量区：多样化、参数化的输入生成
+# ------------------------------
+variables:
+  # 代理人候选
+  agent_pool:
+    formula: "['Mia', 'Liam', 'Chen', 'Sofia', 'Aria', 'Noah', 'Ivy', 'Diego', 'Kai', 'Yuna', 'Hana', 'Omar', 'Lea', 'Vik', 'Tao', 'Nina']"
+  agent_idx:
+    type: int
+    domain: "[0, 15]"
+    diff_factor: 1
+  agent:
+    formula: "agent_pool[agent_idx]"
+
+  # 场景类型
+  context_pool:
+    formula: "['安全审计', '可靠性评估', '合规复核', '风控建模', '系统验证']"
+  context_idx:
+    type: int
+    domain: "[0, 4]"
+  context:
+    formula: "context_pool[context_idx]"
+
+  # 原子命题池与数量
+  atom_base:
+    formula: "['p', 'q', 'r', 's', 't', 'u', 'v', 'w']"
+  atom_num:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+
+  # 规则数量与正负信念数量区间
+  imp_min:
+    type: int
+    domain: "[3, 5]"
+  imp_max:
+    type: int
+    domain: "[imp_min + 1, imp_min + 3]"
+  pos_min:
+    type: int
+    domain: "[1, 2]"
+  neg_max:
+    type: int
+    domain: "[0, 2]"
+
+  # 目标所需最小推理深度（至少两步）
+  min_depth:
+    type: int
+    domain: "[2, 2]"
+
+  # 生成 KD 场景（目标强约束：必须为多步推导产物且非初始信念）
+  scenario:
+    formula: "gen_scenario(agent, atom_base, atom_num, imp_min, imp_max, pos_min, neg_max, min_depth)"
+  # 渲染题干用文本与目标命题
+  premise_text:
+    formula: "scenario['premise_text']"
+  target_atom:
+    formula: "scenario['target']"
+
+  # 系统名与规则提示
+  belief_system:
+    formula: "scenario.get('system', 'KD')"
+  rule_text:
+    formula: "('可用蕴涵闭包' + (' 与合取前提' if scenario.get('has_conj') else '') + (' 与否定后件' if scenario.get('has_neg') else '')) + ' 可多步应用直到无法继续 且始终保持一致性 不允许同时相信 x 与 非x'"
+  rule_explain:
+    formula: "'其中→表示如果则 且表示同时 非表示否定'"
+
+# ------------------------------
+# 直接计算模式：答案由自定义算子给出
+# ------------------------------
+calc_solution: false
+
+# ------------------------------
+# 单问：关于目标命题在信念层面的结论
+# ------------------------------
+queries:
+  q1:
+    desc: '在上述前提与{belief_system}系统下 针对目标命题{target_atom} 请按[[A/B/C]]格式作答 其中A表示相信目标 B表示相信非目标 C表示不可判定 示例 [[C]]'
+    ans_formula: 'answer_for_scenario(scenario)'
+    ans_text: '_ans'
+    ans_assertion: 'unique_answer(scenario)'
+
+# ------------------------------
+# 题干描述（单行 优先不换行）
+# ------------------------------
+desc: '在{context}场景中 设{agent}的信念集合满足{belief_system}系统 并包含如下前提 {premise_text} 可使用的推理规则 {rule_text} 为便于阅读 {rule_explain} 记目标命题为 {target_atom} 你的任务是在该系统下判断是否相信目标 相信非目标 或不可判定 选项含义为 A表示相信目标 B表示相信非目标 C表示不可判定 请按[[A/B/C]]格式作答 示例 [[C]] {q1}'

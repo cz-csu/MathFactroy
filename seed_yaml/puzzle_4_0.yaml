@@ -1,0 +1,54 @@
+# 自定义运算符：从外部python文件导入实例生成函数
+custom_operator:
+  generate_instance: puzzle_4_0.py
+
+# 变量定义：随机种子、子问数量范围与实例拆解
+variables:
+  seed:
+    type: int
+    domain: "[0, 1000000]"
+    diff_factor: 1
+  min_q:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  max_q:
+    type: int
+    domain: "[min_q + 1, 4]"
+    diff_factor: 1
+
+  # 生成实例与基本属性
+  inst:
+    formula: 'generate_instance(seed, min_q, max_q)'
+  base_word:
+    formula: 'inst["base_word"]'
+  candidates_list:
+    formula: 'inst["candidates"]'
+  candidates_str:
+    formula: '" ".join(candidates_list)'
+  full_len:
+    formula: 'len(base_word)'
+  qn:
+    formula: 'len(inst["constraints"])'
+
+  # 渲染用的约束文本块与答案序列
+  tasks_text:
+    formula: '"\\n".join([str(i + 1) + " " + inst["constraints"][i]["text"] for i in range(len(inst["constraints"]))])'
+  answers_list:
+    formula: '[c["answer"] for c in inst["constraints"]]'
+  answers_str:
+    formula: '" ".join(["[[" + w + "]]" for w in answers_list])'
+
+# 本题为直接计算类，不进行Z3求解
+calc_solution: false
+
+# 提问与答案生成：单一问，输出固定格式字符串，顺序为1到qn
+queries:
+  q_all:
+    desc: 'Use all letters of the base word {base_word} length {full_len} to form different valid English words for each numbered constraint below. All target words must be valid everyday English words and must use all letters of the base word exactly once. Only use the following allowed candidates all in lowercase {candidates_str}. Positions in a word are counted from 1 at the left. A bigram means two consecutive letters in order. A trigram means three consecutive letters in order. The alphabetically earliest letter of the base word means the letter with the smallest alphabetic order and the alphabetically latest letter means the largest. A base bigram means a pair of consecutive letters that appear next to each other in the base word. When a rule refers to base position k it means the letter at position k of the base word using 1 based indexing. Each answer must be different and cannot be the base word.\nAnswer format Submit all answers in one line as a space separated sequence all lowercase letters only each wrapped in double square brackets in order 1 to {qn}. Example format [[silent]] [[tinsel]].\nConstraints:\n{tasks_text}'
+    ans_formula: answers_str
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+
+# 整体题面描述
+desc: 'This is a composite anagram reasoning puzzle. The base word is {base_word} with length {full_len}. You must find different valid English anagrams that satisfy each numbered constraint. Some constraints combine two properties using the word itself and the structure of the base word including earliest or latest letter and base bigrams and cross positions. All target words must be valid everyday English words and must use all letters of the base word exactly once. All your answers must be different and cannot be the base word. Only use the allowed candidate list shown below and follow the strict answer format.\n{q_all}'

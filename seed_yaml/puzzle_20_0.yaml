@@ -1,0 +1,247 @@
+# =================================================================
+# Custom operators: helper functions defined in external python file
+# =================================================================
+custom_operator:
+  build_cell_keys: puzzle_20_0.py
+  neighbors_orth_keys: puzzle_20_0.py
+  neighbors_8_keys: puzzle_20_0.py
+  coords_to_keys: puzzle_20_0.py
+  build_rows: puzzle_20_0.py
+  build_cols: puzzle_20_0.py
+  build_blocks2x2: puzzle_20_0.py
+  build_bands: puzzle_20_0.py
+  build_dir_hints_map: puzzle_20_0.py
+  dir_hint_text_from_map: puzzle_20_0.py
+  compute_band_counts: puzzle_20_0.py
+  format_answer_values: puzzle_20_0.py
+  band_boundaries: puzzle_20_0.py
+  format_band_ranges_text: puzzle_20_0.py
+
+# =================================================================
+# Variables: grid size, density bounds, neighbors, groups, indices, weights, toggles, and rule texts
+# =================================================================
+variables:
+  # Grid dimensions; larger grids increase difficulty
+  grid_n:
+    type: int
+    domain: '[5, 8]'
+    diff_factor: 1
+  grid_m:
+    type: int
+    domain: '[9, 12]'
+    diff_factor: 1
+
+  # Difficulty level drives density bounds
+  diff_level:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+
+  # Tree density percentage bounds derived from difficulty
+  min_pct:
+    type: int
+    domain: '[12 + 2 * diff_level, 16 + 2 * diff_level]'
+    diff_factor: 1
+  max_pct:
+    type: int
+    domain: '[min_pct + 2, min_pct + 8]'
+    diff_factor: 1
+
+  # Number of trees derived from grid size and density bounds
+  tree_num:
+    type: int
+    domain: '[(grid_n * grid_m * min_pct) // 100, (grid_n * grid_m * max_pct) // 100]'
+    diff_factor: 1
+
+  # Canonical solution selector weights toggle
+  reverse_weights:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 0
+
+  # Randomized rule toggles
+  # If true, tents cannot be adjacent in 8-neighborhood; else only orthogonal non-adjacency
+  use_diag_block:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  # If true, exact-one adjacency between tents and trees; else at-most-one with global matching equalities
+  use_exact_one:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  # If true, apply 2x2 block at-most-one-tent rule
+  use_block_limit:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  # Orientation hints width: two directions if true, one direction if false
+  hint_two_dirs:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  # Band mode and number for extra tent counts
+  band_mode:
+    type: int
+    domain: '[1, 2]'
+    diff_factor: 1
+  band_num:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+
+  # All cell keys in row-major order, key format 'i_j'
+  cells:
+    formula: build_cell_keys(grid_n, grid_m)
+  # Orthogonal neighbors for each cell key
+  orth_nbrs:
+    formula: neighbors_orth_keys(cells, grid_n, grid_m)
+  # 8-neighbors (including diagonals) for each cell key
+  all_nbrs:
+    formula: neighbors_8_keys(cells, grid_n, grid_m)
+
+  # Neighbor map used for tent non-adjacency after random toggle
+  nonadj_nbrs:
+    formula: 'all_nbrs if use_diag_block else orth_nbrs'
+
+  # Row-wise and column-wise groups of cell keys
+  row_groups:
+    formula: build_rows(grid_n, grid_m)
+  col_groups:
+    formula: build_cols(grid_n, grid_m)
+
+  # 2x2 block groups
+  blocks2x2:
+    formula: build_blocks2x2(grid_n, grid_m)
+
+  # Band groups per mode
+  bands:
+    formula: build_bands(grid_n, grid_m, band_mode, band_num)
+
+  # Band boundaries text for human readability
+  band_ranges:
+    formula: band_boundaries(grid_n, grid_m, band_mode, band_num)
+  band_ranges_text:
+    formula: format_band_ranges_text(band_ranges, band_mode)
+
+  # Row-major indices for each cell key, used to build unique weights
+  cell_index:
+    formula: '{k: i for i, k in enumerate(cells)}'
+  # Unique binary weights per cell (row-major), optionally reversed for variety
+  weights:
+    formula: '[1 << (i if not reverse_weights else (grid_n * grid_m - 1 - i)) for i in range(grid_n * grid_m)]'
+
+  # Rule texts bound to toggles for clear, consistent statements
+  nonadj_text:
+    formula: "'帐篷之间不能相邻方式为四邻域与对角均不相邻' if use_diag_block else '帐篷之间不能相邻方式仅为四邻域不相邻'"
+  adj_text:
+    formula: "'每个帐篷必须且仅能与一棵树在四邻域相邻 每棵树必须且仅能与一个帐篷在四邻域相邻' if use_exact_one else '每个帐篷至多与一棵树在四邻域相邻 每棵树至多与一个帐篷在四邻域相邻 且全局匹配对数等于树的总数以保证一一对应'"
+  block_text:
+    formula: "'额外规则 每个2乘2子方块中最多只能有一个帐篷' if use_block_limit else '未启用2乘2子方块额外规则'"
+  band_mode_text:
+    formula: "'分区按列竖向划分' if band_mode == 1 else '分区按行横向划分'"
+
+# =================================================================
+# Symbols: tent and tree variables to solve
+# =================================================================
+symbols:
+  tent_s:
+    source:
+    - cells
+    type: bool
+    desc: '帐篷位于单元格 {_cells}'
+  tree_s:
+    source:
+    - cells
+    type: bool
+    desc: '树位于单元格 {_cells}'
+
+# =================================================================
+# Conditions (Phase 1): core puzzle rules with randomized adjacency and non-adjacency semantics
+# =================================================================
+conditions:
+  tent_not_on_tree:
+    formula: And([Implies(tree_s[cell], Not(tent_s[cell])) for cell in cells])
+    desc: '任何树所在的单元格不得放置帐篷'
+  tent_adjacent_tree_rule:
+    formula: And([ (Implies(tent_s[cell], Sum([If(tree_s[nbr], 1, 0) for nbr in orth_nbrs[cell]]) == 1) if use_exact_one else Implies(tent_s[cell], Sum([If(tree_s[nbr], 1, 0) for nbr in orth_nbrs[cell]]) <= 1)) for cell in cells])
+    desc: '帐篷与树的相邻规则按题面说明执行'
+  tree_adjacent_tent_rule:
+    formula: And([ (Implies(tree_s[cell], Sum([If(tent_s[nbr], 1, 0) for nbr in orth_nbrs[cell]]) == 1) if use_exact_one else Implies(tree_s[cell], Sum([If(tent_s[nbr], 1, 0) for nbr in orth_nbrs[cell]]) <= 1)) for cell in cells])
+    desc: '树与帐篷的相邻规则按题面说明执行'
+  # Global matching constraints enabled only when not exact-one
+  global_match_tent_count:
+    formula: (Sum([If(tent_s[cell], Sum([If(tree_s[nbr], 1, 0) for nbr in orth_nbrs[cell]]), 0) for cell in cells]) == tree_num) if (not use_exact_one) else And(True)
+    desc: '全局匹配计数从帐篷侧统计等于树的总数'
+  global_match_tree_count:
+    formula: (Sum([If(tree_s[cell], Sum([If(tent_s[nbr], 1, 0) for nbr in orth_nbrs[cell]]), 0) for cell in cells]) == tree_num) if (not use_exact_one) else And(True)
+    desc: '全局匹配计数从树侧统计等于树的总数'
+  tents_non_adjacent:
+    formula: And([And([Implies(tent_s[cell], Not(tent_s[nbr])) for nbr in nonadj_nbrs[cell]]) for cell in cells])
+    desc: '帐篷之间的相邻限制按题面说明执行'
+  tree_total_count:
+    formula: Sum([If(tree_s[cell], 1, 0) for cell in cells]) == tree_num
+    desc: '树的总数量等于给定数量'
+  tent_total_count:
+    formula: Sum([If(tent_s[cell], 1, 0) for cell in cells]) == tree_num
+    desc: '帐篷的总数量与树相等'
+  block_limit_if_enabled:
+    formula: And([Sum([If(tent_s[k], 1, 0) for k in block]) <= 1 for block in blocks2x2]) if use_block_limit else And(True)
+    desc: '如果启用 则每个2乘2子方块至多放置一个帐篷'
+
+# =================================================================
+# Optimization: choose a unique canonical solution by minimizing binary-weighted sum of tents
+# =================================================================
+optimize:
+  type: minimize
+  formula: Sum([If(tent_s[cell], weights[cell_index[cell]], 0) for cell in cells])
+
+# =================================================================
+# Solver limits: ensure only one optimal configuration is retained
+# =================================================================
+max_solution: 1
+
+# =================================================================
+# Post-generation: extract trees, counts, hints, and bands from the chosen optimal solution, then lock them in
+# =================================================================
+post_generation:
+  post_gen_vars:
+    trees: '[(int(k.split("_")[0]), int(k.split("_")[1])) for k in cells if get_value(_sol, tree_s[k])]'
+    row_counts: '[sum([1 if get_value(_sol, tent_s[cell]) else 0 for cell in row_groups[i]]) for i in range(grid_n)]'
+    col_counts: '[sum([1 if get_value(_sol, tent_s[cell]) else 0 for cell in col_groups[j]]) for j in range(grid_m)]'
+    tree_keys: 'coords_to_keys(trees)'
+    tent_keys: '[k for k in cells if get_value(_sol, tent_s[k])]'
+    dir_hint_map: 'build_dir_hints_map(tree_keys, orth_nbrs, tent_keys, hint_two_dirs, grid_n, grid_m)'
+    dir_hint_text: 'dir_hint_text_from_map(dir_hint_map)'
+    band_counts: 'compute_band_counts(bands, tent_keys)'
+  post_gen_conditions:
+    tree_fixed:
+      formula: And([tree_s[cell] if (cell in tree_keys) else Not(tree_s[cell]) for cell in cells])
+      desc: '树所在的坐标固定为提取出的集合'
+    row_tent_counts:
+      formula: And([Sum([If(tent_s[cell], 1, 0) for cell in row_groups[i]]) == row_counts[i] for i in range(grid_n)])
+      desc: '每一行的帐篷数量等于给出的行计数'
+    col_tent_counts:
+      formula: And([Sum([If(tent_s[cell], 1, 0) for cell in col_groups[j]]) == col_counts[j] for j in range(grid_m)])
+      desc: '每一列的帐篷数量等于给出的列计数'
+    band_tent_counts:
+      formula: And([Sum([If(tent_s[cell], 1, 0) for cell in bands[b]]) == band_counts[b] for b in range(len(bands))])
+      desc: '各分区的帐篷数量等于给出的分区计数'
+    dir_hint_constraints:
+      formula: And([Implies(tree_s[tk], Sum([If(tent_s[nb], 1, 0) for nb in dir_hint_map[tk]]) == 1) for tk in dir_hint_map])
+      desc: '对被提示的树 帐篷必须位于允许的方向邻格中且唯一'
+
+# =================================================================
+# Query: produce the final formatted answer, ensure optimal solution is used
+# =================================================================
+queries:
+  q1:
+    desc: '请输出完整网格的字符串表示 使用双重方括号包裹 各行之间用逗号连接 行内单元格以空格分隔 单元格取值为T表示树 C表示帐篷 X表示空 示例 [[T X,X C]]'
+    ans_formula: format_answer_values(grid_n, grid_m, trees, [get_value(_solutions[0], tent_s[cell]) for cell in cells])
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# Description: instructions and final query placeholder
+# =================================================================
+desc: '这是一个帐篷与树的逻辑谜题 在一个 {grid_n} 行 {grid_m} 列的网格上 我们给出树的坐标集合 行计数 列计数 方向提示 以及分区计数 规则如下 {nonadj_text} {adj_text} 任何帐篷不能放在树格上 树与帐篷的总数量相等 {block_text} 我们给出的信息为 树的坐标集合为 {trees} 自上而下各行的帐篷数量依次为 {row_counts} 自左而右各列的帐篷数量依次为 {col_counts} 对部分树给出方向提示 列表格式为 [(i,j)->方向列表] 方向取值为N S W E 其中N表示帐篷在该树的上方 S表示下方 W表示左侧 E表示右侧 提示如下 {dir_hint_text} 另外 {band_mode_text} 将网格划分为 {band_num} 个分区 分区的具体范围为 {band_ranges_text} 这些分区的帐篷数量依次为 {band_counts} 请根据以上信息推理得到唯一的网格布局 答案格式为字符串 以双重方括号包裹 各行之间用逗号连接 行内单元格以空格分隔 单元格取值T表示树 C表示帐篷 X表示空 示例 [[T X,X C]] {q1}'

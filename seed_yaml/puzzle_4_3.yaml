@@ -1,0 +1,78 @@
+# =========================
+# Custom operators (Python helpers)
+# =========================
+custom_operator:
+  generate_flexible_anagram_instance: puzzle_4_3.py
+  solve_from_dynamic_clues: puzzle_4_3.py
+  validate_answer_dynamic: puzzle_4_3.py
+  format_bank_desc: puzzle_4_3.py
+
+# =========================
+# Variables (instance generation and difficulty metrics)
+# =========================
+variables:
+  # 生成完整实例字典
+  inst:
+    formula: generate_flexible_anagram_instance()
+  # 题面用到的具体字段提取
+  bank:
+    formula: inst['bank']
+  bank_desc:
+    formula: format_bank_desc(bank)
+  base_letters:
+    formula: inst['base_letters']
+  anchor_word:
+    formula: inst['anchor_word']
+  ordering_name:
+    formula: inst['ordering_name']
+  order_desc:
+    formula: inst['order_desc']
+  slot2_rules:
+    formula: inst['slot2_rules']
+  slot3_rules:
+    formula: inst['slot3_rules']
+  global_rules:
+    formula: inst['global_rules']
+  anchor_rules:
+    formula: inst['anchor_rules']
+  slot2_desc:
+    formula: inst['slot2_desc']
+  slot3_desc:
+    formula: inst['slot3_desc']
+  global_desc:
+    formula: inst['global_desc']
+  anchor_desc:
+    formula: inst['anchor_desc']
+  answer_str:
+    formula: inst['answer_str']
+
+  # 难度度量变量
+  bank_size:
+    formula: inst['bank_size']
+    diff_factor: 1
+  rule_count:
+    formula: inst['rule_count']
+    diff_factor: 1
+  letter_count:
+    formula: inst['letter_count']
+    diff_factor: 1
+
+# =========================
+# Solver mode: direct computation (no SMT/Z3)
+# =========================
+calc_solution: false
+
+# =========================
+# Query (open-ended answer)
+# =========================
+queries:
+  q1:
+    desc: '请输出按字母序从小到大排列的三个单词 以空格分隔 示例 word1 word2 word3'
+    ans_formula: solve_from_dynamic_clues(base_letters, anchor_word, bank, ordering_name, slot2_rules, slot3_rules, global_rules, anchor_rules)
+    ans_text: '_ans'
+    ans_assertion: '_ans != "" and validate_answer_dynamic(_ans, base_letters, anchor_word, bank, ordering_name, slot2_rules, slot3_rules, global_rules, anchor_rules) and solve_from_dynamic_clues(base_letters, anchor_word, bank, ordering_name, slot2_rules, slot3_rules, global_rules, anchor_rules) == _ans'
+
+# =========================
+# Description (final puzzle text)
+# =========================
+desc: '词库限定三词变位谜题 你需要从给定词库中选出三个英文小写单词这三个单词的字母重排后恰好用完素材串中的全部字母 条件如下 1 必须包含锚词 {anchor_word} 2 三个单词互不相同 且均来自给定词库 3 槽位判定 另两词按{order_desc}排序后位次在前者视为槽二位次在后者视为槽三 槽位仅用于约束 不影响最终答案排序 槽二需满足 {slot2_desc} 槽三需满足 {slot3_desc}{global_desc}{anchor_desc} 元音字母集合为 a e i o u 最终输出要求 三个单词在答案中必须按字母序从小到大排列 且恰好用完素材串中的全部字母 词库 {bank_desc} 素材串 {base_letters} 答案格式 w1 w2 w3 示例 word1 word2 word3 {q1}'

@@ -1,0 +1,131 @@
+# 逻辑判定题泛化扩展版：双组谓词 加索引变换 与关系模式联结（线性版，存在量词版）
+# 采用直接计算模式 calc_solution: false，通过 custom_operator 的外部Python函数生成答案
+# 本模板通过随机选择两组谓词类型、连接词类型、关系模式、参数与数量，可生成200+不同题目
+
+# 自定义运算符：确保函数名与文件一致且真实存在
+custom_operator:
+  compute_truth_and_witness_mux: logic_7_2.py
+  validate_truth_and_witness_mux: logic_7_2.py
+  select_random_subset: logic_7_2.py
+  choose_comb_mode: logic_7_2.py
+  choose_relation_mode: logic_7_2.py
+  build_predicates_extended: logic_7_2.py
+  combiner_text: logic_7_2.py
+  render_formula_text_mux: logic_7_2.py
+  quantifier_text: logic_7_2.py
+  relation_text: logic_7_2.py
+  select_subset_with_cross: logic_7_2.py
+  suggest_modes_and_relation: logic_7_2.py
+
+# 变量定义：全量参数化，避免硬编码
+variables:
+  # 定义域上界 n_max，域为0到n_max的自然数
+  n_max:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+
+  # 两套线性参数与索引变换参数
+  k1:
+    type: int
+    domain: "[1, 6]"
+  t1:
+    type: int
+    domain: "[0, 6]"
+  # 索引变换参数 y = (alpha * x + beta) mod (n_max + 1)
+  alpha:
+    type: int
+    domain: "[1, 5]"
+  beta:
+    type: int
+    domain: "[0, 6]"
+  k2:
+    type: int
+    domain: "[1, 6]"
+  t2:
+    type: int
+    domain: "[0, 6]"
+
+  # 两组谓词数量与类型池
+  group1_count:
+    type: int
+    domain: "[2, 4]"
+  group2_count:
+    type: int
+    domain: "[2, 3]"
+  predicate_pool1:
+    formula: "['EVEN_EXP1', 'MOD_EXP1_EQ', 'MOD_H1_EQ', 'DIV_EXP1_BY_M', 'DIV_H1_BY_M', 'LAST_DIGIT_EXP1_EQ']"
+  predicate_pool2:
+    formula: "['EVEN_EXP2', 'MOD_EXP2_EQ', 'MOD_H2_EQ', 'DIV_EXP2_BY_M', 'DIV_H2_BY_M', 'LAST_DIGIT_EXP2_EQ', 'COMPARE_E1_E2_MOD', 'E1_MINUS_E2_AT_LEAST']"
+  selected_predicates1:
+    formula: "select_random_subset(predicate_pool1, group1_count)"
+  # 保证第二组至少含一个跨组谓词
+  selected_predicates2:
+    formula: "select_subset_with_cross(predicate_pool2, group2_count)"
+
+  # 量词固定为存在（见证限定正整数），提升可解性
+  for_all:
+    formula: "False"
+
+  # 构造两组具体谓词配置与中文描述以及索引变换说明
+  predicate_ctx:
+    formula: "build_predicates_extended(k1, t1, alpha, beta, k2, t2, n_max, selected_predicates1, selected_predicates2)"
+  group1_configs:
+    formula: "predicate_ctx[0]"
+  group2_configs:
+    formula: "predicate_ctx[1]"
+  pred_texts1:
+    formula: "'\\n'.join(predicate_ctx[2])"
+  pred_texts2:
+    formula: "'\\n'.join(predicate_ctx[3])"
+  transform_text:
+    formula: "predicate_ctx[4]"
+  # 说明文本：仅在涉及H1x或H2y的谓词中使用对应常数
+  h_text:
+    formula: "'若某行定义了H1x或H2y 则以该行给定的常数构造对应H项 若该行未定义H项则该行不使用H项'"
+  pred_list_text:
+    formula: "pred_texts1 + '\\n' + pred_texts2 + '\\n' + transform_text"
+
+  # 智能选择组合模式与关系模式（保证非平凡且尽量存在见证）
+  modes_pack:
+    formula: "suggest_modes_and_relation(n_max, for_all, group1_configs, group2_configs, k1, t1, alpha, beta, k2, t2)"
+  comb1_mode:
+    formula: "modes_pack[0]"
+  m1_needed:
+    formula: "modes_pack[1]"
+  comb2_mode:
+    formula: "modes_pack[2]"
+  m2_needed:
+    formula: "modes_pack[3]"
+  relation_mode:
+    formula: "modes_pack[4]"
+
+  # 文本渲染
+  quant_text:
+    formula: "quantifier_text(for_all)"
+  conn1_text:
+    formula: "combiner_text(comb1_mode, m1_needed, len(group1_configs))"
+  conn2_text:
+    formula: "combiner_text(comb2_mode, m2_needed, len(group2_configs))"
+  rel_text:
+    formula: "relation_text(relation_mode)"
+  formula_text_mux:
+    formula: "render_formula_text_mux(selected_predicates1, selected_predicates2, comb1_mode, m1_needed, comb2_mode, m2_needed, relation_mode)"
+
+  # 参数文本：在题面中呈现所有关键数值
+  param_text:
+    formula: "'参数取值 k1等于' + str(k1) + ' t1等于' + str(t1) + ' alpha等于' + str(alpha) + ' beta等于' + str(beta) + ' k2等于' + str(k2) + ' t2等于' + str(t2)"
+
+# 符号与条件由玩家根据题面环境推理得出，内部直接计算答案，无需Z3
+calc_solution: false
+
+# 问题与答案生成
+queries:
+  q1:
+    desc: '请输出本题的标准答案列表 格式为 [truth, witness] 其中truth取True或False witness为见证x 本题采用存在量词 见证x限定为正整数从1到{n_max} 若存在为真则填写最小的见证x 若存在为假则填-1 示例 [True, 3]'
+    ans_formula: compute_truth_and_witness_mux(n_max, for_all, group1_configs, group2_configs, comb1_mode, m1_needed, comb2_mode, m2_needed, relation_mode, k1, t1, alpha, beta, k2, t2)
+    ans_text: str(_ans)
+    ans_assertion: 'validate_truth_and_witness_mux(n_max, for_all, group1_configs, group2_configs, comb1_mode, m1_needed, comb2_mode, m2_needed, relation_mode, k1, t1, alpha, beta, k2, t2, _ans)'
+
+# 题目整体描述
+desc: '设结构J的定义域为从0到{n_max}的自然数包含0 {param_text}\n定义E1x等于k1乘x加t1 定义y等于alpha乘x加beta在模{n_max}加一后取余 定义E2y等于k2乘y加t2 定义H1x和H2y分别为在某谓词行中给定常数加到E1x或E2y后的结果 {h_text}\n下列谓词分为两组 第一组针对E1x与H1x 第二组针对E2y与H2y 具体如下\n{pred_list_text}\n将第一组按{conn1_text}聚合 将第二组按{conn2_text}聚合 然后用{rel_text}将两组关系联结 最终得到量词结构{quant_text}使得{formula_text_mux} 的真假判定 见证x限定为正整数1到{n_max}\n{q1}'

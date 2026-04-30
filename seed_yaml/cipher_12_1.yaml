@@ -1,0 +1,144 @@
+# =========================
+# 自定义操作符：引用外部 Python 文件中的函数
+# =========================
+custom_operator:
+  gen_unique_scenario: cipher_12_1.py
+  gen_plaintext_custom: cipher_12_1.py
+  make_cipher_map_mode: cipher_12_1.py
+  rotate_digits_mode: cipher_12_1.py
+  rotate_and_mask: cipher_12_1.py
+  morse_parity_label_mode: cipher_12_1.py
+  count_digit_prefix: cipher_12_1.py
+  sample_demo_std_mode: cipher_12_1.py
+  rand_choice: cipher_12_1.py
+  str_len: cipher_12_1.py
+  str_of: cipher_12_1.py
+
+# =========================
+# 变量定义：生成唯一场景、独立示例与难度评估
+# =========================
+variables:
+  # 生成经唯一性验证的完整场景
+  scen:
+    formula: 'gen_unique_scenario()'
+
+  # 从场景中解包核心参数
+  dot_digit:
+    formula: 'scen["dot_digit"]'
+  dash_digit:
+    formula: 'scen["dash_digit"]'
+  sep_digit:
+    formula: 'scen["sep_digit"]'
+  label_odd:
+    formula: 'scen["label_odd"]'
+  label_even:
+    formula: 'scen["label_even"]'
+  parity_mode:
+    formula: 'scen["parity_mode"]'
+  rotate_k:
+    formula: 'scen["rotate_k"]'
+  rotate_dir:
+    formula: 'scen["rotate_dir"]'
+  rotate_scope:
+    formula: 'scen["rotate_scope"]'
+  mask_rule:
+    formula: 'scen["mask_rule"]'
+
+  # 友好中文描述
+  rotate_dir_name:
+    formula: '("左" if rotate_dir == "L" else "右")'
+  rotate_scope_desc:
+    formula: '("将数字前缀整体作为一个序列旋转" if rotate_scope == "whole" else ("先按分隔符" + sep_digit + "切分为若干段各自旋转后再用分隔符拼接"))'
+  mask_rule_desc:
+    formula: '( "交换规则 即若尾随标签为奇则点与划互换分隔符不变为偶则不变" if mask_rule == "swap" else "三循环规则 即若为奇则点变划划变分隔分隔变点若为偶则点变分隔分隔变划划变点" )'
+
+  # 两条校准明文与观测传输串
+  hint1:
+    formula: 'scen["hint1"]'
+  hint2:
+    formula: 'scen["hint2"]'
+  obs1:
+    formula: 'scen["obs1"]'
+  obs2:
+    formula: 'scen["obs2"]'
+
+  # 主问题明文
+  plaintext:
+    formula: 'gen_plaintext_custom(8, 14)'
+
+  # 难度评估：明文长度越长越难
+  plaintext_len:
+    formula: 'str_len(plaintext)'
+    diff_factor: 1
+
+  # —— 独立于本题参数的固定示例 —— #
+  sample_plain:
+    formula: '"SOS"'
+  sample_dot_digit:
+    formula: '"1"'
+  sample_dash_digit:
+    formula: '"2"'
+  sample_sep_digit:
+    formula: '"3"'
+  sample_label_odd:
+    formula: '"K"'
+  sample_label_even:
+    formula: '"M"'
+  sample_parity_mode:
+    formula: '"both"'
+  sample_k:
+    type: int
+    domain: '[2, 2]'
+  sample_dir:
+    formula: '"R"'
+  sample_scope:
+    formula: '"whole"'
+  sample_std:
+    formula: 'make_cipher_map_mode(sample_plain, sample_dot_digit, sample_dash_digit, sample_sep_digit, sample_label_odd, sample_label_even, sample_parity_mode)'
+  sample_trans:
+    formula: 'rotate_and_mask(sample_std, sample_k, sample_dir, sample_scope, sample_sep_digit, "swap", sample_dot_digit, sample_dash_digit, sample_sep_digit, sample_label_odd, sample_label_even)'
+
+# =========================
+# 本题无需符号或约束，采用直接计算模式；唯一性在自定义生成器中已验证
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案生成
+# =========================
+queries:
+  q1:
+    desc: '小问一请给出标准密文'
+    ans_formula: 'make_cipher_map_mode(plaintext, dot_digit, dash_digit, sep_digit, label_odd, label_even, parity_mode)'
+    ans_text: 'str_of(_ans)'
+    ans_assertion: 'True'
+  q2:
+    desc: '小问二将标准密文的数字部分按规则循环移动并依据掩码规则得到最终传输串'
+    ans_formula: 'rotate_and_mask(make_cipher_map_mode(plaintext, dot_digit, dash_digit, sep_digit, label_odd, label_even, parity_mode), rotate_k, rotate_dir, rotate_scope, sep_digit, mask_rule, dot_digit, dash_digit, sep_digit, label_odd, label_even)'
+    ans_text: 'str_of(_ans)'
+    ans_assertion: 'True'
+  q3:
+    desc: '小问三该明文对应的奇偶性请仅用奇或偶作答'
+    ans_formula: 'morse_parity_label_mode(plaintext, parity_mode)'
+    ans_text: 'str_of(_ans)'
+    ans_assertion: 'True'
+  q4:
+    desc: '小问四请给出标准密文中数字前缀的长度以十进制数字字符串作答'
+    ans_formula: 'count_digit_prefix(make_cipher_map_mode(plaintext, dot_digit, dash_digit, sep_digit, label_odd, label_even, parity_mode))'
+    ans_text: 'str_of(_ans)'
+    ans_assertion: 'True'
+  q5:
+    desc: '小问五请给出点划分隔符三位数字映射的有序列表格式为如[5,3,7]不含空格顺序依次为点划分隔符'
+    ans_formula: "'[' + dot_digit + ',' + dash_digit + ',' + sep_digit + ']'"
+    ans_text: 'str_of(_ans)'
+    ans_assertion: 'True'
+  q6:
+    desc: '小问六请给出奇偶统计口径仅能填写both或dot或dash'
+    ans_formula: 'parity_mode'
+    ans_text: 'str_of(_ans)'
+    ans_assertion: 'True'
+
+# =========================
+# 描述模板（包含答案格式说明、校准数据与独立示例）
+# =========================
+desc: '场景某型水下无人机指令链路采用莫尔斯转码并自定义三位数字映射规则其中点划分隔符分别映射为从1到9中互不相同的三个数字字符本题不直接给出该三位映射需由你根据校准数据推理得到\n编码流程如下明文首先按国际莫尔斯码转为点划序列并以一个数字充当分隔符然后将点映射为某数字划映射为某数字分隔符映射为某数字形成仅由数字构成的前缀最后在末尾追加基于奇偶校验的标签字母奇用{label_odd}偶用{label_even}奇偶统计的口径有三种可选分别为both统计点与划总数dot仅统计点dash仅统计划本题不直接给出统计口径需由你推理\n在传输前对标准密文的数字前缀执行循环移动并施加掩码置换本题的旋转方向为{rotate_dir_name}旋转位数为{rotate_k}旋转范围为{rotate_scope_desc}掩码规则为{mask_rule_desc}掩码仅作用于数字前缀尾随的奇偶标签字母保持末端不动\n为保证可推理性给出两条校准数据以下两条明文的最终传输串已知利用上面的公共规则可唯一确定本题的三位数字映射与奇偶统计口径校准明文一为{hint1}对应的最终传输串为{obs1}校准明文二为{hint2}对应的最终传输串为{obs2}\n请在此环境与校准信息下解答主问题明文为{plaintext}按以下小问依次作答\n答题格式要求所有小问均以纯字符串作答小问一为标准密文即数字前缀加一位校验字母例如1233A小问二为最终传输串例如2331A小问三仅能填写奇或偶小问四填写十进制数字字符串小问五填写如[5,3,7]不含空格顺序依次为点划分隔符小问六仅能填写both或dot或dash\n为便于理解给出一个与本题无关的固定示例示例映射点为1划为2分隔符为3奇用K偶用M统计口径为both旋转方向右旋位数2旋转范围整体掩码规则为交换示例明文SOS对应的标准密文示例为{sample_std}按上述规则变换得到的传输串示例为{sample_trans}上述示例仅用于说明答案格式与规则流程不代表本题的真实参数\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}'

@@ -1,0 +1,153 @@
+# -------------------------------
+# 逻辑题：命题变换、等价判断、化简、有效性与代理归纳（直接计算模式，随机模板，唯一性验证）
+# -------------------------------
+
+# 自定义操作符（全部在 logic_2_1.py 中定义）
+custom_operator:
+  gen_prop_names: logic_2_1.py
+  choose_three: logic_2_1.py
+  choose_status_labels: logic_2_1.py
+  choose_pattern: logic_2_1.py
+  format_remove_imp: logic_2_1.py
+  format_equiv_left: logic_2_1.py
+  format_equiv_right: logic_2_1.py
+  format_simplify1: logic_2_1.py
+  format_simplify2: logic_2_1.py
+  format_valid1: logic_2_1.py
+  format_valid2: logic_2_1.py
+  agents_desc: logic_2_1.py
+  remove_implication_general: logic_2_1.py
+  equiv_check_general: logic_2_1.py
+  simplify_expr1: logic_2_1.py
+  simplify_expr2: logic_2_1.py
+  validity_check1: logic_2_1.py
+  validity_check2: logic_2_1.py
+  symbolize_agents_general: logic_2_1.py
+  build_E_conclude_general: logic_2_1.py
+  ensure_unique_status_general: logic_2_1.py
+  check_no_space: logic_2_1.py
+  is_AB: logic_2_1.py
+  is_AB_pair: logic_2_1.py
+  check_no_space_pair: logic_2_1.py
+  check_agents_format: logic_2_1.py
+  check_E_conclude_ans: logic_2_1.py
+
+# 变量定义：参数化输入、模板选择与题面表达
+variables:
+  # 命题数量与名称
+  prop_num:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+  prop_names:
+    formula: gen_prop_names(prop_num)
+  chosen_props:
+    formula: choose_three(prop_names)
+
+  # 状态标签
+  status_labels:
+    formula: choose_status_labels(3)
+
+  # 难度提示（不参与计算，仅用于难度评估）
+  challenge_level:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+
+  # 随机模板选择（部分子题扩展为多套模板）
+  remove_tpl_id:
+    formula: choose_pattern('remove_imp', 3)
+  equiv_tpl_id:
+    formula: choose_pattern('equiv', 2)
+  simp1_tpl_id:
+    formula: choose_pattern('simp1', 2)
+  simp2_tpl_id:
+    formula: choose_pattern('simp2', 3)
+  valid1_tpl_id:
+    formula: choose_pattern('valid1', 2)
+  valid2_tpl_id:
+    formula: choose_pattern('valid2', 2)
+  agent_tpl_id:
+    formula: choose_pattern('agents', 2)
+
+  # 题面展示用的表达式文本（由模板生成）
+  expr_remove_imp:
+    formula: format_remove_imp(chosen_props, remove_tpl_id)
+  expr_equiv_left:
+    formula: format_equiv_left(chosen_props, equiv_tpl_id)
+  expr_equiv_right:
+    formula: format_equiv_right(chosen_props, equiv_tpl_id)
+  expr_simplify1:
+    formula: format_simplify1(chosen_props, simp1_tpl_id)
+  expr_simplify2:
+    formula: format_simplify2(chosen_props, simp2_tpl_id)
+  expr_valid1:
+    formula: format_valid1(chosen_props, valid1_tpl_id)
+  expr_valid2:
+    formula: format_valid2(chosen_props, valid2_tpl_id)
+  agents_desc_text:
+    formula: agents_desc(chosen_props, agent_tpl_id)
+
+  # 唯一解验证（公开约束：三位代理正确性分布为 1 人完全正确、1 人部分正确、1 人完全错误）
+  unique_ok:
+    formula: ensure_unique_status_general(status_labels, chosen_props, agent_tpl_id)
+
+# 符号定义（说明性，不参与 SMT 求解）
+symbols:
+  props_s:
+    source:
+    - prop_names
+    type: bool
+    desc: '{_prop_names} 命题为真'
+  status_s:
+    source:
+    - status_labels
+    type: bool
+    desc: '{_status_labels} 状态为真'
+
+# 条件：直接计算模式下不使用约束
+conditions: {}
+
+# 计算模式：直接计算（无 SMT）
+calc_solution: false
+
+# 查询：六个小题；前五问为直接计算判等题；第六问进行唯一性归纳验证
+queries:
+  q1:
+    desc: '移除蕴涵运算，请将 {expr_remove_imp} 用仅含 !、&、| 的等价式表示。答案格式为 [[表达式]]，例如 [[!x|(!y|!z)]]。所有答案不得包含空格。'
+    ans_formula: 'remove_implication_general(chosen_props, remove_tpl_id)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: 'check_no_space(_ans)'
+
+  q2:
+    desc: '判断 {expr_equiv_left} 与 {expr_equiv_right} 是否等价。A 为是，B 为否。答案格式为 [[A]]，例如 [[A]]。答案不得包含空格。'
+    ans_formula: 'equiv_check_general(chosen_props, equiv_tpl_id)'
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: 'is_AB(_ans)'
+
+  q3:
+    desc: '化简：(1) {expr_simplify1}；(2) {expr_simplify2}。答案格式为 [[式1];[式2]]，例如 [[!x|(!y&z)];[!y&!z]]。额外运算说明：⇑ 表示对与的否定（NAND），⇓ 表示对或的否定（NOR）。所有答案不得包含空格。'
+    ans_formula: '(simplify_expr1(chosen_props, simp1_tpl_id), simplify_expr2(chosen_props, simp2_tpl_id))'
+    ans_text: "'[[' + _ans[0] + '];[' + _ans[1] + ']]'"
+    ans_assertion: 'check_no_space_pair(_ans)'
+
+  q4:
+    desc: '有效性：(1) {expr_valid1}；(2) {expr_valid2}。各题答案为字母，A 为是，B 为否。答案格式 [[A];[B]]，例如 [[A];[A]]。答案不得包含空格。'
+    ans_formula: '(validity_check1(chosen_props, valid1_tpl_id), validity_check2(chosen_props, valid2_tpl_id))'
+    ans_text: "'[[' + _ans[0] + '];[' + _ans[1] + ']]'"
+    ans_assertion: 'is_AB_pair(_ans)'
+
+  q5:
+    desc: '代理符号化。设三位代理陈述基于命题 {chosen_props[0]}、{chosen_props[1]}、{chosen_props[2]}：{agents_desc_text}。答案格式 [[式1];[式2];[式3]]，例如 [[x&!y];[!x&z];[y&!z]]。每位代理的陈述均为两分句合取的形式，答案不得包含空格。'
+    ans_formula: 'symbolize_agents_general(chosen_props, agent_tpl_id)'
+    ans_text: "'[[' + '];['.join(_ans) + ']]'"
+    ans_assertion: 'check_agents_format(_ans, chosen_props)'
+
+  q6:
+    desc: '设题目环境为恰好一个命题为真，并与状态一一对应。对应关系为 {chosen_props[0]} 对应 {status_labels[0]}，{chosen_props[1]} 对应 {status_labels[1]}，{chosen_props[2]} 对应 {status_labels[2]}。老师公开约束：三位代理中恰好一位完全正确、恰好一位部分正确、恰好一位完全错误。根据代理的陈述，构造真实状态并归纳三类代理。答案格式 [[状态];[EC:名单];[PC:名单];[EI:名单]]，各名单用 / 分隔，若为空留空；例如 [[延迟];[EC:L1/L3];[PC:L2];[EI:]]。答案不得包含空格。'
+    ans_formula: 'build_E_conclude_general(status_labels, chosen_props, agent_tpl_id)'
+    ans_text: "'[[' + _ans[0] + '];[EC:' + ('/'.join(_ans[1]) if len(_ans[1]) > 0 else '') + '];[PC:' + ('/'.join(_ans[2]) if len(_ans[2]) > 0 else '') + '];[EI:' + ('/'.join(_ans[3]) if len(_ans[3]) > 0 else '') + ']]'"
+    ans_assertion: 'unique_ok and check_E_conclude_ans(_ans, status_labels)'
+
+# 整体描述（题面）：包含所有子问题、运算说明与答案格式示例
+desc: '命题逻辑综合题。已随机生成 {prop_num} 个命题并从中选取三个用于本题，状态标签为 {", ".join(status_labels)}。符号含义：! 为否，& 为与，| 为或，> 为蕴涵，= 为等价，::=:: 为等价式两端的分隔符；不常见运算定义：⇑ 表示对与的否定（NAND），⇓ 表示对或的否定（NOR）。标准化书写规则：一元运算 ! 的优先级高于二元运算 &，& 高于 |；题面中已给出必要括号，请严格按题面与示例的括号与字母顺序书写答案；所有答案不得包含空格。第六问引入的环境设定仅在第六问中生效，不影响前五问的计算。\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n'

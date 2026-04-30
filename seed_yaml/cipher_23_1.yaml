@@ -1,0 +1,138 @@
+# ============================
+# 自定义运算符：全部在同名外部文件中定义
+# ============================
+custom_operator:
+  encrypt_general: cipher_23_1.py
+  decrypt_general: cipher_23_1.py
+  gen_modulus_n: cipher_23_1.py
+  gen_coprime_e: cipher_23_1.py
+  gen_plaintext_mixed: cipher_23_1.py
+  gen_cipher_list: cipher_23_1.py
+  gen_rule_profile: cipher_23_1.py
+  format_rule_text: cipher_23_1.py
+  gen_shift: cipher_23_1.py
+  verify_roundtrip_general: cipher_23_1.py
+  check_decrypt_format: cipher_23_1.py
+  check_encrypt_format: cipher_23_1.py
+  format_cipher_list_text: cipher_23_1.py
+  uniqueness_guard: cipher_23_1.py
+  select_map_mode: cipher_23_1.py
+
+# ============================
+# 变量定义：全面参数化与随机化
+# ============================
+variables:
+  # 明文长度，越长越难
+  p_len:
+    type: 'int'
+    domain: "[6, 18]"
+    diff_factor: 1
+
+  # 明文噪声比例，越高越难（非字母将被忽略）
+  noise_rate:
+    type: 'float'
+    domain: "[0.0, 0.35]"
+    diff_factor: 1
+
+  # 模数取值下界与上界
+  min_n:
+    type: 'int'
+    domain: "[120, 400]"
+  max_n:
+    type: 'int'
+    domain: "[min_n + 150, min_n + 600]"
+
+  # 随机生成模数 n（>26）
+  n:
+    formula: gen_modulus_n(min_n, max_n)
+
+  # e 的下界
+  e_min:
+    type: 'int'
+    domain: "[2, 50]"
+
+  # 互素加密因子 e
+  e:
+    formula: gen_coprime_e(n, e_min)
+
+  # 随机含噪明文（只在加密时保留字母）
+  plaintext:
+    formula: gen_plaintext_mixed(p_len, noise_rate)
+
+  # 密文列表长度，越长越难
+  c_len:
+    type: 'int'
+    domain: "[10, 20]"
+    diff_factor: 1
+
+  # 生成列表中有效值比例与越界幅度
+  in_ratio:
+    type: 'float'
+    domain: "[0.55, 0.9]"
+  out_extra_max:
+    type: 'int'
+    domain: "[80, 300]"
+
+  # 随机密文整数列表（混合有效与越界值）
+  cipher_list:
+    formula: gen_cipher_list(c_len, n, in_ratio, out_extra_max)
+
+  # 规则维度开关与取值
+  reverse_before:
+    type: 'bool'
+    domain: "[True, False]"
+  map_mode:
+    formula: select_map_mode()
+  # 统一偏移
+  use_shift:
+    type: 'bool'
+    domain: "[True, False]"
+  shift_s:
+    formula: gen_shift(n)
+  # 奇偶位差异化偏移
+  use_alt_shift:
+    type: 'bool'
+    domain: "[True, False]"
+  shift_even:
+    formula: gen_shift(n)
+  shift_odd:
+    formula: gen_shift(n)
+  # 越界处理策略
+  ignore_out:
+    type: 'bool'
+    domain: "[True, False]"
+
+  # 组装规则画像与渲染文本
+  rule_profile:
+    formula: gen_rule_profile(map_mode, use_shift, shift_s, reverse_before, ignore_out, use_alt_shift, shift_even, shift_odd)
+  rule_text:
+    formula: format_rule_text(rule_profile)
+
+  # 渲染用于题面展示的密文文本（中文逗号分隔）
+  cipher_text:
+    formula: format_cipher_list_text(cipher_list)
+
+# ============================
+# 本题为纯计算题：直接计算模式
+# ============================
+calc_solution: false
+
+# ============================
+# 提问与答案：严格格式与唯一性护栏
+# ============================
+queries:
+  q1:
+    desc: '请给出加密结果'
+    ans_formula: encrypt_general(plaintext, e, n, rule_profile)
+    ans_text: '_ans'
+    ans_assertion: 'check_encrypt_format(_ans) and verify_roundtrip_general(plaintext, e, n, rule_profile) and uniqueness_guard(plaintext, e, n, rule_profile, cipher_list)'
+  q2:
+    desc: '请给出解密结果'
+    ans_formula: decrypt_general(cipher_list, e, n, rule_profile)
+    ans_text: '_ans'
+    ans_assertion: 'check_decrypt_format(_ans) and uniqueness_guard(plaintext, e, n, rule_profile, cipher_list)'
+
+# ============================
+# 题面描述：规则完整呈现且不含生成逻辑
+# ============================
+desc: '场景 临时指令编码 当前系统参数为 e 等于 {e} 以及 n 等于 {n} 且 e 与 n 互素\n规则说明 {rule_text}\n任务一 明文为 {plaintext} 输出要求 使用双方括号包裹的逗号分隔整数列表 逗号为半角 示例 [[1, 2, 3]] {q1}\n任务二 密文为 {cipher_text} 输出要求 使用双方括号包裹的大写字母串 示例 [[ABC]] {q2}\n注意 位序仅对保留的字母计数 解密位序仅对实际参与解码的元素计数 位序从左至右以零为起点 若启用奇偶位差异化偏移则不再使用统一偏移 严格按规则处理越界数值与偏移 顺序与大小写以题面规则为准'

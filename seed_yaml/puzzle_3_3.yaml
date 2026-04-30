@@ -1,0 +1,247 @@
+# =================================================================
+# 自定义算子：外部 Python 文件中的函数，供变量生成与答案格式化使用
+# =================================================================
+custom_operator:
+  generate_letters_set: puzzle_3_3.py
+  get_vowel_indices: puzzle_3_3.py
+  pick_mid_position: puzzle_3_3.py
+  pick_consonant_end_count: puzzle_3_3.py
+  pick_vowel_end_count: puzzle_3_3.py
+  pick_intra_code_strict: puzzle_3_3.py
+  pick_fix_to_min: puzzle_3_3.py
+  pick_last_is_vowel: puzzle_3_3.py
+  pick_distinct_starts_flag: puzzle_3_3.py
+  pick_distinct_ends_flag: puzzle_3_3.py
+  pick_col_increase_flag: puzzle_3_3.py
+  pick_col_increase_position: puzzle_3_3.py
+  pick_use_sum_strict: puzzle_3_3.py
+  pick_bridge_chain_flag: puzzle_3_3.py
+  format_letters_desc: puzzle_3_3.py
+  format_index_map: puzzle_3_3.py
+  build_rules_desc: puzzle_3_3.py
+  format_answer_from_list: puzzle_3_3.py
+
+# =================================================================
+# 变量定义：参数与规则开关（顺序经调整以消除矛盾）
+# =================================================================
+variables:
+  # 可用字母集规模
+  letters_count:
+    type: int
+    domain: '[7, 11]'
+    diff_factor: 1
+  # 可用字母集合与其描述
+  letters:
+    formula: generate_letters_set(letters_count)
+  letters_num:
+    formula: 'len(letters)'
+  letters_desc:
+    formula: format_letters_desc(letters)
+  # 可用字母到编号的映射文本（按letters升序依次编号为0..letters_num-1）
+  letters_index_map:
+    formula: format_index_map(letters)
+  # 元音索引
+  vowel_indices:
+    formula: get_vowel_indices(letters)
+
+  # 代码数量与长度
+  code_num:
+    type: int
+    domain: '[4, 6]'
+    diff_factor: 1
+  code_len:
+    type: int
+    domain: '[3, 5]'
+  # 序列键（字符串键）
+  codes:
+    formula: '[f"PZ{i}" for i in range(code_num)]'
+  positions:
+    formula: '[f"POS{j}" for j in range(code_len)]'
+
+  # 单词内部顺序类型、极值方向需先生成以确定合法的统一位置
+  intra_strict:
+    formula: 'pick_intra_code_strict()'
+  fix_to_min:
+    formula: 'pick_fix_to_min()'
+  # 指定统一位置（已考虑严格递增与极值方向，以避免矛盾）
+  pos_equal:
+    formula: 'pick_mid_position(code_len, intra_strict, fix_to_min)'
+
+  # 首尾元音规则（基础开关）
+  last_is_vowel:
+    formula: 'pick_last_is_vowel()'
+
+  # 首末互异开关需先于末位类型计数
+  distinct_starts_flag:
+    formula: 'pick_distinct_starts_flag(code_num)'
+  distinct_ends_flag:
+    formula: 'pick_distinct_ends_flag(code_num)'
+
+  # 末位计数规则类型与计数（基础值，后续会修正）
+  use_consonant_end_exact:
+    formula: 'True if random.random() < 0.5 else False'
+  use_vowel_end_exact:
+    formula: 'not use_consonant_end_exact'
+  consonant_end_count:
+    formula: 'pick_consonant_end_count(code_num, letters, vowel_indices, distinct_ends_flag)'
+  vowel_end_count:
+    formula: 'pick_vowel_end_count(code_num, letters, vowel_indices, distinct_ends_flag)'
+
+  # 列单调、权值单调与桥接链约束开关与参数
+  use_col_increase:
+    formula: 'pick_col_increase_flag()'
+  pos_col_increase:
+    formula: 'pick_col_increase_position(code_len, pos_equal)'
+  # 是否与统一极值列冲突（用于禁用矛盾约束）
+  col_pos_conflict:
+    formula: 'pos_col_increase == pos_equal'
+  use_sum_strict:
+    formula: 'pick_use_sum_strict()'
+  use_bridge_chain:
+    formula: 'pick_bridge_chain_flag()'
+
+  # 回文数量（与严格递增相容：严格递增且长度>=2时只能为0）
+  pal_count:
+    formula: '0 if (intra_strict and code_len >= 2) else  random.choice([0, 1])'
+
+  # 辅助索引
+  min_index:
+    formula: '0'
+  max_index:
+    formula: 'letters_num - 1'
+
+  # 一致性修正：检测统一极值列是否在首/末位及其字母类型
+  fixed_start:
+    formula: 'pos_equal == 0'
+  fixed_end:
+    formula: 'pos_equal == (code_len - 1)'
+  start_is_vowel:
+    formula: 'letters[min_index] in ["A","E","I","O","U"]'
+  end_is_vowel:
+    formula: 'letters[max_index] in ["A","E","I","O","U"]'
+
+  # 修正后的互异开关（避免与统一极值列冲突）
+  distinct_starts_flag_adj:
+    formula: 'False if fixed_start else distinct_starts_flag'
+  distinct_ends_flag_adj:
+    formula: 'False if fixed_end else distinct_ends_flag'
+
+  # 修正后的首尾元音规则（避免与统一极值列类型冲突）
+  last_is_vowel_adj:
+    formula: 'end_is_vowel if fixed_end else (last_is_vowel if (not fixed_start or start_is_vowel) else True)'
+
+  # 修正后的末位计数与开关（当末位被统一固定时，强制匹配类型与计数）
+  use_consonant_end_exact_adj:
+    formula: '(not end_is_vowel) if fixed_end else use_consonant_end_exact'
+  use_vowel_end_exact_adj:
+    formula: 'end_is_vowel if fixed_end else use_vowel_end_exact'
+  consonant_end_count_adj:
+    formula: 'code_num if (fixed_end and (not end_is_vowel)) else consonant_end_count'
+  vowel_end_count_adj:
+    formula: 'code_num if (fixed_end and end_is_vowel) else vowel_end_count'
+
+  # 桥接约束在极端情况下禁用（首位统一最小或末位统一最大）
+  bridge_chain_valid:
+    formula: 'not ((fixed_start and fix_to_min) or (fixed_end and (not fix_to_min)))'
+  use_bridge_chain_adj:
+    formula: 'use_bridge_chain if bridge_chain_valid else False'
+
+  # 题面规则文本（使用修正后的参数，避免在desc中使用引号）
+  rules_desc:
+    formula: 'build_rules_desc(code_num, code_len, letters_desc, pos_equal, intra_strict, distinct_starts_flag_adj, distinct_ends_flag_adj, fix_to_min, use_consonant_end_exact_adj, consonant_end_count_adj, use_vowel_end_exact_adj, vowel_end_count_adj, last_is_vowel_adj, pal_count, use_col_increase and (not col_pos_conflict), pos_col_increase, use_sum_strict, use_bridge_chain_adj)'
+
+# =================================================================
+# 符号定义：每个代码的每个位置映射到一个待解整型索引
+# =================================================================
+symbols:
+  codes_s:
+    source:
+    - codes
+    - positions
+    type: int
+    desc: '{_codes}号代码的第{_positions}位字母索引'
+
+# =================================================================
+# 约束条件：规则模板与固定环境约束（剔除潜在矛盾）
+# =================================================================
+conditions:
+  # 每个位置的取值必须在字母集索引范围内
+  value_domain:
+    formula: And([And(codes_s[(codes[i], positions[j])] >= 0, codes_s[(codes[i], positions[j])] < letters_num) for i in range(code_num) for j in range(code_len)])
+    desc: '每个代码的各位置均为可用字母集中的字母'
+
+  # 单词内部顺序：严格递增或非递减
+  intra_code_order:
+    formula: And([codes_s[(codes[i], positions[j])] < codes_s[(codes[i], positions[j + 1])] for i in range(code_num) for j in range(code_len - 1)]) if intra_strict else And([codes_s[(codes[i], positions[j])] <= codes_s[(codes[i], positions[j + 1])] for i in range(code_num) for j in range(code_len - 1)])
+    desc: '每个代码内部字母顺序约束'
+
+  # 首字母互不相同：随机启用（已修正避免与统一首位冲突）
+  distinct_starts:
+    formula: And([codes_s[(codes[i], positions[0])] != codes_s[(codes[j], positions[0])] for i in range(code_num) for j in range(i + 1, code_num)]) if distinct_starts_flag_adj else True
+    desc: '首字母互不相同约束可能被启用'
+
+  # 末字母互不相同：随机启用（已修正避免与统一末位冲突）
+  distinct_ends:
+    formula: And([codes_s[(codes[i], positions[code_len - 1])] != codes_s[(codes[j], positions[code_len - 1])] for i in range(code_num) for j in range(i + 1, code_num)]) if distinct_ends_flag_adj else True
+    desc: '末字母互不相同约束可能被启用'
+
+  # 指定位置统一为最小或最大字母：已确保位置与严格性相容
+  equal_middle_extreme:
+    formula: And([codes_s[(codes[i], positions[pos_equal])] == (min_index if fix_to_min else max_index) for i in range(code_num)])
+    desc: '某一指定位置统一为极值字母'
+
+  # 代码组整体按字母序严格递增（词典序）
+  lex_strict_increasing:
+    formula: And([Or([And([codes_s[(codes[i], positions[t])] == codes_s[(codes[i + 1], positions[t])] for t in range(k)] + [codes_s[(codes[i], positions[k])] < codes_s[(codes[i + 1], positions[k])]]) for k in range(code_len)]) for i in range(code_num - 1)])
+    desc: '将各代码视为单词后整体按字母序严格递增'
+
+  # 列严格递增（跨代码）：仅在不与统一极值列冲突时启用
+  column_strict_across_codes:
+    formula: And([codes_s[(codes[i], positions[pos_col_increase])] < codes_s[(codes[i + 1], positions[pos_col_increase])] for i in range(code_num - 1)]) if (use_col_increase and (not col_pos_conflict)) else True
+    desc: '在某一列上从上到下严格递增约束可能被启用'
+
+  # 代码权值严格递增：可选，权值为各位字母编号之和
+  sum_strict_across_codes:
+    formula: And([Sum([codes_s[(codes[i], positions[j])] for j in range(code_len)]) < Sum([codes_s[(codes[i + 1], positions[j])] for j in range(code_len)]) for i in range(code_num - 1)]) if use_sum_strict else True
+    desc: '各代码字母编号之和从上到下严格递增约束可能被启用'
+
+  # 相邻桥接关系：前一代码末位不大于后一代码首位（修正后开关）
+  bridge_chain_adjacent:
+    formula: And([codes_s[(codes[i], positions[code_len - 1])] <= codes_s[(codes[i + 1], positions[0])] for i in range(code_num - 1)]) if use_bridge_chain_adj else True
+    desc: '相邻代码末位不大于下一代码首位约束可能被启用'
+
+  # 首尾元音规则：二选一（修正后开关）
+  head_tail_vowel:
+    formula: Or([codes_s[(codes[code_num - 1], positions[code_len - 1])] == idx for idx in vowel_indices]) if last_is_vowel_adj else Or([codes_s[(codes[0], positions[0])] == idx for idx in vowel_indices])
+    desc: '首尾元音规则约束'
+
+  # 结尾计数规则：在辅音计数与元音计数之间随机选择其一（修正后计数与开关）
+  end_count_exact:
+    formula: (Sum([If(Or([codes_s[(codes[i], positions[code_len - 1])] == idx for idx in vowel_indices]), 0, 1) for i in range(code_num)]) == consonant_end_count_adj) if use_consonant_end_exact_adj else (Sum([If(Or([codes_s[(codes[i], positions[code_len - 1])] == idx for idx in vowel_indices]), 1, 0) for i in range(code_num)]) == vowel_end_count_adj)
+    desc: '结尾类型计数约束'
+
+  # 回文代码数量（精确计数）
+  palindrome_exact:
+    formula: Sum([If(And([codes_s[(codes[i], positions[j])] == codes_s[(codes[i], positions[code_len - 1 - j])] for j in range(code_len)]), 1, 0) for i in range(code_num)]) == pal_count
+    desc: '共有若干代码是回文'
+
+# =================================================================
+# 求解模式：使用Z3进行约束求解与唯一性验证
+# =================================================================
+calc_solution: true
+max_solution: 4000
+
+# =================================================================
+# 问题与答案：开放题型，明确答案格式并给出示例
+# =================================================================
+queries:
+  q1:
+    desc: '请构造满足所有约束的{code_num}个代码 每个长度为{code_len}位 可用字母为 {letters_desc} 元音为 A E I O U 可用字母按字母序依次编号为0到{letters_num - 1} 编号映射 {letters_index_map} 代码权值为各位编号之和 题面规则如下 {rules_desc} 作答格式 [[word1 word2 ...]] 示例 [[AAA BBB CCC]]'
+    ans_formula: '[[ letters[get_value(_solutions[0], codes_s[(codes[i], positions[j])])] for j in range(code_len)] for i in range(code_num) ]'
+    ans_text: 'format_answer_from_list(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 描述模板：整体题面说明
+# =================================================================
+desc: '代码组装 请根据给定的可用字母与规则构造按字母序排列的代码 可用字母为 {letters_desc} 元音为 A E I O U 可用字母按字母序依次编号为0到{letters_num - 1} 编号映射 {letters_index_map} 共有{code_num}个代码 每个长度为{code_len}位 代码权值为各位编号之和 题面规则如下 {rules_desc} 请在下方按指定格式回答 作答格式 [[word1 word2 ...]] 示例 [[AAA BBB CCC]] {q1}'

@@ -1,0 +1,88 @@
+# 自定义运算符：引用外部Python文件中的函数
+custom_operator:
+  get_results: operation_15_2.py
+  ensure_unique: operation_15_2.py
+
+# 变量定义：参数化函数、复合模式、分段预处理与输出精度
+variables:
+  # 基本系数与自变量
+  A:
+    type: int
+    domain: "[0, 9]"
+    diff_factor: 1
+  B:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+  P:
+    type: int
+    domain: "[-3, 3]"
+    diff_factor: 1
+  Q:
+    type: int
+    domain: "[-3, 3]"
+    diff_factor: 0
+  C:
+    type: int
+    domain: "[-3, 3]"
+    diff_factor: 1
+  D:
+    type: int
+    domain: "[-3, 3]"
+    diff_factor: 1
+  x1:
+    type: int
+    domain: "[-2, 2]"
+    diff_factor: 1
+  x2:
+    type: int
+    domain: "[-2, 2]"
+    diff_factor: 1
+
+  # 函数形式与复合规则
+  root_type:
+    type: int
+    domain: "[0, 2]"       # 0: √(A+B·s^2); 1: √(A+B·|s|); 2: ∛(A+B·s)
+    diff_factor: 1
+  g_pattern:
+    type: int
+    domain: "[0, 2]"       # 0: t^3−P·t+Q; 1: t^3+P·t+Q; 2: t^3−P·t−Q
+    diff_factor: 1
+  comp_type:
+    type: int
+    domain: "[0, 2]"       # 0: f∘g vs g∘f; 1: f∘f vs g∘g; 2: 三重复合
+    diff_factor: 1
+  branch_rule:
+    type: int
+    domain: "[0, 2]"       # 0: 无预处理；1: f前非负加C；2: g前非负加D
+    diff_factor: 1
+  display_precision:
+    type: int
+    domain: "[4, 6]"       # 结果按该位数四舍五入
+    diff_factor: -1
+
+  # 面向题面渲染的说明字符串（不含英文引号）
+  f_desc:
+    formula: "( 'f(s)=√(A+B·s^2)' if root_type == 0 else ( 'f(s)=√(A+B·|s|)' if root_type == 1 else 'f(s)=∛(A+B·s)' ) )"
+  g_desc:
+    formula: "( 'g(t)=t^3−P·t+Q' if g_pattern == 0 else ( 'g(t)=t^3+P·t+Q' if g_pattern == 1 else 'g(t)=t^3−P·t−Q' ) )"
+  comp_desc:
+    formula: "( '第一项=(f△g)(x1)=f(g(x1)) 第二项=(g△f)(x2)=g(f(x2))' if comp_type == 0 else ( '第一项=(f△f)(x1)=f(f(x1)) 第二项=(g△g)(x2)=g(g(x2))' if comp_type == 1 else '第一项=f(g(f(x2))) 第二项=g(f(g(x1)))' ) )"
+  comp_rule_desc:
+    formula: "( '复合过程中无额外调整' if branch_rule == 0 else ( '在每次计算 f 之前若输入为非负则先加常数 C 为负则不变' if branch_rule == 1 else '在每次计算 g 之前若输入为非负则先加常数 D 为负则不变' ) )"
+  ans_example:
+    formula: "f'{{fgx1:{1.0:.{display_precision}f}, gfx2:{0.0:.{display_precision}f}, cmp:1}}'"
+
+# 直接计算模式，不使用Z3求解
+calc_solution: false
+
+# 问题与答案（字典输出，键固定为fgx1、gfx2、cmp）
+queries:
+  q1:
+    desc: '已知 {f_desc} 与 {g_desc} 其中 A={A} B={B} P={P} Q={Q} 预处理规则为 {comp_rule_desc} 并给定常数 C={C} D={D} 设 x1={x1} x2={x2} 按 {comp_desc} 计算两项并比较大小 结果以四舍五入到 {display_precision} 位小数的数值形式给出 作答为字典格式 键名固定为 fgx1 gfx2 cmp 其中 cmp 的取值规定为 1 表示第一项大于第二项 0 表示两者相等 -1 表示第一项小于第二项 示例 {ans_example}'
+    ans_formula: get_results(A, B, P, Q, x1, x2, root_type, g_pattern, comp_type, display_precision, C, D, branch_rule)
+    ans_text: _ans
+    ans_assertion: 'isinstance(_ans, dict) and all(k in _ans for k in [''fgx1'',''gfx2'',''cmp'']) and ensure_unique(A, B, P, Q, x1, x2, root_type, g_pattern, comp_type, display_precision, C, D, branch_rule)'
+
+# 题目描述：展示已知量、函数形式、分段预处理与作答格式
+desc: '设 {f_desc} 与 {g_desc} 其中 A={A} B={B} P={P} Q={Q} 预处理规则为 {comp_rule_desc} 并给定常数 C={C} D={D} 现令 x1={x1} x2={x2} 根据 {comp_desc} 计算两项数值并比较大小 结果以四舍五入到 {display_precision} 位小数的数值形式给出 请以字典形式作答 将第一项填入键 fgx1 将第二项填入键 gfx2 比较结果填入键 cmp 其中 cmp 的取值规定为 1 表示第一项大于第二项 0 表示两者相等 -1 表示第一项小于第二项 例如 {ans_example} \n{q1}'

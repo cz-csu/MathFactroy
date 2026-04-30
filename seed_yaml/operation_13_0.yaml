@@ -1,0 +1,179 @@
+# ============================
+# 自定义运算与辅助生成函数
+# ============================
+custom_operator:
+  format_complex: operation_13_0.py
+  linear_combo_format: operation_13_0.py
+  choose_sign: operation_13_0.py
+  rand_nonzero_int: operation_13_0.py
+  gen_equations: operation_13_0.py
+  get_eq_desc: operation_13_0.py
+  gen_mixed_equations: operation_13_0.py
+  get_mix_desc: operation_13_0.py
+  parity_tag: operation_13_0.py
+  complex_op: operation_13_0.py
+  sign_symbol: operation_13_0.py
+
+# ============================
+# 变量定义：系数范围、线索数量、真值与派生线索列表
+# ============================
+variables:
+  # 难度控制参数：系数最大值（越大越难）
+  coef_max:
+    type: int
+    domain: '[4, 8]'
+    diff_factor: 1
+
+  # 同部线索条数：2或3条
+  eq_num:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+
+  # 交叉线索条数：1或2条
+  mix_num:
+    type: int
+    domain: '[1, 2]'
+    diff_factor: 1
+
+  # 两个复数的真值（非零），范围控制在 [-15, -1] ∪ [1, 15]
+  a_true:
+    formula: 'rand_nonzero_int(1, 15)'
+  b_true:
+    formula: 'rand_nonzero_int(1, 15)'
+  c_true:
+    formula: 'rand_nonzero_int(1, 15)'
+  d_true:
+    formula: 'rand_nonzero_int(1, 15)'
+
+  # 用于第三问的线性组合系数与符号
+  r3:
+    type: int
+    domain: '[1, coef_max]'
+    diff_factor: 1
+  s3:
+    type: int
+    domain: '[1, coef_max]'
+    diff_factor: 1
+  combo_sign:
+    formula: 'choose_sign()'
+
+  # 由自定义生成函数得到的线索列表（同部与交叉）
+  eq_list:
+    formula: 'gen_equations(coef_max, eq_num, a_true, b_true, c_true, d_true)'
+  mix_list:
+    formula: 'gen_mixed_equations(coef_max, mix_num, a_true, b_true, c_true, d_true)'
+
+  # 奇偶性标签：0为偶数，1为奇数
+  parity_real_sum:
+    formula: 'parity_tag(a_true + c_true)'
+  parity_imag_diff:
+    formula: 'parity_tag(b_true - d_true)'
+
+  # 复数名称用于渲染
+  znames:
+    formula: "['Z1', 'Z2']"
+
+  # 辅助变量名称（用于线性奇偶约束）
+  k_names:
+    formula: "['K1', 'K2']"
+
+# ============================
+# 符号定义：两个复数Z1、Z2的实部与虚部分离为待求整型变量；以及奇偶辅助整数
+# ============================
+symbols:
+  z_real:
+    source:
+    - znames
+    type: int
+    desc: '{_znames} 的实部'
+  z_imag:
+    source:
+    - znames
+    type: int
+    desc: '{_znames} 的虚部'
+  k_aux:
+    source:
+    - k_names
+    type: int
+    desc: '奇偶性辅助整数变量 {_k_names}'
+
+# ============================
+# 约束条件：范围约束、非零、同部线索、交叉线索、奇偶性与互异性
+# ============================
+conditions:
+  # 取值范围：所有分量在 [-15, 15] 内
+  range_bound:
+    formula: 'And(z_real[znames[0]] >= -15, z_real[znames[0]] <= 15, z_imag[znames[0]] >= -15, z_imag[znames[0]] <= 15, z_real[znames[1]] >= -15, z_real[znames[1]] <= 15, z_imag[znames[1]] >= -15, z_imag[znames[1]] <= 15)'
+    desc: '两复数的实部与虚部均在 -15 到 15 的闭区间内'
+
+  # 非零约束：两个复数的实部与虚部均非零
+  non_zero:
+    formula: 'And(z_real[znames[0]] != 0, z_imag[znames[0]] != 0, z_real[znames[1]] != 0, z_imag[znames[1]] != 0)'
+    desc: '两复数的实部与虚部均不为零'
+
+  # 同部线索：从 eq_list 选择 eq_num 条，每条线索使用对应系数与符号，分别作用于实部与虚部
+  lin_eqs:
+    source:
+    - eq_list
+    domain: '[eq_num, eq_num]'
+    domain_cond: true
+    formula: 'And(z_real[znames[0]] * _sym[0]["p1"] * _sym[0]["s1"] + z_real[znames[1]] * _sym[0]["p2"] * _sym[0]["s2"] == _sym[0]["t_real"], z_imag[znames[0]] * _sym[0]["p1"] * _sym[0]["s1"] + z_imag[znames[1]] * _sym[0]["p2"] * _sym[0]["s2"] == _sym[0]["t_imag"])'
+    desc: '第{_index + 1}条 {get_eq_desc(_sym[0])}'
+
+  # 交叉线索：实部与虚部混合的线性组合（两条等式分别作用于实部与虚部）
+  mix_eqs:
+    source:
+    - mix_list
+    domain: '[mix_num, mix_num]'
+    domain_cond: true
+    formula: 'And(z_real[znames[0]] * _sym[0]["m"] + z_imag[znames[1]] * _sym[0]["s"] * _sym[0]["n"] == _sym[0]["t_mreal"], z_imag[znames[0]] * _sym[0]["m"] + z_real[znames[1]] * _sym[0]["s"] * _sym[0]["n"] == _sym[0]["t_mimag"])'
+    desc: '第{_index + 1}条 {get_mix_desc(_sym[0])}'
+
+  # 奇偶性一致性提示（以标签形式给出），使用线性等式避免 Mod
+  parity_real:
+    formula: 'z_real[znames[0]] + z_real[znames[1]] == 2 * k_aux[k_names[0]] + parity_real_sum'
+    desc: '两个实部之和的奇偶性标签为 {parity_real_sum} 标签0表示偶数 标签1表示奇数'
+  parity_imag:
+    formula: 'z_imag[znames[0]] - z_imag[znames[1]] == 2 * k_aux[k_names[1]] + parity_imag_diff'
+    desc: '两个虚部之差的奇偶性标签为 {parity_imag_diff} 标签0表示偶数 标签1表示奇数'
+
+  # 互异性：防止两个复数完全相同
+  distinct_values:
+    formula: 'Or(z_real[znames[0]] != z_real[znames[1]], z_imag[znames[0]] != z_imag[znames[1]])'
+    desc: '两个复数不完全相同'
+
+  # 辅助变量范围约束（不在题面展示）
+  k_bounds:
+    formula: 'And(k_aux[k_names[0]] >= -20, k_aux[k_names[0]] <= 20, k_aux[k_names[1]] >= -20, k_aux[k_names[1]] <= 20)'
+
+# ============================
+# 求解设置
+# ============================
+calc_solution: true
+max_solution: 2000
+
+# ============================
+# 多个开放式问题：统一答案格式 a+bi
+# ============================
+queries:
+  q1:
+    desc: '问题一 求 {znames[0]} 的值 答案格式 a+bi 严禁出现空格 使用小写i 示例 3+4i'
+    ans_formula: 'format_complex(get_value(_solutions[0], z_real[znames[0]]), get_value(_solutions[0], z_imag[znames[0]]))'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '问题二 求 {znames[1]} 的值 答案格式 a+bi 严禁出现空格 使用小写i 示例 -2+5i'
+    ans_formula: 'format_complex(get_value(_solutions[0], z_real[znames[1]]), get_value(_solutions[0], z_imag[znames[1]]))'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q3:
+    desc: '问题三 求 {r3}×{znames[0]} {sign_symbol(combo_sign)} {s3}×{znames[1]} 的值 答案格式 a+bi 严禁出现空格 使用小写i 示例 3+4i'
+    ans_formula: 'linear_combo_format(get_value(_solutions[0], z_real[znames[0]]), get_value(_solutions[0], z_imag[znames[0]]), get_value(_solutions[0], z_real[znames[1]]), get_value(_solutions[0], z_imag[znames[1]]), r3, s3, combo_sign)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ============================
+# 整体题面描述：同部与交叉线索、奇偶性标签与作答说明
+# ============================
+desc: '已知有两个未知复数 {znames[0]} 和 {znames[1]} 以下提供若干条线索 包含同部线性组合与交叉线性组合 并给出奇偶性提示与取值范围 请综合所有线索进行多步推理以确定两复数的具体值 作答要求 所有答案均严格使用无空格的 a+bi 形式输出 使用小写i 示例 3+4i 若实部或虚部为负数请直接写负号例如 -2+5i\n{range_bound}\n{non_zero}\n{parity_real}\n{parity_imag}\n下列为同部线性组合等式 每条包含两条等式 第一条针对实部 第二条针对虚部\n{lin_eqs}\n下列为交叉线性组合等式 每条包含两条等式 第一条针对实部 第二条针对虚部\n{mix_eqs}\n{distinct_values}\n{q1}\n{q2}\n{q3}'

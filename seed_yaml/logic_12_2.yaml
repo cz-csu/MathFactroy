@@ -1,0 +1,91 @@
+# 自定义算子：全部逻辑封装在 logic_12_2.py 中
+custom_operator:
+  gen_vocab: logic_12_2.py
+  gen_p_name: logic_12_2.py
+  choose_env_flags: logic_12_2.py
+  build_env_desc: logic_12_2.py
+  build_rel_def_text: logic_12_2.py
+  pick_premise_kind: logic_12_2.py
+  premise_to_text: logic_12_2.py
+  gen_q1_bank: logic_12_2.py
+  infer_formulas: logic_12_2.py
+  gen_relation_symbols: logic_12_2.py
+  gen_relation_case: logic_12_2.py
+  relation_between_forbidden_and_permitted: logic_12_2.py
+  is_valid_bracket_list: logic_12_2.py
+  is_valid_rel_code: logic_12_2.py
+  is_valid_bracket_list_over_ids: logic_12_2.py
+  validate_instance: logic_12_2.py
+
+# 变量定义：词汇表、命题、环境公理、前提与候选公式库、关系符号与关系对
+variables:
+  # 术语同义词词汇表
+  vocab:
+    formula: gen_vocab()
+  # 命题名称 p
+  p_name:
+    formula: gen_p_name()
+  # 环境公理随机选择（至少两个为真，且保证多步推理潜力）
+  env_flags:
+    formula: choose_env_flags()
+  # 环境公理开关 P(p) <-> ¬F(p) 且 F(p) <-> ¬P(p)
+  include_perm_def:
+    formula: 'env_flags[''include_perm_def'']'
+    diff_factor: 1
+  # 环境公理开关 O(x) -> P(x)
+  include_ought_to_perm:
+    formula: 'env_flags[''include_ought_to_perm'']'
+    diff_factor: 1
+  # 环境公理开关 F(p) <-> O(¬p)
+  include_forb_eq_ought_not:
+    formula: 'env_flags[''include_forb_eq_ought_not'']'
+    diff_factor: 1
+  # 依据环境构造可读描述（公开一致性与基础冲突约束及各开关效果）
+  env_desc:
+    formula: build_env_desc(include_perm_def, include_ought_to_perm, include_forb_eq_ought_not, vocab)
+  # 关系符号与定义文本
+  rel_symbols:
+    formula: gen_relation_symbols()
+  rel_symbols_text:
+    formula: "rel_symbols['text']"
+  rel_def_text:
+    formula: build_rel_def_text(rel_symbols)
+  # 前提种类与文本（前提选择自适应保证存在至少一条两步结论）
+  premise_kind:
+    formula: pick_premise_kind()
+  premise_text:
+    formula: premise_to_text(premise_kind, p_name, vocab)
+  # Q1 候选公式库（强制包含至少一条两步及以上的正确项）
+  q1_bank:
+    formula: gen_q1_bank(premise_kind, p_name, include_perm_def, include_ought_to_perm, include_forb_eq_ought_not, vocab)
+  q1_bank_text:
+    formula: "q1_bank['text']"
+  # Q2 关系对
+  rel_case:
+    formula: gen_relation_case(p_name, include_perm_def, include_ought_to_perm, include_forb_eq_ought_not, vocab, rel_symbols)
+  rel_left:
+    formula: "rel_case['left']"
+  rel_right:
+    formula: "rel_case['right']"
+  # 内部有效性校验（不暴露题面），同时要求存在至少一条两步及以上推理
+  instance_ok:
+    formula: validate_instance(q1_bank, rel_case, include_perm_def, include_ought_to_perm, include_forb_eq_ought_not, premise_kind)
+
+# 本题为直接计算模式：所有答案由自定义算子直接计算
+calc_solution: false
+
+# 问答定义：两个开放式问题，答案由自定义算子计算返回标准格式
+queries:
+  q1:
+    desc: '任务一 公式识别 场景 令 p 表示{p_name} 环境 {env_desc} 已知 前提 {premise_text} 现给出候选公式编号如下 {q1_bank_text} 请输出所有可由前提必然推出的编号 编号必须取自上述候选集 使用[[有序编号列表]]格式 按升序且不含空格 列表至少包含一个编号 示例 [[1,2]]'
+    ans_formula: infer_formulas(premise_kind, include_perm_def, include_ought_to_perm, include_forb_eq_ought_not, q1_bank)
+    ans_text: _ans
+    ans_assertion: 'is_valid_bracket_list_over_ids(_ans, q1_bank[''ids'']) and instance_ok'
+  q2:
+    desc: '任务二 关系判断 比较 左式{rel_left} 与 右式{rel_right} 的关系 符号说明 {rel_symbols_text} 判定标准 {rel_def_text} 请使用[[A/B/C/D]]格式作答 示例 [[A]]'
+    ans_formula: relation_between_forbidden_and_permitted(rel_case, include_perm_def, include_ought_to_perm, include_forb_eq_ought_not)
+    ans_text: _ans
+    ans_assertion: 'is_valid_rel_code(_ans) and instance_ok'
+
+# 总描述：题面说明与格式示例与全局提醒
+desc: '规范推理与合规判断 本题包含两小问 令 p 表示{p_name} 题目环境与语义映射 {env_desc} 可用关系符号编码 {rel_symbols_text} 判定标准 {rel_def_text} 请严格按照答案格式示例作答 所有答案均须使用固定括号格式且不含空格 小问一 {q1} 小问二 {q2}'

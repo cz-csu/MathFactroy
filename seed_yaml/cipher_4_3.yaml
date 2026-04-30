@@ -1,0 +1,101 @@
+# =========================
+# 自定义操作符：引入外部Python函数
+# =========================
+custom_operator:
+  compute_cipher: cipher_4_3.py
+  verify_cipher: cipher_4_3.py
+  gen_plaintext: cipher_4_3.py
+  pick_one: cipher_4_3.py
+  gen_keyword: cipher_4_3.py
+  gen_letter_set: cipher_4_3.py
+  letters_to_str: cipher_4_3.py
+  make_fill_text: cipher_4_3.py
+  make_rule_text: cipher_4_3.py
+  make_mirror_text: cipher_4_3.py
+  gen_rule_cfg: cipher_4_3.py
+  gen_axis_cfg: cipher_4_3.py
+  make_axis_text: cipher_4_3.py
+  make_order_text_v2: cipher_4_3.py
+
+# =========================
+# 变量定义：全量参数化与规则随机化
+# =========================
+variables:
+  # 明文长度
+  text_len:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+  # 密钥最少有效长度（去重后计数）
+  keyword_len:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+  # 去重后的密钥字符串，I与J合并
+  keyword:
+    formula: "gen_keyword(keyword_len)"
+  # 方阵填充方式：row 按行，col 按列
+  fill_mode:
+    formula: "pick_one(['row','col'])"
+  # 规则一：索引交换规则配置
+  rule_cfg:
+    formula: "gen_rule_cfg(text_len)"
+  # 规则二：轴向反射规则配置
+  axis_cfg:
+    formula: "gen_axis_cfg(text_len)"
+  # 轴向反射作用方向 row 表示仅行坐标反射 col 表示仅列坐标反射
+  axis_kind:
+    formula: "pick_one(['row','col'])"
+  # 是否启用镜像规则
+  apply_mirror:
+    formula: "pick_one([True, False])"
+  # 三步处理顺序模式 MSA 表示先镜像后交换再轴向反射 SAM 表示先交换再轴向反射后镜像
+  order_mode:
+    formula: "pick_one(['MSA','SAM'])"
+  # 镜像集合生成方式与大小
+  letter_set_kind:
+    formula: "pick_one(['vowels','random'])"
+  letter_set_size:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+  # 镜像集合（以 I 表示 I/J）
+  letter_set:
+    formula: "gen_letter_set(letter_set_kind, letter_set_size)"
+  # 集合的无引号可读字符串
+  letter_set_str:
+    formula: "letters_to_str(letter_set)"
+  # 渲染文本片段：填充说明、索引交换说明、轴向反射说明、镜像说明与处理顺序
+  grid_text:
+    formula: "make_fill_text(fill_mode, keyword)"
+  rule_text:
+    formula: "make_rule_text(rule_cfg)"
+  axis_text:
+    formula: "make_axis_text(axis_kind, axis_cfg)"
+  mirror_text:
+    formula: "make_mirror_text(apply_mirror, letter_set_str)"
+  order_text:
+    formula: "make_order_text_v2(order_mode)"
+  # 随机生成长度为 text_len 的明文（A-Z），I/J 间的映射在计算中处理
+  plaintext:
+    formula: "gen_plaintext(text_len)"
+
+# =========================
+# 直接计算模式：无需Z3求解
+# =========================
+calc_solution: false
+
+# =========================
+# 查询：输出加密后的数字对序列
+# =========================
+queries:
+  q1:
+    desc: '请基于题面规则将明文逐字转换为数字对并输出完整序列答案需为列表格式例如[[1,1],[2,3]]其中每个元素为行列数字对顺序应与明文字母顺序一致'
+    ans_formula: compute_cipher(plaintext, keyword, fill_mode, rule_cfg, axis_cfg, axis_kind, apply_mirror, order_mode, letter_set)
+    ans_text: str(_ans)
+    ans_assertion: 'verify_cipher(plaintext, keyword, fill_mode, rule_cfg, axis_cfg, axis_kind, apply_mirror, order_mode, letter_set, _ans) and len(_ans) == text_len and all((isinstance(p, list) or isinstance(p, tuple)) and len(p) == 2 and 1 <= p[0] <= 5 and 1 <= p[1] <= 5 for p in _ans)'
+
+# =========================
+# 整体描述：问题背景与任务说明
+# =========================
+desc: '博物馆采用五乘五方阵对字母进行编码I与J共用同一格方阵与处理规则如下\n{grid_text}\n索引交换规则{rule_text}\n轴向反射规则{axis_text}\n{order_text}\n镜像规则{mirror_text}\n位置从1开始编号与明文字母的顺序一致给定明文{plaintext}请按上述规则计算每个字母对应的数字对序列并按明文字母顺序排列输出答案格式要求为列表例如[[1,1],[1,2]]其中每个元素为行列数字对 {q1}'

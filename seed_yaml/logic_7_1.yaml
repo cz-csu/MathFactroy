@@ -1,0 +1,104 @@
+# ================================================================
+# 自定义操作符：引用外部Python文件 logic_7_1.py 中的函数
+# ================================================================
+custom_operator:
+  choose_k_unique: logic_7_1.py
+  build_canonical_answer: logic_7_1.py
+  render_expression_desc: logic_7_1.py
+  verify_unique: logic_7_1.py
+  verify_strong_unique: logic_7_1.py
+  build_pattern_seq: logic_7_1.py
+  build_rule_text: logic_7_1.py
+
+# ================================================================
+# 变量：维度 符号池 抽取的矩阵符号 数目与结构模式 规则文字与表达式串
+# 至少一个变量包含diff_factor用于难度评估
+# ================================================================
+variables:
+  # 维度，作为题目规模参数，正相关难度
+  n_dim:
+    type: int
+    domain: '[2, 6]'
+    diff_factor: 1
+
+  # 矩阵符号池大小与符号列表
+  mat_pool_size:
+    type: int
+    domain: '[4, 8]'
+  mats:
+    formula: generate_letters(mat_pool_size)
+
+  # 从符号池中选出k个参与构造
+  k:
+    type: int
+    domain: '[2, 4]'
+  chosen:
+    formula: choose_k_unique(mats, k)
+  aliases_desc:
+    formula: "', '.join(chosen)"
+
+  # 生成若干个tr项（至少两项，提升推理层次）
+  tr_count:
+    type: int
+    domain: '[2, 5]'
+    diff_factor: 1
+  pattern_seq:
+    formula: build_pattern_seq(tr_count)
+
+  # 单位与数乘位置和数值以及内部单位插入概率
+  include_I_left:
+    type: bool
+    domain: '[True, False]'
+  include_I_right:
+    type: bool
+    domain: '[True, False]'
+  scalar_on:
+    type: int
+    domain: '[0, 4]'
+  scalar_value:
+    type: int
+    domain: '[2, 6]'
+  extra_I_prob:
+    type: int
+    domain: '[10, 60]'
+
+  # 统一随机种子，确保题面目标表达式与答案左端一致
+  rand_seed:
+    type: int
+    domain: '[0, 999999]'
+
+  # 规则文字风格与顺序（包含标准形式约定与书写规范与EqJ显示约定）
+  alias_mode:
+    type: int
+    domain: '[0, 3]'
+  rule_order_seed:
+    type: int
+    domain: '[0, 999]'
+  rule_text:
+    formula: build_rule_text(n_dim, alias_mode, rule_order_seed)
+
+  # 题面展示用目标表达式串（在J系统下，受rand_seed控制以保证一致）
+  expr_desc:
+    formula: render_expression_desc(n_dim, tr_count, pattern_seq, chosen, include_I_left, include_I_right, scalar_on, scalar_value, extra_I_prob, rand_seed)
+
+# ================================================================
+# 求解模式：纯计算类问题，不使用Z3求解
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# 问题与答案：直接使用自定义函数生成唯一的标准等式字符串
+# 强化唯一解验证（仅比对RHS项集合，LHS固定为题面表达式）
+# ================================================================
+queries:
+  q1:
+    # 题目描述：单行字符串，显式使用\n换行；不含英文引号
+    desc: '在代数系统 J 中 设 E 为所有 {n_dim} × {n_dim} 的实矩阵集合 I′ 为单位矩阵 使用如下记号 multJ 表示矩阵乘法 addJ 表示矩阵加法 scalJ 表示数乘 trJ 表示迹 EqJ 表示等式\n从集合 E 中选取 {k} 个矩阵符号 记作 {aliases_desc} 这些符号在本题中视为互不相同且不满足乘法交换律\n规则如下\n{rule_text}\n请将下列目标表达式在 J 下依据上述规则与标准形式书写规范展开并化简到由若干项系数乘以迹之和的标准形式 其中每一项内按照循环置换的字典序最小表示 各项之间按字典序从小到大排列 多项加和与多因子乘积均采用右结合的写法 最终用 EqJ 表达左端与标准右端\n目标表达式为\n{expr_desc}\n答案格式说明 请使用双方括号包裹完整等式 仅输出形如 [[EqJ(左端, 右端)]] 的固定格式 不附加其他文字\n格式示例一 [[EqJ(trJ(multJ(A1, I′)), trJ(A1))]]\n格式示例二 [[EqJ(addJ(trJ(multJ(A1, A2)), trJ(multJ(A3, A1))), addJ(trJ(multJ(A1, A2)), scalJ(2, trJ(multJ(A1, A3))))]] 两个示例仅用于展示书写规范 并非本题答案'
+    ans_formula: build_canonical_answer(n_dim, tr_count, pattern_seq, chosen, include_I_left, include_I_right, scalar_on, scalar_value, extra_I_prob, rand_seed)
+    ans_text: _ans
+    ans_assertion: 'verify_strong_unique(n_dim, tr_count, pattern_seq, chosen, include_I_left, include_I_right, scalar_on, scalar_value, extra_I_prob, rand_seed)'
+
+# ================================================================
+# 题面描述：统一在queries.q1.desc中呈现
+# ================================================================
+desc: '{q1}'

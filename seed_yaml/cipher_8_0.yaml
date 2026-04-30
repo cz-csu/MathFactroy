@@ -1,0 +1,101 @@
+# =================================================================
+# Custom operators: 复合多表加解密系统与验证模块
+# =================================================================
+custom_operator:
+  build_random_rule_system: cipher_8_0.py
+  format_pair_map_from_config: cipher_8_0.py
+  describe_policy: cipher_8_0.py
+  encrypt_with_config: cipher_8_0.py
+  decrypt_with_config: cipher_8_0.py
+  generate_random_upper: cipher_8_0.py
+  text_length: cipher_8_0.py
+  rand_bool: cipher_8_0.py
+  verify_instance_unique: cipher_8_0.py
+
+# =================================================================
+# Problem parameters and generation (direct computation mode)
+# =================================================================
+variables:
+  # ---- 长度与难度控制 ----
+  pt_len1:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  key_len1:
+    type: int
+    domain: "[4, 8]"
+  pt_len2:
+    type: int
+    domain: "[8, 16]"
+  key_len2:
+    type: int
+    domain: "[3, 7]"
+
+  # ---- 随机生成一套复合规则系统（13表 + 混合策略 + 微移位 + 镜像开关）----
+  rule_config:
+    formula: "build_random_rule_system()"
+  alphabets_block:
+    formula: "format_pair_map_from_config(rule_config)"
+  policy_block:
+    formula: "describe_policy(rule_config)"
+
+  # ---- 任务所需的明文、密钥、密文（两组） ----
+  plaintext1:
+    formula: "generate_random_upper(pt_len1)"
+  key1:
+    formula: "generate_random_upper(key_len1)"
+  plaintext2:
+    formula: "generate_random_upper(pt_len2)"
+  key2:
+    formula: "generate_random_upper(key_len2)"
+
+  ciphertext1:
+    formula: "encrypt_with_config(plaintext1, key1, rule_config)"
+  ciphertext2:
+    formula: "encrypt_with_config(plaintext2, key2, rule_config)"
+
+  # ---- 任务顺序随机：总是一个加密一个解密，但先后随机 ----
+  first_is_enc:
+    formula: "rand_bool()"
+
+  # ---- 任务文本 ----
+  task1_text:
+    formula: "('任务一 明文 ' + plaintext1 + ' 与密钥 ' + key1 + '，请给出加密结果。') if first_is_enc else ('任务一 密文 ' + ciphertext1 + ' 与密钥 ' + key1 + '，请给出解密结果。')"
+  task2_text:
+    formula: "('任务二 密文 ' + ciphertext2 + ' 与密钥 ' + key2 + '，请给出解密结果。') if first_is_enc else ('任务二 明文 ' + plaintext2 + ' 与密钥 ' + key2 + '，请给出加密结果。')"
+
+  # ---- 标准答案的左右两段，用于组合输出 ----
+  ans_left:
+    formula: "ciphertext1 if first_is_enc else plaintext1"
+  ans_right:
+    formula: "plaintext2 if first_is_enc else ciphertext2"
+
+  # ---- 内部唯一性验证模块 ----
+  unique_ok:
+    formula: "verify_instance_unique(rule_config, plaintext1, key1, ciphertext1, plaintext2, key2, ciphertext2)"
+
+  # 可选：长度度量
+  left_len:
+    formula: "text_length(ans_left)"
+  right_len:
+    formula: "text_length(ans_right)"
+
+# =================================================================
+# 直接计算模式；无需SMT求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 单个合并答案
+# =================================================================
+queries:
+  q:
+    desc: '请按下述多步规则完成两项加解密并合并输出为固定格式字符串 示例 [[AAAA]]====[[BBBB]]\n标准字母表 ABCDEFGHIJKLMNOPQRSTUVWXYZ\n共有 13 个密码字母表如下 每行冒号左侧是键位对标签右侧是该表的字母序列\n{alphabets_block}\n选表与变换总规则 分三步执行 每一位独立处理\n一 选择密码字母表 位序从1开始计算 奇偶位分别使用不同规则 详细映射如下\n{policy_block}\n二 动态微移位 将所选密码字母表循环右移 s 位 s 等于 位序 加上 密钥当前字母序号A等于1到Z等于26 再对26取模\n三 镜像开关 若触发条件满足 则对得到的字母做一次镜像映射A对Z B对Y 若未触发则不做 镜像规则见上文描述\n加密规则 对明文的每个字母按上述三步依次处理得到密文字母 解密规则 将密文按三步逆向处理 若步骤三启用先做镜像还原 然后按步骤二定位再取标准字母表对应位置还原\n{task1_text}\n{task2_text}\n请将两项结果按固定格式合并输出 即 [[结果一]]====[[结果二]] 示例 [[AAAA]]====[[BBBB]] 仅输出大写字母且不含空格与标点'
+    ans_formula: "'[[' + ans_left + ']]====[[' + ans_right + ']]'"
+    ans_text: _ans
+    ans_assertion: 'ans_left.isalpha() and ans_right.isalpha() and len(ans_left) == pt_len1 and len(ans_right) == pt_len2 and ((first_is_enc and ans_left == ciphertext1 and ans_right == plaintext2) or ((not first_is_enc) and ans_left == plaintext1 and ans_right == ciphertext2)) and unique_ok'
+
+# =================================================================
+# 人类可读题面
+# =================================================================
+desc: '下面给出一套复合多字母替换密码系统 标准字母表 ABCDEFGHIJKLMNOPQRSTUVWXYZ 共有 13 个密码字母表如下\n{alphabets_block}\n选表规则与后续处理总述 每一位按三步进行 位序从1开始计数\n一 选择表 奇偶位可能采用不同的余数映射或密钥字母模映射 具体见下表\n{policy_block}\n二 动态微移位 将所选密码字母表循环右移 s 位 s 等于 位序 加上 密钥当前字母序号A等于1到Z等于26 的和再对26取模\n三 镜像开关 若触发条件满足 则对得到的字母做一次镜像映射A对Z B对Y 反之不做\n加密 将明文的每个字母依次应用上述三步得到密文字母 解密 若步骤三启用先镜像还原 再按步骤二定位取回标准字母表上的字母\n{task1_text}\n{task2_text}\n请将两项结果合并输出为统一格式 [[加密或解密的结果一]]====[[加密或解密的结果二]] 示例 [[AAAA]]====[[BBBB]]\n{q}'

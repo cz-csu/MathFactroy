@@ -1,0 +1,192 @@
+# =========================================
+# 自定义运算函数映射：所有使用到的函数均定义在 operation_3_1.py
+# =========================================
+custom_operator:
+  pick_ranges: operation_3_1.py
+  pick_constraints: operation_3_1.py
+  build_instance: operation_3_1.py
+  get_pairs: operation_3_1.py
+  count_pairs: operation_3_1.py
+  get_product: operation_3_1.py
+  get_sum: operation_3_1.py
+  coprime_bool: operation_3_1.py
+  get_single_pair_list: operation_3_1.py
+  get_single_pair_str: operation_3_1.py
+  make_constraints_text: operation_3_1.py
+  make_fee_text: operation_3_1.py
+  count_active_constraints: operation_3_1.py
+  make_glossary_text: operation_3_1.py
+  get_a_value: operation_3_1.py
+
+# =========================================
+# 变量定义：随机区间、随机约束、实例参数与文本
+# =========================================
+variables:
+  # 随机生成 a 与 b 的取值区间
+  ranges_pack:
+    formula: 'pick_ranges()'
+  a_min:
+    formula: 'ranges_pack[0]'
+  a_max:
+    formula: 'ranges_pack[1]'
+    diff_factor: 1
+  b_min:
+    formula: 'ranges_pack[2]'
+  b_max:
+    formula: 'ranges_pack[3]'
+  a_range_size:
+    formula: 'a_max - a_min + 1'
+    diff_factor: 1
+
+  # 随机生成约束组合（不依赖 r 与线性上下界与派生目标）
+  constraints_pack:
+    formula: 'pick_constraints(a_min, a_max, b_min, b_max)'
+  parity_a:
+    formula: 'constraints_pack[0]'
+  parity_b:
+    formula: 'constraints_pack[1]'
+  ineq_code:
+    formula: 'constraints_pack[2]'
+  diff_max:
+    formula: 'constraints_pack[3]'
+  use_mod:
+    formula: 'constraints_pack[4]'
+  m:
+    formula: 'constraints_pack[5]'
+  wa:
+    formula: 'constraints_pack[6]'
+  wb:
+    formula: 'constraints_pack[7]'
+  prime_code:
+    formula: 'constraints_pack[8]'
+  div_a:
+    formula: 'constraints_pack[9]'
+  div_b:
+    formula: 'constraints_pack[10]'
+  use_lin:
+    formula: 'constraints_pack[11]'
+  lin_wa:
+    formula: 'constraints_pack[12]'
+  lin_wb:
+    formula: 'constraints_pack[13]'
+  lin_margin:
+    formula: 'constraints_pack[14]'
+  use_lin2:
+    formula: 'constraints_pack[15]'
+  lin2_wa:
+    formula: 'constraints_pack[16]'
+  lin2_wb:
+    formula: 'constraints_pack[17]'
+  lin2_margin:
+    formula: 'constraints_pack[18]'
+  use_gcd:
+    formula: 'constraints_pack[19]'
+  gcd_ga:
+    formula: 'constraints_pack[20]'
+  gcd_gb:
+    formula: 'constraints_pack[21]'
+  gcd_target_place:
+    formula: 'constraints_pack[22]'
+  use_sum_mod:
+    formula: 'constraints_pack[23]'
+  sum_mod_t:
+    formula: 'constraints_pack[24]'
+  sum_mod_r_place:
+    formula: 'constraints_pack[25]'
+  use_ratio:
+    formula: 'constraints_pack[26]'
+  ratio_floor_place:
+    formula: 'constraints_pack[27]'
+
+  # 基于唯一解逆向生成 费用系数 与 c d total_fee 以及依赖解的 r 与多重线性窗口与派生约束目标
+  instance_pack:
+    formula: 'build_instance(a_min, a_max, b_min, b_max, parity_a, parity_b, ineq_code, diff_max, use_mod, m, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, use_lin2, lin2_wa, lin2_wb, lin2_margin, use_gcd, gcd_ga, gcd_gb, use_sum_mod, sum_mod_t, use_ratio)'
+  k_ab:
+    formula: 'instance_pack[0]'
+  p_a:
+    formula: 'instance_pack[1]'
+  q_b:
+    formula: 'instance_pack[2]'
+  c:
+    formula: 'instance_pack[3]'
+  d:
+    formula: 'instance_pack[4]'
+  total_fee:
+    formula: 'instance_pack[5]'
+  a_solution:
+    formula: 'instance_pack[6]'
+  b_solution:
+    formula: 'instance_pack[7]'
+  r:
+    formula: 'instance_pack[8]'
+  lin_L:
+    formula: 'instance_pack[9]'
+  lin_U:
+    formula: 'instance_pack[10]'
+  lin2_L:
+    formula: 'instance_pack[11]'
+  lin2_U:
+    formula: 'instance_pack[12]'
+  gcd_target:
+    formula: 'instance_pack[13]'
+  sum_mod_r:
+    formula: 'instance_pack[14]'
+  ratio_floor:
+    formula: 'instance_pack[15]'
+
+  # 约束中文文本与规则文本
+  constraints_text:
+    formula: 'make_constraints_text(parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor)'
+  fee_text:
+    formula: 'make_fee_text(k_ab, p_a, q_b, c, d)'
+  glossary_text:
+    formula: 'make_glossary_text()'
+
+  # 难度指标：启用的约束数量
+  active_constraints:
+    formula: 'count_active_constraints(parity_a, parity_b, ineq_code, diff_max, use_mod, prime_code, div_a, div_b, use_lin, use_lin2, use_gcd, use_sum_mod, use_ratio)'
+    diff_factor: 1
+
+  # 答案格式说明
+  answer_format_text:
+    formula: '"答案格式要求如下：q1 输出为列表形式的解对 无空格 示例 [3,5] q2 输出为整数 示例 3 q3 输出为整数 示例 12 q4 输出为整数 示例 8 q5 输出为布尔值 示例 True"'
+
+# =========================================
+# 使用直接计算模式
+# =========================================
+calc_solution: false
+
+# =========================================
+# 提问：多问形式，答案可直接评估
+# =========================================
+queries:
+  q1:
+    desc: '满足题目所有条件的有序对是'
+    ans_formula: 'get_single_pair_str(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'count_pairs(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor) == 1'
+  q2:
+    desc: '在满足条件的唯一解下 a 的值是'
+    ans_formula: 'get_a_value(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'count_pairs(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor) == 1'
+  q3:
+    desc: '在满足条件的唯一解下 a 与 b 的乘积是'
+    ans_formula: 'get_product(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'count_pairs(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor) == 1'
+  q4:
+    desc: '在满足条件的唯一解下 a 与 b 的和是'
+    ans_formula: 'get_sum(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'count_pairs(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor) == 1'
+  q5:
+    desc: '在满足条件的唯一解下 a 与 b 是否互质'
+    ans_formula: 'coprime_bool(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'count_pairs(a_min, a_max, b_min, b_max, k_ab, p_a, q_b, c, d, total_fee, parity_a, parity_b, ineq_code, diff_max, use_mod, m, r, wa, wb, prime_code, div_a, div_b, use_lin, lin_wa, lin_wb, lin_L, lin_U, use_lin2, lin2_wa, lin2_wb, lin2_L, lin2_U, use_gcd, gcd_ga, gcd_gb, gcd_target, use_sum_mod, sum_mod_t, sum_mod_r, use_ratio, ratio_floor) == 1'
+
+# =========================================
+# 整体题面描述：不含英文引号，包含格式说明、术语解释与全部可见约束
+# =========================================
+desc: '设 a 与 b 为整数 且分别满足闭区间约束 a 属于 {a_min} 到 {a_max} b 属于 {b_min} 到 {b_max} 费用计算遵循统一公式 费用 等于 {fee_text} 在本题中常数取值为 c 等于 {c} d 等于 {d} 并且根据上述公式计算出的费用等于给定的总费用 {total_fee} 此外需同时满足以下附加约束 {constraints_text} 为便于理解 术语与规则解释如下 {glossary_text} 请依据上述规则与约束求解 并严格按照示例格式作答\n{answer_format_text}\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

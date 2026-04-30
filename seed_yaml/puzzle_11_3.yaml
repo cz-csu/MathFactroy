@@ -1,0 +1,170 @@
+# ================================
+# 自定义操作符：工具函数与随机策略
+# ================================
+custom_operator:
+  format_answer: puzzle_11_3.py
+  random_givens: puzzle_11_3.py
+  choose_diag_mode: puzzle_11_3.py
+  pick_reveal_counts: puzzle_11_3.py
+  pick_inequality_count: puzzle_11_3.py
+  pick_block_count: puzzle_11_3.py
+  select_indices: puzzle_11_3.py
+  pick_adjacent_inequalities: puzzle_11_3.py
+  select_blocks: puzzle_11_3.py
+  pick_giv_count: puzzle_11_3.py
+  pick_row_mods: puzzle_11_3.py
+  pick_col_mods: puzzle_11_3.py
+  pick_balance_constraints: puzzle_11_3.py
+  pick_mono_triplets: puzzle_11_3.py
+  pick_knight_inequalities: puzzle_11_3.py
+  permute_grid: puzzle_11_3.py
+  build_rules_desc: puzzle_11_3.py
+
+# ================================
+# 变量定义：规模与线索数量策略
+# ================================
+variables:
+  rows:
+    type: int
+    domain: '[3, 5]'
+    diff_factor: 1
+  cols:
+    type: int
+    domain: '[4, 6]'
+    diff_factor: 1
+  row_indices:
+    formula: 'list(range(rows))'
+  col_indices:
+    formula: 'list(range(cols))'
+  row_keys:
+    formula: '[str(i) for i in range(rows)]'
+  col_keys:
+    formula: '[str(j) for j in range(cols)]'
+  diag_len:
+    formula: 'rows if rows <= cols else cols'
+  # 预填数量：避免显见线索，约 18% 到 35% 且不少于 rows+cols-2
+  giv_count:
+    formula: 'pick_giv_count(rows, cols)'
+    diff_factor: -1
+  giv_pos:
+    formula: 'random_givens(rows, cols, giv_count)'
+  diag_mode:
+    formula: 'choose_diag_mode()'
+  # 揭示行列和的数量：中强度区间，避免同时达到各自上限
+  reveal_pair:
+    formula: 'pick_reveal_counts(rows, cols)'
+  row_reveal_count:
+    formula: 'reveal_pair[0]'
+  col_reveal_count:
+    formula: 'reveal_pair[1]'
+  # 相邻不等式数量：按边数比例选择（30%–50%）
+  ineq_count:
+    formula: 'pick_inequality_count(rows, cols, diag_mode)'
+  # 至少一个 2x2 方块线索，最多 3 个
+  block_count:
+    formula: 'pick_block_count(rows, cols)'
+
+# ================================
+# 符号定义：每个格子的整数值（键为字符串）
+# ================================
+symbols:
+  cell:
+    source:
+    - row_keys
+    - col_keys
+    type: int
+    desc: '{_row_keys},{_col_keys} 的填入值'
+
+# ================================
+# 初始条件：值域与全局互异（第一阶段求解完整可行解）
+# ================================
+conditions:
+  value_range:
+    formula: 'And([And(cell[(row_keys[r], col_keys[c])] >= 1, cell[(row_keys[r], col_keys[c])] <= rows * cols) for r in range(rows) for c in range(cols)])'
+    desc: '每个格子取值在 1 到 {rows*cols} 范围内'
+  all_distinct:
+    formula: 'Distinct([cell[(row_keys[r], col_keys[c])] for r in range(rows) for c in range(cols)])'
+    desc: '所有格子数值互不相同 每个数字只能使用一次'
+
+# ================================
+# 后生成：锁定解为题面 并按随机策略生成线索与最终约束
+# ================================
+post_generation:
+  post_gen_vars:
+    # 第一步：取第一阶段任意可行解
+    grid0: '[[get_value(_sol, cell[(row_keys[r], col_keys[c])]) for c in range(cols)] for r in range(rows)]'
+    # 第二步：对取值做全排列打乱，避免出现显见的顺序网格
+    perm_pair: 'permute_grid(grid0)'
+    grid: 'perm_pair[0]'
+    # 基于打乱后的 grid 构造题面线索
+    givens_desc: "'\\n'.join([ ' '.join([ str(grid[r][c]) if (r, c) in giv_pos else 'X' for c in range(cols) ]) for r in range(rows) ])"
+    row_sums: '[sum(grid[r][c] for c in range(cols)) for r in range(rows)]'
+    col_sums: '[sum(grid[r][c] for r in range(rows)) for c in range(cols)]'
+    reveal_rows: 'select_indices(rows, row_reveal_count)'
+    reveal_cols: 'select_indices(cols, col_reveal_count)'
+    main_diag_sum: 'sum(grid[i][i] for i in range(diag_len))'
+    anti_diag_sum: 'sum(grid[i][cols - 1 - i] for i in range(diag_len))'
+    ineqs: 'pick_adjacent_inequalities(grid, ineq_count)'
+    block_positions: 'select_blocks(rows, cols, block_count)'
+    block_sums: '[grid[r][c] + grid[r][c+1] + grid[r+1][c] + grid[r+1][c+1] for (r, c) in block_positions]'
+    balances: 'pick_balance_constraints(grid)'
+    mono_triplets: 'pick_mono_triplets(grid)'
+    row_mono_triplets: 'mono_triplets[0]'
+    col_mono_triplets: 'mono_triplets[1]'
+    knight_ineqs: 'pick_knight_inequalities(grid)'
+    rules_desc: 'build_rules_desc(rows, cols, row_sums, reveal_rows, col_sums, reveal_cols, diag_mode, diag_len, main_diag_sum, anti_diag_sum, ineqs, block_positions, block_sums, balances, row_mono_triplets, col_mono_triplets, knight_ineqs)'
+  post_gen_conditions:
+    lock_givens:
+      formula: 'And([cell[(row_keys[r], col_keys[c])] == grid[r][c] for (r, c) in giv_pos])'
+      desc: '预填位置的数值与题面一致'
+    row_sum_cond:
+      formula: 'And([Sum([cell[(row_keys[r], col_keys[c])] for c in range(cols)]) == row_sums[r] for r in reveal_rows])'
+      desc: '被揭示的各行的元素和满足给定值'
+    col_sum_cond:
+      formula: 'And([Sum([cell[(row_keys[r], col_keys[c])] for r in range(rows)]) == col_sums[c] for c in reveal_cols])'
+      desc: '被揭示的各列的元素和满足给定值'
+    diag_main_cond:
+      formula: 'And([]) if diag_mode not in ["main", "both"] else Sum([cell[(row_keys[i], col_keys[i])] for i in range(diag_len)]) == main_diag_sum'
+      desc: '若启用则主对角线的元素和满足给定值'
+    diag_anti_cond:
+      formula: 'And([]) if diag_mode not in ["anti", "both"] else Sum([cell[(row_keys[i], col_keys[cols - 1 - i])] for i in range(diag_len)]) == anti_diag_sum'
+      desc: '若启用则副对角线的元素和满足给定值'
+    ineq_cond:
+      formula: 'And([cell[(row_keys[r1], col_keys[c1])] > cell[(row_keys[r2], col_keys[c2])] for (r1, c1, r2, c2, s) in ineqs if s == ">"] + [cell[(row_keys[r1], col_keys[c1])] < cell[(row_keys[r2], col_keys[c2])] for (r1, c1, r2, c2, s) in ineqs if s == "<"])'
+      desc: '相邻格子的大小关系满足给定的不等式线索'
+    block_sum_cond:
+      formula: 'And([cell[(row_keys[r], col_keys[c])] + cell[(row_keys[r], col_keys[c+1])] + cell[(row_keys[r+1], col_keys[c])] + cell[(row_keys[r+1], col_keys[c+1])] == block_sums[i] for i, (r, c) in enumerate(block_positions)])'
+      desc: '选定的 2x2 方块的元素和满足给定值'
+    balance_cond:
+      formula: 'And([Sum([cell[(row_keys[r], col_keys[c])] for c in range(0, cols//2)]) - Sum([cell[(row_keys[r], col_keys[c])] for c in range(cols//2, cols)]) == d for (r, d) in balances])'
+      desc: '部分行的左半与右半元素和的差满足给定值'
+    row_mono_cond:
+      formula: 'And([And(cell[(row_keys[r], col_keys[c1])] < cell[(row_keys[r], col_keys[c2])], cell[(row_keys[r], col_keys[c2])] < cell[(row_keys[r], col_keys[c3])]) for (r, c1, c2, c3, t) in row_mono_triplets if t == "inc"] + [And(cell[(row_keys[r], col_keys[c1])] > cell[(row_keys[r], col_keys[c2])], cell[(row_keys[r], col_keys[c2])] > cell[(row_keys[r], col_keys[c3])]) for (r, c1, c2, c3, t) in row_mono_triplets if t == "dec"])'
+      desc: '部分行中的三元组为严格单调序列'
+    col_mono_cond:
+      formula: 'And([And(cell[(row_keys[r1], col_keys[c])] < cell[(row_keys[r2], col_keys[c])], cell[(row_keys[r2], col_keys[c])] < cell[(row_keys[r3], col_keys[c])]) for (c, r1, r2, r3, t) in col_mono_triplets if t == "inc"] + [And(cell[(row_keys[r1], col_keys[c])] > cell[(row_keys[r2], col_keys[c])], cell[(row_keys[r2], col_keys[c])] > cell[(row_keys[r3], col_keys[c])]) for (c, r1, r2, r3, t) in col_mono_triplets if t == "dec"])'
+      desc: '部分列中的三元组为严格单调序列'
+    knight_ineq_cond:
+      formula: 'And([cell[(row_keys[r1], col_keys[c1])] > cell[(row_keys[r2], col_keys[c2])] for (r1, c1, r2, c2, s) in knight_ineqs if s == ">"] + [cell[(row_keys[r1], col_keys[c1])] < cell[(row_keys[r2], col_keys[c2])] for (r1, c1, r2, c2, s) in knight_ineqs if s == "<"])'
+      desc: '满足马步关系的不等式线索'
+
+# ================================
+# 查询：按要求输出答案
+# ================================
+queries:
+  q1:
+    desc: '请按从左到右自上而下的顺序输出全部格子值 各行元素用单个空格分隔 各行之间用半角逗号连接且逗号两侧不要有空格 整体用双方括号包裹 答案格式示例 [[1 2 3 4,5 6 7 8,9 10 11 12]]'
+    ans_formula: 'format_answer(grid)'
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ================================
+# 全局解数量上限：提高以可靠验证唯一性
+# ================================
+max_solution: 6000
+
+# ================================
+# 题面描述：包含规则与线索说明以及矩阵视图
+# 注意：必须单行书写，换行使用\n
+# ================================
+desc: '给定一个矩形填数网格 网格大小为 {rows} 行 {cols} 列 行列编号从 1 开始计数 需要用数字集合 1 到 {rows*cols} 填满所有空格 且每个数字只能使用一次 下方矩阵中 X 表示未知位置 其余为已知数字\n相邻指上下左右四方向的相邻格子 对角线可能为主对角线 副对角线 或二者同时 严格单调指三个数依次递增或依次递减 马步关系指行差为 2 且列差为 1 或行差为 1 且列差为 2 左半部分指列编号较小的一半 若列数为奇数 中间列划入右半部分\n请根据全部线索推理出唯一解 并按指定格式输出答案 答案格式示例 [[1 2 3 4,5 6 7 8,9 10 11 12]]\n题面矩阵\n{givens_desc}\n以下为已知线索\n{rules_desc}\n{q1}'

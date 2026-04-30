@@ -1,0 +1,125 @@
+# ------------------------------
+# 自定义操作符：引用外部python函数
+# ------------------------------
+custom_operator:
+  build_logic_expression: logic_15_3.py
+  gen_name: logic_15_3.py
+  make_names: logic_15_3.py
+  gen_require_flags: logic_15_3.py
+  gen_require_flags_cond: logic_15_3.py
+  gen_mutex_pairs: logic_15_3.py
+  pick_dom_path: logic_15_3.py
+  policy_phrase_ex: logic_15_3.py
+  guard_phrase: logic_15_3.py
+  prereq_phrase_ex: logic_15_3.py
+  gate_phrase: logic_15_3.py
+  fallback_phrase: logic_15_3.py
+  mutex_phrase: logic_15_3.py
+  dom_phrase: logic_15_3.py
+  make_example: logic_15_3.py
+  is_canonical_unique: logic_15_3.py
+
+# ------------------------------
+# 变量定义：参数随机化与文本片段生成
+# ------------------------------
+variables:
+  # 路径数量与难度
+  path_num:
+    type: int
+    domain: '[3, 4]'
+    diff_factor: 1
+
+  # 策略与约束开关
+  exclusive_choice:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  ready_required:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  fallback_enabled:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  parity_even:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  multigate_enabled:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+  dominant_enabled:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 1
+
+  # 命题名称与路径名
+  path_names:
+    formula: make_names('P', path_num)
+  extra_names:
+    formula: make_names('E', path_num)
+  # 当启用备用策略时，强制所有主路径均设一层附加要求，以保证触发条件明确
+  need_extra_flags:
+    formula: gen_require_flags_cond(path_num, fallback_enabled)
+  extra2_names:
+    formula: make_names('H', path_num)
+  need_extra_flags2:
+    formula: gen_require_flags(path_num)
+  done_name:
+    formula: gen_name('D')
+  ready_name:
+    formula: gen_name('R')
+  gate_name:
+    formula: gen_name('G')
+  fallback_name:
+    formula: gen_name('B')
+  dom_path:
+    formula: pick_dom_path(path_names, dominant_enabled)
+  mutex_pairs:
+    formula: gen_mutex_pairs(path_names)
+
+  # 文本片段
+  policy_text:
+    formula: policy_phrase_ex(exclusive_choice, path_num, parity_even, dominant_enabled, dom_path)
+  guard_text:
+    formula: guard_phrase(ready_required, ready_name)
+  gate_text:
+    formula: gate_phrase(multigate_enabled, gate_name)
+  prereq_text:
+    formula: prereq_phrase_ex(path_names, extra_names, need_extra_flags, extra2_names, need_extra_flags2)
+  fallback_text:
+    formula: fallback_phrase(fallback_enabled, fallback_name, need_extra_flags, extra_names)
+  mutex_text:
+    formula: mutex_phrase(mutex_pairs)
+  dom_text:
+    formula: dom_phrase(dominant_enabled, exclusive_choice, dom_path)
+
+  # 列表文本化，避免在 desc 内使用英文引号
+  path_list_text:
+    formula: "'、'.join(path_names)"
+
+  # 答案格式示例（固定模板，避免泄露实例信息）
+  example_expr:
+    formula: make_example(done_name)
+
+# ------------------------------
+# 计算模式：直接计算，不使用Z3求解
+# ------------------------------
+calc_solution: false
+
+# ------------------------------
+# 提问与答案生成
+# ------------------------------
+queries:
+  q1:
+    desc: '某服务具备若干主路径 {path_list_text}，请按以下规则构造其规范化逻辑表达式：\n1 选择策略：{policy_text}\n2 前置条件：{guard_text}\n3 多选门槛：{gate_text}\n4 路径要求：{prereq_text}\n5 路径互斥：{mutex_text}\n6 备用策略：{fallback_text}\n7 支配路径：{dom_text}\n8 完成必然性：无论选择何者命题 {done_name} 必然成立\n输出格式规范 顶层必须写成 [[[] {done_name} ∧ BODY]] 其中 BODY 是根据上述规则构造的表达式 具体要求如下\nA 每一层合取与析取必须整体以括号包裹 即使仅一个项也必须加括号 例如 (X ∧ Y) 或 (X) 或 (X ∨ Y) 或 (X) 顶层的 D ∧ BODY 不再额外加括号\nB 运算符空格规范 ∧ 与 ∨ 两侧各一个空格 否定符 ¬ 与其后表达式之间不加空格\nC 路径项定义 T_i 由对应路径命题与其已启用的附加要求按字母序升序用 ∧ 合取 若某层附加要求未启用则不包含 T_i 的整体必须用括号包裹形如 (P ∧ E1 ∧ E2) 或 (P)\nD 同层项的排序与去重规则 在任何一对括号内的合取项或析取项均按其完整渲染字符串的字符字典序升序排序 并去重\nE 选择子式构造 非互斥选择时采用子集枚举法 对允许的选择规模逐一枚举构造子式 允许的选择规模由选择策略确定 偶数且不少于二或至少一 在每个子式中由已选T_i的合取与未选T_i的否定项 ¬(T_i) 的合取组成 若启用 {gate_name} 且所选数量至少为二 则在该子式中再与 {gate_name} 合取\nF 支配路径限制如第7条所述 在需要时以合取层的否定对加入 即对每一条其他路径加入 ¬(T_dom ∧ T_other)\nG 互斥路径对 以 ¬(T_i ∧ T_j) 的形式加入合取层\nH 备用路径 当且仅当所有主路径的一层附加要求同时不满足时 才允许与备用命题合取并与主体析取 该备用分支写作 (¬E1_1 ∧ ¬E1_2 ∧ … ∧ {fallback_name}) 并与主体以 ∨ 连接\nI 析取层的多个子式也按条目 D 的排序规则排序\n答案格式说明 将完整公式写成 [[[] 和 ]] 包裹的形式 示例 {example_expr}'
+    ans_formula: 'build_logic_expression(path_names, done_name, exclusive_choice, ready_required, ready_name, need_extra_flags, extra_names, need_extra_flags2, extra2_names, fallback_enabled, fallback_name, parity_even, dominant_enabled, dom_path, mutex_pairs, multigate_enabled, gate_name)'
+    ans_text: _ans
+    ans_assertion: 'is_canonical_unique(_ans, path_names, done_name, exclusive_choice, ready_required, ready_name, need_extra_flags, extra_names, need_extra_flags2, extra2_names, fallback_enabled, fallback_name, parity_even, dominant_enabled, dom_path, mutex_pairs, multigate_enabled, gate_name)'
+
+# ------------------------------
+# 总体描述
+# ------------------------------
+desc: '服务路径选择逻辑表达题目 请依据题面规则构造唯一的规范答案\n{q1}'

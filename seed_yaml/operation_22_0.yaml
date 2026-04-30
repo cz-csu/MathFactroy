@@ -1,0 +1,100 @@
+# ===========================================
+# Custom operators: external python functions
+# ===========================================
+custom_operator:
+  make_f_pkg: operation_22_0.py
+  make_g_pkg: operation_22_0.py
+  choose_box_rule: operation_22_0.py
+  render_rule_desc: operation_22_0.py
+  compute_box: operation_22_0.py
+  assert_answer_valid: operation_22_0.py
+  assert_unique_solution: operation_22_0.py
+  compute_meta_sum: operation_22_0.py
+  assert_meta_valid: operation_22_0.py
+  format_ans_str: operation_22_0.py
+  format_meta_sum_str: operation_22_0.py
+
+# ===========================================
+# Variables: parameters and rendered pieces
+# ===========================================
+variables:
+  # 系数绝对值上界
+  coeff_abs_max:
+    type: int
+    domain: "[3, 12]"
+    diff_factor: 1
+  # x 的指数上界
+  x_exp_max:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  # y 的指数上界
+  y_exp_max:
+    type: int
+    domain: "[2, 5]"
+  # 分母中 y 的指数上界
+  denom_exp_max:
+    type: int
+    domain: "[2, 4]"
+  # f 与 g 的项数
+  f_term_num:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  g_term_num:
+    type: int
+    domain: "[2, 4]"
+  # 是否允许交叉项与分式项、纯 y 项
+  allow_cross:
+    type: bool
+    domain: "[True, False]"
+  allow_frac:
+    type: bool
+    domain: "[True, False]"
+  allow_pure_y:
+    type: bool
+    domain: "[True, False]"
+
+  # 生成 f(x,y) 与 g(x,y) 的结构化包和渲染文本
+  f_pkg:
+    formula: make_f_pkg(f_term_num, coeff_abs_max, x_exp_max, y_exp_max, denom_exp_max, allow_cross, allow_frac, allow_pure_y)
+  g_pkg:
+    formula: make_g_pkg(g_term_num, coeff_abs_max, x_exp_max, y_exp_max, denom_exp_max, allow_cross, allow_frac, allow_pure_y)
+  f_expr:
+    formula: "f_pkg['text']"
+  g_expr:
+    formula: "g_pkg['text']"
+
+  # 选择“盒积”规则并生成中文说明（固定包含在点取值，数值答案）
+  rule_cfg:
+    formula: choose_box_rule(f_pkg, g_pkg, allow_cross, allow_frac, allow_pure_y)
+  rule_desc:
+    formula: render_rule_desc(rule_cfg)
+
+# ===========================================
+# Direct calculation mode (no SMT solving)
+# ===========================================
+calc_solution: false
+
+# ===========================================
+# Queries: numeric-only answers with strict formats
+# ===========================================
+queries:
+  # 问题1：计算 ■(f,g) 的数值（先按规则后在点取值），答案为整数或最简分数
+  q1:
+    desc: '已知自定义运算符 ■ 的规则为：{rule_desc}；给定 f(x,y)={f_expr}，g(x,y)={g_expr}。本题第一问只要求数值答案：请先按上述规则计算并在指定点取值，结果必须写成最简分数或整数，格式为用双方括号包裹的 LaTeX 表达式，允许的形式仅为 [[-5]] 或 [[\\frac{{7}}{{3}}]]，其中分母必须为正数且负号仅在分子前且不得包含空格'
+    ans_formula: 'compute_box(f_pkg, g_pkg, rule_cfg)'
+    ans_text: format_ans_str(_ans)
+    ans_assertion: 'assert_answer_valid(_ans, rule_cfg) and assert_unique_solution(f_pkg, g_pkg, rule_cfg, _ans)'
+
+  # 问题2：数值校验：若第一问为 \frac{{p}}{{q}} 或整数 n 视作 \frac{{n}}{{1}}，输出 |p|+|q|
+  q2:
+    desc: '由于本题的规则包含在点取值，设第一问的最简分数结果为 \\frac{{p}}{{q}} 或整数 n 视作 \\frac{{n}}{{1}}，请输出 |p|+|q|。答案格式为用中括号包裹的整数，例如 [17]'
+    ans_formula: 'compute_meta_sum(f_pkg, g_pkg, rule_cfg)'
+    ans_text: format_meta_sum_str(_ans)
+    ans_assertion: 'assert_meta_valid(_ans, rule_cfg)'
+
+# ===========================================
+# Overall description
+# ===========================================
+desc: '已知运算符 ■ 的定义如下：{rule_desc}。给定 f(x,y)={f_expr}，g(x,y)={g_expr}。请按规则计算并在指定点取值，回答下列问题：\n{q1}\n{q2}'

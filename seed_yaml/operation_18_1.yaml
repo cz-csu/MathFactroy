@@ -1,0 +1,58 @@
+# 自定义操作符：引用外部Python文件 operation_18_1.py 中的函数
+custom_operator:
+  gen_params: operation_18_1.py
+  get_bridge_intersection_list_adv: operation_18_1.py
+  count_coprime_pairs_outside_C_adv: operation_18_1.py
+  weighted_checksum_symdiff_adv: operation_18_1.py
+  # 兼容保留：以下函数未在本题中直接调用，但保留供回归测试或扩展
+  get_A_and_B_intersection_adv: operation_18_1.py
+  get_count_of_intersection_of_union_with_C_adv: operation_18_1.py
+  get_symdiff_size_adv: operation_18_1.py
+
+# 变量定义：统一采样参数并分发至各原子变量
+variables:
+  # 统一参数生成与唯一性校验
+  params:
+    formula: gen_params()
+  # 上界N，影响难度
+  N:
+    formula: params['N']
+    diff_factor: 1
+  # 规则字典
+  A_rule:
+    formula: params['A_rule']
+  B_rule:
+    formula: params['B_rule']
+  C_rule:
+    formula: params['C_rule']
+  # 中文描述片段（无英文引号）
+  A_desc:
+    formula: params['A_desc']
+  B_desc:
+    formula: params['B_desc']
+  C_desc:
+    formula: params['C_desc']
+
+# 直接计算模式：所有计算由自定义函数完成
+calc_solution: false
+
+# 开放题问题：多步集合推理与复合运算
+queries:
+  q1:
+    desc: '求桥接交集元素列表 定义桥接交集为A∩B中那些与集合C存在相邻关系的元素 相邻关系指x的相邻数中至少有一个属于C 相邻数为x-1或x+1但需在1到{N}之间 请按从小到大给出所有满足条件的x 答案格式为升序列表 形如[6, 12]'
+    ans_formula: 'get_bridge_intersection_list_adv(N, A_rule, B_rule, C_rule)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q2:
+    desc: '在集合D=(A∪B)去除C内 统计所有互质的无序数对的数量 两数互质指它们的最大公约数为1 无序数对仅计一次 示例 {{2, 3}}与{{3, 2}}视为同一对 答案格式为阿拉伯数字 形如12'
+    ans_formula: 'count_coprime_pairs_outside_C_adv(N, A_rule, B_rule, C_rule)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q3:
+    desc: '计算对称差AΔB的权重校验和H 按定义H为对AΔB中每个元素x计算w(x)乘以数位和x后求和 其中w(x)=1当x为奇数 否则w(x)=2 数位和指各位数字之和 答案格式为阿拉伯数字 形如123'
+    ans_formula: 'weighted_checksum_symdiff_adv(N, A_rule, B_rule)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+
+# 题面描述：完整定义与答案格式说明
+desc: '设U为从1到{N}的所有正整数的集合 定义三个子集 A B C 如下 {A_desc} {B_desc} {C_desc} 记相邻数指在U内与某数相差1的数 即对于x 相邻数是x-1或x+1但需在1到{N}之间 定义D为从A并B中去除C得到的集合 即D=(A∪B)去除C 定义权重校验和H为对称差AΔB中每个元素x按照权重w(x)与数位和相乘后求和 其中w(x)=1当x为奇数 否则w(x)=2 数位和指各位数字之和 统一答案格式说明 列表答案使用中括号与逗号和空格分隔 元素按从小到大排列 示例 列表如[2, 4, 6] 数值答案使用阿拉伯数字 示例 数值如5\n{q1}\n{q2}\n{q3}'

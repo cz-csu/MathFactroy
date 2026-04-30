@@ -1,0 +1,133 @@
+# -----------------------------
+# 逻辑直言命题与关系判断的高阶泛化造题框架（直接计算模式，统一字母映射）
+# -----------------------------
+custom_operator:
+  # 计算函数
+  compute_q1_spcq: logic_8_2.py
+  compute_q2_relationships: logic_8_2.py
+  compute_q3_relation_types: logic_8_2.py
+  compute_q4_type: logic_8_2.py
+  compute_q5_truth_implications: logic_8_2.py
+  compute_q6_relation_BC: logic_8_2.py
+  # 生成函数
+  gen_seed: logic_8_2.py
+  gen_rule_style: logic_8_2.py
+  q1_sentence: logic_8_2.py
+  q1_options: logic_8_2.py
+  q2_statements: logic_8_2.py
+  q4_sentence_gen: logic_8_2.py
+  q5_generate_prompts: logic_8_2.py
+  q5_render_prompts: logic_8_2.py
+  q6_B_gen: logic_8_2.py
+  q6_C_gen: logic_8_2.py
+  # 辅助函数
+  join_list: logic_8_2.py
+  validate_uniqueness: logic_8_2.py
+
+# -----------------------------
+# 变量定义：随机生成公式与辅助文本
+# -----------------------------
+variables:
+  # 难度评估变量（至少一个需要设置 diff_factor）
+  class_size:
+    type: int
+    domain: "[38, 42]"
+    diff_factor: 1
+
+  # 全局种子，驱动后续所有随机元素
+  g_seed:
+    formula: gen_seed()
+
+  # 规则说明文本，明确字母与关系映射
+  rule_overview:
+    formula: gen_rule_style(g_seed)
+
+  # 第一题：随机句子与动态打乱选项
+  s1_sentence:
+    formula: q1_sentence(g_seed)
+  options_q1:
+    formula: q1_options(g_seed)
+
+  # 第二题：四个命题（供Q2与Q3共同使用）
+  q2_1:
+    formula: q2_statements(g_seed, 1)
+  q2_2:
+    formula: q2_statements(g_seed, 2)
+  q2_3:
+    formula: q2_statements(g_seed, 3)
+  q2_4:
+    formula: q2_statements(g_seed, 4)
+
+  # 第四题：命题类型判定的句子
+  q4_sentence:
+    formula: q4_sentence_gen(g_seed)
+
+  # 第五题：真假关系推断提示与可读文本
+  q5_prompts:
+    formula: q5_generate_prompts(g_seed)
+  q5_prompt_texts:
+    formula: q5_render_prompts(q5_prompts)
+  q5_text_joined:
+    formula: join_list(q5_prompt_texts)
+
+  # 第六题：B与C两句，共享同一主项
+  q6_B:
+    formula: q6_B_gen(g_seed)
+  q6_C:
+    formula: q6_C_gen(g_seed)
+
+# -----------------------------
+# 本题无需符号与约束求解，直接计算答案
+# -----------------------------
+calc_solution: false
+
+# -----------------------------
+# 查询定义：六个问答题，固定输出格式（统一A/B/C/D映射）
+# -----------------------------
+queries:
+  # Q1：从动态选项中按字母选择 S P C Q
+  q1:
+    desc: 'Answer in the format [[A/B/C/D];[A/B/C/D];[A/B/C/D];[A/B/C/D]] where the four positions denote S P C Q for example [[B];[D];[C];[A]].'
+    ans_formula: 'compute_q1_spcq(s1_sentence, options_q1)'
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(g_seed)'
+
+  # Q2：关系是否存在
+  q2:
+    desc: 'Answer in the format [[A/B];[A/B];[A/B]] where A means Yes and B means No for example [[A];[B];[A]]. Two statements have a relationship only when they have the same subject and the same predicate term while ignoring whether the predicate is negated differences in quantifiers do not affect whether a relationship exists.'
+    ans_formula: 'compute_q2_relationships(q2_1, q2_2, q2_3, q2_4)'
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(g_seed)'
+
+  # Q3：关系类型字母映射（使用Q2同一组四个命题）
+  q3:
+    desc: 'Answer in the format [[A/B/C/D];[A/B/C/D]] where A star B hash C ampersand D percent for example [[B];[D]].'
+    ans_formula: 'compute_q3_relation_types(q2_1, q2_2, q2_3, q2_4)'
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(g_seed)'
+
+  # Q4：命题类型
+  q4:
+    desc: 'Answer in the format [[SAP/SEP/SIP/SOP]] for example [[SIP]].'
+    ans_formula: 'compute_q4_type(q4_sentence)'
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(g_seed)'
+
+  # Q5：真假关系推断
+  q5:
+    desc: 'Answer in the format [[true/false];[true/false];[true/false];[true/false]] for example [[false];[false];[true];[true]].'
+    ans_formula: 'compute_q5_truth_implications(q5_prompts)'
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(g_seed)'
+
+  # Q6：B与C的关系类型（统一字母）
+  q6:
+    desc: 'Answer in the format [[A/B/C/D]] where A star B hash C ampersand D percent for example [[C]].'
+    ans_formula: 'compute_q6_relation_BC(q6_B, q6_C)'
+    ans_text: _ans
+    ans_assertion: 'validate_uniqueness(g_seed)'
+
+# -----------------------------
+# 整体题面描述：统一映射与示例一致（无英文引号）
+# -----------------------------
+desc: '{rule_overview}\n1 {s1_sentence} Choose S P C Q from options A {options_q1[0]} B {options_q1[1]} C {options_q1[2]} D {options_q1[3]}. {q1}\n2 Consider the four statements. [1] {q2_1} [2] {q2_2} [3] {q2_3} [4] {q2_4} Two statements have a relationship only when they have the same subject and the same predicate term while ignoring whether the predicate is negated. Do 1 and 2 have a relationship. Do 1 and 3 have a relationship. Do 3 and 4 have a relationship. {q2}\n3 Using the same four statements determine the relation type between 1 and 2 and between 3 and 4 among A star B hash C ampersand D percent. {q3}\n4 What type is the statement {q4_sentence} {q4}\n5 For each of the following decide the truth of the queried proposition. {q5_text_joined} {q5}\n6 A class has total {class_size} students discussing computer typing. The following two propositions are presented. B {q6_B} C {q6_C} What is the relation type between B and C among A star B hash C ampersand D percent. {q6}\n'

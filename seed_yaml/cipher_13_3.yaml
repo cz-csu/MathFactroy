@@ -1,0 +1,84 @@
+# 自定义操作符：全部绑定到 cipher_13_3.py 中相应函数
+custom_operator:
+  pick_case_mode: cipher_13_3.py
+  pick_rule_count: cipher_13_3.py
+  gen_base_text: cipher_13_3.py
+  gen_insert_rules_layered: cipher_13_3.py
+  apply_insert_rules: cipher_13_3.py
+  pick_stage_count: cipher_13_3.py
+  gen_dirs_shifts: cipher_13_3.py
+  get_stage_dirs: cipher_13_3.py
+  get_stage_shifts: cipher_13_3.py
+  pick_stage_split: cipher_13_3.py
+  dirs_to_cn_layered: cipher_13_3.py
+  strip_then_encrypt_pipeline_layered: cipher_13_3.py
+  validate_unique_cipher_layered: cipher_13_3.py
+  get_layer_decoys: cipher_13_3.py
+  decoys_to_cn: cipher_13_3.py
+  format_to_brackets: cipher_13_3.py
+
+# 变量定义：全面参数化与文本渲染（仅保留玩家解题所需信息）
+variables:
+  # 文本长度上下限
+  min_len:
+    type: int
+    domain: '[10, 16]'
+    diff_factor: 1
+  max_len:
+    type: int
+    domain: '[min_len + 2, min_len + 6]'
+    diff_factor: 1
+
+  # 基础文本大小写模式与生成
+  case_mode:
+    formula: 'pick_case_mode()'
+  base_text:
+    formula: 'gen_base_text(min_len, max_len, case_mode)'
+
+  # 分层诱饵插入规则（不向题面展示具体规则列表）
+  rule_count:
+    formula: 'pick_rule_count()'
+    diff_factor: 1
+  rules:
+    formula: 'gen_insert_rules_layered(base_text, rule_count)'
+
+  # 两层诱饵字母集合与中文提示
+  layer1_decoys:
+    formula: 'get_layer_decoys(rules)[0]'
+  layer2_decoys:
+    formula: 'get_layer_decoys(rules)[1]'
+  decoys_cn_text:
+    formula: 'decoys_to_cn(layer1_decoys, layer2_decoys)'
+
+  # 多段凯撒移位参数与阶段切分
+  stage_count:
+    formula: 'pick_stage_count()'
+    diff_factor: 1
+  stage_params:
+    formula: 'gen_dirs_shifts(stage_count)'
+  dirs:
+    formula: 'get_stage_dirs(stage_params)'
+  shifts:
+    formula: 'get_stage_shifts(stage_params)'
+  stage_split:
+    formula: 'pick_stage_split(stage_count)'
+  dirs_cn_text:
+    formula: 'dirs_to_cn_layered(dirs, shifts, stage_split)'
+
+  # 可见明文（按规则集插入诱饵）
+  plaintext:
+    formula: 'apply_insert_rules(base_text, rules)'
+
+# 直接计算模式：不生成Z3解
+calc_solution: false
+
+# 查询：开放题型，严格答案格式与唯一性验证
+queries:
+  q1:
+    desc: '给定可见文本为{plaintext}。诱饵字母集合：{decoys_cn_text}。处理分两阶段进行：阶段一先剔除层1诱饵字母（诱饵均为大写，按字符精确匹配剔除），随后仅对剩余的非诱饵字母执行阶段一共{stage_split}段的凯撒移位，尚未剔除的层2诱饵字母在阶段一保持不变；阶段二先剔除层2诱饵字母（按字符精确匹配），再仅对剩余字母执行阶段二移位。移位按英文字母表进行，分别对大写与小写独立循环移位，非字母字符保持不变。答案以[[密文]]格式输出，例如[[ABC]]'
+    ans_formula: 'format_to_brackets(strip_then_encrypt_pipeline_layered(plaintext, rules, shifts, dirs, stage_split))'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_cipher_layered(plaintext, base_text, rules, shifts, dirs, stage_split)'
+
+# 题面描述：仅呈现玩家解题所需信息，不暴露生成逻辑
+desc: '某通信系统对可见文本进行两阶段处理。诱饵字母集合如下：{decoys_cn_text}。随后进行分阶段凯撒移位，移位方向与位移如下所示：{dirs_cn_text}。处理分两阶段进行：阶段一先剔除层1诱饵，随后仅对剩余的非诱饵字母执行阶段一移位，尚未剔除的层2诱饵在阶段一保持不变；阶段二先剔除层2诱饵，再仅对剩余字母执行阶段二移位。移位按英文字母表进行，分别对大写与小写独立循环移位，非字母字符保持不变。请根据上述规则处理下述可见文本并给出最终密文，答案以[[密文]]格式输出，例如[[ABC]]。{q1}'

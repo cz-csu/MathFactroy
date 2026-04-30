@@ -1,0 +1,204 @@
+# =========================
+# 自定义运算与直接计算题配置
+# =========================
+custom_operator:
+  # 工具函数
+  sum_int_list: operation_14_2.py
+  format_list_cn: operation_14_2.py
+  # 随机模式与参数选择
+  choose_modes: operation_14_2.py
+  choose_affine_params: operation_14_2.py
+  # 构造观测与求解、验证
+  build_observation_affine: operation_14_2.py
+  solve_x_general_affine: operation_14_2.py
+  solve_xy_general_affine: operation_14_2.py
+  validate_unique_general_affine: operation_14_2.py
+
+# =========================
+# 变量定义（含难度因子与随机化）
+# =========================
+variables:
+  # 观测组数量（两组或三组）
+  obs_num:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+
+  # 每组观测包含的项数
+  t1_len:
+    type: int
+    domain: '[2, 4]'
+    diff_factor: 1
+  t2_len:
+    type: int
+    domain: '[2, 4]'
+    diff_factor: 1
+  t3_len:
+    type: int
+    domain: '[2, 4]'
+    diff_factor: 1
+
+  # 三组 t 列表（正整数）
+  t_list1:
+    formula: "generate_random_list(t1_len, 'int', [1, 9])"
+  t_list2:
+    formula: "generate_random_list(t2_len, 'int', [1, 9])"
+  t_list3:
+    formula: "generate_random_list(t3_len, 'int', [1, 9])"
+
+  # α 与 γ 控制系数（α必须非零）
+  alpha:
+    type: int
+    domain: '[1, 5]'
+    diff_factor: 1
+  gamma:
+    type: int
+    domain: '[-4, 4]'
+    diff_factor: 1
+
+  # 用于构造题面右端的真实 X 与 Y
+  X_true:
+    type: int
+    domain: '[-9, 9]'
+    diff_factor: 1
+  Y_true:
+    type: int
+    domain: '[-9, 9]'
+    diff_factor: 1
+
+  # 每组的安全校准参数 (a, b)，确保 S_eff 非零
+  ab1:
+    formula: 'choose_affine_params(t_list1)'
+  ab2:
+    formula: 'choose_affine_params(t_list2)'
+  ab3:
+    formula: 'choose_affine_params(t_list3)'
+
+  a1:
+    formula: 'ab1[0]'
+    diff_factor: 1
+  b1:
+    formula: 'ab1[1]'
+    diff_factor: 1
+  a2:
+    formula: 'ab2[0]'
+    diff_factor: 1
+  b2:
+    formula: 'ab2[1]'
+    diff_factor: 1
+  a3:
+    formula: 'ab3[0]'
+    diff_factor: 1
+  b3:
+    formula: 'ab3[1]'
+    diff_factor: 1
+
+  # γ是否在题面公布：两组时公布，三组时不公布
+  reveal_gamma_flag:
+    formula: '1 if obs_num == 2 else 0'
+  gamma_info:
+    formula: "str(gamma) if reveal_gamma_flag == 1 else '未公布'"
+
+  # 是否需要至少两组实部（当不公布γ且obs_num为3时需要）
+  need_two_real:
+    formula: 'True if reveal_gamma_flag == 0 and obs_num == 3 else False'
+
+  # 可见模式选择（0仅实部 1仅虚部）
+  mode_tuple:
+    formula: 'choose_modes(obs_num, need_two_real)'
+  mode1:
+    formula: 'mode_tuple[0]'
+  mode2:
+    formula: 'mode_tuple[1]'
+  mode3:
+    formula: 'mode_tuple[2]'
+
+  # 三组观测构造包： [S, n, S_eff, real_total, imag_total, shown_real, shown_imag, text]
+  o1:
+    formula: 'build_observation_affine(X_true, Y_true, t_list1, alpha, gamma, a1, b1, mode1, 1)'
+  o2:
+    formula: 'build_observation_affine(X_true, Y_true, t_list2, alpha, gamma, a2, b2, mode2, 2)'
+  o3:
+    formula: 'build_observation_affine(X_true, Y_true, t_list3, alpha, gamma, a3, b3, mode3, 3)'
+
+  # 拆出各字段供答案与文本使用
+  o1_S:
+    formula: 'o1[0]'
+  o1_n:
+    formula: 'o1[1]'
+  o1_Se:
+    formula: 'o1[2]'
+  o1_real:
+    formula: 'o1[5]'
+  o1_imag:
+    formula: 'o1[6]'
+  o1_text:
+    formula: 'o1[7]'
+
+  o2_S:
+    formula: 'o2[0]'
+  o2_n:
+    formula: 'o2[1]'
+  o2_Se:
+    formula: 'o2[2]'
+  o2_real:
+    formula: 'o2[5]'
+  o2_imag:
+    formula: 'o2[6]'
+  o2_text:
+    formula: 'o2[7]'
+
+  o3_S:
+    formula: 'o3[0]'
+  o3_n:
+    formula: 'o3[1]'
+  o3_Se:
+    formula: 'o3[2]'
+  o3_real:
+    formula: 'o3[5]'
+  o3_imag:
+    formula: 'o3[6]'
+  o3_text:
+    formula: 'o3[7]'
+
+  # 题面友好展示用列表字符串（避免在 desc 中使用英文引号）
+  t1_text:
+    formula: 'format_list_cn(t_list1)'
+  t2_text:
+    formula: 'format_list_cn(t_list2)'
+  t3_text:
+    formula: 'format_list_cn(t_list3)'
+
+  # 各组的列表与校准参数行文本
+  g1_line:
+    formula: "'第1组 t列表为 ' + t1_text + '  校准参数 a 等于 ' + str(a1) + '  b 等于 ' + str(b1)"
+  g2_line:
+    formula: "'第2组 t列表为 ' + t2_text + '  校准参数 a 等于 ' + str(a2) + '  b 等于 ' + str(b2)"
+  g3_line:
+    formula: "'第3组 t列表为 ' + t3_text + '  校准参数 a 等于 ' + str(a3) + '  b 等于 ' + str(b3)"
+  g_lines_text:
+    formula: "g1_line + '\\n' + g2_line if obs_num == 2 else g1_line + '\\n' + g2_line + '\\n' + g3_line"
+
+  # 各组的观测文本（每组仅显示可见部分：实部和或虚部和）
+  obs_lines_text:
+    formula: "o1_text + '\\n' + o2_text if obs_num == 2 else o1_text + '\\n' + o2_text + '\\n' + o3_text"
+
+# =========================
+# 直接计算模式（不使用Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案
+# =========================
+queries:
+  q1:
+    desc: '请将答案写成 [[x,y]] 示例 [[3,-2]]'
+    ans_formula: 'solve_xy_general_affine([o1_Se, o2_Se] if obs_num == 2 else [o1_Se, o2_Se, o3_Se], [o1_n, o2_n] if obs_num == 2 else [o1_n, o2_n, o3_n], [o1_real, o2_real] if obs_num == 2 else [o1_real, o2_real, o3_real], [o1_imag, o2_imag] if obs_num == 2 else [o1_imag, o2_imag, o3_imag], alpha, gamma)'
+    ans_text: '[[_ans[0],_ans[1]]]'
+    ans_assertion: 'validate_unique_general_affine([o1_Se, o2_Se] if obs_num == 2 else [o1_Se, o2_Se, o3_Se], [o1_n, o2_n] if obs_num == 2 else [o1_n, o2_n, o3_n], [o1_real, o2_real] if obs_num == 2 else [o1_real, o2_real, o3_real], [o1_imag, o2_imag] if obs_num == 2 else [o1_imag, o2_imag, o3_imag], alpha, gamma, need_two_real)'
+
+# =========================
+# 题面描述
+# =========================
+desc: '广义复数算子叠加求参升级版\n设未知实数X与未知实数Y 对任意正整数t 定义基础算子为 tX 加 γ 加 iαtY 其中α与γ为常数 i为虚数单位 每个观测组采用各自的线性校准 即在代入算子前将t替换为 a乘t 加 b 求和时使用校准后的t 记 S_eff 表示校准后的t的和 即 S_eff 等于 a 乘 所有t的和 再加 b 乘 项数 则每组实部和等于 S_eff 乘 X 加 项数 乘 γ 虚部和等于 α 乘 S_eff 乘 Y 题目仅按可见性给出每组的部分结果 即每组只显示实部和或虚部和之一\n现给出若干组观测及其校准参数\n{g_lines_text}\n按定义分别对各组求和并按可见性给出部分结果如下\n{obs_lines_text}\n其中α等于 {alpha} 且 γ等于 {gamma_info}\n请计算实数X与Y 答案写为 [[x,y]] 示例 [[3,-2]]\n{q1}'

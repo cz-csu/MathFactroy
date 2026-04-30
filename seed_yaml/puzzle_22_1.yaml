@@ -1,0 +1,122 @@
+# 自定义算子：引入外部python文件中的生成与求解函数与文本辅助函数
+custom_operator:
+  gen_portal_grid: puzzle_22_1.py
+  solve_portal_turns: puzzle_22_1.py
+  get_turn_count: puzzle_22_1.py
+  assert_unique_labels: puzzle_22_1.py
+  choose_dirs_mode: puzzle_22_1.py
+  choose_portal_usage: puzzle_22_1.py
+  compute_max_turns: puzzle_22_1.py
+  compute_obs_num: puzzle_22_1.py
+  format_rows_text: puzzle_22_1.py
+  make_dirs_text: puzzle_22_1.py
+  make_legend_text: puzzle_22_1.py
+  get_portal_rule_text: puzzle_22_1.py
+  make_portal_usage_text: puzzle_22_1.py
+  make_size_text: puzzle_22_1.py
+  to_usage_keyword: puzzle_22_1.py
+  make_matrix_example_text: puzzle_22_1.py
+  make_matrix_format_text: puzzle_22_1.py
+  make_grid_safety_text: puzzle_22_1.py
+  make_portal_turn_rule_text: puzzle_22_1.py
+  make_row_prefix_note_text: puzzle_22_1.py
+  count_teleports_on_path: puzzle_22_1.py
+  assert_portal_usage_consistency: puzzle_22_1.py
+  assert_matrix_shape_str: puzzle_22_1.py
+  assert_labels_count: puzzle_22_1.py
+  make_cell_example_text: puzzle_22_1.py
+
+# 变量定义：尺寸、移动模式、拐点规则、障碍密度与传送策略
+variables:
+  # 网格行数
+  n_rows:
+    type: int
+    domain: '[5, 8]'
+    diff_factor: 1
+  # 网格列数
+  n_cols:
+    type: int
+    domain: '[5, 8]'
+    diff_factor: 1
+  # 允许移动方向集合 4表示仅上下左右 8表示含斜向在内的八方向
+  dirs_mode:
+    formula: 'choose_dirs_mode()'
+  # 期望的最小拐点数
+  min_turns:
+    type: int
+    domain: '[2, 5]'
+    diff_factor: 1
+  # 期望的最大拐点数 保证大于最小值
+  max_turns:
+    formula: 'compute_max_turns(min_turns)'
+  # 传送是否计为拐点 固定为True以与求解器口径一致
+  portal_counts_turn:
+    formula: 'True'
+  # 是否在路径中实际经过一次传送 提升出现概率
+  use_portal_on_path:
+    formula: 'choose_portal_usage()'
+  # 障碍密度百分比 20至35的整数百分比
+  obs_density_percent:
+    type: int
+    domain: '[20, 35]'
+    diff_factor: 1
+  # 实际障碍数量
+  obs_num:
+    formula: 'compute_obs_num(n_rows, n_cols, obs_density_percent)'
+  # 生成网格（按题面口径验证拐点区间与一致性）
+  grid:
+    formula: 'gen_portal_grid(n_rows, n_cols, obs_num, min_turns, max_turns, portal_counts_turn, to_usage_keyword(use_portal_on_path), dirs_mode)'
+  # 便于渲染的每行文本
+  rows_text:
+    formula: 'format_rows_text(grid, n_rows)'
+  # 题面中对方向集合的中文说明
+  dirs_text:
+    formula: 'make_dirs_text(dirs_mode)'
+  # 题面中对箭头图例的说明
+  legend_text:
+    formula: 'make_legend_text(dirs_mode)'
+  # 题面中对传送计数口径的中文说明
+  portal_rule_text:
+    formula: 'get_portal_rule_text(portal_counts_turn)'
+  # 题面中对传送门是否位于路径内的说明
+  portal_usage_text:
+    formula: 'make_portal_usage_text(use_portal_on_path)'
+  # 尺寸说明
+  size_text:
+    formula: 'make_size_text(n_rows, n_cols)'
+  # 单元格示例（随方向模式变化）
+  cell_example_text:
+    formula: 'make_cell_example_text(dirs_mode)'
+  # 答案格式说明与示例
+  matrix_format_text:
+    formula: 'make_matrix_format_text()'
+  matrix_example_text:
+    formula: 'make_matrix_example_text()'
+  # 安全性说明
+  grid_safety_text:
+    formula: 'make_grid_safety_text()'
+  # 传送拐点计数口径补充
+  portal_turn_rule_text:
+    formula: 'make_portal_turn_rule_text()'
+  # 行前缀说明
+  row_prefix_note_text:
+    formula: 'make_row_prefix_note_text()'
+
+# 直接计算模式：答案由自定义算子得出
+calc_solution: false
+
+# 查询：输出拐点标号矩阵与总拐点数
+queries:
+  q1:
+    desc: '请输出拐点标号矩阵 矩阵尺寸为{n_rows}行{n_cols}列 {matrix_format_text} 示例基于2行2列 {matrix_example_text}'
+    ans_formula: 'solve_portal_turns(grid, portal_counts_turn)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'assert_unique_labels(grid, portal_counts_turn, min_turns, max_turns) and assert_portal_usage_consistency(grid, to_usage_keyword(use_portal_on_path)) and assert_matrix_shape_str(_ans, n_rows, n_cols) and assert_labels_count(_ans, n_rows, n_cols, grid, portal_counts_turn)'
+  q2:
+    desc: '请输出总拐点数 输出一个整数 示例 7'
+    ans_formula: 'get_turn_count(grid, portal_counts_turn)'
+    ans_text: 'str(_ans)'
+    ans_assertion: '(_ans >= min_turns) and (_ans <= max_turns) and assert_unique_labels(grid, portal_counts_turn, min_turns, max_turns) and assert_portal_usage_consistency(grid, to_usage_keyword(use_portal_on_path))'
+
+# 题面描述
+desc: '太空站传送环 规则如下 本题采用{dirs_text} 允许的箭头为{legend_text} 网格中仅包含上述箭头 字母标记S E A B 与障碍符号# 起点为S 终点为E 传送门A与B互相连通 且网格中各有且仅有一个S E A B 踏入A或B即瞬间传送至另一个 到达后再读取该格箭头进入下一步 在进入A或B所在格时不读取该格箭头 {portal_rule_text} {portal_turn_rule_text} 初始方向由S格中的箭头确定 S格箭头仅决定第一步方向 每步按当前方向从所在格移动到下一格 每次进入新格后包括通过传送到达后的格 若该格箭头方向与进入前方向不同 则在该当前格标记连续的拐点序号 序号从1开始 到达终点E立即停止 不在E格上进行拐点判断与标注 非路径格填0 要求总拐点数落在区间[{min_turns}, {max_turns}] 网格尺寸为{size_text} 本题{portal_usage_text} {row_prefix_note_text} {grid_safety_text} 下面给出网格 每一行用空格分隔 行与行之间用中文分号；分隔 单元格可能包含{cell_example_text}等标记与箭头 网格如下 {rows_text}\n{q1}\n{q2}'

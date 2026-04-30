@@ -1,0 +1,108 @@
+# ============================================
+# 自定义操作符：引用 cipher_5_3.py 中的函数
+# ============================================
+custom_operator:
+  gen_upper_text: cipher_5_3.py
+  gen_affine_params: cipher_5_3.py
+  compose_params: cipher_5_3.py
+  multi_affine_encrypt: cipher_5_3.py
+  apply_equiv_encrypt: cipher_5_3.py
+  affine_encrypt: cipher_5_3.py
+  gen_equiv_clues: cipher_5_3.py
+  clues_human_readable: cipher_5_3.py
+  verify_unique_equiv_from_pairs: cipher_5_3.py
+  fixed_points_count: cipher_5_3.py
+  fixed_positions_in_text: cipher_5_3.py
+  verify_clues_consistency: cipher_5_3.py
+  invert_params: cipher_5_3.py
+  is_coprime_26: cipher_5_3.py
+
+# ============================================
+# 变量定义（生成环境、线索与派生量）
+# ============================================
+variables:
+  # 明文长度（越长越难）
+  msg_len:
+    type: int
+    domain: '[8, 14]'
+    diff_factor: 1
+  # 加密轮次数（越多越难）
+  round_num:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+  # 提供的线索数量（越少越难），提升下限为 3
+  clue_num:
+    type: int
+    domain: '[3, 4]'
+    diff_factor: -1
+  # 随机大写明文
+  plaintext:
+    formula: 'gen_upper_text(msg_len)'
+  # 随机生成的仿射参数流水线（隐藏，不在题面直接公开）
+  params_list:
+    formula: 'gen_affine_params(round_num)'
+  # 等效仿射参数 [A, B]
+  A_B:
+    formula: 'compose_params(params_list)'
+  # 最终密文（隐藏，仅用于内部一致性校验）
+  final_ciphertext:
+    formula: 'multi_affine_encrypt(plaintext, params_list)'
+  # 线索列表，每条为 (位置, 明文字母, 最终密文字母)
+  clue_pairs:
+    formula: 'gen_equiv_clues(plaintext, params_list, clue_num)'
+  # 线索的中文可读行
+  clue_lines:
+    formula: 'clues_human_readable(clue_pairs)'
+  # 线索文本展示
+  clue_desc_text:
+    formula: "'；'.join(clue_lines)"
+
+# ============================================
+# 直接计算模式（不使用Z3）
+# ============================================
+calc_solution: false
+
+# ============================================
+# 问题与答案（含唯一性与一致性校验）
+# ============================================
+queries:
+  # 问一 等效仿射参数
+  q1:
+    desc: '问一 推断等效仿射参数 A 与 B 并按列表格式输出 示例 [5, 7] 表示 A 等于 5 B 等于 7'
+    ans_formula: 'compose_params(params_list)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_unique_equiv_from_pairs(clue_pairs) and isinstance(_ans, (list, tuple)) and len(_ans) == 2 and is_coprime_26(_ans[0]) and 0 <= _ans[0] <= 25 and 0 <= _ans[1] <= 25 and affine_encrypt(plaintext, _ans[0], _ans[1]) == multi_affine_encrypt(plaintext, params_list)'
+
+  # 问二 使用等效参数对整段明文进行一次加密的最终密文
+  q2:
+    desc: '问二 使用问一的等效参数对整段明文进行一次加密 输出最终密文 答案格式 仅包含大写字母的字符串 不含空格与标点 示例 ABCD 则作答 ABCD'
+    ans_formula: 'affine_encrypt(plaintext, A_B[0], A_B[1])'
+    ans_text: '_ans'
+    ans_assertion: 'verify_clues_consistency(plaintext, params_list, clue_pairs) and affine_encrypt(plaintext, A_B[0], A_B[1]) == multi_affine_encrypt(plaintext, params_list) and len(_ans) == msg_len and all(65 <= ord(ch) <= 90 for ch in _ans)'
+
+  # 问三 在字母集合 A 到 Z 上该等效映射的固定点个数
+  q3:
+    desc: '问三 计算在字母集合 A 到 Z 上该等效映射的固定点个数 答案格式 整数 示例 3 表示有三个字母在加密后保持不变'
+    ans_formula: 'fixed_points_count(A_B[0], A_B[1])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'isinstance(_ans, int) and 0 <= _ans <= 26'
+
+  # 问四 在明文中保持不变的下标列表
+  q4:
+    desc: '问四 输出在明文中保持不变的下标列表 答案格式 使用中括号包裹 以逗号和空格分隔 元素为非负整数 严格升序 示例 [0, 3] 表示第1与第4个字符保持不变 注意下标从0开始'
+    ans_formula: 'fixed_positions_in_text(plaintext, A_B[0], A_B[1])'
+    ans_text: " '[' + ', '.join([str(i) for i in _ans]) + ']' "
+    ans_assertion: 'all(isinstance(i, int) and i >= 0 for i in _ans) and all(_ans[i] < _ans[i + 1] for i in range(len(_ans) - 1)) and all(i < msg_len for i in _ans) and fixed_positions_in_text(plaintext, A_B[0], A_B[1]) == _ans'
+
+  # 问五 等效仿射映射的逆映射参数
+  q5:
+    desc: '问五 求该等效仿射映射的逆映射参数 并按列表格式输出 示例 [21, 14] 表示逆映射 A_inv 等于 21 B_inv 等于 14'
+    ans_formula: 'invert_params(A_B[0], A_B[1])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'isinstance(_ans, (list, tuple)) and len(_ans) == 2 and is_coprime_26(_ans[0]) and 0 <= _ans[0] <= 25 and 0 <= _ans[1] <= 25 and affine_encrypt(multi_affine_encrypt(plaintext, params_list), _ans[0], _ans[1]) == plaintext'
+
+# ============================================
+# 描述模板（单行 使用换行符分隔）
+# ============================================
+desc: '某通信站对一段仅包含大写字母 A 到 Z 的明文进行多轮仿射加密 共 {round_num} 轮 每一轮对字母索引 x 应用规则 a 乘 x 加 b 模 26 并将结果映射回字母 参数约束 a 与 26 互素 b 介于 0 到 25 之间 字母到索引的对应关系为 A 等于 0 B 等于 1 依次类推 Z 等于 25 现公布整段明文 {plaintext} 以及最终映射线索 为了避免误解 下标从 0 开始 线索使用 位置 i 表示明文的第 i 个字符 线索如下 {clue_desc_text} 请根据线索推断该多轮加密在整体上等效为一次仿射映射 E x 等于 A 乘 x 加 B 模 26 其中 A 与 26 互素 B 介于 0 到 25 之间 并完成以下问题 所有答案须严格按各自的格式与示例作答\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

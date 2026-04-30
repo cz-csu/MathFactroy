@@ -1,0 +1,154 @@
+# -----------------------------
+# 自定义算子：随机选择子矩形
+# -----------------------------
+custom_operator:
+  pick_block: puzzle_12_2.py
+
+# -----------------------------
+# variables 参数：尺寸、权重幂次及子矩形配置
+# -----------------------------
+variables:
+  n:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 1
+  rows:
+    formula: "list(range(1, n + 1))"
+  cols:
+    formula: "list(range(1, n + 1))"
+  rows_str:
+    formula: "[str(i) for i in rows]"
+  cols_str:
+    formula: "[str(j) for j in cols]"
+  # 行方向用于列和的权重幂次
+  row_pow:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  # 列方向用于行和的权重幂次
+  col_pow:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  # 对应的权重序列
+  row_weights:
+    formula: "[i**row_pow for i in rows]"
+  col_weights:
+    formula: "[j**col_pow for j in cols]"
+  # 可选对角线黑格数量提示
+  diag_black_main:
+    type: int
+    domain: "[0, n]"
+    diff_factor: -1
+  diag_black_anti:
+    type: int
+    domain: "[0, n]"
+  # 随机选择一个子矩形用于额外提示
+  block_coords:
+    formula: "pick_block(n, 2, 3, 2, 3)"
+
+# -----------------------------
+# symbols 每个格子的布尔变量
+# -----------------------------
+symbols:
+  cells:
+    source:
+    - rows_str
+    - cols_str
+    type: bool
+    desc: '{_rows_str}行{_cols_str}列为黑格'
+
+# -----------------------------
+# conditions 初次求解的可变提示规则
+#  - 主对角线黑格数量（0或1条）
+#  - 副对角线黑格数量（0或1条）
+#  - 若干行的奇偶性提示（0到2条）
+#  - 若干列的奇偶性提示（0到2条）
+# -----------------------------
+conditions:
+  # 主对角线黑格数量提示（0或1条）
+  hint_main_diag:
+    source:
+    - "[0]"
+    domain: "[0, 1]"
+    formula: Sum([If(cells[(rows_str[i - 1], cols_str[i - 1])], 1, 0) for i in rows]) == diag_black_main
+    desc: '主对角线上黑格数量恰为{diag_black_main}\n'
+  # 副对角线黑格数量提示（0或1条）
+  hint_anti_diag:
+    source:
+    - "[0]"
+    domain: "[0, 1]"
+    formula: Sum([If(cells[(rows_str[i - 1], cols_str[n - i])], 1, 0) for i in rows]) == diag_black_anti
+    desc: '副对角线上黑格数量恰为{diag_black_anti}\n'
+  # 行奇偶性提示（0到2条），行不重复
+  row_parity_hints:
+    source:
+    - rows
+    - "[0, 1]"
+    domain: "[0, 2]"
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[d][0][0][0] for d in range(len(l))])) == len(l)'
+    formula: Sum([If(cells[(rows_str[_sym[0] - 1], cols_str[j - 1])], 1, 0) for j in cols]) % 2 == _sym[1]
+    desc: '第{_sym[0]}行的黑格数量模2等于{_sym[1]}\n'
+  # 列奇偶性提示（0到2条），列不重复
+  col_parity_hints:
+    source:
+    - cols
+    - "[0, 1]"
+    domain: "[0, 2]"
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[d][0][0][0] for d in range(len(l))])) == len(l)'
+    formula: Sum([If(cells[(rows_str[i - 1], cols_str[_sym[0] - 1])], 1, 0) for i in rows]) % 2 == _sym[1]
+    desc: '第{_sym[0]}列的黑格数量模2等于{_sym[1]}\n'
+
+# -----------------------------
+# post_generation 从初次解中提取线索并加入最终约束
+# 保留核心与少量辅助线索
+# -----------------------------
+post_generation:
+  post_gen_vars:
+    # 行加权和：按列权重 col_weights 统计每一行
+    row_targets: "[sum([col_weights[j - 1] if get_value(_sol, cells[(rows_str[i - 1], cols_str[j - 1])]) else 0 for j in cols]) for i in rows]"
+    # 列加权和：按行权重 row_weights 统计每一列
+    col_targets: "[sum([row_weights[i - 1] if get_value(_sol, cells[(rows_str[i - 1], cols_str[j - 1])]) else 0 for i in rows]) for j in cols]"
+    # 全局黑格总数
+    total_black: "sum([1 if get_value(_sol, cells[(rows_str[i - 1], cols_str[j - 1])]) else 0 for i in rows for j in cols])"
+    # 所选子矩形内黑格总数
+    block_black: "sum([1 if get_value(_sol, cells[(rows_str[i - 1], cols_str[j - 1])]) else 0 for i in range(block_coords[0], block_coords[2] + 1) for j in range(block_coords[1], block_coords[3] + 1)])"
+  post_gen_conditions:
+    row_weighted_sums:
+      formula: And([Sum([If(cells[(rows_str[i - 1], cols_str[j - 1])], col_weights[j - 1], 0) for j in cols]) == row_targets[i - 1] for i in rows])
+      desc: '第1到第{n}行的加权和依次为{row_targets}'
+    col_weighted_sums:
+      formula: And([Sum([If(cells[(rows_str[i - 1], cols_str[j - 1])], row_weights[i - 1], 0) for i in rows]) == col_targets[j - 1] for j in cols])
+      desc: '第1到第{n}列的加权和依次为{col_targets}'
+    total_black_cond:
+      formula: Sum([If(cells[(rows_str[i - 1], cols_str[j - 1])], 1, 0) for i in rows for j in cols]) == total_black
+      desc: '全局黑格总数为{total_black}\n'
+    block_hint:
+      formula: Sum([If(cells[(rows_str[i - 1], cols_str[j - 1])], 1, 0) for i in range(block_coords[0], block_coords[2] + 1) for j in range(block_coords[1], block_coords[3] + 1)]) == block_black
+      desc: '在第{block_coords[0]}到第{block_coords[2]}行第{block_coords[1]}到第{block_coords[3]}列的子矩形中共有{block_black}个黑格\n'
+
+# -----------------------------
+# 计算与枚举限制
+# -----------------------------
+max_solution: 4000
+
+# -----------------------------
+# queries 开放题：返回黑格坐标列表
+# -----------------------------
+queries:
+  q1:
+    desc: '请按从上到下从左到右的顺序输出所有黑格的坐标使用从1到{n}的行列号以i,j的元组表示将所有坐标组成Python列表按标准repr格式例如[(1, 1), (1, 3), (2, 2)]答案必须严格是列表且元素均为两个整数的元组'
+    ans_formula: '[(i, j) for i in rows for j in cols if get_value(_solutions[0], cells[(rows_str[i - 1], cols_str[j - 1])])]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# desc 题面描述
+# -----------------------------
+desc: '有一个{n}×{n}的二元矩阵每格为黑或白每行的加权和定义为该行中所有黑格的列号的{col_pow}次幂之和每列的加权和定义为该列中所有黑格的行号的{row_pow}次幂之和现给出第1到第{n}行的加权和依次为{row_targets}第1到第{n}列的加权和依次为{col_targets}此外还给出如下附加信息\n{hint_main_diag}{hint_anti_diag}{row_parity_hints}{col_parity_hints}{total_black_cond}{block_hint}请根据这些信息确定所有黑格的坐标并按指定格式作答坐标使用从1到{n}的行列号以i,j的元组表示按从上到下从左到右的顺序将所有坐标组成Python列表按标准repr格式例如[(1, 1), (1, 3), (2, 2)]\n{q1}'

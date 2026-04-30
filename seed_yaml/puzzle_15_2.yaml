@@ -1,0 +1,142 @@
+# =================================================================
+# 自定义操作符：所有辅助函数在 puzzle_15_2.py 中定义
+# =================================================================
+custom_operator:
+  generate_rule_variant_sudoku: puzzle_15_2.py
+  format_grid_output: puzzle_15_2.py
+  count_clues: puzzle_15_2.py
+  steps_to_text: puzzle_15_2.py
+  check_uniqueness_var: puzzle_15_2.py
+  choose_max_clues_variant: puzzle_15_2.py
+  example_format: puzzle_15_2.py
+  rule_desc_text: puzzle_15_2.py
+  choose_rule_flags: puzzle_15_2.py
+  format_thermos_output: puzzle_15_2.py
+  format_cages_output: puzzle_15_2.py
+  format_cross_output: puzzle_15_2.py
+  structures_text: puzzle_15_2.py
+  structures_example_format: puzzle_15_2.py
+
+# =================================================================
+# 变量区：规模、规则组合、超时与挖空策略、线索上限与题面生成
+# =================================================================
+variables:
+  # 九宫格因子g，n=g*g，支持4x4与9x9两种规模
+  g:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  n:
+    formula: g * g
+  # 求解与唯一性验证的超时毫秒
+  timeout_ms:
+    type: int
+    domain: "[22000, 38000]"
+    diff_factor: 0
+  # 挖空轮次上限
+  carve_rounds:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 0
+  # 随机生成一组规则组合（保证至少有一项增强逻辑 且4x4强制包含对角线）
+  rule_flags:
+    formula: choose_rule_flags(n, g)
+  diag_mode:
+    formula: rule_flags['diag_mode']
+  anti_knight:
+    formula: rule_flags['anti_knight']
+  anti_king:
+    formula: rule_flags['anti_king']
+  non_consecutive:
+    formula: rule_flags['non_consecutive']
+  use_parity:
+    formula: rule_flags['use_parity']
+  use_thermo:
+    formula: rule_flags['use_thermo']
+  use_killer:
+    formula: rule_flags['use_killer']
+  use_cross:
+    formula: rule_flags['use_cross']
+  # 线索上限自适应（降低显见线索比例）
+  max_clues:
+    formula: choose_max_clues_variant(n, diag_mode, anti_knight, anti_king, non_consecutive, use_parity, use_thermo, use_killer, use_cross)
+    diff_factor: -1
+  # 生成题面、解与步骤，以及结构数据（含性能回退机制）
+  bundle:
+    formula: generate_rule_variant_sudoku(n, g, diag_mode, anti_knight, anti_king, non_consecutive, use_parity, use_thermo, use_killer, use_cross, max_clues, timeout_ms, carve_rounds)
+  puzzle_grid:
+    formula: bundle['puzzle']
+  solution_grid:
+    formula: bundle['solution']
+  steps:
+    formula: bundle['steps']
+  thermos:
+    formula: bundle['thermos']
+  cages:
+    formula: bundle['cages']
+  parity_on:
+    formula: bundle['parity']
+  cross_cells:
+    formula: bundle['cross_cells']
+  cross_sum:
+    formula: bundle['cross_sum']
+  clues:
+    formula: count_clues(puzzle_grid)
+  pzl_str:
+    formula: format_grid_output(puzzle_grid)
+  sol_str:
+    formula: format_grid_output(solution_grid)
+  unique:
+    formula: check_uniqueness_var(puzzle_grid, g, diag_mode, anti_knight, anti_king, non_consecutive, parity_on, len(thermos) > 0, len(cages) > 0, len(cross_cells) > 0, thermos, cages, cross_cells, cross_sum, timeout_ms)
+  # 增强逻辑存在性（至少一项）或包含对角线
+  has_rule_depth:
+    formula: (diag_mode >= 1) or anti_knight or anti_king or non_consecutive or parity_on or (len(thermos) > 0) or (len(cages) > 0) or (len(cross_cells) > 0)
+  # 答案格式示例，随规模自适应
+  example_str:
+    formula: example_format(n)
+  # 结构标准化文本（无空格）与示例
+  thermo_str:
+    formula: format_thermos_output(thermos) if len(thermos) > 0 else '[]'
+  cages_str:
+    formula: format_cages_output(cages) if len(cages) > 0 else '{}'
+  cross_str:
+    formula: format_cross_output(cross_cells, cross_sum) if len(cross_cells) > 0 and cross_sum is not None else '[]的和为0'
+  structures_str:
+    formula: structures_text(thermos, cages, cross_cells, cross_sum, parity_on)
+  structures_example_str:
+    formula: structures_example_format()
+  # 规则与结构描述文本（基于最终实际使用的结构与开关，并始终给出四部分结构提示）
+  rule_desc:
+    formula: rule_desc_text(n, diag_mode, anti_knight, anti_king, non_consecutive, parity_on, len(thermos) > 0, len(cages) > 0, len(cross_cells) > 0, thermos, cages, cross_cells, cross_sum)
+  # 评测严格性增强变量
+  structures_no_space:
+    formula: structures_str.find(' ') == -1
+  solution_brackets_ok:
+    formula: sol_str.startswith('[[') and sol_str.endswith(']]')
+  q1_no_zero:
+    formula: (' 0 ' not in sol_str) and (' 0,' not in sol_str) and (', 0' not in sol_str)
+
+# =================================================================
+# 直接计算模式：全部计算由自定义Python函数完成，Z3不用于最终答案计算
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：明确答案格式，输出可直接比对
+# =================================================================
+queries:
+  q1:
+    desc: '请给出该数独变体的唯一解 使用[[行1, 行2, ..., 行{n}]]格式 每行含{n}个数字以空格分隔 数字取值范围1到{n} 题面中以0表示空格 答案中不含0 示例 {example_str}'
+    ans_formula: sol_str
+    ans_text: sol_str
+    ans_assertion: 'unique and clues <= max_clues and len(solution_grid) == n and has_rule_depth and solution_brackets_ok and q1_no_zero'
+  q2:
+    desc: '请输出附加结构的标准化文本 依次包含 温度计列表 杀手笼列表 中心十字 棋盘奇偶 四部分 坐标以行列从1开始且全程无空格 示例 {structures_example_str}'
+    ans_formula: structures_str
+    ans_text: structures_str
+    ans_assertion: 'structures_no_space'
+
+# =================================================================
+# 描述：规则与题面，不暴露内部生成与唯一性验证逻辑
+# =================================================================
+desc: '数独变体 {n}乘{n} 基本规则与附加规则如下 {rule_desc} 下面给出题面 线索数为 {clues} 不超过 {max_clues} 以0表示空格 题面为 {pzl_str}\n{q1}\n{q2}'

@@ -1,0 +1,160 @@
+# -------------------------------
+# 使用自定义Python函数进行直接计算解码与生成（不进行Z3求解）
+# -------------------------------
+custom_operator:
+  # 基础与生成相关
+  random_labels: cipher_19_2.py
+  gen_square_fill: cipher_19_2.py
+  rand_k: cipher_19_2.py
+  choose_mode: cipher_19_2.py
+  calc_msg_len: cipher_19_2.py
+  gen_plaintext: cipher_19_2.py
+  rule_text: cipher_19_2.py
+  complexity_score: cipher_19_2.py
+  # 编解码与分析
+  adfgvx_square: cipher_19_2.py
+  encode_interleaved: cipher_19_2.py
+  decode_interleaved: cipher_19_2.py
+  extract_pairs: cipher_19_2.py
+  row_freq_list: cipher_19_2.py
+  col_freq_list: cipher_19_2.py
+  sum_list: cipher_19_2.py
+  same_positions_from_ct: cipher_19_2.py
+  # 跨密文融合与验证
+  combined_signature_from_ct: cipher_19_2.py
+  secret_code_from_sig: cipher_19_2.py
+  verify_instance: cipher_19_2.py
+  verify_signature: cipher_19_2.py
+  verify_expanded_instance: cipher_19_2.py
+  # 文本格式化（无引号显示）
+  format_labels_nq: cipher_19_2.py
+  format_pair_list_nq: cipher_19_2.py
+  format_int_list: cipher_19_2.py
+
+# -------------------------------
+# 问题参数变量定义（正向生成）
+# -------------------------------
+variables:
+  # 36符号字母表
+  alphabet36:
+    formula: "'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'"
+
+  # 行列标签 随机排列
+  labels:
+    formula: "random_labels()"
+  labels_text:
+    formula: "format_labels_nq(labels)"
+
+  # 6x6方阵填充 顺序为行优先
+  square_fill:
+    formula: "gen_square_fill(alphabet36)"
+
+  # 第一份密文的分块参数与模式
+  k:
+    formula: "rand_k()"
+  mode:
+    formula: "choose_mode(k)"
+  msg_len:
+    formula: "calc_msg_len(k)"
+  plaintext:
+    formula: "gen_plaintext(alphabet36, msg_len)"
+  ciphertext:
+    formula: "encode_interleaved(plaintext, labels, square_fill, mode, k)"
+  rule_text_1:
+    formula: "rule_text(mode, k)"
+
+  # 第二份密文的分块参数与模式
+  k2:
+    formula: "rand_k()"
+  mode2:
+    formula: "choose_mode(k2)"
+  msg_len2:
+    formula: "calc_msg_len(k2)"
+  plaintext2:
+    formula: "gen_plaintext(alphabet36, msg_len2)"
+  ciphertext2:
+    formula: "encode_interleaved(plaintext2, labels, square_fill, mode2, k2)"
+  rule_text_2:
+    formula: "rule_text(mode2, k2)"
+
+  # 复杂度与难度评估
+  pair_num:
+    formula: "len(ciphertext) // 2"
+    diff_factor: 1
+  comp_score:
+    formula: "complexity_score(ciphertext, ciphertext2)"
+    diff_factor: 1
+
+  # 固定格式的答案示例 用于题面说明 避免泄露实例答案
+  ans_example:
+    formula: "'ABC123'"
+  pair_example:
+    formula: "'[AD, FX]'"
+  freq_example_list:
+    formula: "'[3, 1, 4, 1, 5, 9]'"
+  sig_example_list:
+    formula: "'[7, 2, 0, 5, 6, 1]'"
+  same_pos_example:
+    formula: "'[0, 3, 8]'"
+  code_example:
+    formula: "'720561'"
+
+  # 全局一致性预检 保证实例可解且一致（用于生成阶段的自检，不暴露在题面）
+  unique_guard:
+    formula: "verify_instance(labels, square_fill, ciphertext, mode, k, decode_interleaved(ciphertext, labels, square_fill, mode, k)) and verify_instance(labels, square_fill, ciphertext2, mode2, k2, decode_interleaved(ciphertext2, labels, square_fill, mode2, k2))"
+
+# -------------------------------
+# 直接计算模式（无Z3求解）
+# -------------------------------
+calc_solution: false
+
+# -------------------------------
+# 查询：多问形式
+# -------------------------------
+queries:
+  # 问题1：解码第一份密文
+  q1:
+    desc: '问题一 解码密文一 请按题面给出的行列标签 方阵填充与交错模式规则解密密文一 并输出其明文 答案格式为仅包含大写字母和数字的不含空格的字符串 例如 示例 {ans_example}'
+    ans_formula: 'decode_interleaved(ciphertext, labels, square_fill, mode, k)'
+    ans_text: '_ans'
+    ans_assertion: 'verify_instance(labels, square_fill, ciphertext, mode, k, _ans)'
+
+  # 问题2：解析密文一的坐标对列表（无引号列表字符串）
+  q2:
+    desc: '问题二 输出密文一对应的坐标对列表 坐标对由行标签在前列标签在后 列表按密文解读顺序排列 答案格式为无引号的方括号列表字符串 元素为两字符坐标 例如 示例 {pair_example}'
+    ans_formula: 'extract_pairs(ciphertext, mode, k)'
+    ans_text: 'format_pair_list_nq(_ans)'
+    ans_assertion: 'extract_pairs(ciphertext, mode, k) == _ans'
+
+  # 问题3：统计密文一的行标签频次列表
+  q3:
+    desc: '问题三 输出行标签频次列表 顺序与题面给出的labels一致 列表长度为6 每个元素为对应行标签在坐标对中的出现次数 答案格式为长度为6的整型列表字符串 例如 示例 {freq_example_list}'
+    ans_formula: 'row_freq_list(ciphertext, labels, mode, k)'
+    ans_text: 'format_int_list(_ans)'
+    ans_assertion: 'isinstance(_ans, list) and len(_ans) == 6 and all(isinstance(x, int) for x in _ans) and row_freq_list(ciphertext, labels, mode, k) == _ans'
+
+  # 问题4：计算跨密文组合签名列表
+  q4:
+    desc: '问题四 设密文一的行标签频次列表为r 密文二的列标签频次列表为c 采用同一labels顺序 定义组合签名sig为 长度为6的整型列表 其中第i个元素为 2乘以r的第i个元素 加上c的第(i加1)模6的元素 再对10取模 即 sig[i] 等于 2乘r[i] 加 c[(i加1)模6] 取模10 请输出sig 答案格式为长度为6的整型列表字符串 例如 示例 {sig_example_list}'
+    ans_formula: 'combined_signature_from_ct(ciphertext, labels, mode, k, ciphertext2, mode2, k2)'
+    ans_text: 'format_int_list(_ans)'
+    ans_assertion: 'verify_signature(ciphertext, labels, mode, k, ciphertext2, mode2, k2, _ans)'
+
+  # 问题5：两明文相同字符位置索引列表
+  q5:
+    desc: '问题五 将密文一与密文二分别解码得到两段明文 对二者按相同下标进行比较 若在某个下标上两段明文字符相同 则记下该下标 使用0起始下标 仅比较到两段明文的较短长度 请输出这些下标的升序列表 答案格式为整型列表字符串 例如 示例 {same_pos_example}'
+    ans_formula: 'same_positions_from_ct(ciphertext, labels, square_fill, mode, k, ciphertext2, mode2, k2)'
+    ans_text: 'format_int_list(_ans)'
+    ans_assertion: 'same_positions_from_ct(ciphertext, labels, square_fill, mode, k, ciphertext2, mode2, k2) == _ans'
+
+  # 问题6：由组合签名导出六位数字串
+  q6:
+    desc: '问题六 将问题四得到的组合签名列表sig按位拼接为一串数字 从左到右依次连接六个数字 得到一个六位数字串 请输出该数字串 答案格式为仅包含数字的长度为6的字符串 例如 示例 {code_example}'
+    ans_formula: 'secret_code_from_sig(combined_signature_from_ct(ciphertext, labels, mode, k, ciphertext2, mode2, k2))'
+    ans_text: '_ans'
+    ans_assertion: 'len(_ans) == 6 and all(ch.isdigit() for ch in _ans) and verify_instance(labels, square_fill, ciphertext, mode, k, decode_interleaved(ciphertext, labels, square_fill, mode, k)) and verify_instance(labels, square_fill, ciphertext2, mode2, k2, decode_interleaved(ciphertext2, labels, square_fill, mode2, k2)) and secret_code_from_sig(combined_signature_from_ct(ciphertext, labels, mode, k, ciphertext2, mode2, k2)) == _ans'
+
+# -------------------------------
+# 题面描述
+# -------------------------------
+desc: '某通信系统采用基于 ADFGVX 的坐标编码 现给出完整要素如下 行列标签为 {labels_text} 方阵按行优先顺序填充为 {square_fill} 本题包含两份独立的密文 密文一为 {ciphertext} 使用的交错模式为 {rule_text_1} 密文二为 {ciphertext2} 使用的交错模式为 {rule_text_2} 坐标对记法说明 每个明文字符对应一对坐标 先行标签后列标签 例如 AD 表示行A列D 行列标签均从给定的labels中取 labels的顺序以题面给出列表为准 频次说明 行标签频次列表是按labels给定顺序统计各行标签在坐标对中作为行出现的次数 列标签频次类似 组合签名定义 设密文一的行标签频次列表为r 密文二的列标签频次列表为c 采用同一labels顺序 定义sig为长度6的整型列表 满足对每个i在0到5之间有 sig[i] 等于 2乘r[i] 加 c[(i加1)模6] 取模10 答案格式与示例如下 问题一 明文一 输出仅包含大写字母和数字的不含空格的字符串 例如 示例 {ans_example} 问题二 坐标对列表 输出无引号的方括号列表字符串 例如 示例 {pair_example} 问题三 行标签频次列表 输出长度为6的整型列表字符串 例如 示例 {freq_example_list} 问题四 组合签名列表 输出长度为6的整型列表字符串 例如 示例 {sig_example_list} 问题五 相同字符位置索引列表 输出整型列表字符串 例如 示例 {same_pos_example} 问题六 六位数字串 输出仅包含数字的长度为6的字符串 例如 示例 {code_example} 请作答 {q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}'

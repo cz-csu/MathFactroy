@@ -1,0 +1,101 @@
+# =================================================================
+# 自定义运算符：外部Python文件中的辅助函数
+# =================================================================
+custom_operator:
+  pick_one: logic_13_0.py
+  rand_bit: logic_13_0.py
+  gen_chain_len: logic_13_0.py
+  decide_conj_required: logic_13_0.py
+  build_fragments: logic_13_0.py
+  get_rule_sequences: logic_13_0.py
+  format_answer_sequences: logic_13_0.py
+  verify_unique_sequences: logic_13_0.py
+
+# =================================================================
+# 变量定义：随机化命题语义与推理结构
+# =================================================================
+variables:
+  # 命题p、q、r、s、u、t的描述备选列表（用于题面语义多变）
+  p_list:
+    formula: "['卫星A正常供电','服务器X运行正常','传感器C校准完成','电路模块D无故障','主推进器P工作正常','主存储阵列M读写正常','主控芯片K稳定工作','机载雷达R正常回波','姿态控制系统S保持稳定','充电系统T运行正常','光学载荷O正常成像','热控系统H温度稳定','时钟源C同步正常','燃料阀F未关闭','太阳能帆板E持续展开','姿态敏感器G数据稳定','电源管理单元PMU供电正常','反作用飞轮RW转速正常','导航接收机GNSS锁定正常','星上计算机OBC运行正常']"
+  q_list:
+    formula: "['地面站B联通','管制中心F在线','数据管道G畅通','备份通道H可用','远程维护链路L可达','遥测接收站R保持在线','任务控制中心M正常响应','监控平台I可访问','安全审计系统A持续运行','运维告警通道W畅通','城域网链路N稳定','卫星网络入口S开放','北向接口NI健康','南向接口SI健康','跨域网关GW工作正常','星间链路IL保持连接','任务数据通道DT稳定','视频下传通道VT可用','命令上行通道UT正常','地面光纤环网GF无中断']"
+  r_list:
+    formula: "['备用电源B自检通过','应急链路E可切换','姿态估计滤波器KF收敛','星务软件服务S响应及时','关键任务队列Q按时执行','故障检测FDI阈值合理','热控回路HC闭环有效','电气隔离EI正常','负载管理LM按策略执行','参数下发通道PC可用','数据缓存DC未溢出','时间同步TS可信','星间调度IS正常','姿态控制律CL稳定','安全隔离域SD健康','关键部件K寿命充足','电源回路PR压降正常','天线指向AT满足要求','陀螺GY噪声在限','执行机构AC响应正常']"
+  s_list:
+    formula: "['姿态解算AD一致','星务任务调度MS负载均衡','姿态传感融合SF有效','推进控制PCO门限合理','星时维护TM精度满足','热仿真TR边界稳定','姿控执行AE冗余有效','磁力计MAG标定可信','太阳阵角度SA在限','地磁模型GM误差在限','软件任务优先级合理','数据总线DB无拥塞','射频前端RF工作在线','数传基带BB误码可接受','冗余链路RL未触发','控制律参数CLP未漂移','滤波增益KFQ适配当前','姿态目标ATD无突变','航姿参考AR稳定','参数库PK有效']"
+  u_list:
+    formula: "['任务调度器TS公平性满足','关键配置CFG未被修改','姿态预测PD偏差在限','电池荷电状态SOC高于阈值','伺服环SVO无饱和','测距链路RNG稳定','遥测打包TPK正常','故障告警FA未触发','安全策略SP有效','接口协商NS成功','星上交换SW转发正常','编码器ENC无错误','缓存管理BM命中率高','任务窗口TW满足','数据校验CRC通过','链路自适应LA有效','同步脉冲SPU可靠','姿态估计AE抖动小','任务控制MC无阻塞','执行时序SE稳定']"
+  t_list:
+    formula: "['冗余继电器R闭合','热保护TP阈值未触发','任务密钥MK有效期内','电磁干扰EMI低于阈值','系统看门狗WD活跃','冷备进程SP待命','地面时钟GC误差可接受','轨道预报OB精度足够','姿态误差AE在限','遥控队列RQ未阻塞','热源管理HR正常切换','软件断言SA无异常','容错策略FT处于启用','安全域SD处于联通','数据压缩DCM正常','指令互斥IM未冲突','负载时序LS满足窗口','电源门限PL稳态','总线仲裁BA无饱和','接口速率IR满足需求']"
+
+  # 采样具体描述
+  p_desc:
+    formula: 'pick_one(p_list)'
+  q_desc:
+    formula: 'pick_one(q_list)'
+  r_desc:
+    formula: 'pick_one(r_list)'
+  s_desc:
+    formula: 'pick_one(s_list)'
+  u_desc:
+    formula: 'pick_one(u_list)'
+  t_desc:
+    formula: 'pick_one(t_list)'
+
+  # 过去时刻的p信息：固定为Hp为真，确保可推理起点
+  has_H_p:
+    formula: 'True'
+
+  # 从p到q的蕴涵链长度：2、3或4（难度与链长度正相关）
+  chain_len:
+    formula: 'gen_chain_len()'
+    diff_factor: 1
+
+  # 是否需要合取作为最终前提：由chain_len自适应决定，保证最浅情况下也有多步推演
+  conj_required:
+    formula: 'decide_conj_required(chain_len)'
+
+  # 题面中文片段生成，避免在desc中拼复杂表达
+  frags:
+    formula: "build_fragments(p_desc, q_desc, r_desc, s_desc, u_desc, t_desc, has_H_p, conj_required, chain_len)"
+  p_modal_text:
+    formula: "frags['p_modal_text']"
+  p_truth_text:
+    formula: "frags['p_truth_text']"
+  r_intro_text:
+    formula: "frags['r_intro_text']"
+  t_intro_text:
+    formula: "frags['t_intro_text']"
+  aux_truth_text:
+    formula: "frags['aux_truth_text']"
+  cond_text:
+    formula: "frags['cond_text']"
+  rules_text:
+    formula: "frags['rules_text']"
+
+  # 答案格式说明与中性示例（仅为格式演示，不对应本题答案）
+  fmt_header:
+    formula: "'答案格式 [[p部分规则序列],[q部分规则序列]] 不允许出现空格'"
+  fmt_example:
+    formula: "'例如 [[101],[201,301,201]] 仅为格式示意'"
+
+# =================================================================
+# 采用直接计算模式（无需Z3符号求解）
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案
+# =================================================================
+queries:
+  q1:
+    desc: '请按先后顺序分别写出用于在当前时刻推出 p 与 q 的规则编号列表并按题面所述格式输出'
+    ans_formula: 'format_answer_sequences(get_rule_sequences(has_H_p, conj_required, chain_len))'
+    ans_text: '_ans'
+    ans_assertion: 'verify_unique_sequences(has_H_p, conj_required, chain_len)'
+
+# =================================================================
+# 题面描述：环境、可用规则、条件与答案格式说明
+# =================================================================
+desc: '设命题 p 表示 {p_desc} 命题 q 表示 {q_desc} {r_intro_text} {t_intro_text} 已知过去某时刻关于 p 的信息为 {p_truth_text} 即 {p_modal_text} {aux_truth_text} 还给出如下关系 {cond_text} 可用规则限定如下 {rules_text} 请按先后顺序分别给出用于在当前时刻推出 p 与 q 的规则编号列表{fmt_header}{fmt_example} {q1}'

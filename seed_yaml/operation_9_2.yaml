@@ -1,0 +1,167 @@
+# =================================================================
+# 自定义操作符：引用外部 Python 文件 operation_9_2.py 中的函数
+# =================================================================
+custom_operator:
+  sample_int: operation_9_2.py
+  pick_coprime_to: operation_9_2.py
+  pick_bc_from_x: operation_9_2.py
+  pick_ef_from_x: operation_9_2.py
+  pick_hr_from_x: operation_9_2.py
+  pick_qs_from_y: operation_9_2.py
+  pick_m456_t: operation_9_2.py
+  diamond: operation_9_2.py
+  pick_symbol: operation_9_2.py
+  choose_eq_flags: operation_9_2.py
+  choose_y_eq_flags: operation_9_2.py
+  choose_y_eq_flags_strict: operation_9_2.py
+  sample_y_with_parity: operation_9_2.py
+  render_equations_text_v2: operation_9_2.py
+  solve_x_general: operation_9_2.py
+  solve_xy_general: operation_9_2.py
+  verify_system_general: operation_9_2.py
+  verify_system_general_v2: operation_9_2.py
+
+# =================================================================
+# 变量定义：答案 x 与 y 的泛化；多组系数与参数；规则选择与文本渲染
+# =================================================================
+variables:
+  # ---- 目标未知数 x：范围适中，作为核心联立量 ----
+  x:
+    formula: sample_int(-30, 30)
+    diff_factor: 1
+
+  # ---- 显示用运算符号 ----
+  op_sym:
+    formula: pick_symbol()
+
+  # ---- 选择 x 规则子集（2 至 3 条） ----
+  eq_flags:
+    formula: choose_eq_flags(2, 3)
+  use_eq1:
+    formula: eq_flags[0]
+  use_eq2:
+    formula: eq_flags[1]
+  use_eq3:
+    formula: eq_flags[2]
+
+  # ---- x 的三组系数，确保互素以便整除 ----
+  k1:
+    formula: sample_int(2, 9)
+  k2:
+    formula: sample_int(2, 9)
+  k3:
+    formula: pick_coprime_to(k1, 2, 9)
+
+  k4:
+    formula: sample_int(2, 9)
+  k5:
+    formula: sample_int(2, 9)
+  k6:
+    formula: pick_coprime_to(k4, 2, 9)
+
+  k7:
+    formula: sample_int(2, 9)
+  k8:
+    formula: sample_int(2, 9)
+  k9:
+    formula: pick_coprime_to(k8, 2, 9)
+
+  # ---- 与 x 规则无关的环境常量 ----
+  a:
+    formula: sample_int(10, 60)
+  d:
+    formula: sample_int(10, 60)
+  g:
+    formula: sample_int(10, 60)
+
+  # ---- 基于 x 反推 b, c；e, f；h, r（保证整除与范围） ----
+  bc_pair:
+    formula: pick_bc_from_x(x, k1, k2, k3, -60, 60)
+  b:
+    formula: bc_pair[0]
+  c:
+    formula: bc_pair[1]
+
+  ef_pair:
+    formula: pick_ef_from_x(x, k4, k5, k6, -60, 60)
+  e:
+    formula: ef_pair[0]
+  f:
+    formula: ef_pair[1]
+
+  hr_pair:
+    formula: pick_hr_from_x(x, k7, k8, k9, -60, 60)
+  h:
+    formula: hr_pair[0]
+  r:
+    formula: hr_pair[1]
+
+  # ---- 选择 y 规则子集（保证包含奇偶性规则，其余随机 1 至 2 条） ----
+  y_flags:
+    formula: choose_y_eq_flags_strict(2, 3, 2)
+  use_y1:
+    formula: y_flags[0]
+  use_y2:
+    formula: y_flags[1]
+  use_y3:
+    formula: y_flags[2]
+
+  # ---- y 规则的环境常量与系数 ----
+  p:
+    formula: sample_int(10, 60)
+  u:
+    formula: sample_int(10, 60)
+
+  m1:
+    formula: sample_int(2, 9)
+  m2:
+    formula: sample_int(2, 9)
+  m3:
+    formula: pick_coprime_to(m1, 2, 9)
+
+  # ---- 在满足奇偶性规则的前提下采样 y ----
+  y:
+    formula: sample_y_with_parity(x, a, d, -60, 60)
+
+  # ---- 基于 y 反推 q, s；基于 x, y 构造 m4, m5, m6, t ----
+  qs_pair:
+    formula: pick_qs_from_y(y, m1, m2, m3, -60, 60)
+  q:
+    formula: qs_pair[0]
+  s:
+    formula: qs_pair[1]
+
+  m456t:
+    formula: pick_m456_t(x, y, 2, 9, -60, 60)
+  m4:
+    formula: m456t[0]
+  m5:
+    formula: m456t[1]
+  m6:
+    formula: m456t[2]
+  t:
+    formula: m456t[3]
+
+  # ---- 规则文本块：渲染被选用的 x 与 y 规则 ----
+  equations_text:
+    formula: render_equations_text_v2(use_eq1, use_eq2, use_eq3, use_y1, use_y2, use_y3, op_sym, k1, k2, k3, k4, k5, k6, k7, k8, k9, m1, m2, m3, m4, m5, m6)
+
+# =================================================================
+# 求解模式：直接计算模式（不使用Z3）
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：统一求解并进行一致性与唯一性校验
+# =================================================================
+queries:
+  q1:
+    desc: '求出 x 与 y 的值，答案格式为列表，例如 [3, -2]'
+    ans_formula: 'solve_xy_general(use_eq1, use_eq2, use_eq3, use_y1, use_y2, use_y3, a, b, c, d, e, f, g, h, r, p, u, k1, k2, k3, k4, k5, k6, k7, k8, k9, m1, m2, m3, m4, m5, m6, q, s, t)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_system_general_v2(use_eq1, use_eq2, use_eq3, use_y1, use_y2, use_y3, a, b, c, d, e, f, g, h, r, p, u, k1, k2, k3, k4, k5, k6, k7, k8, k9, m1, m2, m3, m4, m5, m6, q, s, t)'
+
+# =================================================================
+# 题面描述：解释运算、展示被选用规则与参数、给出问题
+# =================================================================
+desc: '定义带系数的二元运算 {op_sym}k：对任意整数 a 和 b，有 a{op_sym}k b 等于 a 加 k 乘以 b。表达式的嵌套含义为先计算内层再计算外层，例如 (a{op_sym}k1 b){op_sym}k2 x 表示先算 a{op_sym}k1 b，再用系数 k2 与 x 进行一次同样的运算。给定若干条等式与约束：{equations_text}。已知参数为 a 等于 {a}，b 等于 {b}，c 等于 {c}，d 等于 {d}，e 等于 {e}，f 等于 {f}，g 等于 {g}，h 等于 {h}，r 等于 {r}，p 等于 {p}，u 等于 {u}；各系数 k1 等于 {k1}，k2 等于 {k2}，k3 等于 {k3}，k4 等于 {k4}，k5 等于 {k5}，k6 等于 {k6}，k7 等于 {k7}，k8 等于 {k8}，k9 等于 {k9}，m1 等于 {m1}，m2 等于 {m2}，m3 等于 {m3}，m4 等于 {m4}，m5 等于 {m5}，m6 等于 {m6}；并给定 q 等于 {q}，s 等于 {s}，t 等于 {t}。{q1}'

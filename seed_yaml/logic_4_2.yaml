@@ -1,0 +1,270 @@
+# =================================================================
+# 自定义操作符：引用外部 python 文件中的函数
+# =================================================================
+custom_operator:
+  gen_capacities: logic_4_2.py
+  choose_critical: logic_4_2.py
+  get_non_critical: logic_4_2.py
+  extract_mapping: logic_4_2.py
+  extract_counts: logic_4_2.py
+  extract_two_server_name: logic_4_2.py
+  services_on_two_server: logic_4_2.py
+
+# =================================================================
+# 变量定义：基础场景参数、辅助显示串与难度评估因子
+# =================================================================
+variables:
+  server_num:
+    type: int
+    domain: '[3, 4]'
+    diff_factor: 1
+  service_num:
+    type: int
+    domain: '[server_num + 1, server_num + 1]'
+    diff_factor: 1
+  services:
+    formula: generate_letters(service_num)
+  servers:
+    formula: generate_letters(server_num)
+  two_server_index:
+    type: int
+    domain: '[0, server_num - 1]'
+  capacities:
+    formula: gen_capacities(server_num, two_server_index, service_num)
+
+  # 关键服务数量固定为容量为1服务器的数量
+  critical_num:
+    type: int
+    domain: '[server_num - 1, server_num - 1]'
+  critical_services:
+    formula: choose_critical(services, critical_num)
+  non_critical_services:
+    formula: get_non_critical(services, critical_services)
+
+  # 展示字符串，避免在 desc 中使用英文引号
+  services_desc:
+    formula: "', '.join(services)"
+  servers_desc:
+    formula: "', '.join(servers)"
+  capacities_desc:
+    formula: "', '.join([str(c) for c in capacities])"
+  critical_desc:
+    formula: "', '.join(critical_services)"
+
+  # 可变规则数（至少两类动态规则保证出现）
+  pair_rules_num:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  dep_rules_num:
+    type: int
+    domain: '[1, 2]'
+  at_least_rules_num:
+    type: int
+    domain: '[0, 2]'
+  colocate_rules_num:
+    type: int
+    domain: '[0, 1]'
+  forbid_rules_num:
+    type: int
+    domain: '[0, 2]'
+  xor_rules_num:
+    type: int
+    domain: '[0, 2]'
+
+# =================================================================
+# 符号：服务部署到服务器的布尔映射
+# =================================================================
+symbols:
+  assign:
+    source:
+    - services
+    - servers
+    type: bool
+    desc: '{_services}部署在{_servers}'
+
+# =================================================================
+# 条件约束：提升逻辑密度并确保唯一解
+# =================================================================
+conditions:
+  # 每个服务恰好部署在一台服务器
+  each_service_exactly_one_server:
+    formula: And([Sum([If(assign[(services[i], servers[j])], 1, 0) for j in range(server_num)]) == 1 for i in range(service_num)])
+    desc: '每个服务恰好部署在一台服务器'
+
+  # 服务器容量限制
+  server_capacity_limit:
+    formula: And([Sum([If(assign[(services[i], servers[j])], 1, 0) for i in range(service_num)]) <= capacities[j] for j in range(server_num)])
+    desc: '每台服务器承载的服务数量不超过各自容量'
+
+  # 指定某台服务器最终承载两个服务
+  special_two:
+    formula: Sum([If(assign[(services[i], servers[two_server_index])], 1, 0) for i in range(service_num)]) == 2
+    desc: '服务器{servers[two_server_index]}最终承载两个服务'
+
+  # 对称性破坏锚点：首服务在首服务器
+  anchor_first_service_to_first_server:
+    formula: assign[(services[0], servers[0])]
+    desc: '按字典序最靠前的服务必须部署在按字典序最靠前的服务器'
+
+  # 关键服务分布：每台容量为1的服务器恰好承载一个关键服务
+  critical_distribution_single_servers:
+    formula: And([Sum([If(assign[(s, servers[j])], 1, 0) for s in critical_services]) == 1 for j in range(server_num) if j != two_server_index])
+    desc: '除容量为2的服务器外每台服务器恰好承载一个关键服务'
+
+  # 容量为2的服务器至少承载一个非关键服务（信息一致化）
+  non_critical_at_least_one_on_two_server:
+    formula: Sum([If(assign[(s, servers[two_server_index])], 1, 0) for s in non_critical_services]) >= 1
+    desc: '容量为2的服务器至少承载一个非关键服务'
+
+  # --- 动态规则1：两服务不可共置（数量可变） ---
+  not_colocated_pairs:
+    domain: '[pair_rules_num, pair_rules_num]'
+    source:
+    - services
+    - services
+    amount:
+    - '1'
+    - '1'
+    order:
+    - false
+    - false
+    duplicate:
+    - false
+    - false
+    dim_cond:
+    - - 0
+      - 1
+    formula: And([Or(Not(assign[(_sym[0][0], servers[j])]), Not(assign[(_sym[1][0], servers[j])])) for j in range(server_num)])
+    desc: '服务{_sym[0][0]}与服务{_sym[1][0]}不能部署在同一服务器'
+
+  # --- 动态规则2：条件禁止（若A在S1，则B不得在S2，数量可变） ---
+  dependency_rules:
+    domain: '[dep_rules_num, dep_rules_num]'
+    source:
+    - services
+    - servers
+    - services
+    - servers
+    amount:
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    duplicate:
+    - false
+    - false
+    - false
+    - false
+    dim_cond:
+    - - 0
+      - 2
+    formula: Implies(assign[(_sym[0][0], _sym[1][0])], Not(assign[(_sym[2][0], _sym[3][0])]))
+    desc: '若服务{_sym[0][0]}部署在{_sym[1][0]}则服务{_sym[2][0]}不得部署在{_sym[3][0]}'
+
+  # --- 动态规则3：某服务器至少承载一个服务（数量可变） ---
+  at_least_one_server_rule:
+    domain: '[at_least_rules_num, at_least_rules_num]'
+    source:
+    - servers
+    amount:
+    - '1'
+    formula: Sum([If(assign[(services[i], _sym[0][0])], 1, 0) for i in range(service_num)]) >= 1
+    desc: '服务器{_sym[0][0]}至少承载一个服务'
+
+  # --- 动态规则4：两服务必须同置（数量可变） ---
+  must_colocated_pairs:
+    domain: '[colocate_rules_num, colocate_rules_num]'
+    source:
+    - services
+    - services
+    amount:
+    - '1'
+    - '1'
+    order:
+    - false
+    - false
+    duplicate:
+    - false
+    - false
+    dim_cond:
+    - - 0
+      - 1
+    formula: And([assign[(_sym[0][0], servers[j])] == assign[(_sym[1][0], servers[j])] for j in range(server_num)])
+    desc: '服务{_sym[0][0]}与服务{_sym[1][0]}必须部署在同一服务器'
+
+  # --- 动态规则5：服务不得部署在某台服务器（数量可变） ---
+  forbid_server_rule:
+    domain: '[forbid_rules_num, forbid_rules_num]'
+    source:
+    - services
+    - servers
+    amount:
+    - '1'
+    - '1'
+    duplicate:
+    - false
+    - false
+    formula: Not(assign[(_sym[0][0], _sym[1][0])])
+    desc: '服务{_sym[0][0]}不能部署在服务器{_sym[1][0]}'
+
+  # --- 动态规则6：某台服务器上两服务的异或放置（数量可变） ---
+  xor_on_server_rule:
+    domain: '[xor_rules_num, xor_rules_num]'
+    source:
+    - services
+    - services
+    - servers
+    amount:
+    - '1'
+    - '1'
+    - '1'
+    order:
+    - false
+    - false
+    - true
+    duplicate:
+    - false
+    - false
+    - false
+    dim_cond:
+    - - 0
+      - 1
+    formula: Xor(assign[(_sym[0][0], _sym[2][0])], assign[(_sym[1][0], _sym[2][0])])
+    desc: '在服务器{_sym[2][0]}上服务{_sym[0][0]}与服务{_sym[1][0]}二者恰有其一被部署'
+
+# =================================================================
+# 求解器开关与唯一解校验
+# =================================================================
+calc_solution: true
+max_solution: 6000
+
+# =================================================================
+# 问题与答案：严格格式说明与唯一解验证
+# =================================================================
+queries:
+  q1:
+    desc: '问题一输出服务到服务器的部署映射答案格式为不含引号的列表每个元素是二元组按服务序排列示例格式为[(S1,A1),(S2,B1)]'
+    ans_formula: extract_mapping(services, servers, assign, _solutions, get_value)
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '问题二输出每台服务器承载的服务数量列表答案格式为不含引号的列表按服务器序列示例格式为[1,2,1]'
+    ans_formula: extract_counts(services, servers, assign, _solutions, get_value)
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+  q3:
+    desc: '问题三输出容量为2的服务器名称答案格式为不含引号的服务器名称示例格式为A1'
+    ans_formula: extract_two_server_name(servers, two_server_index)
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+  q4:
+    desc: '问题四输出容量为2服务器上的服务列表答案格式为不含引号的列表按字典序排列示例格式为[S1,S2]'
+    ans_formula: services_on_two_server(services, servers, assign, _solutions, get_value, two_server_index)
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 整体描述：呈现场景与问题（文本清晰说明规则与答案格式）
+# =================================================================
+desc: '某数据中心包含{service_num}个服务与{server_num}台服务器服务集合为{services_desc}服务器集合为{servers_desc}每台服务器的容量按服务器序列给出为{capacities_desc}其中一台服务器容量为2其余为1容量为2的服务器为{servers[two_server_index]}关键服务集合为{critical_desc}需要满足以下约束\n{each_service_exactly_one_server}\n{server_capacity_limit}\n{special_two}\n{anchor_first_service_to_first_server}\n{critical_distribution_single_servers}\n{non_critical_at_least_one_on_two_server}\n{not_colocated_pairs}\n{dependency_rules}\n{at_least_one_server_rule}\n{must_colocated_pairs}\n{forbid_server_rule}\n{xor_on_server_rule}\n请回答下列问题注意严格遵循答案格式\n{q1}\n{q2}\n{q3}\n{q4}'

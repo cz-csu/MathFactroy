@@ -1,0 +1,103 @@
+# =================================================================
+# 自定义运算符：外部 Python 文件中的辅助函数
+# =================================================================
+custom_operator:
+  gen_scenario: logic_14_3.py
+  compute_target_option: logic_14_3.py
+  unique_verify: logic_14_3.py
+
+# =================================================================
+# 变量定义：人员、生成参数、场景与可读描述
+# =================================================================
+variables:
+  # 主体数量，影响整体复杂度
+  people_num:
+    type: int
+    domain: "[5, 10]"
+    diff_factor: 1
+
+  # 主体标识列表
+  people:
+    formula: generate_letters(people_num)
+    diff_factor: 0
+
+  # 初始H与B种子数量上限（具体挑选由场景生成器控制）
+  h_seed_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+  b_seed_num:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 0
+
+  # 额外可添加的R边上限
+  extra_edges_max:
+    type: int
+    domain: "[0, people_num]"
+    diff_factor: 0
+
+  # 使用自定义算子一次性生成完整场景（含随机规则模板，文本与逻辑一致）
+  scenario:
+    formula: "gen_scenario(people, h_seed_num, b_seed_num, extra_edges_max)"
+    diff_factor: 0
+
+  # 从场景拆包：结构与文本片段
+  edges_R:
+    formula: "scenario['edges_R']"
+    diff_factor: 0
+  inhibitor_edges:
+    formula: "scenario['edges_I']"
+    diff_factor: 0
+  initial_attitudes:
+    formula: "scenario['initial_attitudes']"
+    diff_factor: 0
+  target:
+    formula: "scenario['target']"
+    diff_factor: 0
+  est_depth:
+    formula: "scenario['depth']"
+    diff_factor: 1
+  rule:
+    formula: "scenario['rule']"
+    diff_factor: 0
+  rule_desc:
+    formula: "scenario['rule']['desc']"
+    diff_factor: 0
+
+  # 文本渲染用（字符串片段）
+  names_desc:
+    formula: "', '.join(people)"
+    diff_factor: 0
+  edge_R_desc:
+    formula: "scenario['edge_R_desc']"
+    diff_factor: 0
+  inj_desc:
+    formula: "scenario['inhibitor_desc']"
+    diff_factor: 0
+  init_desc:
+    formula: "scenario['initial_desc']"
+    diff_factor: 0
+  legend_desc:
+    formula: "'答案选项与态度对应关系为 A 对应 H，B 对应 B，C 对应 不确定'"
+
+# =================================================================
+# 直接计算模式：不使用Z3求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：唯一解验证通过后输出
+# =================================================================
+queries:
+  q1:
+    # 答案格式为 A 或 B 或 C，A表示H，B表示B，C表示不确定
+    desc: '根据题面规则推断目标主体的最终态度，请直接填写 A 或 B 或 C，例如 A'
+    ans_formula: 'compute_target_option(people, edges_R, inhibitor_edges, initial_attitudes, target, rule)'
+    ans_text: _ans
+    ans_assertion: 'unique_verify(people, edges_R, inhibitor_edges, initial_attitudes, target, rule)'
+
+# =================================================================
+# 题目描述（稳定排序后的文本片段由scenario生成）
+# =================================================================
+desc: '有向关系网络中包含 {people_num} 个主体，其标识为 {names_desc}。态度取值包括H、B、C三种，分别表示支持、反对、不确定。{legend_desc}。初始标记为 {init_desc}；传播边 R 为 {edge_R_desc}；抑制边 I 为 {inj_desc}。规则说明：{rule_desc}。目标主体为 {target}。请根据以上信息推断目标主体的最终态度，并按格式 A 或 B 或 C 作答，例如 A。{q1}'

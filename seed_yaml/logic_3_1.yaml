@@ -1,0 +1,99 @@
+# =========================
+# 逻辑题生成配置：主范式双通道（PCNF/PDNF）+ 高阶性质（敏感度与邻接）
+# =========================
+
+# 自定义操作符：引用 logic_3_1.py 中的函数
+custom_operator:
+  generate_var_order: logic_3_1.py
+  pick_form_type: logic_3_1.py
+  random_class_target: logic_3_1.py
+  pick_pattern_style: logic_3_1.py
+  generate_indices: logic_3_1.py
+  format_q1_answer_general: logic_3_1.py
+  count_satisfying_assignments_general: logic_3_1.py
+  classify_formula_general: logic_3_1.py
+  get_len: logic_3_1.py
+  get_op_word: logic_3_1.py
+  build_instr_line: logic_3_1.py
+  join_names_desc: logic_3_1.py
+  join_indices_desc: logic_3_1.py
+  power_of_two: logic_3_1.py
+  select_sensitivity_var: logic_3_1.py
+  sensitivity_count_general: logic_3_1.py
+  adjacency_count_general: logic_3_1.py
+  verify_uniqueness: logic_3_1.py
+
+# =========================
+# 变量定义
+# =========================
+variables:
+  var_num: # 命题变元个数
+    type: int
+    domain: '[3, 5]'
+    diff_factor: 1
+  form_type: # 表达形式类型 PCNF 或 PDNF
+    formula: pick_form_type()
+  class_target: # 目标性质类别 T/U/S
+    formula: random_class_target()
+  pattern_style: # 索引生成模式风格
+    formula: pick_pattern_style(var_num, class_target, form_type)
+  var_order: # 变量顺序
+    formula: generate_var_order(var_num)
+  indices: # 索引集合 根据类别与模式生成
+    formula: generate_indices(var_num, class_target, form_type, pattern_style)
+  indices_count: # 索引个数
+    formula: get_len(indices)
+    diff_factor: 1
+  name_desc: # 变量名描述文本
+    formula: join_names_desc(var_order)
+  indices_desc: # 索引编号描述文本
+    formula: join_indices_desc(indices)
+  total_assignments: # 总赋值个数
+    formula: power_of_two(var_num)
+    diff_factor: 0
+  op_word: # 显式公式连接词语
+    formula: get_op_word(form_type)
+  instr_line: # 答案格式与索引映射规则说明
+    formula: build_instr_line(form_type)
+  sensitivity_var: # 需要计算敏感度的目标变元
+    formula: select_sensitivity_var(var_order)
+
+# =========================
+# 计算模式
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案
+# =========================
+queries:
+  q1:
+    desc: '1 写出该公式的显式{op_word}形式并给出相应记法 按题面说明中的规则映射索引并按索引升序连接 按说明中的格式输出'
+    ans_formula: format_q1_answer_general(var_order, form_type, indices)
+    ans_text: _ans
+    ans_assertion: 'True'
+  q2:
+    desc: '2 计算该公式满足的赋值个数 以整数输出 示例 7'
+    ans_formula: count_satisfying_assignments_general(var_num, form_type, indices)
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+  q3:
+    desc: '3 判断该公式性质 用 [[T]] 表示永真式 用 [[U]] 表示矛盾式 用 [[S]] 表示可满足但非永真 示例 [[S]]'
+    ans_formula: classify_formula_general(var_num, form_type, indices)
+    ans_text: _ans
+    ans_assertion: 'verify_uniqueness(var_num, form_type, indices)'
+  q4:
+    desc: '4 计算变元 {sensitivity_var} 的敏感度 即在多少个赋值上将该变量翻转会改变公式真值 输出整数 示例 12'
+    ans_formula: sensitivity_count_general(var_order, form_type, indices, sensitivity_var)
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+  q5:
+    desc: '5 计算该公式的满足赋值的邻接对数 邻接定义为两条满足赋值的海明距离为 1 的无序配对 输出整数 示例 10'
+    ans_formula: adjacency_count_general(var_num, form_type, indices)
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+
+# =========================
+# 描述模板
+# =========================
+desc: '设命题变元为 {name_desc} 顺序按所列。表达形式类型为 {form_type} 其中 PCNF 表示主合取范式 PDNF 表示主析取范式。索引编号集合为 {indices_desc} 共 {indices_count} 个项。总赋值数为 {total_assignments}。答案格式说明 {instr_line}。敏感度的定义 在所有赋值中 若仅翻转某一变元的真值 会使公式的真值发生改变 则该赋值计数为1 敏感度即这类赋值的总数。本题以变元 {sensitivity_var} 的敏感度为计算对象。邻接对数的定义 以该公式的满足赋值集合为准 任取两条满足赋值 若它们的海明距离为 1 则记为一对邻接 邻接对数为所有此类对的个数。请按要求作答 并严格遵守答案格式。\n1 写成配对项的{op_word}式并给出相应记法。\n2 计算该公式满足的赋值个数 以整数输出。\n3 判断该公式性质 [[T]] 表示永真式 [[U]] 表示矛盾式 [[S]] 表示可满足但非永真。\n4 计算变元 {sensitivity_var} 的敏感度 输出整数。\n5 计算满足赋值的邻接对数 输出整数。\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

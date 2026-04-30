@@ -1,0 +1,138 @@
+# =================================================================
+# 自定义操作函数，引用外部 Python 文件 operation_4_0.py
+# =================================================================
+custom_operator:
+  even_average: operation_4_0.py
+  solve_for_X: operation_4_0.py
+  solve_for_X_with_mod: operation_4_0.py
+  solve_for_X_with_parity: operation_4_0.py
+  solve_for_X_with_filter: operation_4_0.py
+  choose_x_in_range_with_even: operation_4_0.py
+  select_op_sign: operation_4_0.py
+  design_q2_filter: operation_4_0.py
+  render_filter_text: operation_4_0.py
+  design_unique_filter: operation_4_0.py
+  design_unique_mod_filter: operation_4_0.py
+  verify_unique_q3: operation_4_0.py
+  count_solutions_for_X: operation_4_0.py
+  render_single_answer: operation_4_0.py
+  render_list_answer: operation_4_0.py
+
+# =================================================================
+# 变量定义：广泛随机化参数与文本片段（保持高可变性与可解性）
+# =================================================================
+variables:
+  # 随机选择题面运算符号，增强多样性
+  op_sign:
+    formula: 'select_op_sign()'
+
+  # 问题一参数 a 与 b，保证区间长度至少为 2，从而一定含偶数
+  a:
+    type: int
+    domain: '[2, 60]'
+    diff_factor: -1
+  b:
+    type: int
+    domain: '[a + 2, a + 40]'
+
+  # 问题二左端点与右端点上界，确保存在偶数与可行解
+  a2:
+    type: int
+    domain: '[2, 90]'
+  X_range_max:
+    type: int
+    domain: '[a2 + 4, a2 + 60]'
+    diff_factor: 1
+  # 在 [a2, X_range_max] 中随机选择一个使 [a2, X] 含偶数的 X
+  X2_actual:
+    formula: 'choose_x_in_range_with_even(a2, X_range_max)'
+  # 对应的目标平均值（恒为整数）
+  target_avg2:
+    formula: 'even_average(a2, X2_actual)'
+  # 第二问筛选规则与参数包：返回 (filter_type, parity, m, r)
+  q2_filter_pack:
+    formula: 'design_q2_filter(a2, X_range_max, X2_actual)'
+  q2_filter_type:
+    formula: 'q2_filter_pack[0]'
+  q2_parity:
+    formula: 'q2_filter_pack[1]'
+  q2_m:
+    formula: 'q2_filter_pack[2]'
+  q2_r:
+    formula: 'q2_filter_pack[3]'
+  # 第二问的筛选中文描述片段
+  q2_filter_text:
+    formula: 'render_filter_text(q2_filter_type, q2_parity, q2_m, q2_r)'
+  # 第二问的解数量统计（用于内部难度评估，不在题面展现）
+  q2_sol_count:
+    formula: 'count_solutions_for_X(a2, target_avg2, a2, X_range_max, q2_filter_type, q2_parity, q2_m, q2_r)'
+    diff_factor: -1
+
+  # 问题三左端点与跨度，构造唯一解所需的目标与约束
+  a3:
+    type: int
+    domain: '[2, 120]'
+  x3_span:
+    type: int
+    domain: '[10, 40]'
+    diff_factor: 1
+  X3_actual:
+    formula: 'choose_x_in_range_with_even(a3, a3 + x3_span)'
+  target_avg3:
+    formula: 'even_average(a3, X3_actual)'
+  # 逆向生成的唯一性约束包：返回 (x3_min, x3_max, filter_type3, parity3, m3, r3)
+  q3_pack:
+    formula: 'design_unique_filter(a3, X3_actual)'
+  x3_min:
+    formula: 'q3_pack[0]'
+  x3_max:
+    formula: 'q3_pack[1]'
+  filter_type3:
+    formula: 'q3_pack[2]'
+  parity3:
+    formula: 'q3_pack[3]'
+  m3:
+    formula: 'q3_pack[4]'
+  r3:
+    formula: 'q3_pack[5]'
+  # 第三问的筛选中文描述片段
+  q3_filter_text:
+    formula: 'render_filter_text(filter_type3, parity3, m3, r3)'
+  # 第三问唯一性验证（内部验证模块）
+  unique_ok3:
+    formula: 'verify_unique_q3(a3, target_avg3, x3_min, x3_max, filter_type3, parity3, m3, r3)'
+
+# =================================================================
+# 直接计算类问题，不需要 Z3 求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案
+# =================================================================
+queries:
+  # 问题一：基础计算，使用随机运算符号 op_sign
+  q1:
+    desc: '问题一 计算 {a}{op_sign}{b} 将结果用双中括号填写 例如 [[8]]'
+    ans_formula: 'render_single_answer(even_average(a, b))'
+    ans_text: _ans
+    ans_assertion: 'even_average(a, b) is not None'
+
+  # 问题二：平均值方程 + 随机筛选（无筛选或奇偶或同余）
+  q2:
+    desc: '问题二 若 从 {a2} 到 X 的偶数平均值等于 {target_avg2}{q2_filter_text} 在区间从 {a2} 到 {X_range_max} 内求所有满足条件的 X 将所有解用双中括号填写 多个答案用 or 连接 例如 [[10 or 11]]'
+    ans_formula: 'render_list_answer(solve_for_X_with_filter(a2, target_avg2, a2, X_range_max, q2_filter_type, q2_parity, q2_m, q2_r))'
+    ans_text: _ans
+    ans_assertion: 'count_solutions_for_X(a2, target_avg2, a2, X_range_max, q2_filter_type, q2_parity, q2_m, q2_r) >= 1'
+
+  # 问题三：平均值方程 + 唯一性筛选（奇偶或同余），并限定紧区间
+  q3:
+    desc: '问题三 若 从 {a3} 到 X 的偶数平均值等于 {target_avg3}{q3_filter_text} 并且 X 在区间从 {x3_min} 到 {x3_max} 求唯一的 X 将结果用双中括号填写 例如 [[12]]'
+    ans_formula: 'render_single_answer(solve_for_X_with_filter(a3, target_avg3, x3_min, x3_max, filter_type3, parity3, m3, r3)[0])'
+    ans_text: _ans
+    ans_assertion: 'unique_ok3'
+
+# =================================================================
+# 描述：整体说明、统一规则与三道题
+# =================================================================
+desc: '定义运算符 {op_sign} 为 a{op_sign}b 表示在闭区间从 a 到 b 内所有偶数的平均值 若区间内没有偶数则该平均值不存在 在本题中所有给定数据均已保证所需平均值是存在且为整数 请按照如下格式作答 所有答案必须用双中括号填写 单个答案示例 [[8]] 多个答案示例 [[10 or 11]] 现在请完成以下三问\n{q1}\n{q2}\n{q3}'

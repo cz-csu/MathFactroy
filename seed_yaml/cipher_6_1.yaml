@@ -1,0 +1,82 @@
+# 题目生成配置：Solitaire纸牌密码扩展版（统一答案格式、严格格式说明、保留唯一性验证）
+custom_operator:
+  gen_letters_map_perm: cipher_6_1.py
+  gen_letters_map_shift: cipher_6_1.py
+  gen_plaintext: cipher_6_1.py
+  pick_pt_mode: cipher_6_1.py
+  pick_map_mode: cipher_6_1.py
+  get_len: cipher_6_1.py
+  join_letters_map: cipher_6_1.py
+  gen_rule_pack: cipher_6_1.py
+  cipher_with_post: cipher_6_1.py
+  validate_answer: cipher_6_1.py
+  validate_answer_post: cipher_6_1.py
+  validate_keystream: cipher_6_1.py
+  ensure_unique_pipeline: cipher_6_1.py
+  gen_deck_desc: cipher_6_1.py
+  encrypt_raw: cipher_6_1.py
+  generate_keystream: cipher_6_1.py
+  get_algo_desc: cipher_6_1.py
+  get_rule_desc: cipher_6_1.py
+
+# 变量：长度、模式、移位、预处理轮次、映射与明文、说明文本
+variables:
+  len_min:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+  len_max:
+    type: int
+    domain: "[len_min + 2, len_min + 10]"
+  pt_mode:
+    formula: pick_pt_mode()
+  map_mode:
+    formula: pick_map_mode()
+  shift_val:
+    type: int
+    domain: "[1, 25]"
+  pre_rounds:
+    type: int
+    domain: "[0, 4]"
+    diff_factor: 1
+  letters_map:
+    formula: 'gen_letters_map_perm() if map_mode == "perm" else gen_letters_map_shift(shift_val)'
+  plaintext:
+    formula: gen_plaintext(len_min, len_max, pt_mode)
+  plaintext_len:
+    formula: get_len(plaintext)
+    diff_factor: 1
+  deck_desc:
+    formula: gen_deck_desc()
+  letters_map_desc:
+    formula: 'join_letters_map(letters_map, ", ")'
+  rule_pack:
+    formula: gen_rule_pack()
+  rules_desc:
+    formula: get_rule_desc(rule_pack)
+  algo_desc:
+    formula: get_algo_desc()
+
+# 直接计算模式
+calc_solution: false
+
+# 三个问题：后处理密文、原始密文、密钥流（严格格式）
+queries:
+  q1:
+    desc: '第一问请根据Solitaire纸牌密码的标准步骤与本题指定的后处理规则计算最终密文并按格式作答答案格式为双中括号包裹示例[[ABCDEF]]必须为全部大写英文字母仅允许A到Z不包含任何其他字符'
+    ans_formula: cipher_with_post(plaintext, letters_map, pre_rounds, rule_pack)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'validate_answer_post(_ans, plaintext, letters_map, pre_rounds, rule_pack) and ensure_unique_pipeline(plaintext, letters_map, pre_rounds, rule_pack)'
+  q2:
+    desc: '第二问请给出未进行后处理的原始密文答案格式为双中括号包裹示例[[ABCDEF]]必须为全部大写英文字母仅允许A到Z不包含任何其他字符'
+    ans_formula: encrypt_raw(plaintext, letters_map, pre_rounds)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'validate_answer(_ans, plaintext, letters_map, pre_rounds) and ensure_unique_pipeline(plaintext, letters_map, pre_rounds, rule_pack)'
+  q3:
+    desc: '第三问请给出用于加密的密钥流列表答案格式为Python列表必须是列表字面量示例[1, 2, 3]请使用逗号分隔并包含空格'
+    ans_formula: generate_keystream(plaintext_len, pre_rounds)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_keystream(_ans, plaintext_len, pre_rounds) and ensure_unique_pipeline(plaintext, letters_map, pre_rounds, rule_pack)'
+
+# 题面描述：完整算法、映射、规则与格式要求
+desc: '采用Solitaire纸牌密码算法在生成密钥流前进行{pre_rounds}次完整预处理循环初始牌顺序为{deck_desc}其中53为大小王A54为大小王B字母映射按序号一到二十六依次对应为{letters_map_desc}左到右依次对应数值1到26仅影响加密时的数值换字不改变Solitaire的牌操作明文已转为大写并去除非字母字符明文为{plaintext}\n算法定义固定如下不依赖任何外部约定\n{algo_desc}\n本题后处理规则如下{rules_desc}\n密钥流长度等于明文长度即{plaintext_len}\n请按要求回答三问并遵守答案格式第一问与第二问答案必须为[[密文]]即双中括号包裹的大写英文字母串第三问答案必须为Python列表字面量示例[1, 2, 3]\n{q1}\n{q2}\n{q3}'

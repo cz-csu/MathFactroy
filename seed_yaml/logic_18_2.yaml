@@ -1,0 +1,241 @@
+# =================================================================
+# 自定义操作符：参数生成与答案计算、规则文本生成
+# =================================================================
+custom_operator:
+  gen_methods: logic_18_2.py
+  gen_core_attrs: logic_18_2.py
+  pick_outcome_label: logic_18_2.py
+  pick_compensator: logic_18_2.py
+  assemble_attr: logic_18_2.py
+  choose_b_lack_count: logic_18_2.py
+  choose_b_missing: logic_18_2.py
+  compute_b_present_core: logic_18_2.py
+  choose_bool: logic_18_2.py
+  choose_b_has_comp: logic_18_2.py
+  gen_rule_set: logic_18_2.py
+  list_len: logic_18_2.py
+  rule_desc_text: logic_18_2.py
+  join_text: logic_18_2.py
+  bool_to_has_text: logic_18_2.py
+  answer_q1_bool: logic_18_2.py
+  answer_q2_bool: logic_18_2.py
+
+# =================================================================
+# 变量定义：方法名、核心能力、增强项与目标属性、B方法缺失模式与启用规则集合
+# =================================================================
+variables:
+  assumption_strength:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  methods:
+    formula: gen_methods()
+  core_attrs:
+    formula: gen_core_attrs()
+  c1:
+    formula: core_attrs[0]
+  c2:
+    formula: core_attrs[1]
+  c3:
+    formula: core_attrs[2]
+  outcome_attr:
+    formula: pick_outcome_label()
+  comp_attr:
+    formula: pick_compensator(core_attrs, outcome_attr)
+  attributes:
+    formula: assemble_attr(c1, c2, c3, comp_attr, outcome_attr)
+  b_lack_count:
+    formula: choose_b_lack_count(assumption_strength)
+  b_missing_core:
+    formula: choose_b_missing(core_attrs, b_lack_count)
+  b_present_core:
+    formula: compute_b_present_core(core_attrs, b_missing_core)
+  a_has_comp:
+    formula: choose_bool()
+  b_has_comp:
+    formula: choose_b_has_comp(b_lack_count)
+  rules_selected:
+    formula: gen_rule_set(b_lack_count)
+  rule_num:
+    formula: list_len(rules_selected)
+  # 文本呈现辅助
+  b_missing_core_text:
+    formula: join_text(b_missing_core)
+  a_comp_text:
+    formula: bool_to_has_text(a_has_comp)
+  b_comp_text:
+    formula: bool_to_has_text(b_has_comp)
+
+# =================================================================
+# 符号：方法与属性的布尔关系 m_attr[(method, attribute)]
+# =================================================================
+symbols:
+  m_attr:
+    source:
+    - methods
+    - attributes
+    type: bool
+
+# =================================================================
+# 约束条件：题面显示的事实与规则（动态规则将逐条呈现）
+# =================================================================
+conditions:
+  # --- 显式事实：A方具备全部三项核心能力 ---
+  A_has_all_cores:
+    formula: And(m_attr[(methods[0], c1)], m_attr[(methods[0], c2)], m_attr[(methods[0], c3)])
+    desc: '{methods[0]}具备核心能力{c1}、{c2}、{c3}'
+
+  # --- 显式事实：A方关于增强项的具体状态 ---
+  A_comp_known:
+    formula: m_attr[(methods[0], comp_attr)] == a_has_comp
+    desc: '{methods[0]}关于{comp_attr}为{a_comp_text}'
+
+  # --- 显式事实：B方恰好缺失两项核心能力，名单如下 ---
+  B_missing_list:
+    formula: And([Not(m_attr[(methods[1], x)]) for x in b_missing_core])
+    desc: '{methods[1]}恰好缺失的两项核心能力为{b_missing_core_text}'
+
+  # --- 显式事实：B方其余一项核心能力具备 ---
+  B_present_core_true:
+    formula: m_attr[(methods[1], b_present_core)] == True
+    desc: '{methods[1]}其余一项{b_present_core}具备'
+
+  # --- 显式事实：B方关于增强项的具体状态（初始不具备） ---
+  B_comp_known:
+    formula: m_attr[(methods[1], comp_attr)] == b_has_comp
+    desc: '{methods[1]}关于{comp_attr}为{b_comp_text}'
+
+  # --- 动态规则：根据rules_selected逐条加载并呈现 ---
+  dynamic_rules:
+    source:
+    - rules_selected
+    domain: '[rule_num, rule_num]'
+    formula: |
+      Or(
+        And(
+          _sym[0] == "R_NONE",
+          And(
+            Implies(And(Not(m_attr[(methods[0], c1)]), Not(m_attr[(methods[0], c2)]), Not(m_attr[(methods[0], c3)])), Not(m_attr[(methods[0], outcome_attr)])),
+            Implies(And(Not(m_attr[(methods[1], c1)]), Not(m_attr[(methods[1], c2)]), Not(m_attr[(methods[1], c3)])), Not(m_attr[(methods[1], outcome_attr)]))
+          )
+        ),
+        And(
+          _sym[0] == "R_TWO_EQ_COMP",
+          And(
+            Implies(
+              Or(
+                And(Not(m_attr[(methods[0], c1)]), Not(m_attr[(methods[0], c2)]), m_attr[(methods[0], c3)]),
+                And(Not(m_attr[(methods[0], c1)]), m_attr[(methods[0], c2)], Not(m_attr[(methods[0], c3)])),
+                And(m_attr[(methods[0], c1)], Not(m_attr[(methods[0], c2)]), Not(m_attr[(methods[0], c3)]))
+              ),
+              m_attr[(methods[0], outcome_attr)] == m_attr[(methods[0], comp_attr)]
+            ),
+            Implies(
+              Or(
+                And(Not(m_attr[(methods[1], c1)]), Not(m_attr[(methods[1], c2)]), m_attr[(methods[1], c3)]),
+                And(Not(m_attr[(methods[1], c1)]), m_attr[(methods[1], c2)], Not(m_attr[(methods[1], c3)])),
+                And(m_attr[(methods[1], c1)], Not(m_attr[(methods[1], c2)]), Not(m_attr[(methods[1], c3)]))
+              ),
+              m_attr[(methods[1], outcome_attr)] == m_attr[(methods[1], comp_attr)]
+            )
+          )
+        ),
+        And(
+          _sym[0] == "R_ONE_PLUS_COMP_IMPLIES",
+          And(
+            Implies(
+              And(
+                Or(
+                  And(m_attr[(methods[0], c1)], Not(m_attr[(methods[0], c2)]), Not(m_attr[(methods[0], c3)])),
+                  And(Not(m_attr[(methods[0], c1)]), m_attr[(methods[0], c2)], Not(m_attr[(methods[0], c3)])),
+                  And(Not(m_attr[(methods[0], c1)]), Not(m_attr[(methods[0], c2)]), m_attr[(methods[0], c3)])
+                ),
+                m_attr[(methods[0], comp_attr)]
+              ),
+              m_attr[(methods[0], outcome_attr)]
+            ),
+            Implies(
+              And(
+                Or(
+                  And(m_attr[(methods[1], c1)], Not(m_attr[(methods[1], c2)]), Not(m_attr[(methods[1], c3)])),
+                  And(Not(m_attr[(methods[1], c1)]), m_attr[(methods[1], c2)], Not(m_attr[(methods[1], c3)])),
+                  And(Not(m_attr[(methods[1], c1)]), Not(m_attr[(methods[1], c2)]), m_attr[(methods[1], c3)])
+                ),
+                m_attr[(methods[1], comp_attr)]
+              ),
+              m_attr[(methods[1], outcome_attr)]
+            )
+          )
+        ),
+        And(
+          _sym[0] == "R_TWO_PLUS_COMP_IMPLIES",
+          And(
+            Implies(
+              And(
+                Or(
+                  And(m_attr[(methods[0], c1)], m_attr[(methods[0], c2)], Not(m_attr[(methods[0], c3)])),
+                  And(m_attr[(methods[0], c1)], Not(m_attr[(methods[0], c2)]), m_attr[(methods[0], c3)]),
+                  And(Not(m_attr[(methods[0], c1)]), m_attr[(methods[0], c2)], m_attr[(methods[0], c3)])
+                ),
+                m_attr[(methods[0], comp_attr)]
+              ),
+              m_attr[(methods[0], outcome_attr)]
+            ),
+            Implies(
+              And(
+                Or(
+                  And(m_attr[(methods[1], c1)], m_attr[(methods[1], c2)], Not(m_attr[(methods[1], c3)])),
+                  And(m_attr[(methods[1], c1)], Not(m_attr[(methods[1], c2)]), m_attr[(methods[1], c3)]),
+                  And(Not(m_attr[(methods[1], c1)]), m_attr[(methods[1], c2)], m_attr[(methods[1], c3)])
+                ),
+                m_attr[(methods[1], comp_attr)]
+              ),
+              m_attr[(methods[1], outcome_attr)]
+            )
+          )
+        ),
+        And(
+          _sym[0] == "R_COMP_ALONE_INVALID",
+          And(
+            Implies(
+              And(Not(m_attr[(methods[0], c1)]), Not(m_attr[(methods[0], c2)]), Not(m_attr[(methods[0], c3)]), m_attr[(methods[0], comp_attr)]),
+              Not(m_attr[(methods[0], outcome_attr)])
+            ),
+            Implies(
+              And(Not(m_attr[(methods[1], c1)]), Not(m_attr[(methods[1], c2)]), Not(m_attr[(methods[1], c3)]), m_attr[(methods[1], comp_attr)]),
+              Not(m_attr[(methods[1], outcome_attr)])
+            )
+          )
+        ),
+        And(
+          _sym[0] == "R_EXCLUSIVE",
+          Xor(m_attr[(methods[0], outcome_attr)], m_attr[(methods[1], outcome_attr)])
+        )
+      )
+    desc: '{rule_desc_text(_sym[0], c1, c2, c3, comp_attr, outcome_attr)}'
+
+# =================================================================
+# 求解设置
+# =================================================================
+calc_solution: true
+max_solution: 30
+
+# =================================================================
+# 提问：两个判别题均为开放式答案 输出A或B 并给出示例
+# =================================================================
+queries:
+  q1:
+    desc: '哪个方法最终具备{outcome_attr} A {methods[0]} B {methods[1]} 答案格式 输出A或B 示例 A'
+    ans_formula: 'answer_q1_bool(get_value(_solutions[0], m_attr[(methods[0], outcome_attr)]), get_value(_solutions[0], m_attr[(methods[1], outcome_attr)]))'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '在不改变其他条件且仅进行一次改造的前提下 哪一种可以立即使{methods[1]}具备{outcome_attr} A 将其{comp_attr}改为具备 B 将其补齐任一缺失的核心能力 答案格式 输出A或B 示例 A'
+    ans_formula: 'answer_q2_bool(b_lack_count, b_has_comp)'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 整体描述：题目环境与已知事实 以及随机生成的规则与问题
+# =================================================================
+desc: '有两种欺诈检测方法 标注为A与B 实际名称分别为A为{methods[0]} B为{methods[1]} 我们关注的属性包含五项 其中三项为核心能力 {c1}、{c2}、{c3} 另有增强项 {comp_attr} 以及目标属性 {outcome_attr}\n已知事实 {methods[0]}具备核心能力{c1}、{c2}、{c3} 且{methods[0]}关于{comp_attr}为{a_comp_text} {methods[1]}恰好缺失的两项核心能力为{b_missing_core_text} 其余一项{b_present_core}具备 且{methods[1]}关于{comp_attr}为{b_comp_text}\n以下规则适用于两种方法 并据此判断其是否具备目标属性\n{dynamic_rules}\n作答请严格遵循答案格式 输出大写字母A或B 示例 A\n{q1}\n{q2}'

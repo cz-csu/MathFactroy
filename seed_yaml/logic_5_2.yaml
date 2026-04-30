@@ -1,0 +1,98 @@
+# =========================
+# 高阶逻辑枚举题生成框架（扩展版，直接计算模式）
+# =========================
+
+# 自定义操作符：指向外部 Python 文件 logic_5_2.py
+custom_operator:
+  gen_expr_text: logic_5_2.py
+  gen_ops_explain: logic_5_2.py
+  gen_format_example: logic_5_2.py
+  gen_format_example_single: logic_5_2.py
+  gen_rules_text: logic_5_2.py
+  get_mod_m: logic_5_2.py
+  get_mod_r: logic_5_2.py
+  format_combinations_ex: logic_5_2.py
+  format_min_weight_combo: logic_5_2.py
+  count_satisfying: logic_5_2.py
+  assert_satisfying_count: logic_5_2.py
+  assert_weight_min_unique: logic_5_2.py
+  assert_instance_valid: logic_5_2.py
+
+# 变量定义：规模、结构、词汇风格与难度因子
+variables:
+  input_num:
+    type: int
+    domain: "[4, 8]"  # 调整下界为4，避免触发索引采样失败
+    diff_factor: 1
+  clause_num:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  not_rate:
+    type: int
+    domain: "[0, input_num]"
+    diff_factor: 1
+  adv_rate:
+    type: int
+    domain: "[20, 80]"
+    diff_factor: 1
+  tree_style_id:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  lex_style_id:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  require_adv:
+    type: bool
+    domain: "[True, False]"
+  seed:
+    formula: "randint(1, 10**9)"
+  min_sat:
+    type: int
+    domain: "[1, input_num + 1]"
+  max_sat:
+    type: int
+    domain: "[min_sat + 1, 2 * input_num + clause_num]"
+  time_limit_ms:
+    type: int
+    domain: "[500, 180000]"
+  expr_text:
+    formula: "gen_expr_text(input_num, clause_num, not_rate, seed, adv_rate, tree_style_id, require_adv, lex_style_id)"
+  ops_explain:
+    formula: "gen_ops_explain(lex_style_id)"
+  rules_text:
+    formula: "gen_rules_text(input_num, seed, lex_style_id)"
+  mod_m:
+    formula: "get_mod_m(input_num, seed)"
+  mod_r:
+    formula: "get_mod_r(input_num, seed)"
+  format_example:
+    formula: "gen_format_example(input_num)"
+  format_example_single:
+    formula: "gen_format_example_single(input_num)"
+
+# 本题无需符号求解，直接调用自定义函数计算
+calc_solution: false
+
+# 问题与答案（严格格式输出）
+queries:
+  q1:
+    desc: '列出所有输入组合使输出为加号 运算含义说明：{ops_explain} 规则说明：{rules_text} 加号表示表达式在代入变换后位时为真且奇偶校验通过 奇偶校验 真位个数对 {mod_m} 取模等于 {mod_r} 按格式 [[];[];…] 输出 每个方括号为[I1,...,I{input_num}] 按二进制递增顺序从[0,...,0]到[1,...,1] I1为最低位 I{input_num}为最高位 示例{format_example}'
+    ans_formula: 'format_combinations_ex(input_num, clause_num, not_rate, seed, adv_rate, tree_style_id, require_adv)'
+    ans_text: '_ans'
+    ans_assertion: 'assert_instance_valid(input_num, clause_num, not_rate, seed, adv_rate, tree_style_id, require_adv, min_sat, max_sat, time_limit_ms)'
+  q2:
+    desc: '给出权重编码最小的满足组合 权重为位置编号从1开始的二次幂之和 按格式[I1,...,I{input_num}] 示例{format_example_single}'
+    ans_formula: 'format_min_weight_combo(input_num, clause_num, not_rate, seed, adv_rate, tree_style_id, require_adv)'
+    ans_text: '_ans'
+    ans_assertion: 'assert_weight_min_unique(input_num, clause_num, not_rate, seed, adv_rate, tree_style_id, require_adv)'
+  q3:
+    desc: '输出满足条件的组合数量 以整数形式给出'
+    ans_formula: 'count_satisfying(input_num, clause_num, not_rate, seed, adv_rate, tree_style_id, require_adv)'
+    ans_text: '_ans'
+    ans_assertion: 'assert_satisfying_count(input_num, clause_num, not_rate, seed, adv_rate, tree_style_id, require_adv, min_sat, max_sat)'
+
+# 描述文本（题干）：不包含英文引号，使用单行并显式换行
+desc: '云编排哨兵 对于下述逻辑表达式 {expr_text} 输入共有 {input_num} 位 分别为 I1 到 I{input_num} 输入取值为0或1 0表示假 1表示真 {ops_explain} {rules_text} 另外需要满足奇偶校验 真位个数对 {mod_m} 取模等于 {mod_r} 当上述两类条件同时满足时输出为加号 加号表示最终判定为真 请给出全部输入组合 要求格式为 [[];[];…] 每个条目为[I1,...,I{input_num}] 示例{format_example}\n{q1}\n{q2}\n{q3}'

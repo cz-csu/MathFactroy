@@ -1,0 +1,102 @@
+# ================================================================
+# 自定义操作函数：外部Python文件提供随机参数采样、闭式计算与结构化格式化
+# ================================================================
+custom_operator:
+  draw_params: operation_21_2.py
+  compute_momentum_general: operation_21_2.py
+  summarize_convergence_struct: operation_21_2.py
+  summarize_k_dependence_struct: operation_21_2.py
+  compute_ratio: operation_21_2.py
+  format_convergence_dict: operation_21_2.py
+  format_k_dependence_dict: operation_21_2.py
+  format_func_desc: operation_21_2.py
+
+# ================================================================
+# 变量定义：一次取样打包后再逐一解包（全部以六位小数呈现，确保题面与计算一致）
+# ================================================================
+variables:
+  param_pack:
+    formula: draw_params()
+  orientation:
+    formula: "param_pack['orient']"
+    diff_factor: 0
+  L:
+    formula: "param_pack['L']"
+    diff_factor: 1
+  r:
+    formula: "param_pack['r']"
+  U:
+    formula: "param_pack['U']"
+  s:
+    formula: "param_pack['s']"
+  a:
+    formula: "param_pack['a']"
+  p:
+    formula: "param_pack['p']"
+    diff_factor: 1
+  q:
+    formula: "param_pack['q']"
+  k:
+    formula: "param_pack['k']"
+    diff_factor: 1
+  phi:
+    formula: "param_pack['phi']"
+  trig_name:
+    formula: "param_pack['trig_name']"
+  phi_label:
+    formula: "param_pack['phi_label']"
+  region_style:
+    formula: "param_pack['region_style']"
+  m:
+    formula: "param_pack['m']"
+  b:
+    formula: "param_pack['b']"
+  v_calc:
+    formula: "param_pack['v_calc']"
+  v_analyze:
+    formula: "param_pack['v_analyze']"
+  v_give:
+    formula: "param_pack['v_give']"
+  orient_line:
+    formula: "f'本题选用取向为 {orientation}'"
+  # 区域描述两种风格：集合表示或边界围成表示（非变量花括号使用双花括号转义；六位小数）
+  region_desc:
+    formula: "(f'D = {{ (x,y) | 0 ≤ x ≤ {L:.6f}, 0 ≤ y ≤ {r:.6f} x }}' if orientation == 'xy' and region_style == 'set' else (f'D 由直线 y = {r:.6f} x、x = 0 与 x = {L:.6f} 围成' if orientation == 'xy' else (f'D = {{ (x,y) | 0 ≤ y ≤ {U:.6f}, 0 ≤ x ≤ {s:.6f} y }}' if region_style == 'set' else f'D 由直线 x = {s:.6f} y、x = 0 与 y = {U:.6f} 围成')))"
+  # 被积函数描述：数值化且符号规范展示 G(y)
+  func_desc:
+    formula: "format_func_desc(a, p, q, trig_name, phi_label, b, m)"
+
+# ================================================================
+# 本题为直接计算类题目（k = 0，phi = 0），使用闭式表达式，无需SMT求解
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# 问题与答案：闭式总量、收敛条件结构化输出、对 k 的依赖结构化输出、闭式比值
+# ================================================================
+queries:
+  q_momentum:
+    desc: '{v_calc} I = ∬_D f(x,y) dx dy 的数值（k = 0，phi = 0，闭式表达式），若不收敛则输出 nan'
+    ans_formula: compute_momentum_general(orientation, L, r, U, s, a, p, q, k, phi, b, m)
+    ans_text: 'format(_ans, ".6f")'
+    ans_assertion: 'True'
+  q_convergence:
+    desc: '{v_give}在零邻域使积分收敛的参数条件并判断当前参数状态，按固定字典格式输出，键为 orientation, status, necessary_sufficient, boundary；例如 {{orientation: xy, status: convergent, necessary_sufficient: {{q_gt: -1, p_plus_q_gt: -2}}, boundary: {{q_eq: -1, p_plus_q_eq: -2}}}}'
+    ans_formula: format_convergence_dict(p, q, orientation)
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q_k_dependence:
+    desc: '{v_analyze} I 对 k 的依赖（结构化），按固定字典格式输出，键为 even_in_k, odd_in_k, limit_k0, base_q, base_q_plus_m；例如 {{even_in_k: True, odd_in_k: False, limit_k0: 12.345000, base_q: 7.000000, base_q_plus_m: 3.000000}}'
+    ans_formula: format_k_dependence_dict(orientation, L, r, U, s, a, p, q, k, phi, b, m)
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q_ratio:
+    desc: '{v_calc}闭式比值 R = I_with_modulation ÷ I_without_modulation（k = 0），其中 I_with_modulation = ∬ a x^p y^q (1 + b y^m) dx dy，I_without_modulation = ∬ a x^p y^q dx dy；若分母为零或任一项为 nan 则输出 nan'
+    ans_formula: compute_ratio(orientation, L, r, U, s, a, p, q, k, phi, b, m)
+    ans_text: 'format(_ans, ".6f")'
+    ans_assertion: 'True'
+
+# ================================================================
+# 描述模板：呈现区域、函数与任务，并明确严格的答案格式与示例（六位小数）
+# ================================================================
+desc: '在平面上给定有界三角形区域 {region_desc} ，标量场为 {func_desc} 。本题采用取向约定如下：orientation 为 xy 时采用坐标限 0 ≤ x ≤ L、0 ≤ y ≤ r x；orientation 为 yx 时采用 0 ≤ y ≤ U、0 ≤ x ≤ s y 。此外，本题实例中 {orient_line}，同时固定 k = 0、phi = 0（即 {trig_name}({phi_label}) = 1）。修饰因子 G(y) = 1 + b y^m，其中 m 取 0 或 1；当 m = 0 时 G(y) = 1 + b 。所有参数以六位小数呈现，计算时请严格使用题面给定数值。\n请完成下列任务：\n一 {q_momentum}\n二 {q_convergence}\n三 {q_k_dependence}\n四 {q_ratio}\n答案格式说明：\n1 小问一与小问四输出一个浮点数，严格使用六位小数或 nan，例如 1.234500 或 nan\n2 小问二与小问三输出固定键集合的字典字符串，键名与顺序必须与题面一致，键与字符串值不加引号，浮点统一六位小数，nan 统一为 nan；示例 {{even_in_k: True, odd_in_k: False, limit_k0: 12.345000, base_q: 7.000000, base_q_plus_m: 3.000000}} 与 {{orientation: xy, status: convergent, necessary_sufficient: {{q_gt: -1, p_plus_q_gt: -2}}, boundary: {{q_eq: -1, p_plus_q_eq: -2}}}}\n3 提交答案时请将四个子答案按一二三四的顺序用四个等号连接为单行字符串，形如 A====B====C====D，其中 A B C D 分别对应上述四小问\n4 整体整合答案示例：0.123456===={{orientation: xy, status: convergent, necessary_sufficient: {{q_gt: -1, p_plus_q_gt: -2}}, boundary: {{q_eq: -1, p_plus_q_eq: -2}}}}===={{even_in_k: True, odd_in_k: False, limit_k0: 0.123456, base_q: 0.500000, base_q_plus_m: 0.600000}}====1.100000\n'

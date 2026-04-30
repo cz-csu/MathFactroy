@@ -1,0 +1,104 @@
+# =================================================================
+# 自定义运算与生成器：全部定义在 operation_10_0.py
+# =================================================================
+custom_operator:
+  compute_op_fraction: operation_10_0.py
+  solve_x_from_chain: operation_10_0.py
+  gen_ab_pair: operation_10_0.py
+  gen_chain_target: operation_10_0.py
+  tuple_get: operation_10_0.py
+  compute_logs_as_dict: operation_10_0.py
+  compute_logs_as_text: operation_10_0.py
+  gcd_lcm: operation_10_0.py
+  puzzle_uniqueness_guard: operation_10_0.py
+
+# =================================================================
+# 变量区：随机化题目参数与难度控制
+# =================================================================
+variables:
+  # 难度控制：指数上限，值越大题目越难
+  max_exp:
+    type: int
+    domain: "[3, 9]"
+    diff_factor: 1
+  # 难度控制：y 的最大值，影响小问二与小问四
+  y_max:
+    type: int
+    domain: "[2, 12]"
+    diff_factor: 1
+  # 链式中外层起始数 c（题面展示用）
+  seed_c:
+    type: int
+    domain: "[2, 9]"
+    diff_factor: 0
+  # 生成同底完美幂的 a, b 数值对（固定底为 2 保证小问四精确为有理数）
+  pp:
+    formula: "gen_ab_pair(max_exp)"
+  a1:
+    formula: "tuple_get(pp, 0)"
+  b1:
+    formula: "tuple_get(pp, 1)"
+  base_k:
+    formula: "tuple_get(pp, 2)"
+  exp_a:
+    formula: "tuple_get(pp, 3)"
+  exp_b:
+    formula: "tuple_get(pp, 4)"
+  # 逆向生成链式等式目标与唯一正整数解（X=2^y）
+  chain:
+    formula: "gen_chain_target(y_max)"
+  num:
+    formula: "tuple_get(chain, 0)"
+  den:
+    formula: "tuple_get(chain, 1)"
+  x_ans:
+    formula: "tuple_get(chain, 2)"
+  # 生成 a1 与 b1 的最大公因数与最小公倍数（L 将与 X 同为 2 的幂）
+  gl_pair:
+    formula: "gcd_lcm(a1, b1)"
+  g_ab:
+    formula: "tuple_get(gl_pair, 0)"
+  l_ab:
+    formula: "tuple_get(gl_pair, 1)"
+  # 唯一性与规范性守卫（抛异常即放弃该实例）
+  uni_ok:
+    formula: "puzzle_uniqueness_guard(a1, b1, num, den, x_ans)"
+
+# =================================================================
+# 求解模式：直接计算（不启用符号求解）
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 提问区：四问，答案格式明确且提供示例
+# =================================================================
+queries:
+  # 小问一：计算 a￠b
+  q1:
+    desc: '问题一 计算 a￠b 的值 其中 a与b为相同底数的整数幂且为正整数 本题给出 a为 {a1} b为 {b1} 请将答案写成最简分数a/b或整数 示例 3/2'
+    ans_formula: 'compute_op_fraction(a1, b1)'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 小问二：由链式等式反推 X
+  q2:
+    desc: '问题二 若 {seed_c}￠{seed_c}￠X 表示先算 {seed_c}￠{seed_c} 再与 X 运算 且结果为 {num}/{den} 求满足正整数条件的 X 答案为正整数 示例 8'
+    ans_formula: 'solve_x_from_chain(num, den)'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 小问三：分别输出两项对数的最简分数，结构化答案（字典格式字符串）
+  q3:
+    desc: '问题三 将 log 下标 {b1} 的 {a1} 与 log 下标 {a1} 的 {b1} 分别化为最简分数 已知 a与b为相同底数的整数幂 请按字典格式输出 键为log_b_a与log_a_b 示例 {{log_b_a: 3/2, log_a_b: 2/3}}'
+    ans_formula: 'compute_logs_as_text(a1, b1)'
+    ans_text: _ans
+    ans_assertion: 'True'
+  # 小问四：融合多元约束 计算最小公倍数与链式解的复合运算（保证同底）
+  q4:
+    desc: '问题四 令 L 为 {a1} 与 {b1} 的最小公倍数 即 L为 {l_ab} 此时 L 与 X 均为相同底数的整数幂 计算 L￠X 其中 X 为问题二的正整数解 请将答案写成最简分数a/b或整数 示例 7/5'
+    ans_formula: 'compute_op_fraction(l_ab, x_ans)'
+    ans_text: _ans
+    ans_assertion: 'True'
+
+# =================================================================
+# 描述区：整体题面说明（不泄露生成逻辑）
+# =================================================================
+desc: '定义新运算 a￠b 等于 log 下标 b 的 a 与 log 下标 a 的 b 之和 且参与运算的两个数均为相同底数的正整数幂 记 a￠b 的值如为整数则直接写整数 如为分数则写最简分数a/b 本题包含四个小问 每个小问的答案格式在对应问题中已明确并附有示例 请严格按照示例格式作答\n{q1}\n{q2}\n{q3}\n{q4}'

@@ -1,0 +1,113 @@
+# 传感器网络矩阵推断问题：通过双侧方程与数值不变式联合约束唯一确定 X
+# 目标：随机生成维度、取值范围、结构类型与未知整数矩阵 X_true，生成 A、B 使至少一个为奇异矩阵
+# 随机选择并展示若干数值不变式与结构约束 玩家需综合两条矩阵方程与这些约束推理输出矩阵 X
+
+# 自定义算子：全部函数均在 operation_25_3.py 中定义
+custom_operator:
+  mat_solve_x: operation_25_3.py
+  gen_invertible_matrix: operation_25_3.py
+  gen_int_matrix: operation_25_3.py
+  matmul: operation_25_3.py
+  gen_structured_int_matrix: operation_25_3.py
+  matrix_trace: operation_25_3.py
+  matrix_total_sum: operation_25_3.py
+  matrix_row_sums: operation_25_3.py
+  matrix_col_sums: operation_25_3.py
+  matrix_anti_diag_sum: operation_25_3.py
+  matrix_parity_mode: operation_25_3.py
+  build_rules: operation_25_3.py
+  rules_to_text: operation_25_3.py
+  verify_all_dyn: operation_25_3.py
+  rand_choice: operation_25_3.py
+  gen_AB_pair: operation_25_3.py
+  solve_x_both: operation_25_3.py
+  verify_unique_dyn: operation_25_3.py
+
+# 变量定义：原子参数与派生
+variables:
+  # 矩阵维度（难度因子：维度越大推导越复杂）
+  n:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  # 元素取值绝对上界（难度因子：上界越大数值越大）
+  abs_bound:
+    type: int
+    domain: "[4, 10]"
+    diff_factor: 1
+  # 取值范围下界与上界
+  low:
+    formula: '-abs_bound'
+    diff_factor: 0
+  high:
+    formula: 'abs_bound'
+    diff_factor: 0
+  # 展示文本风格
+  rule_style:
+    formula: 'rand_choice(["简洁", "详细"])'
+    diff_factor: 0
+  # 未知矩阵的结构类型：general、symmetric、upper、diagonal
+  structure_type:
+    formula: 'rand_choice(["general", "symmetric", "upper", "diagonal"])'
+    diff_factor: 0
+  # 生成至少有一个为奇异矩阵的矩阵对 (A, B)
+  AB_pair:
+    formula: 'gen_AB_pair(n, low, high)'
+    diff_factor: 0
+  A:
+    formula: 'AB_pair[0]'
+    diff_factor: 0
+  B:
+    formula: 'AB_pair[1]'
+    diff_factor: 0
+  # 随机生成满足结构类型的未知整数矩阵 X_true
+  X_true:
+    formula: 'gen_structured_int_matrix(n, structure_type, low, high)'
+    diff_factor: 0
+  # 根据 A 与 X_true 计算 F 根据 X_true 与 B 计算 G
+  F:
+    formula: 'matmul(A, X_true)'
+    diff_factor: 0
+  G:
+    formula: 'matmul(X_true, B)'
+    diff_factor: 0
+  # 数值不变式：主对角线元素和 全部元素之和 行列与反对角线 奇偶性
+  diag_sum:
+    formula: 'matrix_trace(X_true)'
+    diff_factor: 0
+  total_sum:
+    formula: 'matrix_total_sum(X_true)'
+    diff_factor: 0
+  row_sums:
+    formula: 'matrix_row_sums(X_true)'
+    diff_factor: 0
+  col_sums:
+    formula: 'matrix_col_sums(X_true)'
+    diff_factor: 0
+  anti_diag_sum:
+    formula: 'matrix_anti_diag_sum(X_true)'
+    diff_factor: 0
+  parity_mode:
+    formula: 'matrix_parity_mode(X_true)'
+    diff_factor: 0
+  # 动态规则集合与渲染文本（含取值范围）
+  rule_bundle:
+    formula: 'build_rules(n, structure_type, diag_sum, total_sum, row_sums, col_sums, anti_diag_sum, parity_mode, rule_style, low, high)'
+    diff_factor: 0
+  rules_text:
+    formula: 'rules_to_text(rule_bundle)'
+    diff_factor: 0
+
+# 直接计算模式 无 SMT 符号
+calc_solution: false
+
+# 问答：要求输出未知矩阵 X（答案格式为 Python 二维列表）
+queries:
+  q1:
+    desc: '未知传感器矩阵 X 满足 A 与 X 的乘积等于 F 且 X 与 B 的乘积等于 G 并且满足下列结构与数值约束 {rules_text} 请按二维列表格式给出 X 示例 [[1, 0], [0, 1]]'
+    ans_formula: 'solve_x_both(A, B, F, G, rule_bundle, low, high)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_all_dyn(A, B, F, G, _ans, rule_bundle) and verify_unique_dyn(A, B, F, G, rule_bundle, low, high)'
+
+# 整体描述：题面呈现解题所需的环境与约束 不包含生成逻辑
+desc: '传感器网络矩阵推断问题 已知维度为 {n} 的矩阵 A 与 B 以及测得的矩阵 F 与 G 满足 A 与 X 的乘积等于 F 且 X 与 B 的乘积等于 G 未知矩阵 X 为整数矩阵 规则如下 {rules_text} 给定 A 为 {A} B 为 {B} F 为 {F} G 为 {G} 请计算未知矩阵 X 并以二维列表形式作答 示例 [[1, 0], [0, 1]] {q1}'

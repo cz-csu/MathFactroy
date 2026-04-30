@@ -1,0 +1,101 @@
+# ===============================================================
+# 固定列置换换位加解密与参数反推综合题（直接计算模式，外显规则不含生成逻辑）
+# ===============================================================
+
+# 1 自定义操作符：将YAML中用到的函数映射到同名的外部Python文件
+custom_operator:
+  rand_int: cipher_20_0.py
+  rand_choice: cipher_20_0.py
+  rand_non_multiple: cipher_20_0.py
+  gen_perm: cipher_20_0.py
+  gen_plaintext: cipher_20_0.py
+  encrypt_transpose_ext: cipher_20_0.py
+  decrypt_transpose_ext: cipher_20_0.py
+  validate_encryption_ext: cipher_20_0.py
+  validate_decryption_ext: cipher_20_0.py
+  perm_definition_sentence: cipher_20_0.py
+  emit_sentence: cipher_20_0.py
+  gen_training_pair_unique: cipher_20_0.py
+  recover_key_string: cipher_20_0.py
+  validate_key_answer_string: cipher_20_0.py
+  wrap_brackets: cipher_20_0.py
+
+# 2 变量：两套参数
+#   - 套一用于操作题 q1 q2 明确给出全部参数
+#   - 套二仅公开列数与补齐符号 用于参数反推 q3（内部确保可判定）
+variables:
+  # ---------------- 套一：操作题参数 ----------------
+  cols:
+    formula: rand_int(4, 6)
+    diff_factor: 1
+  perm:
+    formula: gen_perm(cols)
+  perm_mode:
+    formula: "rand_choice(['take', 'place'])"
+  emit_by:
+    formula: "rand_choice(['row', 'col'])"
+  pad:
+    formula: "rand_choice(['$', '#', '*', '@', '&', '%'])"
+  # 保证q1一定涉及补齐：长度不为列数倍数（题面以“已知条件”表述）
+  p1_len:
+    formula: rand_non_multiple(10, 26, cols)
+    diff_factor: 1
+  plaintext1:
+    formula: gen_plaintext(p1_len, pad)
+  p2_len:
+    formula: rand_int(10, 26)
+  plaintext2:
+    formula: gen_plaintext(p2_len, pad)
+  ciphertext2:
+    formula: encrypt_transpose_ext(plaintext2, perm, cols, pad, perm_mode, emit_by)
+  perm_text:
+    formula: perm_definition_sentence(perm_mode)
+  emit_text:
+    formula: emit_sentence(emit_by)
+
+  # ---------------- 套二：反推题参数（仅公开cols3与pad3） ----------------
+  cols3:
+    formula: rand_int(4, 6)
+  perm3:
+    formula: gen_perm(cols3)
+  perm_mode3:
+    formula: "rand_choice(['take', 'place'])"
+  emit_by3:
+    formula: "rand_choice(['row', 'col'])"
+  pad3:
+    formula: "rand_choice(['$', '#', '*', '@', '&', '%'])"
+  train_pair3:
+    formula: gen_training_pair_unique(cols3, perm3, pad3, perm_mode3, emit_by3)
+  train_plain3:
+    formula: train_pair3[0]
+  train_cipher3:
+    formula: train_pair3[1]
+
+# 3 直接计算模式：不使用Z3求解
+calc_solution: false
+
+# 4 三小问：两道操作题 一道参数反推题
+queries:
+  # 加密
+  q1:
+    desc: '1 加密任务 已知明文为 {plaintext1} 列数为 {cols} 置换序列为 {perm} 补齐符号为 {pad} 置换规则为 {perm_text} 读出顺序为 {emit_text} 操作步骤为 先按行填入 每行长度为列数 末行不足用补齐符号填满 然后对每行应用置换规则 最后按读出顺序连接得到密文 已知明文长度不是列数的整数倍 因此会使用补齐 答案格式为双方括号括起的纯字符串 仅包含密文本身 不得包含空格 引号 额外标点 示例仅示范格式 如标准答案为 ABC 则输出 [[ABC]]'
+    ans_formula: wrap_brackets(encrypt_transpose_ext(plaintext1, perm, cols, pad, perm_mode, emit_by))
+    ans_text: _ans
+    ans_assertion: 'validate_encryption_ext(plaintext1, perm, cols, pad, perm_mode, emit_by, _ans[2:-2])'
+
+  # 解密
+  q2:
+    desc: '2 解密任务 已知密文为 {ciphertext2} 列数为 {cols} 置换序列为 {perm} 补齐符号为 {pad} 置换规则为 {perm_text} 读出顺序为 {emit_text} 请按相同规则逆过程恢复明文 解密时需将密文还原为置换后的表格 对每行应用置换的逆映射 若存在补齐符号 仅去除末尾连续的补齐符号 答案格式为双方括号括起的纯字符串 仅包含明文本身 不得包含空格 引号 额外标点 示例仅示范格式 如标准答案为 ABC 则应输出 [[ABC]]'
+    ans_formula: wrap_brackets(decrypt_transpose_ext(ciphertext2, perm, cols, pad, perm_mode, emit_by))
+    ans_text: _ans
+    ans_assertion: 'validate_decryption_ext(ciphertext2, perm, cols, pad, perm_mode, emit_by, _ans[2:-2])'
+
+  # 参数反推（等价判定）
+  q3:
+    desc: '3 参数反推任务 仅给出一对参考明文与参考密文 请在给定列数与补齐符号的前提下推断所用置换序列 置换定义模式 与读出顺序 参考明文为 {train_plain3} 参考密文为 {train_cipher3} 列数为 {cols3} 补齐符号为 {pad3} 参考明文长度为列数的整数倍 不涉及补齐 置换定义模式含两种 take表示新行第i列取自原行第perm[i]列 place表示新行的perm[i]列取自原行第i列 读出顺序含两种 row表示每行重排后直接按行序连接 col表示每行重排后逐列自上而下连接 答案格式为双方括号包裹且字段顺序固定 perm=[数字以逗号分隔];perm_mode=模式;emit_by=顺序 不得包含空格 引号 额外标点 示例仅示范格式 如 perm=[0,1,2];perm_mode=take;emit_by=row 则应输出 [[perm=[0,1,2];perm_mode=take;emit_by=row]] 若你以place模式给出的置换与某take模式在效果上一致 亦视为正确 置换列表必须为长度等于列数的0到列数减1的重排'
+    ans_formula: wrap_brackets(recover_key_string(train_plain3, train_cipher3, cols3, pad3))
+    ans_text: _ans
+    ans_assertion: 'validate_key_answer_string(train_plain3, train_cipher3, cols3, pad3, _ans[2:-2])'
+
+# 5 题干描述：规则总览与三小问串联
+desc: '采用固定列置换换位体制 包含以下两类规则 置换规则与读出顺序 置换规则有两种 take表示新行第i列取自原行第perm[i]列 下标从0开始 place表示新行的perm[i]列取自原行第i列 下标从0开始 读出顺序有两种 row表示每行重排后直接按行序连接 col表示每行重排后逐列自上而下连接 明文先按列数将字符逐行填入 末行不足用补齐符号补齐 然后对每行按置换规则进行重排 最后按读出顺序连接得到密文 解密需进行逆过程 若存在补齐符号仅去除末尾连续的补齐符号 全部小问的答案格式均为双方括号括起的字符串 严格大小写敏感 不得包含空格 引号 额外标点 示例仅示范格式 如标准答案为 ABC 则输出 [[ABC]] 请完成以下三小问\n{q1}\n{q2}\n{q3}'

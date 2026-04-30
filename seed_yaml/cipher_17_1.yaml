@@ -1,0 +1,98 @@
+# =================================================================
+# 自定义操作符：引用外部Python文件 cipher_17_1.py 中的函数
+# =================================================================
+custom_operator:
+  rand_int: cipher_17_1.py
+  rand_choice: cipher_17_1.py
+  gen_keyword: cipher_17_1.py
+  gen_separator: cipher_17_1.py
+  gen_plaintext: cipher_17_1.py
+  compute_width_general: cipher_17_1.py
+  get_width_rule_desc: cipher_17_1.py
+  get_width_rule_desc_full: cipher_17_1.py
+  get_row_rule_desc: cipher_17_1.py
+  get_read_rule_desc: cipher_17_1.py
+  get_col_order_desc: cipher_17_1.py
+  get_sep_rule_desc: cipher_17_1.py
+  get_empty_rule_desc: cipher_17_1.py
+  derive_column_perm: cipher_17_1.py
+  get_perm_rule_desc: cipher_17_1.py
+  encode_two_stage: cipher_17_1.py
+  check_encoded_format: cipher_17_1.py
+  validate_encoded: cipher_17_1.py
+  uniqueness_guard: cipher_17_1.py
+
+# =================================================================
+# 变量定义：关键字与宽度规则、方向与列置换、分隔符与明文
+# =================================================================
+variables:
+  # 关键字与宽度
+  keyword_len:
+    formula: rand_int(4, 8)
+    diff_factor: 1
+  keyword:
+    formula: gen_keyword(keyword_len)
+  rule_type:
+    formula: rand_choice(['len', 'uniq', 'half', 'uniq_plus1', 'uniq_minus1'])
+  width_offset:
+    formula: rand_choice([-1, 0, 1, 2])
+  width:
+    formula: compute_width_general(keyword, rule_type, width_offset)
+
+  # 分隔符与明文
+  sep:
+    formula: gen_separator()
+  plaintext_len:
+    formula: rand_int(28, 72)
+  plaintext:
+    formula: gen_plaintext(plaintext_len, sep)
+
+  # 方向与拼接规则
+  start_left:
+    formula: rand_choice([True, False])
+  read_top_to_bottom:
+    formula: rand_choice([True, False])
+  col_left_to_right:
+    formula: rand_choice([True, False])
+  sep_at_end:
+    formula: rand_choice([True, False])
+
+  # 二次列置换规则
+  perm_rule:
+    formula: rand_choice(['alpha', 'cyclic_shift', 'evens_first', 'pair_swap'])
+
+  # 中文描述片段
+  width_rule_desc:
+    formula: get_width_rule_desc_full(rule_type, width_offset, width)
+  row_rule_desc:
+    formula: get_row_rule_desc(start_left)
+  read_rule_desc:
+    formula: get_read_rule_desc(read_top_to_bottom)
+  col_order_desc:
+    formula: get_col_order_desc(col_left_to_right)
+  sep_rule_desc:
+    formula: get_sep_rule_desc(sep, sep_at_end)
+  perm_rule_desc:
+    formula: get_perm_rule_desc(perm_rule, keyword)
+  empty_rule_desc:
+    formula: get_empty_rule_desc()
+
+# =================================================================
+# 由于为确定性两阶段加密计算，无需SMT求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：调用自定义两阶段加密并进行严格唯一性校验
+# =================================================================
+queries:
+  q1:
+    desc: '请根据题面规则对明文执行两阶段蛇形加密并给出最终结果，答案必须以双中括号包裹，示例[[AB{sep}CD{sep}]]，其中{sep}表示本题指定的分隔符'
+    ans_formula: encode_two_stage(plaintext, width, sep, start_left, read_top_to_bottom, col_left_to_right, sep_at_end, keyword, perm_rule)
+    ans_text: _ans
+    ans_assertion: 'uniqueness_guard(_ans, plaintext, width, sep, start_left, read_top_to_bottom, col_left_to_right, sep_at_end, keyword, perm_rule)'
+
+# =================================================================
+# 整体描述：题面说明与提问
+# =================================================================
+desc: '卫星遥感数据采用两阶段蛇形加密方案。第一阶段将明文写入网格且每行长度不超过宽度，{width_rule_desc}，行蛇形写入规则为{row_rule_desc}，若末行不足宽度则{empty_rule_desc}；随后按列读取，{read_rule_desc}，初始列拼接顺序为{col_order_desc}，第一阶段得到的列文本序列即为初始列序列。第二阶段对初始列序列应用列置换，置换规则为{perm_rule_desc}；所有列置换均以初始列序列为基准按其当前位置序号从1到列数执行，置换完成后{sep_rule_desc}，最后用双中括号整体包裹。明文为{plaintext}，关键字为{keyword}，本题宽度为{width}。请根据上述规则完成两阶段加密并输出答案，答案格式必须为双中括号包裹的单行文本，示例[[AB{sep}CD{sep}]]。\n{q1}'

@@ -1,0 +1,192 @@
+# -----------------------------
+# 自定义操作符：所有函数均在 logic_3_0.py 中定义
+# -----------------------------
+custom_operator:
+  choose_var_names: logic_3_0.py
+  pick_distinct_indices: logic_3_0.py
+  pick_category: logic_3_0.py
+  build_indices_by_category: logic_3_0.py
+  pick_truth_set: logic_3_0.py
+  pick_threshold: logic_3_0.py
+  denote_m: logic_3_0.py
+  denote_M: logic_3_0.py
+  format_dnf_text: logic_3_0.py
+  format_cnf_text: logic_3_0.py
+  comb: logic_3_0.py
+  count_true_total_by_t: logic_3_0.py
+  pick_weight_at_least: logic_3_0.py
+  pick_weight_below: logic_3_0.py
+  hex_list: logic_3_0.py
+  q1_answer: logic_3_0.py
+  q2_answer: logic_3_0.py
+  q3_answer: logic_3_0.py
+  q4_answer: logic_3_0.py
+  q5_answer: logic_3_0.py
+  q6_answer: logic_3_0.py
+  q7_answer: logic_3_0.py
+  q8_answer: logic_3_0.py
+  validate_q1: logic_3_0.py
+  validate_q2: logic_3_0.py
+  validate_q3: logic_3_0.py
+  validate_q4: logic_3_0.py
+  validate_q5: logic_3_0.py
+  validate_q7: logic_3_0.py
+  validate_q8: logic_3_0.py
+  pick_pdnf_or_pcnf: logic_3_0.py
+  false_indices_from_true: logic_3_0.py
+  truth_indices_ge_t: logic_3_0.py
+  truth_indices_eq_t: logic_3_0.py
+  preview_m_equal_t: logic_3_0.py
+  pick_threshold_open: logic_3_0.py
+  join_list: logic_3_0.py
+
+# -----------------------------
+# 变量定义：原子参数全量泛化与逆向生成支撑
+# -----------------------------
+variables:
+  # 变元数量，难度随变元数上升
+  n_vars:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: 1
+
+  # 变量名风格随机（p,q,r... 或 x,y,z... 或 A,B,C...）
+  var_names:
+    formula: 'choose_var_names(n_vars)'
+  # 展示用的变量名串
+  var_names_text:
+    formula: 'join_list(var_names, ", ")'
+
+  # 问题1 成对合取项索引（随机不重复）与展示索引
+  q1_indices:
+    formula: 'pick_distinct_indices(n_vars, 2)'
+  q1_hex_list:
+    formula: 'hex_list(q1_indices)'
+  q1_hex_text:
+    formula: '", ".join(q1_hex_list)'
+
+  # 问题2 成对析取项 假值索引（随机不重复）与展示索引
+  q2_indices:
+    formula: 'pick_distinct_indices(n_vars, 2)'
+  q2_hex_list:
+    formula: 'hex_list(q2_indices)'
+  q2_hex_text:
+    formula: '", ".join(q2_hex_list)'
+
+  # 问题3 类别与阈值 以及由类别构造真值集合与文本（类别限定为 E/O/TH）
+  q3_category:
+    formula: 'pick_category()'
+  q3_t:
+    formula: 'pick_threshold(n_vars)'
+  q3_indices:
+    formula: 'build_indices_by_category(n_vars, q3_category, q3_t)'
+  q3_dnf_text:
+    formula: 'format_dnf_text(var_names, q3_indices)'
+
+  # 问题4 随机真值集合与展示模式 以及表达式文本
+  q4_true_indices:
+    formula: 'pick_truth_set(n_vars)'
+  q4_mode:
+    formula: 'pick_pdnf_or_pcnf()'
+  q4_false_indices:
+    formula: 'false_indices_from_true(n_vars, q4_true_indices)'
+  q4_pdnf_denote:
+    formula: 'denote_m(q4_true_indices)'
+  q4_pcnf_denote:
+    formula: 'denote_M(q4_false_indices)'
+  q4_expr_text:
+    formula: 'format_dnf_text(var_names, q4_true_indices) if q4_mode=="pdnf" else format_cnf_text(var_names, q4_false_indices)'
+
+  # 问题5 阈值 t 与预览记号文本
+  q5_t:
+    formula: 'pick_threshold(n_vars)'
+  q5_preview_text:
+    formula: 'preview_m_equal_t(n_vars, q5_t)'
+
+  # 问题6 无需额外变量
+
+  # 问题7 阈值 t 与预览文本
+  q7_t:
+    formula: 'pick_threshold(n_vars)'
+  q7_preview_text:
+    formula: 'format_dnf_text(var_names, truth_indices_ge_t(n_vars, q7_t))'
+
+  # 问题8 逆向阈值型识别：隐藏 t 与给定真赋值总数 S 以及真/假见证权重
+  q8_t_hidden:
+    formula: 'pick_threshold_open(n_vars)'
+  q8_total_true:
+    formula: 'count_true_total_by_t(n_vars, q8_t_hidden)'
+  q8_true_w:
+    formula: 'pick_weight_at_least(n_vars, q8_t_hidden)'
+  q8_false_w:
+    formula: 'pick_weight_below(n_vars, q8_t_hidden)'
+
+# -----------------------------
+# 直接计算模式 无 Z3 符号
+# -----------------------------
+calc_solution: false
+
+# -----------------------------
+# 查询：答案统一格式与验证
+# -----------------------------
+queries:
+  # 问题1：给出索引 还原合取项与 m 记号（顺序与大小写规范）
+  q1:
+    desc: '问题1 已知两个最小项的十六进制索引分别为 {q1_hex_text} 请写出这两个合取项与其 m 记号 依次对应term1与term2的顺序严格按给定索引从左到右 大写十六进制字母使用A..F 输出格式为[[pairedconjunctiveterms:term1,term2];[denoted:记号]] 示例[[pairedconjunctiveterms:term1,term2];[denoted:m0∨m1]]'
+    ans_formula: 'q1_answer(n_vars, var_names, q1_indices)'
+    ans_text: _ans
+    ans_assertion: 'validate_q1(n_vars, var_names, q1_indices, q1_hex_list)'
+
+  # 问题2：给出索引 还原析取项与 M 记号（顺序与大小写规范）
+  q2:
+    desc: '问题2 已知两个最大项的十六进制索引分别为 {q2_hex_text} 请写出这两个析取项与其 M 记号 依次对应clause1与clause2的顺序严格按给定索引从左到右 大写十六进制字母使用A..F 输出格式为[[paireddisjunctiveterms:clause1,clause2];[denoted:记号]] 示例[[paireddisjunctiveterms:clause1,clause2];[denoted:M0^M1]]'
+    ans_formula: 'q2_answer(n_vars, var_names, q2_indices)'
+    ans_text: _ans
+    ans_assertion: 'validate_q2(n_vars, var_names, q2_indices, q2_hex_list)'
+
+  # 问题3：主析取表达式的类别判定（实际生成在 E/O/TH）
+  q3:
+    desc: '问题3 设函数 F 等价于如下主析取表达式 {q3_dnf_text} 判定其类别 输出唯一类别代码 B 基本式 T 永真式 Z 永假式 E 全偶式 O 全奇式 TH 阈值型 输出格式为[[代码]] 示例[[B]]'
+    ans_formula: 'q3_answer(n_vars, var_names, q3_indices)'
+    ans_text: _ans
+    ans_assertion: 'validate_q3(var_names, q3_indices, q3_dnf_text)'
+
+  # 问题4：判断 PDNF 或 PCNF 并输出记号（双示例）
+  q4:
+    desc: '问题4 现给出表达式 E 为 {q4_expr_text} 判断其为主析取范式或主合取范式 并给出对应记号 输出格式为[[PDNF];[denoted:记号]]或[[PCNF];[denoted:记号]] 示例[[PDNF];[denoted:m0∨m1]] 示例[[PCNF];[denoted:M0^M1]]'
+    ans_formula: 'q4_answer(n_vars, var_names, q4_mode, q4_true_indices)'
+    ans_text: _ans
+    ans_assertion: 'validate_q4(n_vars, var_names, q4_mode, q4_true_indices, q4_expr_text)'
+
+  # 问题5：恰有 t 个为真时的主析取范式记号
+  q5:
+    desc: '问题5 当恰有 {q5_t} 个变元为真时 其主析取范式记号 输出格式为[[记号]] 示例[[m0∨m1]]'
+    ans_formula: 'q5_answer(n_vars, var_names, q5_t)'
+    ans_text: _ans
+    ans_assertion: 'validate_q5(n_vars, var_names, q5_t, q5_preview_text)'
+
+  # 问题6：全偶式为真时的赋值数量（整数）
+  q6:
+    desc: '问题6 全偶式为真时的赋值数量 请输出整数 示例[[16]]'
+    ans_formula: 'q6_answer(n_vars)'
+    ans_text: _ans
+    ans_assertion: 'int(_ans) == (1 << (n_vars - 1))'
+
+  # 问题7：至少 t 人同意 的主析取范式记号与类别（唯一代码）
+  q7:
+    desc: '问题7 留学人选方案 至少 {q7_t} 人同意 的函数主析取范式记号与类别 输出格式为[[denoted:记号];[categories:代码]] 示例[[denoted:m0∨m1];[categories:TH]]'
+    ans_formula: 'q7_answer(n_vars, var_names, q7_t)'
+    ans_text: _ans
+    ans_assertion: 'validate_q7(n_vars, var_names, q7_t, q7_preview_text)'
+
+  # 问题8：逆向阈值识别与唯一解验证
+  q8:
+    desc: '问题8 设布尔函数 F 关于 {n_vars} 个变元 对任何变量置换不变 且关于置 1 单调不减 因此存在阈值 t 使得恰当且仅当真变元个数不少于 t 时 F 为 1 现给出两条见证信息 一是存在某个赋值其真变元个数为 {q8_true_w} 时 F 取 1 二是存在某个赋值其真变元个数为 {q8_false_w} 时 F 取 0 以及全部 2^{n_vars} 个赋值中取 1 的总数为 {q8_total_true} 请据此反推出唯一的阈值 t 并写出 F 的主析取范式记号 同时给出类别代码 代码含义同问题3 输出格式为[[denoted:记号];[t:阈值];[categories:代码]] 示例[[denoted:m3∨m4];[t:2];[categories:TH]]'
+    ans_formula: 'q8_answer(n_vars, q8_total_true, q8_true_w, q8_false_w)'
+    ans_text: _ans
+    ans_assertion: 'validate_q8(n_vars, q8_total_true, q8_true_w, q8_false_w)'
+
+# -----------------------------
+# 题面描述模板：统一环境与格式说明
+# -----------------------------
+desc: '本题依据主析取范式与主合取范式以及记号规则进行 推理环境如下 变量按顺序具有位权 高位在前 对于最小项 索引 i 的二进制从高位到低位依次对应变量 位为1取正 位为0取否 对于最大项 索引 i 表示唯一使该析取项为假的赋值 位为0取该变量 位为1取该变量的否定 索引均以十六进制表示 且字母需使用大写A..F 连接词与符号约定为 ¬ 表示取否 ^ 表示合取 ∨ 表示析取 变量顺序为 {var_names_text} 变元数量为 {n_vars}\n答案统一以固定格式字符串或整数输出 并严格遵守给定示例格式 问题1与问题2中的两个项按给定索引顺序依次作为term1与term2或clause1与clause2 不可交换\n示例[[pairedconjunctiveterms:term1,term2];[denoted:m0∨m1]] 示例[[PDNF];[denoted:m0∨m1]] 示例[[PCNF];[denoted:M0^M1]] 示例[[B]] 示例[[denoted:m3∨m4];[t:2];[categories:TH]] 数值题直接输出整数\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}\n{q8}\n'

@@ -1,0 +1,169 @@
+# =========================
+# 自定义操作符（引入外部Python函数）
+# =========================
+custom_operator:
+  gen_reel_sequence: cipher_10_2.py
+  gen_reel_sequence_adv: cipher_10_2.py
+  encode_reel_cipher: cipher_10_2.py
+  decode_reel_cipher: cipher_10_2.py
+  encode_reel_cipher_adv: cipher_10_2.py
+  decode_reel_cipher_adv: cipher_10_2.py
+  gen_random_plain: cipher_10_2.py
+  insert_noise: cipher_10_2.py
+  build_ciphertext: cipher_10_2.py
+  build_ciphertext_adv: cipher_10_2.py
+  build_ciphertext_pro: cipher_10_2.py
+  encode_reel_cipher_pro: cipher_10_2.py
+  decode_reel_cipher_pro: cipher_10_2.py
+  str_len: cipher_10_2.py
+  is_upper_letters: cipher_10_2.py
+  make_dir_text: cipher_10_2.py
+  make_toggle_every_text: cipher_10_2.py
+  make_parity_text: cipher_10_2.py
+  make_mirror_text: cipher_10_2.py
+  make_prime_toggle_text: cipher_10_2.py
+  make_extra_shift_text: cipher_10_2.py
+  make_extra_shift_text2: cipher_10_2.py
+  compose_rule_desc: cipher_10_2.py
+  compose_rule_desc2: cipher_10_2.py
+  gen_extra_residues: cipher_10_2.py
+  check_unique_decoding: cipher_10_2.py
+  pick_flags: cipher_10_2.py
+
+# =========================
+# 变量定义（随机规则集与参数）
+# =========================
+variables:
+  # 基础字母表大小
+  mod:
+    type: int
+    domain: '[26, 26]'
+    diff_factor: 0
+
+  # 明文长度范围与取值（适度控制上限以提升可操作性，但仍保持大规模变体）
+  min_len:
+    type: int
+    domain: '[10, 18]'
+    diff_factor: 1
+  max_len:
+    type: int
+    domain: '[min_len + 5, min_len + 20]'
+    diff_factor: 1
+  plain_len:
+    type: int
+    domain: '[min_len, max_len]'
+    diff_factor: 1
+  plaintext:
+    formula: gen_random_plain(plain_len)
+
+  # 转盘与步进
+  start_reel:
+    type: int
+    domain: '[1, mod]'
+    diff_factor: 0
+  step_inc:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  block_size:
+    type: int
+    domain: '[3, 12]'
+    diff_factor: 1
+  reset_reel:
+    type: int
+    domain: '[1, mod]'
+    diff_factor: 0
+
+  # 统一随机生成各类规则开关，确保至少开启一个高级规则
+  flags:
+    formula: pick_flags()
+  enc_backward:
+    formula: flags[0]
+    diff_factor: 0
+  dir_toggle_every_enabled:
+    formula: flags[1]
+    diff_factor: 1
+  dir_toggle_on_reel_parity:
+    formula: flags[2]
+    diff_factor: 0
+  mirror_shift_enabled:
+    formula: flags[3]
+    diff_factor: 1
+  prime_toggle_enabled:
+    formula: flags[4]
+    diff_factor: 1
+  extra_shift_enabled:
+    formula: flags[5]
+    diff_factor: 0
+
+  # 方向与动态翻转规则参数与说明
+  dir_text:
+    formula: make_dir_text(enc_backward)
+  dir_toggle_period:
+    type: int
+    domain: '[3, 9]'
+    diff_factor: 1
+
+  # 额外位移规则（余数集合触发）
+  extra_mult:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: 1
+  extra_offset:
+    type: int
+    domain: '[1, 6]'
+    diff_factor: 1
+  extra_residues:
+    formula: gen_extra_residues(extra_mult)
+
+  # 说明文本片段（由自定义函数生成，避免在YAML中使用内置函数）
+  toggle_every_text:
+    formula: make_toggle_every_text(dir_toggle_every_enabled, dir_toggle_period)
+  parity_text:
+    formula: make_parity_text(dir_toggle_on_reel_parity)
+  mirror_text:
+    formula: make_mirror_text(mirror_shift_enabled, block_size)
+  prime_text:
+    formula: make_prime_toggle_text(prime_toggle_enabled)
+  extra_text:
+    formula: make_extra_shift_text2(extra_shift_enabled, extra_mult, extra_offset, extra_residues)
+  rule_desc:
+    formula: compose_rule_desc2(dir_text, toggle_every_text, parity_text, mirror_text, prime_text, extra_text, mod, start_reel, step_inc, block_size, reset_reel)
+
+  # 噪声设置
+  add_noise:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 0
+  noise_rate:
+    type: float
+    domain: '[0.0, 0.35]'
+    diff_factor: 0
+  noise_mode:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: 0
+
+  # 密文生成（使用Pro编码并可选加入噪声）
+  ciphertext:
+    formula: build_ciphertext_pro(plaintext, start_reel, step_inc, block_size, reset_reel, enc_backward, dir_toggle_every_enabled, dir_toggle_period, dir_toggle_on_reel_parity, mirror_shift_enabled, prime_toggle_enabled, extra_shift_enabled, extra_mult, extra_offset, extra_residues, mod, add_noise, noise_rate, noise_mode)
+
+# =========================
+# 求解模式：直接计算（不使用Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 查询（开放题，输出明文）
+# =========================
+queries:
+  q1:
+    desc: '问：根据题面规则解密上述密文，输出仅由A到Z构成的明文字符串'
+    ans_formula: 'decode_reel_cipher_pro(ciphertext, start_reel, step_inc, block_size, reset_reel, enc_backward, dir_toggle_every_enabled, dir_toggle_period, dir_toggle_on_reel_parity, mirror_shift_enabled, prime_toggle_enabled, extra_shift_enabled, extra_mult, extra_offset, extra_residues, mod)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'is_upper_letters(_ans) and str_len(_ans) == plain_len and _ans == plaintext and check_unique_decoding(ciphertext, start_reel, step_inc, block_size, reset_reel, enc_backward, dir_toggle_every_enabled, dir_toggle_period, dir_toggle_on_reel_parity, mirror_shift_enabled, prime_toggle_enabled, extra_shift_enabled, extra_mult, extra_offset, extra_residues, mod)'
+
+# =========================
+# 描述（题面文本，条目化呈现规则）
+# =========================
+desc: '场景：轨道加密通信。题目环境：\n{rule_desc}\n给定密文：\n{ciphertext}\n答案格式要求：仅输出A到Z的大写字母字符串且长度为{plain_len}，例如 ABCDEF。\n{q1}'

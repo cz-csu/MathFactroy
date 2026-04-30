@@ -1,0 +1,79 @@
+# -------------------------------
+# 深海信标配对：对角线对称字母矩阵重构（支持3×3与5×5），随机字母与数字编码混合线索
+# -------------------------------
+
+# 自定义操作符（全部在 puzzle_24_1.py 中定义）
+custom_operator:
+  map_words_to_codes: puzzle_24_1.py
+  format_codes_grid: puzzle_24_1.py
+  gen_word_square: puzzle_24_1.py
+  transpose_words: puzzle_24_1.py
+  get_diag_word: puzzle_24_1.py
+  get_antidiag_word: puzzle_24_1.py
+  choose_grid_n: puzzle_24_1.py
+  choose_clue_set_types: puzzle_24_1.py
+  build_clues_from_grid: puzzle_24_1.py
+  format_clues_text: puzzle_24_1.py
+  reconstruct_from_clues_general: puzzle_24_1.py
+  validate_unique_clues_general: puzzle_24_1.py
+  vowel_rule_text: puzzle_24_1.py
+  answer_example: puzzle_24_1.py
+
+# -------------------------------
+# 变量定义（随机生成网格与线索组合）
+variables:
+  # 网格维度（随机选择3或5），难度与维度正相关
+  grid_n:
+    formula: "choose_grid_n()"
+    diff_factor: 1
+  # 难度等级（1易 2中 3难），影响线索类型的直给与编码比例
+  difficulty:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  # 是否将Y视作元音，影响中心格随机选择
+  include_y:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  # 元音集合（受include_y影响）
+  vowels:
+    formula: "(['A','E','I','O','U'] + (['Y'] if include_y else []))"
+  # 生成关于主对角线对称且中心格为元音的字母方阵（按行拼接）
+  across_words:
+    formula: "gen_word_square(grid_n, vowels)"
+  # 随机选择线索类型组合（混合字母直给与编码，避免显见，保证唯一重构）
+  clue_types:
+    formula: "choose_clue_set_types(grid_n, difficulty)"
+  # 从方阵提取具体线索字典
+  clues_dict:
+    formula: "build_clues_from_grid(across_words, clue_types)"
+  # 线索文本自然语言描述
+  clues_text:
+    formula: "format_clues_text(clues_dict)"
+  # 元音规则文本描述
+  vowel_text:
+    formula: "vowel_rule_text(include_y)"
+  # 维度自适应的答案示例（确保对角线对称与中心元音，格式一致）
+  ans_example:
+    formula: "answer_example(grid_n)"
+
+# -------------------------------
+# 直接计算模式：由线索字典与对称规则重构唯一解
+calc_solution: false
+
+# -------------------------------
+# 提问与答案
+queries:
+  q1:
+    # 问题描述：仅说明作答格式与示例，避免重复题面规则
+    desc: '请按行输出整个字母矩阵 答案必须使用双层方括号 不含空格 并以大写英文字母和英文逗号分隔 示例{ans_example}'
+    # 依据线索字典直接重构答案
+    ans_formula: 'reconstruct_from_clues_general(clues_dict, grid_n)'
+    ans_text: 'str(_ans)'
+    # 唯一性验证与一致性校验：线索可唯一重构且重构结果匹配生成的网格，同时检查中心元音与对称规则
+    ans_assertion: 'validate_unique_clues_general(clues_dict, grid_n, include_y) and reconstruct_from_clues_general(clues_dict, grid_n) == format_codes_grid(map_words_to_codes(across_words))'
+
+# -------------------------------
+# 故事描述（单引号，避免英文引号，文本不暴露生成逻辑）
+desc: '深海信标配对 在一个{grid_n}行{grid_n}列的大写字母网格中满足以下规则 网格关于主对角线对称 中心格必须是元音 并且{vowel_text} 编码线索使用数字0到25分别表示字母A到Z 现给出若干线索用于唯一确定整个网格 线索为：{clues_text}请给出满足条件的唯一网格 答案请按示例格式输出 示例{ans_example}\n{q1}'

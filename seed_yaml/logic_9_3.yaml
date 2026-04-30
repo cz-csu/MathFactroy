@@ -1,0 +1,157 @@
+# =================================================================
+# Custom operators: expose Python helpers for generation and solving
+# =================================================================
+custom_operator:
+  gen_vocab: logic_9_3.py
+  pick_neg_prefix: logic_9_3.py
+  choose_sequences: logic_9_3.py
+  choose_three_sequences: logic_9_3.py
+  make_rules_text: logic_9_3.py
+  make_sentence_for_method: logic_9_3.py
+  make_identification_pair: logic_9_3.py
+  make_chain_bundle: logic_9_3.py
+  make_chain3_bundle: logic_9_3.py
+  method_a: logic_9_3.py
+  method_b: logic_9_3.py
+  method_c: logic_9_3.py
+  apply_sequence: logic_9_3.py
+  method_from_inference: logic_9_3.py
+  two_step_from_inference: logic_9_3.py
+  three_step_from_inference: logic_9_3.py
+  make_unify_bundle: logic_9_3.py
+  pair_method_unify: logic_9_3.py
+
+# =================================================================
+# Variables: randomized vocabulary, rules, and sentences
+# =================================================================
+variables:
+  vocab_size:
+    type: int
+    domain: "[10, 16]"
+    diff_factor: 1
+  vocab:
+    formula: 'gen_vocab(vocab_size)'
+
+  # Dynamic rule knobs
+  neg_prefix:
+    formula: 'pick_neg_prefix()'
+  allowed_sequences:
+    formula: 'choose_sequences()'
+  allowed_three_sequences:
+    formula: 'choose_three_sequences(allowed_sequences)'
+
+  # Human friendly rules block for description
+  rule_text:
+    formula: 'make_rules_text(neg_prefix, allowed_sequences, allowed_three_sequences)'
+  # Allowed sequence tokens for quick display
+  allowed_seq_str:
+    formula: "' '.join(['[[' + s + ']]' for s in allowed_sequences])"
+  allowed_seq3_str:
+    formula: "' '.join(['[[' + s + ']]' for s in allowed_three_sequences]) if len(allowed_three_sequences) > 0 else 'none'"
+
+  # Sentences tailored to each method domain
+  s1:
+    formula: 'make_sentence_for_method(vocab, "A", neg_prefix)'
+  s2:
+    formula: 'make_sentence_for_method(vocab, "B", neg_prefix)'
+  s3:
+    formula: 'make_sentence_for_method(vocab, "C", neg_prefix)'
+  s4:
+    formula: 'make_sentence_for_method(vocab, "B", neg_prefix)'
+
+  # Unique single-step identification bundle
+  id_pair:
+    formula: 'make_identification_pair(vocab, neg_prefix)'
+  id_premise:
+    formula: 'id_pair["premise"]'
+  id_target:
+    formula: 'id_pair["target"]'
+  id_label:
+    formula: 'id_pair["label"]'
+
+  # Unique two-step chain bundle based on allowed_sequences
+  chain_bundle:
+    formula: 'make_chain_bundle(vocab, allowed_sequences, neg_prefix)'
+  chain_premise:
+    formula: 'chain_bundle["premise"]'
+  chain_target:
+    formula: 'chain_bundle["target"]'
+  chain_seq:
+    formula: 'chain_bundle["seq"]'
+
+  # Unique three-step chain bundle based on allowed_three_sequences
+  chain3_bundle:
+    formula: 'make_chain3_bundle(vocab, allowed_sequences, allowed_three_sequences, neg_prefix)'
+  chain3_premise:
+    formula: 'chain3_bundle["premise"]'
+  chain3_target:
+    formula: 'chain3_bundle["target"]'
+  chain3_seq:
+    formula: 'chain3_bundle["seq3"]'
+
+  # Unique unify bundle for pair methods producing same target
+  unify_bundle:
+    formula: 'make_unify_bundle(vocab, neg_prefix)'
+  unify_premise_a:
+    formula: 'unify_bundle["premise_a"]'
+  unify_premise_b:
+    formula: 'unify_bundle["premise_b"]'
+  unify_target:
+    formula: 'unify_bundle["target"]'
+  unify_pair_label:
+    formula: 'unify_bundle["pair"]'
+
+# =================================================================
+# No SMT solving; compute answers directly via custom operators
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# Queries: each subquestion computes its answer using helpers
+# =================================================================
+queries:
+  q1:
+    desc: '小问1 使用方法A将给定句子转换 并按格式输出 答案必须为双中括号 无空格 句末有句点'
+    ans_formula: 'method_a(s1, neg_prefix)'
+    ans_text: _ans
+    ans_assertion: 'True'
+  q2:
+    desc: '小问2 使用方法B将给定句子转换 并按格式输出 答案必须为双中括号 无空格 句末有句点'
+    ans_formula: 'method_b(s2, neg_prefix)'
+    ans_text: _ans
+    ans_assertion: 'True'
+  q3:
+    desc: '小问3 使用方法C将给定句子转换 并按格式输出 答案必须为双中括号 无空格 句末有句点'
+    ans_formula: 'method_c(s3, neg_prefix)'
+    ans_text: _ans
+    ans_assertion: 'True'
+  q4:
+    desc: '小问4 使用方法B将给定句子转换 并按格式输出 答案必须为双中括号 无空格 句末有句点'
+    ans_formula: 'method_b(s4, neg_prefix)'
+    ans_text: _ans
+    ans_assertion: 'True'
+  q5:
+    desc: '小问5 识别哪一个单步方法A B C能把给定前提转换为给定目标 输出方法代码 形如 [[A]]'
+    ans_formula: 'method_from_inference(id_premise, id_target, neg_prefix)'
+    ans_text: _ans
+    ans_assertion: '_ans != ''[[UNKNOWN]]'''
+  q6:
+    desc: '小问6 在题面允许的两步序列中 识别哪一个序列能把给定前提转换为给定目标 输出序列代码 形如 [[BA]]'
+    ans_formula: 'two_step_from_inference(chain_premise, chain_target, allowed_sequences, neg_prefix)'
+    ans_text: _ans
+    ans_assertion: '_ans != ''[[UNKNOWN]]'''
+  q7:
+    desc: '小问7 在题面允许的三步序列中 识别哪一个序列能把给定前提转换为给定目标 输出序列代码 形如 [[BAC]]'
+    ans_formula: 'three_step_from_inference(chain3_premise, chain3_target, allowed_three_sequences, neg_prefix)'
+    ans_text: _ans
+    ans_assertion: '_ans != ''[[UNKNOWN]]'''
+  q8:
+    desc: '小问8 给定两个前提与一个统一目标 识别唯一的一对方法代码 使对两个前提分别作用后都得到该目标 按 [[X,Y]] 输出例如 [[A,C]]'
+    ans_formula: 'pair_method_unify(unify_premise_a, unify_premise_b, unify_target, neg_prefix)'
+    ans_text: _ans
+    ans_assertion: '_ans != ''[[UNKNOWN]]'''
+
+# =================================================================
+# Description: final text shown to the solver
+# =================================================================
+desc: '逻辑转换任务使用方法A B C。\n{rule_text}\n句子\nS1 {s1}\nS2 {s2}\nS3 {s3}\nS4 {s4}\n小问5的前提 P5 {id_premise}\n小问5的目标 T5 {id_target}\n小问6的前提 P6 {chain_premise}\n小问6的目标 T6 {chain_target}\n允许的两步序列 {allowed_seq_str}\n小问7的前提 P7 {chain3_premise}\n小问7的目标 T7 {chain3_target}\n允许的三步序列 {allowed_seq3_str}\n小问8的前提 P8a {unify_premise_a}\n小问8的前提 P8b {unify_premise_b}\n小问8的统一目标 U8 {unify_target}\n现在回答以下问题 请严格按照题面给出的答案格式输出 便于评估：\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}\n{q8}'

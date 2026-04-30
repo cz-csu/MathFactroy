@@ -1,0 +1,94 @@
+# 自定义算符：方案生成、线索生成（含非平凡约束）、表达式文本构造、答案计算与校验、唯一性验证、顺序提示文本
+custom_operator:
+  generate_expr_plan: operation_6_3.py
+  build_ops_legend: operation_6_3.py
+  build_glyph_order_text: operation_6_3.py
+  build_expression_text: operation_6_3.py
+  generate_clues: operation_6_3.py
+  build_clue_text: operation_6_3.py
+  compute_value: operation_6_3.py
+  sanity_check: operation_6_3.py
+  verify_uniqueness: operation_6_3.py
+  compute_mapping_text: operation_6_3.py
+
+# 随机参数变量：位运算与算术的多步混合表达式；至少一个变量包含diff_factor用于难度评估
+variables:
+  # 基本数值参数，均为非负整数，保证按位运算直观
+  a1:
+    type: int
+    domain: "[5, 40]"
+    diff_factor: 0
+  a2:
+    type: int
+    domain: "[5, 40]"
+    diff_factor: 0
+  b1:
+    type: int
+    domain: "[1, 30]"
+    diff_factor: 0
+  b2:
+    type: int
+    domain: "[1, 30]"
+    diff_factor: 0
+  c1:
+    type: int
+    domain: "[8, 50]"
+    diff_factor: 0
+  c2:
+    type: int
+    domain: "[8, 50]"
+    diff_factor: 0
+  d1:
+    type: int
+    domain: "[6, 45]"
+    diff_factor: 1
+  d2:
+    type: int
+    domain: "[6, 45]"
+    diff_factor: 0
+
+  # 表达式方案：随机选择各处位运算与加减连接，确保分母非零
+  expr_plan:
+    formula: 'generate_expr_plan(a1, a2, b1, b2, c1, c2, d1, d2)'
+
+  # 不确定释义文本：列出符号但不告知具体对应关系（按内部固定顺序展示）
+  legend_text:
+    formula: 'build_ops_legend(expr_plan)'
+
+  # 符号顺序提示文本：严格用于答案键顺序约束（与legend一致）
+  glyph_order_text:
+    formula: 'build_glyph_order_text(expr_plan)'
+
+  # 位运算线索：三条线索，保证唯一映射并剔除显见线索
+  clues:
+    formula: 'generate_clues(expr_plan, a1, a2, b1, b2, c1, c2, d1, d2)'
+
+  # 线索渲染为题面文本
+  clue_text:
+    formula: 'build_clue_text(clues)'
+
+  # 表达式渲染文本：用选定符号与括号构造最终题目中的表达式
+  expr_str:
+    formula: 'build_expression_text(expr_plan, a1, a2, b1, b2, c1, c2, d1, d2)'
+
+# 本题为直接计算模式，不进行Z3求解
+calc_solution: false
+
+# 问答模块：两个开放式答案；通过自定义函数直接计算，包含格式与健壮性校验与唯一性验证
+queries:
+  # 问题一：计算最终表达式的值
+  q1:
+    desc: '问题一：先根据线索确定三个符号与按位运算的对应关系，再计算表达式 {expr_str} 的数值。答案格式：用[[...]]包裹，若为分数用最简a/b形式，禁止小数，例如 [[3/5]] 或 [[7]]'
+    ans_formula: 'compute_value(expr_plan, a1, a2, b1, b2, c1, c2, d1, d2)'
+    ans_text: _ans
+    ans_assertion: 'sanity_check(expr_plan, a1, a2, b1, b2, c1, c2, d1, d2) and verify_uniqueness(clues, expr_plan)'
+
+  # 问题二：给出符号到运算的映射字典（键顺序严格遵循题面符号出现顺序）
+  q2:
+    desc: '问题二：给出三个符号与按位运算的对应关系。答案必须为[[{{符号:操作名}}]]格式，键为符号，值为操作名，操作名用XOR、OR、AND表示，且字典的键顺序必须与题面中三个符号的出现顺序一致（{glyph_order_text}），例如 [[{{◆:XOR, ■:OR, ▲:AND}}]]'
+    ans_formula: 'compute_mapping_text(clues, expr_plan)'
+    ans_text: _ans
+    ans_assertion: 'verify_uniqueness(clues, expr_plan)'
+
+# 题面描述：解释本题中符号与按位操作的背景、给出线索与表达式、并嵌入问题及答案格式说明
+desc: '位运算与算术混合表达式题。按位运算指对两个非负整数的二进制逐位运算，包含按位异或、按位或与按位与。表达式用括号明确组合顺序，保证无歧义。本题中依次展示三个符号，它们各自代表上述三种按位运算中的某一种但对应关系未知：{legend_text}。请先阅读并利用以下三条线索确定三个符号与运算的对应关系：{clue_text}。这些符号仅为占位符不对应常见数学记号，然后计算表达式 {expr_str} 的数值，并回答两个问题。\n答案格式说明：\n- 数值问题统一采用[[...]]格式，若为分数用最简a/b形式，禁止小数，例如 [[3/5]] 或 [[7]]。\n- 映射问题采用[[{{符号:操作名}}]]格式，键为符号，值为操作名；并且键顺序必须与题面符号的出现顺序一致（{glyph_order_text}）。示例：[[{{◆:XOR, ■:OR, ▲:AND}}]]。\n{q1}\n{q2}'

@@ -1,0 +1,222 @@
+# ----------------
+# custom operators
+# ----------------
+custom_operator:
+  knight_neighbors: puzzle_21_3.py
+  king_neighbors: puzzle_21_3.py
+  format_grid: puzzle_21_3.py
+  format_grid_mixed: puzzle_21_3.py
+  count_mines: puzzle_21_3.py
+  generate_consistent_sweeper_puzzle: puzzle_21_3.py
+  z3_mod: puzzle_21_3.py
+
+# ----------------
+# variables
+# ----------------
+variables:
+  # grid dimensions
+  rows:
+    type: int
+    domain: "[5, 7]"
+  cols:
+    type: int
+    domain: "[5, 7]"
+
+  # ensure at least one zero reveal optionally
+  ensure_zero_reveal:
+    type: bool
+    domain: "[True, False]"
+
+  # generate a consistent mixed-rule sweeper puzzle pack (all randomness inside)
+  rule_pack:
+    formula: "generate_consistent_sweeper_puzzle(rows, cols, ensure_zero_reveal)"
+
+  # helper arrays and scalars extracted from the rule pack (no Python built-ins here)
+  cells:
+    formula: "rule_pack['cells']"
+  neighbor_desc:
+    formula: "rule_pack['neighbor_desc']"
+  clue_indices:
+    formula: "rule_pack['clue_indices']"
+  clue_types:
+    formula: "rule_pack['types']"
+  eq_vals:
+    formula: "rule_pack['eq_vals']"
+  ge_vals:
+    formula: "rule_pack['ge_vals']"
+  le_vals:
+    formula: "rule_pack['le_vals']"
+  lo_vals:
+    formula: "rule_pack['lo_vals']"
+  hi_vals:
+    formula: "rule_pack['hi_vals']"
+  parity_vals:
+    formula: "rule_pack['parity']"
+
+  # derived helper lists for local constraints
+  eq_indices:
+    formula: "[i for i in clue_indices if clue_types[i] == 1]"
+  ge_indices:
+    formula: "[i for i in clue_indices if clue_types[i] == 2]"
+  le_indices:
+    formula: "[i for i in clue_indices if clue_types[i] == 3]"
+  range_indices:
+    formula: "[i for i in clue_indices if clue_types[i] == 4]"
+  parity_indices:
+    formula: "[i for i in clue_indices if clue_types[i] == 5]"
+
+  # neighbors table from rule pack
+  nbrs:
+    formula: "rule_pack['nbrs']"
+
+  # meta constraints extraction
+  row_eq_indices:
+    formula: "rule_pack['row_eq_indices']"
+  row_sums:
+    formula: "rule_pack['row_sums']"
+  col_eq_indices:
+    formula: "rule_pack['col_eq_indices']"
+  col_sums:
+    formula: "rule_pack['col_sums']"
+
+  border_cells:
+    formula: "rule_pack['border_cells']"
+  active_border:
+    formula: "rule_pack['active_border']"
+  border_parity:
+    formula: "rule_pack['border_parity']"
+
+  main_diag_cells:
+    formula: "rule_pack['main_diag_cells']"
+  active_main_diag:
+    formula: "rule_pack['active_main_diag']"
+  main_diag_parity:
+    formula: "rule_pack['main_diag_parity']"
+
+  anti_diag_cells:
+    formula: "rule_pack['anti_diag_cells']"
+  active_anti_diag:
+    formula: "rule_pack['active_anti_diag']"
+  anti_diag_parity:
+    formula: "rule_pack['anti_diag_parity']"
+
+  checker_cells:
+    formula: "rule_pack['checker_cells']"
+  active_checker:
+    formula: "rule_pack['active_checker']"
+  checker_parity:
+    formula: "rule_pack['checker_parity']"
+
+  regions:
+    formula: "rule_pack['regions']"
+  region_sums:
+    formula: "rule_pack['region_sums']"
+  region_num:
+    formula: "rule_pack['region_num']"
+
+  # difficulty and display
+  unk_num:
+    formula: "rule_pack['unk_num']"
+    diff_factor: 1
+  grid_str:
+    formula: "rule_pack['grid']"
+  legend_str:
+    formula: "rule_pack['legend']"
+
+# ----------------
+# symbols
+# ----------------
+symbols:
+  mine_s:
+    source:
+    - cells
+    type: bool
+    desc: 'Cell {_cells} contains a mine'
+
+# ----------------
+# conditions
+# ----------------
+conditions:
+  # All indicator cells (with any rule) are safe
+  indicator_cells_are_safe:
+    formula: And([Not(mine_s[i]) for i in clue_indices])
+    desc: 'Every indicator cell is safe and cannot contain a mine'
+
+  # Equality rules around local indicators
+  eq_constraints:
+    formula: And([Sum([If(mine_s[j], 1, 0) for j in nbrs[i]]) == eq_vals[i] for i in eq_indices])
+    desc: 'For number clues the count of neighboring mines equals the shown number'
+
+  # At-least rules
+  ge_constraints:
+    formula: And([Sum([If(mine_s[j], 1, 0) for j in nbrs[i]]) >= ge_vals[i] for i in ge_indices])
+    desc: 'For ≥k clues the neighboring mines are at least k'
+
+  # At-most rules
+  le_constraints:
+    formula: And([Sum([If(mine_s[j], 1, 0) for j in nbrs[i]]) <= le_vals[i] for i in le_indices])
+    desc: 'For ≤k clues the neighboring mines are at most k'
+
+  # Range rules
+  range_constraints:
+    formula: And([And(Sum([If(mine_s[j], 1, 0) for j in nbrs[i]]) >= lo_vals[i], Sum([If(mine_s[j], 1, 0) for j in nbrs[i]]) <= hi_vals[i]) for i in range_indices])
+    desc: 'For a-b clues the neighboring mines fall within the inclusive range a to b'
+
+  # Parity rules
+  parity_constraints:
+    formula: And([z3_mod(Sum([If(mine_s[j], 1, 0) for j in nbrs[i]]), 2) == parity_vals[i] for i in parity_indices])
+    desc: 'For E O clues the neighboring mine count is even or odd respectively'
+
+  # Row total constraints
+  row_total_constraints:
+    formula: And([Sum([If(mine_s[r * cols + c], 1, 0) for c in range(cols)]) == row_sums[r] for r in row_eq_indices])
+    desc: 'Certain rows have known total mines as stated in the legend'
+
+  # Column total constraints
+  col_total_constraints:
+    formula: And([Sum([If(mine_s[r * cols + c], 1, 0) for r in range(rows)]) == col_sums[c] for c in col_eq_indices])
+    desc: 'Certain columns have known total mines as stated in the legend'
+
+  # Border parity constraint
+  border_parity_constraint:
+    formula: Or(Not(active_border), z3_mod(Sum([If(mine_s[i], 1, 0) for i in border_cells]), 2) == border_parity)
+    desc: 'The total mines on the border follow the parity stated in the legend when active'
+
+  # Diagonal parity constraints
+  main_diag_parity_constraint:
+    formula: Or(Not(active_main_diag), z3_mod(Sum([If(mine_s[i], 1, 0) for i in main_diag_cells]), 2) == main_diag_parity)
+    desc: 'The main diagonal total follows the parity stated in the legend when active'
+  anti_diag_parity_constraint:
+    formula: Or(Not(active_anti_diag), z3_mod(Sum([If(mine_s[i], 1, 0) for i in anti_diag_cells]), 2) == anti_diag_parity)
+    desc: 'The anti diagonal total follows the parity stated in the legend when active'
+
+  # Checkerboard parity constraint
+  checker_parity_constraint:
+    formula: Or(Not(active_checker), z3_mod(Sum([If(mine_s[i], 1, 0) for i in checker_cells]), 2) == checker_parity)
+    desc: 'On cells where row plus column is even the total follows the parity in the legend when active'
+
+  # Rectangular region constraints
+  region_sum_constraints:
+    formula: And([Sum([If(mine_s[i], 1, 0) for i in regions[k]]) == region_sums[k] for k in range(region_num)])
+    desc: 'Certain rectangular regions have known total mines as stated in the legend'
+
+# ----------------
+# solver config
+# ----------------
+calc_solution: true
+max_solution: 2000
+
+# ----------------
+# queries
+# ----------------
+queries:
+  q1:
+    desc: 'What is the total number of mines Please output a single integer like 7'
+    ans_formula: 'count_mines(_solutions, mine_s, cells)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ----------------
+# description
+# ----------------
+desc: 'Custom Sweeper on a {rows}x{cols} grid Neighbors are determined by the {neighbor_desc} Indicators constrain the number of mines around them Numbers mean exact counts ≥k means at least k ≤k means at most k a-b means an inclusive range E means an even count and O means an odd count All indicator cells are safe In addition some rows columns the border the main diagonal the anti diagonal checkerboard black squares or rectangular regions may carry extra constraints which are all listed below Unknown cells are marked X The grid is\n{grid_str}\nLegend {legend_str}\nAnswer format Output a single integer like 7\n{q1}'

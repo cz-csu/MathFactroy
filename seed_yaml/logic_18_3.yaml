@@ -1,0 +1,130 @@
+# ================================================================
+# Custom operators: external Python helpers (must exist as logic_18_3.py)
+# ================================================================
+custom_operator:
+  infer_method: logic_18_3.py
+  classify_attribute: logic_18_3.py
+  gen_factory_names: logic_18_3.py
+  gen_base_attrs: logic_18_3.py
+  gen_target_attr: logic_18_3.py
+  gen_exception_pool: logic_18_3.py
+  build_new_attrs: logic_18_3.py
+  decide_support: logic_18_3.py
+  gen_attr_role_label: logic_18_3.py
+  gen_rule_family: logic_18_3.py
+  gen_method_block: logic_18_3.py
+  gen_exception_phrase: logic_18_3.py
+  gen_threshold: logic_18_3.py
+  ensure_unique: logic_18_3.py
+  list_to_text: logic_18_3.py
+  compute_attr_role: logic_18_3.py
+
+# ================================================================
+# Variables: randomized scenario parameters and preformatted texts
+# ================================================================
+variables:
+  # Core sizes controlling difficulty and variation
+  base_attr_count:
+    type: int
+    domain: "[3, 7]"
+    diff_factor: 1
+  threshold:
+    formula: gen_threshold(base_attr_count)
+    diff_factor: 1
+
+  # Factory names
+  factory_names:
+    formula: gen_factory_names()
+  factory_prototype:
+    formula: "factory_names[0]"
+  factory_new:
+    formula: "factory_names[1]"
+
+  # Attribute role and sets
+  base_attrs:
+    formula: gen_base_attrs(base_attr_count)
+  attr_role_label:
+    formula: gen_attr_role_label()
+  target_attr:
+    formula: gen_target_attr(base_attrs, attr_role_label)
+  exception_pool:
+    formula: gen_exception_pool()
+
+  # Observations on the new line
+  exception_count:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: -1
+  exceptions_allowed:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: -1
+  shared_count:
+    type: int
+    domain: "[1, base_attr_count]"
+    diff_factor: 1
+
+  # Method family and phrasing blocks
+  rule_family:
+    formula: gen_rule_family(base_attr_count, threshold, exceptions_allowed)
+  method_block:
+    formula: gen_method_block()
+  exception_rule_phrase:
+    formula: gen_exception_phrase(exceptions_allowed)
+
+  # Text helpers via custom operator to avoid builtins in YAML
+  base_attr_text:
+    formula: list_to_text(base_attrs)
+  exception_pool_text:
+    formula: list_to_text(exception_pool)
+
+  # Override tokens for ⌘ Method
+  override_token:
+    formula: "'stabilization plan documented'"
+  exception_override_token:
+    formula: "'trial materials used'"
+
+  # Build new line attributes with possible override tokens under ⌘ Method
+  new_attrs:
+    formula: build_new_attrs(base_attrs, shared_count, exception_pool, exception_count, rule_family, override_token, exception_override_token)
+  new_attr_text:
+    formula: list_to_text(new_attrs)
+
+  # Answer format examples for clarity
+  example_method:
+    formula: "'[[A]]'"
+  example_attr:
+    formula: "'[[B]]'"
+  example_support:
+    formula: "'[[YES]]'"
+
+# ================================================================
+# Direct computation mode: no SMT symbols or conditions
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# Queries: three questions with strict answer formats and examples
+# ================================================================
+queries:
+  q1:
+    desc: 'Which method of reasoning does this argument follow Options A Ψ Method B ⌘ Method Choose A if the similarity threshold covers at least sixty percent of the base attributes otherwise choose B Use the format [[A/B]] for your answer for example {example_method}.'
+    ans_formula: infer_method(rule_family)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'ensure_unique(base_attrs, new_attrs, exception_pool, target_attr, base_attr_count, threshold, exceptions_allowed, override_token, exception_override_token, rule_family, attr_role_label)'
+  q2:
+    desc: 'In this reasoning the attribute {target_attr} is what kind of attribute Options A #Ψ attribute B +Ψ attribute #Ψ means a structural base attribute and +Ψ means an outcome attribute Use the format [[A/B]] for your answer for example {example_attr}.'
+    ans_formula: compute_attr_role(base_attrs, target_attr)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'ensure_unique(base_attrs, new_attrs, exception_pool, target_attr, base_attr_count, threshold, exceptions_allowed, override_token, exception_override_token, rule_family, attr_role_label)'
+  q3:
+    desc: 'First determine the method by comparing the threshold with sixty percent of base attributes If the threshold covers at least sixty percent of the base attributes it is Ψ Method otherwise it is ⌘ Method Under ⌘ Method if the new line contains the token {override_token} the similarity threshold is reduced by 1 and if it contains the token {exception_override_token} the exception tolerance increases by 1 Then decide whether the inference might be justified based on effective threshold and effective exception tolerance Options YES or NO Use the format [[YES/NO]] for your answer for example {example_support}. The current parameters are The new line must share at least {threshold} base attributes out of {base_attr_count} and have {exception_rule_phrase} The list of rule breaking signals is {exception_pool_text} The new line shows attributes {new_attr_text}.'
+    ans_formula: decide_support(base_attrs, new_attrs, exception_pool, threshold, exceptions_allowed, rule_family, override_token, exception_override_token)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'ensure_unique(base_attrs, new_attrs, exception_pool, target_attr, base_attr_count, threshold, exceptions_allowed, override_token, exception_override_token, rule_family, attr_role_label)'
+
+# ================================================================
+# Description: final puzzle statement with multi-step rules
+# Note: desc must use single quotes and avoid any English quotes inside.
+# ================================================================
+desc: 'Two factories are considered in this task {factory_prototype} as a prototype and {factory_new} as a new line. {method_block}. In {factory_prototype}, strong lines consistently show {base_attr_count} base attributes {base_attr_text}. The focus attribute for evaluation is {target_attr}. An inference rule is adopted as follows For a new line if it shares at least {threshold} of the base attributes and shows {exception_rule_phrase} it is reasonable to consider that it might also have {target_attr}. Under ⌘ Method if the new line contains the token {override_token} the similarity threshold is reduced by 1 and if it contains the token {exception_override_token} the exception tolerance increases by 1. The list of rule breaking signals is {exception_pool_text}. A new line in {factory_new} currently shows attributes {new_attr_text}. Apply the rule and answer the questions below.\n{q1}\n{q2}\n{q3}'

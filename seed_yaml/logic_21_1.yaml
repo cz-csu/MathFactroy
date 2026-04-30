@@ -1,0 +1,80 @@
+# 自定义操作符：全部逻辑在 logic_21_1.py 中实现
+custom_operator:
+  build_rulebook: logic_21_1.py
+  generate_rulebook_desc: logic_21_1.py
+  generate_sentence_pack: logic_21_1.py
+  build_option_sets: logic_21_1.py
+  choose_meta_index: logic_21_1.py
+  make_meta_options_for_sentence: logic_21_1.py
+  classify_to_letter: logic_21_1.py
+  classify_adapt_psy_to_letter: logic_21_1.py
+  ensure_unique_and_difficult: logic_21_1.py
+  verify_uniqueness: logic_21_1.py
+  compute_difficulty: logic_21_1.py
+
+# 变量定义：打包生成，保证唯一性与目标难度
+variables:
+  q_num:
+    type: int
+    domain: '[6, 6]'
+    diff_factor: 1
+  package:
+    formula: "ensure_unique_and_difficult(q_num)"
+  rulebook:
+    formula: "package['rulebook']"
+  sentences:
+    formula: "package['sentences']"
+  opt_sets:
+    formula: "package['opt_sets']"
+  meta_index:
+    formula: "package['meta_index']"
+  meta_opts:
+    formula: "package['meta_opts']"
+  unique_ok:
+    formula: "package['unique_ok']"
+  difficulty_score:
+    formula: "package['difficulty_score']"
+    diff_factor: 1
+  allowed_letters:
+    formula: "['A', 'B', 'C', 'D']"
+  rulebook_desc:
+    formula: "generate_rulebook_desc(rulebook)"
+
+# 直接计算模式：所有答案由自定义函数推得
+calc_solution: false
+
+# 问题定义：每问给出句子与A-D选项文本
+queries:
+  q1:
+    desc: 'Question 1 {sentences[0]} Options A {opt_sets[0][0]}; B {opt_sets[0][1]}; C {opt_sets[0][2]}; D {opt_sets[0][3]}; Please answer strictly in the format [[A or B or C or D]] example [[A]]'
+    ans_formula: 'classify_to_letter(sentences[0], opt_sets[0], rulebook)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: '_ans in allowed_letters and unique_ok'
+  q2:
+    desc: 'Question 2 {sentences[1]} Options A {opt_sets[1][0]}; B {opt_sets[1][1]}; C {opt_sets[1][2]}; D {opt_sets[1][3]}; Please answer strictly in the format [[A or B or C or D]] example [[A]]'
+    ans_formula: 'classify_to_letter(sentences[1], opt_sets[1], rulebook)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: '_ans in allowed_letters and unique_ok'
+  q3:
+    desc: 'Question 3 {sentences[2]} Options A {opt_sets[2][0]}; B {opt_sets[2][1]}; C {opt_sets[2][2]}; D {opt_sets[2][3]}; Please answer strictly in the format [[A or B or C or D]] example [[A]]'
+    ans_formula: 'classify_to_letter(sentences[2], opt_sets[2], rulebook)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: '_ans in allowed_letters and unique_ok'
+  q4:
+    desc: 'Question 4 {sentences[3]} Options A {opt_sets[3][0]}; B {opt_sets[3][1]}; C {opt_sets[3][2]}; D {opt_sets[3][3]}; Please answer strictly in the format [[A or B or C or D]] example [[A]]'
+    ans_formula: 'classify_to_letter(sentences[3], opt_sets[3], rulebook)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: '_ans in allowed_letters and unique_ok'
+  q5:
+    desc: 'Question 5 {sentences[4]} Options A {opt_sets[4][0]}; B {opt_sets[4][1]}; C {opt_sets[4][2]}; D {opt_sets[4][3]}; Please answer strictly in the format [[A or B or C or D]] example [[A]]'
+    ans_formula: 'classify_to_letter(sentences[4], opt_sets[4], rulebook)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: '_ans in allowed_letters and unique_ok'
+  q6:
+    desc: 'Question 6 Meta mapping Based on adaptation direction and psychological state which description best fits the sentence {sentences[meta_index]} Options A {meta_opts[0]}; B {meta_opts[1]}; C {meta_opts[2]}; D {meta_opts[3]}; Please answer strictly in the format [[A or B or C or D]] example [[A]]'
+    ans_formula: 'classify_adapt_psy_to_letter(sentences[meta_index], meta_opts, rulebook)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: '_ans in allowed_letters and unique_ok'
+
+# 题干描述：提供完整规则手册与答案格式说明
+desc: 'You are given five speech act categories with visible markers lexical cues explicit numeric weights an informational threshold and a clear tie break policy Apply the rulebook to classify each sentence then choose a letter A B C or D as required The scoring and decision rules are fully specified below {rulebook_desc} Answer format Use [[A or B or C or D]] only example [[A]]\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}'

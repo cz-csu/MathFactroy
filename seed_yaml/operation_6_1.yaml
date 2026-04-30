@@ -1,0 +1,79 @@
+# =================================================================
+# 自定义操作符：引入外部Python文件中的函数
+# =================================================================
+custom_operator:
+  compute_q1_display: operation_6_1.py
+  compute_q2_display: operation_6_1.py
+  build_expr_text: operation_6_1.py
+  sample_rule_plan: operation_6_1.py
+  build_rule_text: operation_6_1.py
+  verify_q1_display: operation_6_1.py
+  verify_q2_display: operation_6_1.py
+  ensure_valid_plan: operation_6_1.py
+
+# =================================================================
+# 变量：全量泛化与表达式文本构造
+# =================================================================
+variables:
+  # 分子项数（2到4），项数越多难度越高
+  num_len:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  # 分母项数（2到4）
+  den_len:
+    type: int
+    domain: "[2, 4]"
+
+  # 分子各项的左右整数（较大范围保证多样性）
+  num_a:
+    formula: generate_random_list(num_len, 'int', [6, 60])
+  num_b:
+    formula: generate_random_list(num_len, 'int', [2, 60])
+
+  # 分母各项的左右整数
+  den_a:
+    formula: generate_random_list(den_len, 'int', [6, 60])
+  den_b:
+    formula: generate_random_list(den_len, 'int', [2, 60])
+
+  # 初步规则计划：运算符序列、符号序列、聚合方式与外部缩放因子
+  plan0:
+    formula: sample_rule_plan(num_len, den_len)
+
+  # 计划有效性修复，确保分母不为0，避免分母绝对值为1的平凡情形
+  plan:
+    formula: ensure_valid_plan(num_a, num_b, den_a, den_b, plan0)
+
+  # 表达式文本变量（由Python辅助函数生成）
+  expr_text:
+    formula: build_expr_text(num_a, num_b, den_a, den_b, plan)
+
+  # 规则文本总结，明确分子分母的合并方式与缩放
+  rule_text:
+    formula: build_rule_text(plan)
+
+# =================================================================
+# 本题为直接计算模式，无需Z3符号与条件
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问答：两个小问，返回严格一致的标准显示字符串
+# =================================================================
+queries:
+  q1:
+    desc: '小问一 请计算并化简下列表达式的值 答案仅为数字 若为分数用a/b表示 禁止小数 用[[...]]包裹 示例分数 [[3/5]] 示例整数 [[24]]'
+    ans_formula: 'compute_q1_display(num_a, num_b, den_a, den_b, plan)'
+    ans_text: _ans
+    ans_assertion: 'verify_q1_display(num_a, num_b, den_a, den_b, plan, _ans)'
+  q2:
+    desc: '小问二 请写出未约分前的整体分子与分母 以列表形式输出 示例 [[42, 56]] 或 [[-42, 56]]'
+    ans_formula: 'compute_q2_display(num_a, num_b, den_a, den_b, plan)'
+    ans_text: _ans
+    ans_assertion: 'verify_q2_display(num_a, num_b, den_a, den_b, plan, _ans)'
+
+# =================================================================
+# 题面描述：环境与规则说明与表达式，不包含生成逻辑
+# =================================================================
+desc: '定义算符 a § b 表示a与b的最大公因数 a $ b 表示a与b的最小公倍数 表达式中 × 表示乘法 - 表示取负或减号 计算规则摘要 {rule_text} 计算并化简下列表达式 {expr_text} 答案格式要求 答案仅为数字 若为分数用a/b表示 禁止小数 用[[...]]包裹 示例分数 [[3/5]] 示例整数 [[24]] 另需给出未约分前的整体分子与分母 以列表形式输出 示例 [[42, 56]] 或 [[-42, 56]] 注意整体分子与分母可能出现负数 请按实际计算结果原样输出 不要自行约分 {q1}\n{q2}'

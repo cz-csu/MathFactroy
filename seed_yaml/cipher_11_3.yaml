@@ -1,0 +1,76 @@
+# 自定义操作符：从外部文件cipher_11_3.py中引入
+custom_operator:
+  make_label: cipher_11_3.py
+  choose_forbidden: cipher_11_3.py
+  choose_pad_char: cipher_11_3.py
+  precompute_meta: cipher_11_3.py
+  meta_pairs_total: cipher_11_3.py
+  list_to_commas: cipher_11_3.py
+  choose_delete_indices: cipher_11_3.py
+  build_rule_set: cipher_11_3.py
+  compute_cipher_general: cipher_11_3.py
+  rules_text: cipher_11_3.py
+  direction_text: cipher_11_3.py
+  format_check: cipher_11_3.py
+  uniqueness_check: cipher_11_3.py
+
+# 变量定义：参数随机化与派生，保证多样性与可解性
+variables:
+  # 标签长度下界（越小越难，文本噪声比例更高）
+  min_len:
+    type: int
+    domain: '[14, 22]'
+    diff_factor: -1
+  # 标签长度上界，依赖min_len以保证区间有效
+  max_len:
+    type: int
+    domain: '[min_len + 6, min_len + 14]'
+  # 禁用字母，使用自定义操作符生成
+  forbidden_letter:
+    formula: 'choose_forbidden()'
+  # 填充字符（与禁用字母不同）
+  pad_char:
+    formula: 'choose_pad_char(forbidden_letter)'
+  # 原始标签（含至少一个禁用字母，并混有非字母与大小写）
+  original_label:
+    formula: 'make_label(min_len, max_len, forbidden_letter)'
+  # Caesar移位量，值越大越难
+  shift:
+    type: int
+    domain: '[2, 9]'
+    diff_factor: 1
+  # 移位方向：True为左移，False为右移
+  shift_left:
+    type: bool
+    domain: '[True, False]'
+  # 预计算元信息以获知总对数
+  pairs_total:
+    formula: 'meta_pairs_total(original_label, forbidden_letter, pad_char)'
+  # 删除对的数量，稍微影响难度
+  del_count:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  # 待删除的1基索引列表（初选，最终安全裁剪由build_rule_set完成）
+  delete_indices:
+    formula: 'choose_delete_indices(pairs_total, del_count)'
+  # 动态规则集：包含必选的Caesar步骤与随机增删的其他步骤（新增块置换、镜像、按模过滤、删除）
+  ops:
+    formula: 'build_rule_set(shift, shift_left, delete_indices, pairs_total)'
+  # 规则文字描述：按ops渲染（含必要解释）
+  rules_desc:
+    formula: 'rules_text(ops, pad_char)'
+
+# 解算模式：不使用Z3，直接计算答案
+calc_solution: false
+
+# 题目与答案
+queries:
+  q1:
+    desc: '请根据下述规则依次处理并写出最终密文 答案格式为[[大写英文字母序列]] 例如[[ABCD]]'
+    ans_formula: 'compute_cipher_general(original_label, ops, forbidden_letter, pad_char)'
+    ans_text: _ans
+    ans_assertion: 'format_check(_ans) and uniqueness_check(original_label, ops, forbidden_letter, pad_char)'
+
+# 题面描述：明确步骤与参数，避免显见线索但保证可解
+desc: '博物馆标签纠错与加密任务 给定原始标签 {original_label} 首先进行清理 移除所有非字母与所有字母 {forbidden_letter} 并统一为大写 若清理后长度为奇数则在末尾补 {pad_char} 使长度为偶数 然后按以下动态步骤依次作用于当前密文执行 {rules_desc} 其中二元对指将字符串按顺序每两个字符一组 例如ABCD被分为AB与CD 块置换指将密文按给定块大小切分仅对完整块进行位置重排尾部不足一块的字符保持原顺序 按模过滤二元对指对二元对的1基索引i按给定模m取余删除满足条件的二元对 删除操作的索引基于该步骤执行前的当前二元对序列 若索引不存在则忽略 最后将剩余密文直接连接并用双中括号包裹输出 答案格式为[[大写英文字母序列]] 例如[[ABCD]] {q1}'

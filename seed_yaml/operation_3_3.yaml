@@ -1,0 +1,266 @@
+# =================================================================
+# 使用自定义 Python 函数进行直接计算（不使用Z3）
+# =================================================================
+custom_operator:
+  gen_c_candidates: operation_3_3.py
+  list_to_str: operation_3_3.py
+  make_a_rule_text: operation_3_3.py
+  make_b_rule_text: operation_3_3.py
+  make_c_rule_text: operation_3_3.py
+  make_parity_rule_text: operation_3_3.py
+  make_obj_text: operation_3_3.py
+  make_ab_linear_text: operation_3_3.py
+  make_ab_mod_text: operation_3_3.py
+  make_c_bounds_text: operation_3_3.py
+  evaluate_max_general: operation_3_3.py
+  get_lexicographic_optimal_general: operation_3_3.py
+  count_optima_general: operation_3_3.py
+  assert_valid_instance_general: operation_3_3.py
+  assert_unique_opt_general: operation_3_3.py
+  calc_lin_low_eff: operation_3_3.py
+  calc_lin_high_eff: operation_3_3.py
+  calc_c_mod_eff: operation_3_3.py
+  calc_c_remainder_eff: operation_3_3.py
+  calc_ab_mod_r_eff: operation_3_3.py
+  repair_w_a_general: operation_3_3.py
+  repair_w_b_general: operation_3_3.py
+  repair_w_c_general: operation_3_3.py
+  get_link_type_eff_general: operation_3_3.py
+  get_c_remainder_eff2_general: operation_3_3.py
+  get_c_lb_offset_eff_general: operation_3_3.py
+  get_c_ub_offset_eff_general: operation_3_3.py
+  choose_parity_eff_general: operation_3_3.py
+  count_feasible_general: operation_3_3.py
+
+# =================================================================
+# 变量定义：参数泛化与规则模板选择（引入有效参数以提升可解性与唯一性）
+# =================================================================
+variables:
+  # 总和约束 a + b = sum_target
+  sum_target:
+    type: int
+    domain: "[20, 80]"
+    diff_factor: 1
+
+  # d 的固定值 可正可负
+  d_value:
+    type: int
+    domain: "[-10, 15]"
+
+  # a 的规则类型与参数
+  a_rule_type:   # 0: 倍数; 1: 同余; 2: 区间
+    type: int
+    domain: "[0, 2]"
+  a_divisor:
+    type: int
+    domain: "[1, 8]"
+  a_mod:
+    type: int
+    domain: "[2, 9]"
+  a_remainder:
+    type: int
+    domain: "[0, a_mod - 1]"
+  a_lower:
+    type: int
+    domain: "[0, sum_target]"
+  a_upper:
+    type: int
+    domain: "[a_lower, sum_target]"
+
+  # b 的规则类型与参数
+  b_rule_type:   # 0: 区间且同余; 1: 仅区间; 2: 仅同余
+    type: int
+    domain: "[0, 2]"
+  b_lower:
+    type: int
+    domain: "[0, sum_target]"
+  b_upper:
+    type: int
+    domain: "[b_lower, sum_target]"
+  b_mod:
+    type: int
+    domain: "[1, 6]"
+  b_remainder:
+    type: int
+    domain: "[0, b_mod - 1]"
+
+  # a 与 b 的奇偶耦合关系（原始）
+  parity_couple_type:   # 0: 无; 1: 同奇偶; 2: 异奇偶
+    type: int
+    domain: "[0, 2]"
+
+  # c 的候选集合生成参数（扩大候选范围）
+  c_min:
+    type: int
+    domain: "[-20, 5]"
+  cand_min_span:
+    type: int
+    domain: "[15, 35]"
+  c_max:
+    type: int
+    domain: "[c_min + cand_min_span, c_min + cand_min_span + 20]"
+  cand_size:
+    type: int
+    domain: "[5, 9]"
+    diff_factor: 1
+  c_candidates:
+    formula: gen_c_candidates(c_min, c_max, cand_size)
+  c_candidates_str:
+    formula: list_to_str(c_candidates)
+
+  # c 的同余耦合设置（引入有效版本）
+  c_mod:
+    type: int
+    domain: "[2, 9]"
+  link_type:   # 0: 固定余数; 1: 与 a 同余; 2: 与 b 同余
+    type: int
+    domain: "[0, 2]"
+  c_remainder:
+    type: int
+    domain: "[0, c_mod - 1]"
+  c_mod_eff:
+    formula: calc_c_mod_eff(c_mod)
+  c_remainder_eff:
+    formula: calc_c_remainder_eff(c_candidates, link_type, c_mod_eff, c_remainder)
+
+  # 目标函数权重（新增修复后的有效权重）
+  w_a:
+    type: int
+    domain: "[-2, 4]"
+  w_b:
+    type: int
+    domain: "[-2, 4]"
+  w_c:
+    type: int
+    domain: "[1, 6]"
+    diff_factor: 1
+
+  # 联合线性约束参数（系数改为正整数，避免极端不可行）
+  p_lin_a:
+    type: int
+    domain: "[1, 4]"
+  p_lin_b:
+    type: int
+    domain: "[1, 4]"
+  lin_low:
+    type: int
+    domain: "[0, sum_target * 2]"
+  lin_high:
+    type: int
+    domain: "[lin_low, sum_target * 4]"
+  lin_low_eff:
+    formula: calc_lin_low_eff(sum_target, p_lin_a, p_lin_b, lin_low, lin_high)
+  lin_high_eff:
+    formula: calc_lin_high_eff(sum_target, p_lin_a, p_lin_b, lin_low, lin_high)
+
+  # 联合同余约束参数（有效余数）
+  alpha_ab_mod:
+    type: int
+    domain: "[1, 4]"
+  beta_ab_mod:
+    type: int
+    domain: "[1, 4]"
+  ab_mod_m:
+    type: int
+    domain: "[2, 8]"
+  ab_mod_r:
+    type: int
+    domain: "[0, ab_mod_m - 1]"
+  ab_mod_r_eff:
+    formula: calc_ab_mod_r_eff(sum_target, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_couple_type, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r)
+
+  # c 的由 a、b 决定的动态上下界参数（扩大偏移范围以提升可解性）
+  alpha_c_lb:
+    type: int
+    domain: "[0, 3]"
+  beta_c_lb:
+    type: int
+    domain: "[0, 3]"
+  t_lb:
+    type: int
+    domain: "[2, 4]"
+  c_lb_offset:
+    type: int
+    domain: "[-10, 5]"
+
+  alpha_c_ub:
+    type: int
+    domain: "[0, 3]"
+  beta_c_ub:
+    type: int
+    domain: "[0, 3]"
+  t_ub:
+    type: int
+    domain: "[2, 4]"
+  c_ub_offset:
+    type: int
+    domain: "[5, 15]"
+
+  # —— 新增：奇偶耦合自适应修复，确保 (a,b) 可行 —— #
+  parity_eff:
+    formula: choose_parity_eff_general(sum_target, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_couple_type, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff)
+
+  # —— 新增：c 可行性兜底修复（生成有效的 eff 参数，使用 parity_eff） —— #
+  link_type_eff:
+    formula: get_link_type_eff_general(sum_target, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type, c_remainder_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset)
+  c_remainder_eff2:
+    formula: get_c_remainder_eff2_general(sum_target, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type, c_remainder_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset)
+  c_lb_offset_eff:
+    formula: get_c_lb_offset_eff_general(sum_target, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type, c_remainder_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset)
+  c_ub_offset_eff:
+    formula: get_c_ub_offset_eff_general(sum_target, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type, c_remainder_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset)
+
+  # 文本描述用规则串（全部使用修复后的有效参数）
+  a_rule_text:
+    formula: make_a_rule_text(a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper)
+  b_rule_text:
+    formula: make_b_rule_text(b_rule_type, b_lower, b_upper, b_mod, b_remainder)
+  c_rule_text:
+    formula: make_c_rule_text(link_type_eff, c_mod_eff, c_remainder_eff2)
+  parity_text:
+    formula: make_parity_rule_text(parity_eff)
+  # 有效权重（修复后）
+  w_a_eff:
+    formula: repair_w_a_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a, w_b, w_c, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)
+  w_b_eff:
+    formula: repair_w_b_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a, w_b, w_c, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)
+  w_c_eff:
+    formula: repair_w_c_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a, w_b, w_c, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)
+  obj_text:
+    formula: make_obj_text(w_a_eff, w_b_eff, w_c_eff, d_value)
+  ab_linear_text:
+    formula: make_ab_linear_text(p_lin_a, p_lin_b, lin_low_eff, lin_high_eff)
+  ab_mod_text:
+    formula: make_ab_mod_text(alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff)
+  c_bounds_text:
+    formula: make_c_bounds_text(alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)
+
+# =================================================================
+# 不使用Z3求解器，直接计算答案
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案：三问，包含最大值、字典序最小最优解与可行解数量
+# =================================================================
+queries:
+  q1:
+    desc: '问题一 输出加权和的最大值 示例 42'
+    ans_formula: evaluate_max_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a_eff, w_b_eff, w_c_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'assert_unique_opt_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a_eff, w_b_eff, w_c_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff) and assert_valid_instance_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a_eff, w_b_eff, w_c_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)'
+  q2:
+    desc: '问题二 输出按字典序最小的一组最优解三元组 格式为列表 示例 [3, 27, 10]'
+    ans_formula: get_lexicographic_optimal_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a_eff, w_b_eff, w_c_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'assert_unique_opt_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a_eff, w_b_eff, w_c_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff) and assert_valid_instance_general(sum_target, d_value, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, w_a_eff, w_b_eff, w_c_eff, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)'
+  q3:
+    desc: '问题三 输出满足全部规则的三元组数量 示例 12'
+    ans_formula: count_feasible_general(sum_target, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'count_feasible_general(sum_target, c_candidates, a_rule_type, a_divisor, a_mod, a_remainder, a_lower, a_upper, b_rule_type, b_lower, b_upper, b_mod, b_remainder, parity_eff, c_mod_eff, link_type_eff, c_remainder_eff2, p_lin_a, p_lin_b, lin_low_eff, lin_high_eff, alpha_ab_mod, beta_ab_mod, ab_mod_m, ab_mod_r_eff, alpha_c_lb, beta_c_lb, t_lb, c_lb_offset_eff, alpha_c_ub, beta_c_ub, t_ub, c_ub_offset_eff) > 0'
+
+# =================================================================
+# 描述文本：呈现完整可推理的约束与答案格式说明（使用修复后参数）
+# =================================================================
+desc: '设 a b c d 为整数 在如下规则下最大化加权目标\n1 a 与 b 为非负整数 且 a+b 等于 {sum_target}\n2 a 的规则为 {a_rule_text}\n3 b 的规则为 {b_rule_text}\n4 联合线性约束 {ab_linear_text}\n5 联合同余约束 {ab_mod_text}\n6 c 必须从集合 {{{c_candidates_str}}} 中选择 并且 {c_rule_text}\n7 c 还需满足由 a b 决定的界限 {c_bounds_text}\n8 额外耦合规则 {parity_text}\n9 {obj_text}\n10 常数项 d 等于 {d_value}\n说明 模 表示取模运算 即整数除法的余数 floor 表示向下取整 即整数除法的商不超过真值 字典序指比较元组或列表时从左到右依次比较元素\n请分别回答以下问题 并严格按照指定格式作答\n{q1}\n{q2}\n{q3}'

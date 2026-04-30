@@ -1,0 +1,55 @@
+# ================================
+# 边界计数方程谜题：直接计算模式 + 线性与奇偶关系 + 唯一性校验（改进版）
+# ================================
+
+# 自定义操作符：全部定义在 puzzle_14_2.py 中
+custom_operator:
+  gen_edge_relations_unique: puzzle_14_2.py
+  format_relations_text: puzzle_14_2.py
+  deduce_edges_from_rel: puzzle_14_2.py
+  sum_edges_count: puzzle_14_2.py
+  max_boundary_walls: puzzle_14_2.py
+  validate_relations_unique_scan: puzzle_14_2.py
+  edges_in_range: puzzle_14_2.py
+
+# ----------------
+# 变量定义（参数化与随机化）
+# ----------------
+variables:
+  rows: # 网格行数
+    type: int
+    domain: '[6, 10]'
+    diff_factor: 1
+  cols: # 网格列数
+    type: int
+    domain: '[6, 10]'
+    diff_factor: 1
+  edge_rel: # 随机生成且保证唯一可解的复合线性与奇偶约束（至少一条奇偶性）
+    formula: 'gen_edge_relations_unique(rows, cols)'
+  relations_block: # 关系文本块（已编号，包含代数式）
+    formula: 'format_relations_text(edge_rel)'
+
+# ----------------
+# 直接计算模式：不启用Z3求解器
+# ----------------
+calc_solution: false
+
+# ----------------
+# 查询：两个小问，答案均为整数文本
+# ----------------
+queries:
+  q1:
+    desc: '问题一请给出四条边界不含四角的墙格总数答案仅填写一个整数不要包含空格标点或单位例如12'
+    ans_formula: 'sum_edges_count(deduce_edges_from_rel(edge_rel))'
+    ans_text: 'str(_ans)'
+    ans_assertion: '(edges_in_range(deduce_edges_from_rel(edge_rel), rows, cols) and _ans >= 0 and _ans <= max_boundary_walls(rows, cols) and validate_relations_unique_scan(edge_rel, rows, cols))'
+  q2:
+    desc: '问题二请给出右边界不含四角的墙格数量答案仅填写一个整数不要包含空格标点或单位例如5'
+    ans_formula: 'deduce_edges_from_rel(edge_rel)[3]'
+    ans_text: 'str(_ans)'
+    ans_assertion: '(_ans >= 0 and _ans <= rows - 2 and validate_relations_unique_scan(edge_rel, rows, cols) and deduce_edges_from_rel(edge_rel)[3] == _ans)'
+
+# ----------------
+# 描述（题面文本）
+# ----------------
+desc: '有一个{rows}行{cols}列的矩形网格。边界墙格指四条边界上除四个角格之外的格子。记上边下边左边右边的边界墙格数量分别为T B L R其中T对应上边B对应下边L对应左边R对应右边，四者均为非负整数，其取值范围为：T与B在0到{cols - 2}之间，L与R在0到{rows - 2}之间。它们满足以下关系：\n{relations_block}\n请根据上述信息回答下列问题，均不计四个角格。\n{q1}\n{q2}'

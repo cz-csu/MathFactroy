@@ -1,0 +1,115 @@
+# =========================
+# 自定义算子：引入外部Python函数用于直接计算、参数与输出格式校验、前缀说明构建
+# =========================
+custom_operator:
+  compute_f_integral_and_partials: operation_21_1.py
+  compute_f_integral_and_partials_rounded: operation_21_1.py
+  compute_base_and_delta_rounded: operation_21_1.py
+  compute_grad_norm_rounded: operation_21_1.py
+  compute_f_integral_and_partials_variant_rounded: operation_21_1.py
+  compute_base_and_delta_variant_rounded: operation_21_1.py
+  compute_grad_norm_variant_rounded: operation_21_1.py
+  validate_params: operation_21_1.py
+  validate_params_extended: operation_21_1.py
+  validate_params_full: operation_21_1.py
+  validate_uniqueness_extended: operation_21_1.py
+  build_desc_prefix: operation_21_1.py
+  build_desc_prefix_extended: operation_21_1.py
+  check_number_format: operation_21_1.py
+  check_list_format: operation_21_1.py
+
+# =========================
+# 变量定义：区域参数、函数族参数、旋转角与精度以及扩展系数
+# =========================
+variables:
+  R1:
+    type: float
+    domain: "[0.4, 1.5]"
+    diff_factor: 0
+  R2:
+    type: float
+    domain: "[1.6, 4.0]"
+    diff_factor: 1
+  theta1:
+    type: float
+    domain: "[-3.141592653589793, -0.2]"
+    diff_factor: 0
+  theta2:
+    type: float
+    domain: "[0.2, 3.141592653589793]"
+    diff_factor: 0
+  a:
+    type: float
+    domain: "[-2.5, 2.5]"
+    diff_factor: 0
+  b:
+    type: float
+    domain: "[-2.5, 2.5]"
+    diff_factor: 0
+  c:
+    type: float
+    domain: "[-1.5, 1.5]"
+    diff_factor: 0
+  alpha:
+    type: float
+    domain: "[0.5, 3.0]"
+    diff_factor: 1
+  phi:
+    type: float
+    domain: "[-3.141592653589793, 3.141592653589793]"
+    diff_factor: 0
+  kappa:
+    type: float
+    domain: "[0.6, 1.6]"
+    diff_factor: 1
+  beta:
+    type: float
+    domain: "[0.2, 1.5]"
+    diff_factor: 1
+  f_variant:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 0
+  include_c:
+    formula: "f_variant == 2"
+    diff_factor: 0
+  digits:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 0
+  theta_span:
+    formula: "theta2 - theta1"
+    diff_factor: 1
+  prefix:
+    formula: "build_desc_prefix_extended(alpha, phi, f_variant, include_c, kappa, beta)"
+    diff_factor: 0
+
+# =========================
+# 计算模式：直接计算，无Z3求解
+# =========================
+calc_solution: false
+
+# =========================
+# 查询：三问统一以精度 digits 的固定格式字符串返回，且答案格式受程序校验
+# =========================
+queries:
+  q1:
+    desc: '第一问 返回固定格式字符串 [I, dI_da, dI_db] 列表中三个数分别为积分 I 与其对参数 a 与 b 的偏导数 每个数均按四舍五入保留 digits 位小数 必须保留尾随零 且不得使用科学计数法 不得包含多余空格 示例 当 digits 等于 6 时 可形如 [1.234560, -0.010000, 0.000123]'
+    ans_formula: 'compute_f_integral_and_partials_variant_rounded(R1, R2, theta1, theta2, a, b, c, alpha, phi, include_c, kappa, beta, digits)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_params_full(R1, R2, theta1, theta2, alpha, kappa, beta, digits, phi) and validate_uniqueness_extended(R1, R2, theta1, theta2, a, b, c, alpha, phi, include_c, kappa, beta, digits) and check_list_format(_ans, 3, digits)'
+  q2:
+    desc: '第二问 返回固定格式字符串 [base_term_beta, delta_J1_alpha] 其中 base_term_beta 为经 β 修正后的基础项 delta_J1_alpha 为 J1 下标 α 括号 R2 括号 减 J1 下标 α 括号 R1 括号 每个数均按四舍五入保留 digits 位小数 必须保留尾随零 且不得使用科学计数法 不得包含多余空格 示例 当 digits 等于 6 时 可形如 [0.123456, 0.000789]'
+    ans_formula: 'compute_base_and_delta_variant_rounded(R1, R2, theta1, theta2, alpha, beta, digits)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_params_full(R1, R2, theta1, theta2, alpha, kappa, beta, digits, phi) and validate_uniqueness_extended(R1, R2, theta1, theta2, a, b, c, alpha, phi, include_c, kappa, beta, digits) and check_list_format(_ans, 2, digits)'
+  q3:
+    desc: '第三问 返回固定格式字符串 即灵敏度范数 sqrt dI_da 的平方 加 dI_db 的平方 按四舍五入保留 digits 位小数 必须保留尾随零 且不得使用科学计数法 不得包含多余空格 示例 当 digits 等于 6 时 可形如 0.152658'
+    ans_formula: 'compute_grad_norm_variant_rounded(R1, R2, theta1, theta2, alpha, phi, kappa, digits)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_params_full(R1, R2, theta1, theta2, alpha, kappa, beta, digits, phi) and validate_uniqueness_extended(R1, R2, theta1, theta2, a, b, c, alpha, phi, include_c, kappa, beta, digits) and check_number_format(_ans, digits)'
+
+# =========================
+# 描述：题面给出背景与必要中间量定义 并给出答案格式与示例
+# =========================
+desc: '城市热岛研究中 设极坐标区域 D 满足 R1 ≤ r ≤ R2 且 θ1 ≤ θ ≤ θ2 且 R2 大于 R1 且 θ2 大于 θ1 {prefix} 被积函数定义为 f 等于 exp 负号 α 乘 r 的平方 乘 左中括号 1 加 κ 乘 a 乘 x 撇 加 b 除以 κ 乘 y 撇 加 I_c 乘 c 乘 r 的平方 右中括号 其中 I_c 等于 {1 if include_c else 0} 定义并约定如下 记 dtheta 等于 θ2 减 θ1 记 sin 差 等于 sin θ2 减 sin θ1 记 cos 差 等于 cos θ1 减 cos θ2 定义 J1 下标 α 的 r 等于 根号 pi 除以 括号 4 乘 α 的二分之三次方 括号 乘 erf 括号 根号 α 乘 r 括号 减 r 除以 括号 二乘 α 括号 乘 exp 负号 α 乘 r 的平方 定义 ΔJ1 下标 α 等于 J1 下标 α 括号 R2 括号 减 J1 下标 α 括号 R1 括号 定义 J3 下标 α 的 r 等于 负号 r 的平方 乘 exp 负号 α r 的平方 除以 括号 二乘 α 括号 减 exp 负号 α r 的平方 除以 括号 二乘 α 的平方 括号 有 dI 除以 da 等于 κ 乘 ΔJ1 下标 α 乘 括号 cos φ 乘 sin 差 加 sin φ 乘 cos 差 括号 dI 除以 db 等于 一除以 κ 乘 ΔJ1 下标 α 乘 括号 负号 sin φ 乘 sin 差 加 cos φ 乘 cos 差 括号 基础项 base_term 等于 dtheta 除以 括号 二乘 α 括号 乘 括号 exp 负号 α R1 的平方 减 exp 负号 α R2 的平方 括号 经 β 修正后 base_term_beta 等于 base_term 乘 括号 一减 exp 负号 β 乘 括号 R2 减 R1 括号 括号 径向二次项贡献 c_term 等于 dtheta 乘 c 乘 括号 J3 下标 α 括号 R2 括号 减 J3 下标 α 括号 R1 括号 括号 若 I_c 等于 0 则 c_term 为 0 整体积分 I 等于 base_term_beta 加 c_term 加 a 乘 dI 除以 da 加 b 乘 dI 除以 db 现取 R1 等于 {R1} R2 等于 {R2} θ1 等于 {theta1} θ2 等于 {theta2} α 等于 {alpha} φ 等于 {phi} κ 等于 {kappa} β 等于 {beta} a 等于 {a} b 等于 {b} c 等于 {c} 小数位 digits 等于 {digits} 输出要求 每个返回值均按四舍五入保留 digits 位小数 必须保留尾随零 且不得使用科学计数法 不得包含多余空格 且各小问答案须以固定格式字符串返回 第一问 返回字符串 [I, dI_da, dI_db] 示例 当 digits 等于 6 时 可形如 [1.234560, -0.010000, 0.000123] 第二问 返回字符串 [base_term_beta, delta_J1_alpha] 示例 当 digits 等于 6 时 可形如 [0.123456, 0.000789] 第三问 返回字符串 灵敏度范数 示例 当 digits 等于 6 时 可形如 0.152658 请作答如下\n{q1}\n{q2}\n{q3}'

@@ -1,0 +1,195 @@
+# -------------------------------
+# Custom operators: external Python helpers
+# -------------------------------
+custom_operator:
+  generate_alphametic: puzzle_5_0.py
+  encode_word_value: puzzle_5_0.py
+  column_addition_eq: puzzle_5_0.py
+  parity_eq: puzzle_5_0.py
+  compute_parity_pool: puzzle_5_0.py
+  compute_relation_pool: puzzle_5_0.py
+  compute_carry_pool: puzzle_5_0.py
+  compute_even_thresholds: puzzle_5_0.py
+  compute_linear_combos_pool: puzzle_5_0.py
+
+# -------------------------------
+# Variables: instance and helper texts
+# -------------------------------
+variables:
+  # 基础长度控制，增大最小长度通常提高难度
+  min_len:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+  # 最大长度为最小长度或其后一位
+  max_len:
+    formula: "min_len + 1"
+  # 生成字母加法实例与真实解
+  instance:
+    formula: generate_alphametic(min_len, max_len)
+  word1:
+    formula: "instance['word1']"
+  word2:
+    formula: "instance['word2']"
+  word3:
+    formula: "instance['word3']"
+  letters:
+    formula: "instance['letters']"
+  sol_map:
+    formula: "instance['sol_map']"
+  carry_solution:
+    formula: "instance['carry_solution']"
+  letter_num:
+    formula: "len(letters)"
+  letters_sorted:
+    formula: "sorted(letters)"
+  # 列索引 从右向左 第0列为个位 进位共有 len(word3)+1 个位置
+  carry_pos:
+    formula: "list(range(len(word3) + 1))"
+  carry_last_index:
+    formula: "len(word3)"
+  # 用于在desc中显示的中文词汇映射，避免在desc中出现英文引号
+  parity_texts:
+    formula: "['偶数','奇数']"
+  rel_texts:
+    formula: "['大于','小于']"
+  carry_val_texts:
+    formula: "['0','1']"
+  # 线索池：保证与实例真实解一致
+  parity_pool:
+    formula: compute_parity_pool(letters, sol_map)
+  relation_pool:
+    formula: compute_relation_pool(letters, sol_map)
+  # 过滤掉第0列与最高位最终进位的提示，减少显见线索
+  carry_pool:
+    formula: compute_carry_pool(carry_solution)
+  even_thresholds:
+    formula: compute_even_thresholds(letters, sol_map)
+  last_digit_parity_pool:
+    formula: "[0 if sol_map[word3[-1]] % 2 == 0 else 1]"
+  # 线性组合提示池（与真解一致）
+  linear_combos_pool:
+    formula: compute_linear_combos_pool(letters, sol_map)
+
+# -------------------------------
+# Symbols: 每个字母与每一列进位对应一个整数
+# -------------------------------
+symbols:
+  digit:
+    source:
+    - letters
+    type: int
+    desc: '{_letters} 对应一个数字'
+  carry:
+    source:
+    - carry_pos
+    type: int
+    desc: '从右向左第 {_carry_pos} 列的进位变量 取值为 0 或 1'
+
+# -------------------------------
+# Conditions: 基础规则与一致性附加规则
+# -------------------------------
+conditions:
+  # 基础域约束：0到9
+  digit_range:
+    formula: And([And(digit[l] >= 0, digit[l] <= 9) for l in letters])
+    desc: '每个字母代表的数字在0到9之间'
+  # 不同字母代表不同数字
+  distinct_digits:
+    formula: Distinct([digit[l] for l in letters])
+    desc: '不同字母对应不同的数字'
+  # 首字母非零
+  leading_nonzero:
+    formula: And(digit[word1[0]] != 0, digit[word2[0]] != 0, digit[word3[0]] != 0)
+    desc: '每个多位单词的首字母对应的数字不为零'
+  # 进位范围约束
+  carry_range:
+    formula: And([Or(carry[i] == 0, carry[i] == 1) for i in carry_pos])
+    desc: '每一列的进位变量只能为0或1'
+  # 个位初始进位为零
+  initial_carry_zero:
+    formula: carry[0] == 0
+    desc: '个位列的初始进位为零'
+  # 末列进位必须为零
+  final_carry_zero:
+    formula: carry[carry_last_index] == 0
+    desc: '最高位计算完成后不再产生新的进位'
+  # 核心等式：字母替换为数字后加法成立
+  alphametic_eq:
+    formula: encode_word_value(word1, digit) + encode_word_value(word2, digit) == encode_word_value(word3, digit)
+    desc: '将字母替换为数字后加法等式成立'
+  # 逐列加法约束：带进位的列加法必须一致（显式合取）
+  column_addition:
+    formula: And([x for x in column_addition_eq(word1, word2, word3, digit, carry)])
+    desc: '逐列加法及进位关系需与整体等式一致'
+
+  # ---- 附加规则模板1：单字母奇偶约束（与真实解一致），至少1条 ----
+  parity_rule:
+    source:
+    - parity_pool
+    amount:
+    - '1'
+    domain: "[1, 2]"
+    formula: parity_eq(digit[_sym[0][0][0]], _sym[0][0][1])
+    desc: '{_sym[0][0][0]} 对应的数字为 {parity_texts[_sym[0][0][1]]}\n'
+
+  # ---- 附加规则模板2：两字母大小关系（与真实解一致），至少1条 ----
+  relation_rule:
+    source:
+    - relation_pool
+    amount:
+    - '1'
+    domain: "[1, 2]"
+    formula: digit[_sym[0][0][0]] > digit[_sym[0][0][1]] if _sym[0][0][2] == 0 else digit[_sym[0][0][0]] < digit[_sym[0][0][1]]
+    desc: '{_sym[0][0][0]} 对应的数字 {rel_texts[_sym[0][0][2]]} {_sym[0][0][1]} 对应的数字\n'
+
+  # ---- 附加规则模板3：至少有k个偶数数字（可选，保证可满足） ----
+  even_count_rule:
+    source:
+    - even_thresholds
+    domain: "[0, 1]"
+    formula: Sum([If(parity_eq(digit[l], 0), 1, 0) for l in letters]) >= _sym[0]
+    desc: '全体字母对应的数字中至少有 {_sym[0]} 个为偶数\n'
+
+  # ---- 附加规则模板4：结果个位奇偶（可选，与真实解一致） ----
+  last_digit_parity_rule:
+    source:
+    - last_digit_parity_pool
+    domain: "[0, 1]"
+    formula: parity_eq(digit[word3[-1]], _sym[0])
+    desc: '和的个位对应的数字为 {parity_texts[_sym[0]]}\n'
+
+  # ---- 附加规则模板5：列进位提示（与真实解一致，至少1条；过滤显见列） ----
+  carry_hint_rule:
+    source:
+    - carry_pool
+    amount:
+    - '1'
+    domain: "[1, 2]"
+    formula: carry[_sym[0][0][0]] == _sym[0][0][1]
+    desc: '从右向左第 {_sym[0][0][0]} 列的进位为 {carry_val_texts[_sym[0][0][1]]}\n'
+
+  # ---- 附加规则模板6：线性组合提示（与真实解一致，可选） ----
+  linear_combo_rule:
+    source:
+    - linear_combos_pool
+    amount:
+    - '1'
+    domain: "[0, 1]"
+    formula: digit[_sym[0][0][0]] + digit[_sym[0][0][1]] == digit[_sym[0][0][2]] + _sym[0][0][3]
+    desc: '{_sym[0][0][0]} 与 {_sym[0][0][1]} 对应的数字之和等于 {_sym[0][0][2]} 对应的数字加 {_sym[0][0][3]}\n'
+
+# -------------------------------
+# Query: 按字母表顺序输出映射，格式[[A=1,B=2,...]]
+# -------------------------------
+queries:
+  q1:
+    desc: '请按字母表顺序给出字母到数字的完整映射 使用双中括号包裹且不含空格 以逗号分隔 示例 [[A=1,B=2]] 仅为示例 请按本题出现的所有字母依次列出'
+    ans_formula: '[get_value(_solutions[0], digit[letters_sorted[i]]) for i in range(len(letters_sorted))]'
+    ans_text: '"[[" + ",".join([letters_sorted[i] + "=" + str(_ans[i]) for i in range(len(letters_sorted))]) + "]]"'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -------------------------------
+# Description: 最终题面文本
+# -------------------------------
+desc: '将下列字母加法转化为数字加法并求解 每个字母代表一个互不相同的数字 且每个单词的首字母不能为零 每个字母对应的数字在0到9之间 需满足逐列加法的进位约束 每一列从右向左编号 第0列为个位 个位列的初始进位为零 列进位只能取0或1 最高位计算完成后不再产生新的进位 并且逐列加法及进位关系需与整体等式一致 题目为 {word1} 加 {word2} 等于 {word3} 请将你的答案写成双中括号包裹且不含空格的映射 并按字母表顺序排列 示例 [[A=1,B=2]] 附加规则为提示且均需满足如下\n{parity_rule}{relation_rule}{even_count_rule}{last_digit_parity_rule}{carry_hint_rule}{linear_combo_rule}\n{q1}'

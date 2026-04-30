@@ -1,0 +1,165 @@
+# ===============================
+# 自定义算子：外部Python函数
+# ===============================
+custom_operator:
+  gen_full_rank_matrix: logic_25_0.py
+  apply_matrix: logic_25_0.py
+  format_linear_eqs: logic_25_0.py
+  make_order_specs: logic_25_0.py
+  format_orders: logic_25_0.py
+  make_parity_specs: logic_25_0.py
+  format_parity: logic_25_0.py
+  make_subset_sum_specs: logic_25_0.py
+  format_subset_sums: logic_25_0.py
+  make_mod_specs: logic_25_0.py
+  format_mods: logic_25_0.py
+  make_offset_specs: logic_25_0.py
+  format_offsets: logic_25_0.py
+  make_weighted_eq_specs: logic_25_0.py
+  format_weighted_eqs: logic_25_0.py
+  make_xor_specs: logic_25_0.py
+  format_xor_text: logic_25_0.py
+
+# ===============================
+# 变量区：基础参数与随机化控制
+# ===============================
+variables:
+  var_num:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  dnames:
+    formula: generate_letters(var_num)
+  name_desc:
+    formula: "', '.join(dnames)"
+  max_digit:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+  coeff_min:
+    type: int
+    domain: "[0, 1]"
+  coeff_max:
+    type: int
+    domain: "[2, 3]"
+  eq_num:
+    type: int
+    domain: "[var_num - 1, var_num]"
+    diff_factor: 1
+  order_num:
+    type: int
+    domain: "[1, var_num - 1]"
+    diff_factor: 1
+  parity_num:
+    type: int
+    domain: "[1, var_num]"
+    diff_factor: 1
+  subset_eq_num:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 1
+  mod_num:
+    type: int
+    domain: "[0, var_num]"
+    diff_factor: 1
+  offset_num:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 1
+  wlin_num:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 1
+  xor_num:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 1
+  A_mat:
+    formula: gen_full_rank_matrix(var_num, eq_num, coeff_min, coeff_max)
+  example_list_str:
+    formula: "', '.join(['0' for _ in range(var_num)])"
+
+# ===============================
+# 符号区：未知数对应的整数符号
+# ===============================
+symbols:
+  dig_s:
+    source:
+    - dnames
+    type: int
+    desc: '{_dnames}对应的数字值'
+
+# ===============================
+# 条件区（第一步）：环境约束（范围与互异），用于初次求解随机选择一个解向量
+# ===============================
+conditions:
+  digit_domain:
+    formula: And([And(x >= 0, x <= max_digit) for x in list(dig_s)])
+    desc: '所有未知数均为0到{max_digit}之间的整数'
+  distinct_cond:
+    formula: Distinct(list(dig_s))
+    desc: '所有未知数两两互不相同'
+
+# ===============================
+# 先解再约束（第二步）：基于首次求得解构造线索并注入为最终约束
+# ===============================
+post_generation:
+  post_gen_vars:
+    val_list: "[get_value(_sol, dig_s[dnames[i]]) for i in range(var_num)]"
+    consts: apply_matrix(A_mat, val_list)
+    eqs_text: format_linear_eqs(dnames, A_mat, consts)
+    order_specs: make_order_specs(val_list, order_num)
+    order_text: format_orders(dnames, order_specs)
+    parity_specs: make_parity_specs(val_list, parity_num)
+    parity_text: format_parity(dnames, parity_specs)
+    parity_idxs: "[i for (i, p) in parity_specs]"
+    mod_specs: make_mod_specs(val_list, mod_num, parity_idxs)
+    mod_text: format_mods(dnames, mod_specs)
+    subset_sum_specs: make_subset_sum_specs(val_list, var_num, subset_eq_num)
+    subset_text: format_subset_sums(dnames, subset_sum_specs)
+    offset_specs: make_offset_specs(val_list, offset_num)
+    offset_text: format_offsets(dnames, offset_specs)
+    wlin_specs: make_weighted_eq_specs(val_list, wlin_num)
+    wlin_text: format_weighted_eqs(dnames, wlin_specs)
+    xor_specs: make_xor_specs(val_list, xor_num)
+    xor_text: format_xor_text(dnames, xor_specs)
+  post_gen_conditions:
+    lin_eqs:
+      formula: And([Sum([A_mat[i][j] * dig_s[dnames[j]] for j in range(var_num)]) == consts[i] for i in range(eq_num)])
+      desc: '{eqs_text}'
+    order_conds:
+      formula: And([If(s == 1, dig_s[dnames[i]] > dig_s[dnames[j]], dig_s[dnames[i]] < dig_s[dnames[j]]) for (i, j, s) in order_specs])
+      desc: '{order_text}'
+    parity_conds:
+      formula: And([dig_s[dnames[i]] % 2 == p for (i, p) in parity_specs])
+      desc: '{parity_text}'
+    mod_conds:
+      formula: And([dig_s[dnames[i]] % m == r for (i, m, r) in mod_specs])
+      desc: '{mod_text}'
+    subset_sum_conds:
+      formula: And([Sum([dig_s[dnames[k]] for k in inds]) == t for (inds, t) in subset_sum_specs])
+      desc: '{subset_text}'
+    offset_conds:
+      formula: And([dig_s[dnames[i]] - dig_s[dnames[j]] == off for (i, j, off) in offset_specs])
+      desc: '{offset_text}'
+    wlin_conds:
+      formula: And([a * dig_s[dnames[i]] + b * dig_s[dnames[j]] == t for (i, j, a, b, t) in wlin_specs])
+      desc: '{wlin_text}'
+    xor_conds:
+      formula: And([(Sum([dig_s[dnames[k]] % 2 for k in inds]) % 2) == t for (inds, t) in xor_specs])
+      desc: '{xor_text}'
+
+# ===============================
+# 问题区：开放问答，答案为按名称顺序的数值列表
+# ===============================
+queries:
+  q1:
+    desc: '请给出按{name_desc}顺序的数值列表作为你的答案，输出格式示例 [{example_list_str}]。请填写所有未知数的具体取值。'
+    ans_formula: '[get_value(_solutions[0], dig_s[dnames[i]]) for i in range(var_num)]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ===============================
+# 题面描述：呈现环境与线索，并包含答案格式说明与问题占位
+# ===============================
+desc: '有{var_num}个未知数，它们的名称依次为{name_desc}。题目环境如下：所有未知数均为0到{max_digit}之间的整数且彼此不同。线索可能包含以下类型，具体以已列出的实际条目为准：线性等式、比较关系、奇偶信息、若干变量之和、模同余、定差值、加权二元等式、奇偶异或组。余数的意思是某数除以给定正整数的余数；异或组里的描述表示该组里奇数个变量为奇数记为1否则记为0。\n以下是本题全部线索：\n{lin_eqs}\n{order_conds}\n{parity_conds}\n{subset_sum_conds}\n{mod_conds}\n{offset_conds}\n{wlin_conds}\n{xor_conds}\n请根据以上信息求出这{var_num}个未知数。答案格式请直接输出一个按{name_desc}顺序的列表，例如 [{example_list_str}]。{q1}'

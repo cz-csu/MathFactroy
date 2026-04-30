@@ -1,0 +1,87 @@
+# =========================
+# 自定义操作符：引用外部Python函数
+# =========================
+custom_operator:
+  generate_ops_plan: cipher_5_1.py
+  run_pipeline: cipher_5_1.py
+  run_substitution_only: cipher_5_1.py
+  run_positional_only: cipher_5_1.py
+  index_permutation: cipher_5_1.py
+  positional_is_permutation: cipher_5_1.py
+  plan_to_text: cipher_5_1.py
+  plan_example_text: cipher_5_1.py
+  plan_example_substitution_text: cipher_5_1.py
+  plan_example_permutation_text: cipher_5_1.py
+  wrap_double_brackets: cipher_5_1.py
+  bracket_content: cipher_5_1.py
+  is_all_upper_letters: cipher_5_1.py
+  str_len: cipher_5_1.py
+  gen_upper_string: cipher_5_1.py
+  list_to_compact_bracketed: cipher_5_1.py
+  parse_int_list: cipher_5_1.py
+  pipeline_is_bijection: cipher_5_1.py
+
+# =========================
+# 变量定义（随机化规则与文本）
+# =========================
+variables:
+  # 明文长度 越长越难
+  L:
+    type: int
+    domain: "[8, 14]"
+    diff_factor: 1
+  # 明文 仅由大写字母组成
+  plaintext:
+    formula: gen_upper_string(L)
+  # 加密步骤计划 至少包含一个字母变换类和一个位置变换类
+  ops_plan:
+    formula: generate_ops_plan()
+  # 人类可读的规则文本 单行 无英文引号
+  rules_text:
+    formula: plan_to_text(ops_plan)
+  # 与题目无关的独立示例文本 最终密文示例
+  example_text:
+    formula: plan_example_text(ops_plan)
+  # 与题目无关的独立示例文本 仅字母变换示例
+  example_subst_text:
+    formula: plan_example_substitution_text(ops_plan)
+  # 与题目无关的独立示例文本 位置置换示例
+  example_perm_text:
+    formula: plan_example_permutation_text(ops_plan)
+  # 冗余记录长度 用于难度评估
+  text_len:
+    formula: str_len(plaintext)
+    diff_factor: 1
+
+# =========================
+# 求解模式：直接计算（不使用Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案（严格格式与唯一性校验）
+# =========================
+queries:
+  # 小问1：最终密文
+  q1:
+    desc: '请按要求给出最终密文 答案格式为[[大写字母序列]] 示例[[ABC]] 不要包含多余空格或换行'
+    ans_formula: wrap_double_brackets(run_pipeline(plaintext, ops_plan))
+    ans_text: _ans
+    ans_assertion: 'bracket_content(_ans) == run_pipeline(plaintext, ops_plan) and is_all_upper_letters(bracket_content(_ans)) and str_len(bracket_content(_ans)) == L and pipeline_is_bijection(ops_plan) and bracket_content(_ans) == run_positional_only(run_substitution_only(plaintext, ops_plan), ops_plan)'
+  # 小问2：仅字母变换后的中间结果（不包含任何位置变换）
+  q2:
+    desc: '请输出仅执行字母变换类步骤后的中间结果 答案格式为[[大写字母序列]] 示例[[ABCD]] 不要包含多余空格或换行'
+    ans_formula: wrap_double_brackets(run_substitution_only(plaintext, ops_plan))
+    ans_text: _ans
+    ans_assertion: 'bracket_content(_ans) == run_substitution_only(plaintext, ops_plan) and is_all_upper_letters(bracket_content(_ans)) and str_len(bracket_content(_ans)) == L'
+  # 小问3：位置变换的索引置换（原索引到最终索引的映射）
+  q3:
+    desc: '请输出仅执行位置变换类步骤时的索引置换 列表按原始索引从0到L-1依次给出对应的最终索引 答案格式为[[i0,i1,i2,...]] 示例[[0,1,2,3]] 不要包含多余空格或换行'
+    ans_formula: list_to_compact_bracketed(index_permutation(L, ops_plan))
+    ans_text: _ans
+    ans_assertion: 'parse_int_list(bracket_content(_ans)) == index_permutation(L, ops_plan) and str_len(bracket_content(_ans)) >= 1 and positional_is_permutation(L, ops_plan) and len(parse_int_list(bracket_content(_ans))) == L'
+
+# =========================
+# 题面描述模板（多步规则完整呈现 示例一致）
+# =========================
+desc: '星际通讯加密任务 本题采用多步组合规则 包含字母变换类步骤与位置变换类步骤 以下给出本题的具体操作步骤 {rules_text} 给定明文为 {plaintext} 所有步骤依次执行且不含填充或省略 位置变换类仅改变字符位置不改变字符本身 字母变换类仅改变字符不改变位置 为便于理解给出与本题明文无关的独立示例 {example_text} 另给出仅字母变换示例 {example_subst_text} 以及位置置换示例 {example_perm_text} 现在请依序回答三个问题 一 最终密文 {q1} 二 仅字母变换后的中间结果 {q2} 三 位置变换的索引置换列表 {q3}'

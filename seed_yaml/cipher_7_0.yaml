@@ -1,0 +1,71 @@
+# =========================
+# 自定义操作符：引入外部Python实现
+# =========================
+custom_operator:
+  cipher_encrypt: cipher_7_0.py
+  cipher_decrypt: cipher_7_0.py
+  cipher_encrypt_profile: cipher_7_0.py
+  cipher_decrypt_profile: cipher_7_0.py
+  gen_random_text: cipher_7_0.py
+  grid_profile_description: cipher_7_0.py
+  make_rule_profile: cipher_7_0.py
+
+# =========================
+# 变量定义（正向生成：随机输入 -> 计算输出）
+# =========================
+variables:
+  block_size:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+  block_count_enc:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  block_count_dec:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  plaintext_len:
+    formula: "block_size * block_count_enc"
+  ciphertext_len:
+    formula: "block_size * block_count_dec"
+  rule_profile:
+    formula: "make_rule_profile(block_size)"
+  # 文本生成：当 j_mode 为 merge_to_I 时随机文本不含 J，确保加解密一致性
+  plaintext:
+    formula: "gen_random_text(plaintext_len, rule_profile['j_mode'] == 'pass')"
+  ciphertext:
+    formula: "cipher_encrypt_profile(gen_random_text(ciphertext_len, rule_profile['j_mode'] == 'pass'), block_size, rule_profile)"
+  grid_desc:
+    formula: "grid_profile_description(rule_profile)"
+
+# =========================
+# 本题无需符号与约束求解（直接计算）
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案生成（直接调用自定义函数）
+# =========================
+queries:
+  q1:
+    desc: '子问一 请对给定明文进行加密并按双方括号包裹格式输出 示例 [[ABCDE]]'
+    ans_formula: 'cipher_encrypt_profile(plaintext, block_size, rule_profile)'
+    ans_text: '"[[" + _ans + "]]"'
+    ans_assertion: 'cipher_decrypt_profile(_ans, block_size, rule_profile) == plaintext and len(_ans) == plaintext_len'
+  q2:
+    desc: '子问二 请对给定密文进行解密并按双方括号包裹格式输出 示例 [[ABCDE]]'
+    ans_formula: 'cipher_decrypt_profile(ciphertext, block_size, rule_profile)'
+    ans_text: '"[[" + _ans + "]]"'
+    ans_assertion: 'cipher_encrypt_profile(_ans, block_size, rule_profile) == ciphertext and len(_ans) == ciphertext_len'
+  q3:
+    desc: '子问三 规则理解校验 请按本次规则对明文先加密再解密 并输出 [[OK]] 或 [[FAIL]]'
+    ans_formula: 'cipher_decrypt_profile(cipher_encrypt_profile(plaintext, block_size, rule_profile), block_size, rule_profile) == plaintext'
+    ans_text: '"[[" + ("OK" if _ans else "FAIL") + "]]"'
+    ans_assertion: '_ans == True'
+
+# =========================
+# 整体描述（展示任务与子问）
+# =========================
+desc: '一种分组移位密码进阶版 每个分组长度为 {block_size} 将文本按分组划分 并按规则对每个分组依次进行处理 先在分组对应的网格中对每个字母按方向序列与步长序列进行对角移动 越界从另一侧回到网格 然后按镜像序列在行或列上做镜像 最后按分组循环右移序列将整个分组循环右移 指定的步数 答案必须是双方括号包裹的连续大写字母 不含空格或其他字符 示例 [[ABCDE]] 详细的网格与规则说明为 {grid_desc} 已给明文 {plaintext} 请给出加密结果 {q1}\n已给密文 {ciphertext} 请给出解密结果 {q2}\n规则理解校验 请核验该规则在本次明文上加密再解密能否回到原文 并按双方括号包裹输出 [[OK]] 或 [[FAIL]] {q3}'

@@ -1,0 +1,86 @@
+# 纯计算类逻辑推理题：线性座位推理，类别覆盖与多步性保障（改进版）
+# ----------------------------
+# 自定义操作符：在 puzzle_4_1.py 文件中定义
+# ----------------------------
+custom_operator:
+  generate_seating_instance: puzzle_4_1.py
+  sample_types: puzzle_4_1.py
+  choose_style: puzzle_4_1.py
+  validate_seating_instance: puzzle_4_1.py
+  get_answer_str: puzzle_4_1.py
+  get_bracketed_answer_str: puzzle_4_1.py
+
+# ----------------------------
+# 变量定义与参数泛化
+# ----------------------------
+variables:
+  # 最小座位数
+  n_min:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+  # 最大座位数（枚举安全上限）
+  n_max:
+    type: int
+    domain: "[n_min, 8]"
+    diff_factor: 1
+  # 可用约束类型全集（扩展版）
+  constraint_type_pool:
+    formula: "['left_of','right_of','adjacent','not_adjacent','immediate_right','immediate_left','end','not_end','not_at_pos','distance','between','between_count','relative_offset_right','chain','half','parity','symmetric','sum_eq']"
+  # 实际使用的约束类型子集（覆盖关系、位置、算术结构）
+  allowed_types:
+    formula: sample_types(constraint_type_pool, 5, 9)
+  # 线索数量下限
+  min_clues:
+    type: int
+    domain: "[5, 7]"
+    diff_factor: -1
+  # 线索数量上限
+  max_clues:
+    type: int
+    domain: "[min_clues + 1, min_clues + 3]"
+    diff_factor: -1
+  # 文案风格（简洁或详细，end/not_end 在两种风格下均已渲染为明确表达）
+  style:
+    formula: choose_style()
+  # 必要性检验开关（多步推理）
+  ensure_multi_step:
+    type: bool
+    domain: "[True, True]"
+  # 生成的完整实例（字典，包含 n, names, constraints, clues_lines, solution 等）
+  instance:
+    formula: generate_seating_instance(n_min, n_max, allowed_types, min_clues, max_clues, style, ensure_multi_step)
+  # 参与人名串，展示用
+  names_desc:
+    formula: "'、'.join(instance['names'])"
+  # 座位数
+  seat_num:
+    formula: "int(instance['n'])"
+    diff_factor: 1
+  # 线索条数
+  clue_count:
+    formula: "len(instance['clues_lines'])"
+    diff_factor: -1
+  # 换行拼接的线索文本
+  clues_block:
+    formula: "'\\n'.join(instance['clues_lines'])"
+
+# ----------------------------
+# 纯计算模式：答案由外部函数直接计算
+# ----------------------------
+calc_solution: false
+
+# ----------------------------
+# 问题与答案
+# ----------------------------
+queries:
+  q1:
+    desc: '有 {seat_num} 个连续座位 从左到右依次编号为 1 到 {seat_num} 左侧编号更小 参与者为 {names_desc} 依据下列线索确定每个人所处位置 线索解释 端点指最左或最右的座位 相邻指两人位置编号差为 1 不相邻指两人位置编号不等于 1 紧挨右侧指某人位置等于另一人位置加 1 紧挨左侧指某人位置等于另一人位置减 1 右侧第k位指某人位置等于另一人位置加 k 之间指某人位置在另两人位置编号之间 相隔座位数指两人之间的空位数量 奇偶位指位置编号的奇数或偶数 左右半区以中点划分 中点为 {(seat_num + 1) / 2} 前半区位置编号小于中点 后半区位置编号大于中点 对称指两人位置关于中点镜像 即两人位置编号之和等于 {seat_num + 1} 位置编号之和等于v指若干人的位置编号相加等于指定值v 请按姓名字母顺序输出答案 每一对为 姓名-位置 使用英文逗号分隔 并整体用双中括号包裹 示例 [[A-1,B-2,C-3]] 线索共 {clue_count} 条如下\n{clues_block}\n请给出按格式整理的唯一解'
+    ans_formula: get_bracketed_answer_str(instance)
+    ans_text: _ans
+    ans_assertion: 'validate_seating_instance(instance)'
+
+# ----------------------------
+# 整体描述（去冗余 总述 + 题干）
+# ----------------------------
+desc: '线性座位推理 共有 {seat_num} 个座位 人员为 {names_desc} 请阅读题干并回答 {q1}'

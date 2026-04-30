@@ -1,0 +1,89 @@
+# 自定义操作符：引用 cipher_12_0.py 中的函数
+custom_operator:
+  function_1: cipher_12_0.py
+  function_2: cipher_12_0.py
+  str_len: cipher_12_0.py
+  gen_plaintext: cipher_12_0.py
+  gen_plaintext_b: cipher_12_0.py
+  choose_separator: cipher_12_0.py
+  choose_chunk_len: cipher_12_0.py
+  choose_alphabet_type: cipher_12_0.py
+  choose_pre_rule: cipher_12_0.py
+  choose_block_rule: cipher_12_0.py
+  choose_post_rule: cipher_12_0.py
+  gen_mapping_bundle: cipher_12_0.py
+  get_mapping_desc: cipher_12_0.py
+  get_rule_desc: cipher_12_0.py
+  verify_setup: cipher_12_0.py
+  is_valid_cipher: cipher_12_0.py
+  is_valid_plaintext: cipher_12_0.py
+
+# 变量定义：随机规则与映射表；生成两段不同的明文与对应密文；记录长度与一致性校验
+variables:
+  sep_char:
+    formula: choose_separator()
+  chunk_len:
+    formula: choose_chunk_len()
+  alphabet_type:
+    formula: choose_alphabet_type(chunk_len)
+  pre_rule:
+    formula: choose_pre_rule()
+  block_rule:
+    formula: choose_block_rule()
+  post_rule:
+    formula: choose_post_rule()
+  mapping_bundle:
+    formula: gen_mapping_bundle(sep_char, chunk_len, alphabet_type, pre_rule, post_rule, block_rule)
+  mapping_desc:
+    formula: get_mapping_desc(mapping_bundle)
+  rules_desc:
+    formula: get_rule_desc(mapping_bundle)
+
+  # 明文A与其密文A
+  plaintext_a:
+    formula: gen_plaintext(sep_char, chunk_len, block_rule, pre_rule)
+  ciphertext_a:
+    formula: function_1(plaintext_a, mapping_bundle)
+
+  # 明文B与其密文B，且明文B不同于明文A
+  plaintext_b:
+    formula: gen_plaintext_b(sep_char, chunk_len, block_rule, pre_rule, plaintext_a)
+  ciphertext_b:
+    formula: function_1(plaintext_b, mapping_bundle)
+
+  # 统计信息与一致性校验
+  pt_len_a:
+    formula: str_len(plaintext_a)
+    diff_factor: 1
+  ct_len_a:
+    formula: str_len(ciphertext_a)
+    diff_factor: 0
+  pt_len_b:
+    formula: str_len(plaintext_b)
+    diff_factor: 1
+  ct_len_b:
+    formula: str_len(ciphertext_b)
+    diff_factor: 0
+  unique_ok_a:
+    formula: verify_setup(plaintext_a, ciphertext_a, mapping_bundle)
+  unique_ok_b:
+    formula: verify_setup(plaintext_b, ciphertext_b, mapping_bundle)
+
+# 本题为纯计算问题，不使用求解器
+calc_solution: false
+
+# 查询：加密与解密各一问，答案格式以双方括号包裹；附带一致性与合法性校验
+queries:
+  q1:
+    desc: '问题一 明文加密 请严格按题面规则将给定明文转为密文 答案必须为双方括号包裹的连续字符且不包含空格 示例[[ABC]]'
+    ans_formula: function_1(plaintext_a, mapping_bundle)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'function_2(_ans, mapping_bundle) == plaintext_a and is_valid_cipher(_ans, mapping_bundle) and verify_setup(plaintext_a, ciphertext_a, mapping_bundle)'
+  q2:
+    desc: '问题二 密文解密 请严格按题面规则将给定密文还原为大写明文 答案必须为双方括号包裹的连续字符且不包含空格 示例[[ABC]]'
+    ans_formula: function_2(ciphertext_b, mapping_bundle)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'function_1(_ans, mapping_bundle) == ciphertext_b and is_valid_plaintext(_ans) and verify_setup(plaintext_b, ciphertext_b, mapping_bundle)'
+
+# 题面描述：明确完整流程与参数 说明答案格式与示例 并给出映射表
+desc: '你是加密解密助手 请按下列多步规则完成加解密 {rules_desc} 为便于手工还原 现附上摩斯码表 A .- B -... C -.-. D -.. E . F ..-. G --. H .... I .. J .--- K -.- L .-.. M -- N -. O --- P .--. Q --.- R .-. S ... T - U ..- V ...- W .-- X -..- Y -.-- Z --.. 本题对照表为 {mapping_desc} 答案格式为双方括号包裹的连续字符且不包含空格 示例[[ABC]] 现在给出明文{plaintext_a} 以及另一段密文{ciphertext_b} 请完成下列两问 {queries}'

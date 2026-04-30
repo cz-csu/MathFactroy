@@ -1,0 +1,109 @@
+# ---------------------------
+# 1. 引入自定义操作符（均定义于 cipher_14_0.py）
+# ---------------------------
+custom_operator:
+  make_rule_profile_json: cipher_14_0.py
+  encrypt_with_profile_v2: cipher_14_0.py
+  decrypt_with_profile_v2: cipher_14_0.py
+  pick_even_in_range: cipher_14_0.py
+  pick_length_relative: cipher_14_0.py
+  gen_plaintext_with_profile: cipher_14_0.py
+  grid_text_from_profile: cipher_14_0.py
+  pair_rule_text: cipher_14_0.py
+  triple_rule_text: cipher_14_0.py
+  mask_rule_text: cipher_14_0.py
+  perm_rule_text: cipher_14_0.py
+  checksum_rule_text: cipher_14_0.py
+  indexing_rule_text: cipher_14_0.py
+  ensure_digits_string: cipher_14_0.py
+  ensure_upper_letters: cipher_14_0.py
+  allowed_letters_text: cipher_14_0.py
+  wrap_double_brackets: cipher_14_0.py
+  get_bracket_payload: cipher_14_0.py
+  is_bracketed_digits: cipher_14_0.py
+  is_bracketed_upper: cipher_14_0.py
+
+# ---------------------------
+# 2. 变量配置（随机化规则与参数）
+# ---------------------------
+variables:
+  # 随机生成一套规则配置（含三张网格、配对、三位数字次序、数字掩码、分组重排与校验），内部完成可逆性与注入性校验
+  profile_json:
+    formula: make_rule_profile_json()
+
+  # 难度核心参数：分组大小为随机偶数，最少为4
+  group_size:
+    formula: pick_even_in_range(4, 10)
+    diff_factor: 1
+
+  # 第一问明文长度：相对分组大小的随机值（限制到不超过 2×group_size 以便手工求解）
+  plain_len1:
+    formula: pick_length_relative(group_size)
+    diff_factor: 1
+
+  # 第二问明文长度：相对分组大小的随机值（限制到不超过 2×group_size）
+  plain_len2:
+    formula: pick_length_relative(group_size)
+    diff_factor: 1
+
+  # 第一问明文（来自规则对应的允许字符集合）
+  plaintext1:
+    formula: gen_plaintext_with_profile(plain_len1, profile_json)
+
+  # 第二问明文（用于生成合法密文供解密）
+  plaintext2:
+    formula: gen_plaintext_with_profile(plain_len2, profile_json)
+
+  # 第二问密文：由第二问明文加密得到，确保可解
+  ciphertext2:
+    formula: encrypt_with_profile_v2(plaintext2, group_size, profile_json)
+
+  # 允许字符集合展示文本（去除井号）
+  allowed_letters_desc:
+    formula: allowed_letters_text(profile_json)
+
+  # 网格与规则文本描述，用于题干渲染
+  grid1_desc:
+    formula: grid_text_from_profile(profile_json, 'grid1')
+  grid2_desc:
+    formula: grid_text_from_profile(profile_json, 'grid2')
+  grid3_desc:
+    formula: grid_text_from_profile(profile_json, 'grid3')
+  pair_rule_desc:
+    formula: pair_rule_text(profile_json)
+  triple_rule_desc:
+    formula: triple_rule_text(profile_json)
+  mask_rule_desc:
+    formula: mask_rule_text(profile_json)
+  perm_rule_desc:
+    formula: perm_rule_text(profile_json)
+  checksum_rule_desc:
+    formula: checksum_rule_text(profile_json)
+  indexing_rule_desc:
+    formula: indexing_rule_text(profile_json)
+
+# ---------------------------
+# 3. 本题不需要符号与约束条件，全部逻辑由自定义函数计算
+# ---------------------------
+calc_solution: false
+
+# ---------------------------
+# 4. 两道问答题：加密与解密，答案采用双方括号格式
+# ---------------------------
+queries:
+  q1:
+    desc: '第一问 明文为 {plaintext1} 分组大小为 {group_size} 按规则完成加密并输出纯数字字符串 不包含空格 仅包含数字 密文需保留末尾两位校验码 答案只允许为双方括号包裹的纯字符串 例如 [[123456]]'
+    ans_formula: wrap_double_brackets(encrypt_with_profile_v2(plaintext1, group_size, profile_json))
+    ans_text: _ans
+    ans_assertion: 'is_bracketed_digits(_ans) and decrypt_with_profile_v2(get_bracket_payload(_ans), group_size, profile_json) == plaintext1'
+
+  q2:
+    desc: '第二问 密文为 {ciphertext2} 分组大小为 {group_size} 按规则完成解密并输出明文字符串 不包含空格 仅包含大写英文字母 解密时忽略末尾两位校验码 答案只允许为双方括号包裹的纯字符串 例如 [[ABC]]'
+    ans_formula: wrap_double_brackets(decrypt_with_profile_v2(ciphertext2, group_size, profile_json))
+    ans_text: _ans
+    ans_assertion: 'is_bracketed_upper(_ans) and encrypt_with_profile_v2(get_bracket_payload(_ans), group_size, profile_json) == ciphertext2'
+
+# ---------------------------
+# 5. 题面描述：规则说明与答案格式示例（与脚本一致）
+# ---------------------------
+desc: '三网格混合密码系统如下 第一网格为 {grid1_desc} 第二网格为 {grid2_desc} 第三网格为数字网格 {grid3_desc}\n允许字符集合为 {allowed_letters_desc} 井号仅用于分组末尾补齐 不作为输入字符\n索引与编号约定为 {indexing_rule_desc}\n编码步骤如下 该编码过程是可逆的\n1 每组按大小为 {group_size} 划分 不足末组用井号补齐\n2 配对规则为 {pair_rule_desc}\n3 对每一对字符 从第一网格和第二网格分别取行与列 再由第三网格得到一个数字 按次序 {triple_rule_desc} 形成三位数字\n4 在每个三位数字上应用数字掩码规则 {mask_rule_desc} 行列号与第三网格数字在去掩码后由解密过程自动恢复\n5 在每个分组内部对三位数字序列做重排 规则为 {perm_rule_desc}\n6 整段末尾附加校验规则 {checksum_rule_desc}\n答案格式要求为双方括号包裹的字符串 第一问为纯数字字符串且需保留校验码 例如 [[123456]] 第二问为纯字母大写字符串例如 [[ABC]] 严禁出现除双方括号外的额外符号\n{q1}\n{q2}'

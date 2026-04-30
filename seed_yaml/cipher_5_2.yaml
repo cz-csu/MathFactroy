@@ -1,0 +1,182 @@
+# 使用自定义操作符，引用外部Python文件cipher_5_2.py中的函数
+custom_operator:
+  gen_affine_alphabet: cipher_5_2.py
+  alphabet_len: cipher_5_2.py
+  choose_affine_A: cipher_5_2.py
+  choose_affine_B: cipher_5_2.py
+  mod_inverse: cipher_5_2.py
+  gen_plaintext_from_alphabet: cipher_5_2.py
+  string_len: cipher_5_2.py
+  encrypt_affine_custom_alphabet: cipher_5_2.py
+  decrypt_affine_custom_alphabet: cipher_5_2.py
+  check_affine_setup: cipher_5_2.py
+  random_int: cipher_5_2.py
+  choose_char: cipher_5_2.py
+  repeat_encrypt: cipher_5_2.py
+  repeat_decrypt: cipher_5_2.py
+  compose_affine: cipher_5_2.py
+  compose_k_times: cipher_5_2.py
+  solve_B_from_pair: cipher_5_2.py
+  pick_two_pairs_unique: cipher_5_2.py
+  solve_AB_from_two_pairs: cipher_5_2.py
+  check_uniqueness_from_clues: cipher_5_2.py
+  pick_hint_for_uniqueness: cipher_5_2.py
+
+# 定义变量与常量参数，全部随机化并指针引用
+variables:
+  # 随机仿射字母表与长度
+  affine_alphabet:
+    formula: gen_affine_alphabet()
+  n:
+    formula: alphabet_len(affine_alphabet)
+
+  # 主仿射参数 A、B 与 A 的逆元
+  A_val:
+    formula: choose_affine_A(n)
+  A_inv:
+    formula: mod_inverse(A_val, n)
+  B_val:
+    formula: choose_affine_B(n)
+
+  # 第二组仿射参数用于合成问题
+  A2_val:
+    formula: choose_affine_A(n)
+  B2_val:
+    formula: choose_affine_B(n)
+
+  # k 次加密的次数
+  k_times:
+    formula: random_int(2, 4)
+    diff_factor: 1
+
+  # 第一段明文长度范围与明文
+  min_plain_len:
+    type: int
+    domain: "[8, 12]"
+    diff_factor: 1
+  max_plain_len:
+    type: int
+    domain: "[min_plain_len + 2, min_plain_len + 5]"
+  plaintext_input:
+    formula: gen_plaintext_from_alphabet(affine_alphabet, min_plain_len, max_plain_len)
+  message_length:
+    formula: string_len(plaintext_input)
+    diff_factor: 1
+
+  # 用于生成密文的第二段明文与密文
+  min_shadow_len:
+    type: int
+    domain: "[8, 14]"
+  max_shadow_len:
+    type: int
+    domain: "[min_shadow_len + 2, min_shadow_len + 6]"
+  shadow_plaintext:
+    formula: gen_plaintext_from_alphabet(affine_alphabet, min_shadow_len, max_shadow_len)
+  ciphertext_input:
+    formula: encrypt_affine_custom_alphabet(shadow_plaintext, affine_alphabet, A_val, B_val)
+  cipher_length:
+    formula: string_len(ciphertext_input)
+
+  # 合成校验专用明文
+  min_comp_len:
+    type: int
+    domain: "[5, 9]"
+  max_comp_len:
+    type: int
+    domain: "[min_comp_len + 1, min_comp_len + 3]"
+  comp_check_plain:
+    formula: gen_plaintext_from_alphabet(affine_alphabet, min_comp_len, max_comp_len)
+
+  # 两个单字符明密对用于反推 A 与 B，保证可逆差值
+  pair_chars:
+    formula: pick_two_pairs_unique(affine_alphabet, A_val, B_val)
+
+  # 选择能保证唯一性的提示三元组 [k, hint_char, hint_result]
+  hint_pack:
+    formula: pick_hint_for_uniqueness(affine_alphabet, n, A_val, B_val, pair_chars, 2, 4)
+  k_hint:
+    formula: hint_pack[0]
+  hint_char:
+    formula: hint_pack[1]
+  hint_result:
+    formula: hint_pack[2]
+
+  # 唯一解验证，确保根据线索能唯一确定 A 与 B
+  unique_ok:
+    formula: check_uniqueness_from_clues(n, affine_alphabet, pair_chars, hint_char, hint_result, k_hint)
+
+  # k 次合成的等效参数（供文本引用或内部校验使用）
+  A_k:
+    formula: compose_k_times(A_val, B_val, n, k_times)[0]
+  B_k:
+    formula: compose_k_times(A_val, B_val, n, k_times)[1]
+
+  # 设定合法性校验，用于一致性保障
+  setup_ok:
+    formula: check_affine_setup(affine_alphabet, n, A_val)
+  setup2_ok:
+    formula: check_affine_setup(affine_alphabet, n, A2_val)
+
+# 本题为确定性计算类，无需Z3求解
+calc_solution: false
+
+# 定义问题查询，统一格式与断言校验
+queries:
+  # 加密问题
+  q1:
+    desc: '使用线索确定的参数 A1 与 B1 对如下明文进行一次加密明文为 {plaintext_input} 请按 [[ABC]] 格式输出例如 [[ABCD]]'
+    ans_formula: encrypt_affine_custom_alphabet(plaintext_input, affine_alphabet, A_val, B_val)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'string_len(_ans) == message_length and decrypt_affine_custom_alphabet(_ans, affine_alphabet, A_inv, B_val) == plaintext_input and setup_ok and unique_ok'
+
+  # 解密问题
+  q2:
+    desc: '使用线索确定的参数 A1 与 B1 对如下密文进行解密密文为 {ciphertext_input} 请按 [[ABC]] 格式输出例如 [[ABCD]]'
+    ans_formula: decrypt_affine_custom_alphabet(ciphertext_input, affine_alphabet, A_inv, B_val)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'string_len(_ans) == cipher_length and _ans == shadow_plaintext and setup_ok and unique_ok'
+
+  # 逆元计算问题
+  q3:
+    desc: '根据线索确定的 A1 计算其在模 n 下的乘法逆元 n 为 {n} 请输出为一个非负整数例如 9'
+    ans_formula: mod_inverse(A_val, n)
+    ans_text: _ans
+    ans_assertion: '_ans == A_inv and setup_ok and unique_ok'
+
+  # 连续 k 次加密的复合问题
+  q4:
+    desc: '对给定明文连续执行 k 次仿射加密其中明文为 {plaintext_input} 且 k 为 {k_times} 请按 [[ABC]] 格式输出例如 [[ABCD]]'
+    ans_formula: repeat_encrypt(plaintext_input, affine_alphabet, A_val, B_val, k_times)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'repeat_decrypt(_ans, affine_alphabet, A_inv, B_val, k_times) == plaintext_input and setup_ok and unique_ok'
+
+  # 两个不同仿射加密的合成参数
+  q5:
+    desc: '先用参数 A1 B1 对明文进行加密再用参数 A2 B2 其中 A2 为 {A2_val} B2 为 {B2_val} 对结果加密等价于一次新的仿射加密请计算等价加密的参数对 A3 B3 并按 [[a, b]] 输出例如 [[3, 5]]'
+    ans_formula: compose_affine(A_val, B_val, A2_val, B2_val, n)
+    ans_text: '[[_ans[0], _ans[1]]]'
+    ans_assertion: 'encrypt_affine_custom_alphabet(encrypt_affine_custom_alphabet(comp_check_plain, affine_alphabet, A_val, B_val), affine_alphabet, A2_val, B2_val) == encrypt_affine_custom_alphabet(comp_check_plain, affine_alphabet, _ans[0], _ans[1]) and setup_ok and setup2_ok and unique_ok'
+
+  # 已知单字符明密对反推 B
+  q6:
+    desc: '已知单字符对为 {pair_chars[0]} 映射到 {pair_chars[1]} 且已由线索确定 A1 与 n 在给定 A1 与 n 下求 B 请输出一个非负整数例如 7'
+    ans_formula: solve_B_from_pair(pair_chars[0], pair_chars[1], affine_alphabet, A_val, n)
+    ans_text: _ans
+    ans_assertion: '_ans == B_val and setup_ok and unique_ok'
+
+  # 显式输出由线索唯一确定的 A 与 B
+  q7:
+    desc: '请根据题面线索求出唯一的仿射参数对 A1 与 B1 并按 [[a, b]] 输出例如 [[3, 5]]'
+    ans_formula: '[A_val, B_val]'
+    ans_text: '[[_ans[0], _ans[1]]]'
+    ans_assertion: 'unique_ok and setup_ok'
+
+  # 给出连续 k 次加密的等效参数 [[a, b]]
+  q8:
+    desc: '将同一仿射加密连续作用 k 次得到的等效仿射参数对其中 k 为 {k_times} 请按 [[a, b]] 输出例如 [[3, 5]]'
+    ans_formula: compose_k_times(A_val, B_val, n, k_times)
+    ans_text: '[[_ans[0], _ans[1]]]'
+    ans_assertion: '_ans[0] == A_k and _ans[1] == B_k and unique_ok and setup_ok'
+
+# 题面描述，严格使用单引号且不包含英文引号；包含统一答案格式与示例说明
+desc: '你是一位密码助手将在自定义仿射字母表上处理加密与解密。约定如下：选取字母表中每个字符的序号从 0 开始记作索引 x 仿射加密计算为 y 等于 A 乘以 x 加 B 再对 n 取模其中 n 为字母表长度 对应的解密使用 x 等于 A 的逆元乘以 y 减 B 再对 n 取模 所有索引与计算均基于本题给定的自定义字母表 A 与 n 互素 A2 与 n 互素。\n答案格式说明：字符串类答案使用双中括号包裹例如 [[ABCDEF]] 整数直接输出例如 9 参数对使用 [[a, b]] 形式例如 [[3, 5]]。\n已知字母表为 {affine_alphabet} 长度为 {n}。现不给出 A 与 B 而提供以下线索用于唯一确定 A 与 B 记由线索唯一确定的参数对为 A1 与 B1 单字符对 p 映射到 c 表示在该字母表和同一组未知参数下 p 被加密为 c：\n线索 1 单字符对一为 {pair_chars[0]} 映射到 {pair_chars[1]}。\n线索 2 单字符对二为 {pair_chars[2]} 映射到 {pair_chars[3]}。\n线索 3 将字符 {hint_char} 连续加密 {k_hint} 次后得到字符 {hint_result}。\n另给定参数 A2 为 {A2_val} B2 为 {B2_val} 并给出一个需要解密的密文 {ciphertext_input} 以及一个需要加密的明文 {plaintext_input} 连续 k 次加密中 k 为 {k_times}。\n请按上述格式回答下列小问：\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}\n{q8}'

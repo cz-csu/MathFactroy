@@ -1,0 +1,255 @@
+# -----------------------------
+# 自定义算子：引用外部Python文件puzzle_9_1.py
+# -----------------------------
+custom_operator:
+  prod_hint: puzzle_9_1.py
+  pick_diff: puzzle_9_1.py
+  choose_parity: puzzle_9_1.py
+  choose_parity_bool: puzzle_9_1.py
+  choose_even_policy: puzzle_9_1.py
+  choose_flag: puzzle_9_1.py
+  q_high_calc: puzzle_9_1.py
+  choose_title: puzzle_9_1.py
+  random_kB: puzzle_9_1.py
+  build_rules_text: puzzle_9_1.py
+
+# -----------------------------
+# 变量定义：参数化与随机化
+# -----------------------------
+variables:
+  # 基本取值下界与上界（扩展随机性）
+  min_val:
+    type: int
+    domain: '[1, 3]'
+  max_val:
+    type: int
+    domain: '[12, 18]'
+    diff_factor: 1
+
+  # 槽位名称
+  slots:
+    formula: "['A', 'B', 'C', 'D', 'E', 'F']"
+
+  # 乘积窗口（基于[min_val,max_val]一次生成，后续复用）
+  prod_window:
+    formula: "prod_hint(min_val, max_val)"
+  prod_low:
+    formula: "prod_window[0]"
+  prod_high:
+    formula: "prod_window[1]"
+
+  # 整除乘子区间
+  q_low:
+    type: int
+    domain: '[1, 2]'
+  q_high:
+    formula: "q_high_calc(max_val)"
+
+  # 差值提示（自适应可解性）
+  cd_diff:
+    formula: "pick_diff(max_val)"
+
+  # 规则开关与策略（稳定启用关键剪枝）
+  enable_prod_hint:
+    formula: "True"
+  enable_factor_order:
+    formula: "True"
+  enable_q_parity_link:
+    formula: "True"
+  even_policy:
+    formula: "choose_even_policy()"
+  # F奇偶按概率选择，增强可解性
+  f_is_odd:
+    formula: "choose_parity_bool()"
+
+  # 加权系数kB
+  kB:
+    formula: "random_kB()"
+
+  # 文本标题与规则串
+  title_text:
+    formula: "choose_title()"
+  rules_text:
+    formula: "build_rules_text(min_val, max_val, q_low, q_high, enable_prod_hint, prod_low, prod_high, even_policy, f_is_odd, cd_diff, enable_factor_order, enable_q_parity_link, kB)"
+
+# -----------------------------
+# 符号定义：未知数与辅助参数
+# -----------------------------
+symbols:
+  # 主未知数：A B C D E F ∈ [min_val,max_val]
+  x:
+    source:
+    - slots
+    type: int
+    desc: '{_slots}对应的数值'
+
+  # 显式整除乘子 q，使 C + D = E * q
+  q:
+    source:
+    - "['K']"
+    type: int
+    desc: '整除乘子q'
+
+  # 偶性辅助：A = 2 * tA 或 2 * tA + 1
+  tA:
+    source:
+    - "['TA']"
+    type: int
+    desc: '偶性参数tA'
+
+  # 偶性辅助：B = 2 * tB 或 2 * tB + 1
+  tB:
+    source:
+    - "['TB']"
+    type: int
+    desc: '偶性参数tB'
+
+  # 奇偶辅助：F = 2 * tF 或 2 * tF + 1
+  tF:
+    source:
+    - "['TF']"
+    type: int
+    desc: '奇偶参数tF'
+
+  # q的奇偶辅助：q = 2 * tQ 或 2 * tQ + 1
+  tQ:
+    source:
+    - "['TQ']"
+    type: int
+    desc: 'q的奇偶辅助参数tQ'
+
+  # 加密提示的奇偶辅助：A + B - F = 2 * tG + r
+  tG:
+    source:
+    - "['TG']"
+    type: int
+    desc: '加密提示的奇偶辅助参数tG'
+
+# -----------------------------
+# 约束条件：与题面文本一致且可随机启用
+# -----------------------------
+conditions:
+  # 取值范围限制
+  value_range:
+    formula: And([And(x[s] >= min_val, x[s] <= max_val) for s in slots])
+    desc: '所有未知数A B C D E F的取值属于闭区间从{min_val}到{max_val}'
+
+  # 所有数字不重复
+  all_distinct:
+    formula: Distinct(x.to_list())
+    desc: '六个数字两两不同'
+
+  # 分母约束：E至少为2
+  e_at_least_two:
+    formula: x['E'] >= 2
+    desc: '分母E不小于2'
+
+  # 整除约束：C + D = E * q
+  divisibility_via_multiplier:
+    formula: x['C'] + x['D'] == x['E'] * q['K']
+    desc: 'C加D能被E整除且q为整数'
+  q_range:
+    formula: And(q['K'] >= q_low, q['K'] <= q_high)
+    desc: '整除乘子q位于从{q_low}到{q_high}的范围'
+
+  # A与B的偶性策略（按策略选择不同约束）
+  even_policy_cond:
+    formula: (Or(x['A'] == 2 * tA['TA'], x['B'] == 2 * tB['TB'])) if even_policy == "at_least_one" else (Or(And(x['A'] == 2 * tA['TA'], x['B'] == 2 * tB['TB'] + 1), And(x['A'] == 2 * tA['TA'] + 1, x['B'] == 2 * tB['TB']))) if even_policy == "exactly_one" else (And(x['A'] == 2 * tA['TA'], x['B'] == 2 * tB['TB'] + 1)) if even_policy == "A_only" else (And(x['A'] == 2 * tA['TA'] + 1, x['B'] == 2 * tB['TB']))
+    desc: 'A与B的偶性满足策略规则'
+
+  # 偶性辅助变量范围剪枝
+  even_aux_range:
+    formula: And(tA['TA'] >= 0, tA['TA'] <= 60, tB['TB'] >= 0, tB['TB'] <= 60)
+    desc: '偶性辅助变量取合理范围用于剪枝'
+
+  # F的奇偶性
+  f_parity_cond:
+    formula: (x['F'] == 2 * tF['TF'] + 1) if f_is_odd else (x['F'] == 2 * tF['TF'])
+    desc: 'F的奇偶满足所选规则'
+
+  # 奇偶辅助变量范围剪枝
+  odd_aux_range:
+    formula: And(tF['TF'] >= 0, tF['TF'] <= 60)
+    desc: '奇偶辅助变量取合理范围用于剪枝'
+
+  # q与F的奇偶关联（稳定启用，修正为F奇则q奇否则q偶）
+  q_parity_policy:
+    formula: ((q['K'] == 2 * tQ['TQ'] + 1) if f_is_odd else (q['K'] == 2 * tQ['TQ']))
+    desc: '当F为奇数时q为奇数否则q为偶数'
+
+  # q的奇偶辅助范围
+  q_aux_range:
+    formula: And(tQ['TQ'] >= 0, tQ['TQ'] <= 60)
+    desc: 'q的奇偶辅助变量取合理范围用于剪枝'
+
+  # 乘法项乘积提示窗口（稳定启用）
+  product_hint_range:
+    formula: And(x['A'] * x['B'] >= prod_low, x['A'] * x['B'] <= prod_high)
+    desc: 'A乘以B的乘积介于{prod_low}与{prod_high}'
+
+  # 去同构：全局严格递增顺序（A < B < E < C < D < F）
+  global_order:
+    formula: And(x['A'] < x['B'], x['B'] < x['E'], x['E'] < x['C'], x['C'] < x['D'], x['D'] < x['F'])
+    desc: '为避免同构解设定全局严格递增顺序A小于B小于E小于C小于D小于F'
+
+  # C与D的差值提示
+  cd_difference:
+    formula: Or(x['C'] - x['D'] == cd_diff, x['D'] - x['C'] == cd_diff)
+    desc: 'C与D的差等于{cd_diff}'
+
+  # 加密提示的辅助范围（放宽以兼容A加B减F可能为负）
+  tg_aux_range:
+    formula: And(tG['TG'] >= -60, tG['TG'] <= 60)
+    desc: '加密提示的偶奇辅助变量取合理范围用于剪枝'
+
+# -----------------------------
+# 先解后约束：通过一次解锁定加密提示与目标值，再次解题
+# -----------------------------
+post_generation:
+  post_gen_vars:
+    # r为A + B - F与2倍整数的差（0或1）
+    ab_parity_r: '(get_value(_sol, x["A"]) + get_value(_sol, x["B"]) - get_value(_sol, x["F"])) % 2'
+    # w_hint为A + kB * B - C的固定值
+    w_hint: 'get_value(_sol, x["A"]) + kB * get_value(_sol, x["B"]) - get_value(_sol, x["C"])'
+    # 目标值由第一次解直接确定：target_val = A*B + q - F（因(C+D)/E = q）
+    target_val: 'get_value(_sol, x["A"]) * get_value(_sol, x["B"]) + get_value(_sol, q["K"]) - get_value(_sol, x["F"])'
+    # 新增第三条加密提示：A + D 的固定和
+    ad_hint: 'get_value(_sol, x["A"]) + get_value(_sol, x["D"])'
+  post_gen_conditions:
+    # 锁定主等式到目标值
+    target_lock:
+      formula: x['E'] * (x['A'] * x['B'] - x['F']) + (x['C'] + x['D']) == target_val * x['E']
+      desc: '主等式等价形式为E乘以A乘B减F再加上C加D等于{target_val}乘以E'
+    # 锁定奇偶结构提示
+    ab_parity_lock:
+      formula: x['A'] + x['B'] - x['F'] == 2 * tG['TG'] + ab_parity_r
+      desc: '加密提示 A加上B减去F与2倍某整数相差{ab_parity_r}即A加B减F等于2乘以某整数再加上{ab_parity_r}'
+    # 锁定加权结构提示
+    weighted_lock:
+      formula: x['A'] + kB * x['B'] - x['C'] == w_hint
+      desc: '加密提示 A加上{kB}倍的B减去C等于{w_hint}'
+    # 新增第三条加密提示：锁定A与D的和
+    ad_sum_lock:
+      formula: x['A'] + x['D'] == ad_hint
+      desc: '加密提示 A加D等于{ad_hint}'
+
+# -----------------------------
+# 求解控制
+# -----------------------------
+calc_solution: true
+max_solution: 3000
+
+# -----------------------------
+# 查询：返回唯一一组可行解
+# -----------------------------
+queries:
+  q1:
+    desc: '请给出一组满足条件的数字填入方案即A B C D E F使得表达式左边等于{target_val}答案格式为列表[A, B, C, D, E, F]例如[6, 7, 4, 5, 9, 1]'
+    ans_formula: '([get_value(_solutions[0], x[s]) for s in slots] if len(_solutions) >= 1 else [])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# 整体描述（题面）
+# -----------------------------
+desc: '情境 {title_text}\n请在括号中的六个位置填入不同的整数A B C D E F使表达式满足\n( A * B ) + ( C + D ) / E - F = {target_val}\n规则 条件如下\n{rules_text}\n此外还有三个加密提示将在题目中给出\n{weighted_lock}\n{ab_parity_lock}\n{ad_sum_lock}\n答案格式请严格写为列表[A, B, C, D, E, F]例如[6, 7, 4, 5, 9, 1]\n{q1}'

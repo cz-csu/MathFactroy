@@ -1,0 +1,170 @@
+# =========================
+# 自定义操作函数文件映射（所有在yaml中调用的函数必须在operation_1_0.py中定义）
+# =========================
+custom_operator:
+  op_star: operation_1_0.py
+  eval_chain: operation_1_0.py
+  gen_unique_target: operation_1_0.py
+  solve_for_x: operation_1_0.py
+  assert_unique_x: operation_1_0.py
+  make_v: operation_1_0.py
+  gen_res_for_offset: operation_1_0.py
+  find_theta: operation_1_0.py
+  assert_theta: operation_1_0.py
+  compute_left_chain: operation_1_0.py
+  solve_y_from_target: operation_1_0.py
+  assert_unique_y: operation_1_0.py
+  # 新增生成器与求解器
+  gen_q1_args: operation_1_0.py
+  gen_q4_params: operation_1_0.py
+  solve_y_two_step: operation_1_0.py
+  assert_unique_y_two_step: operation_1_0.py
+  # 兼容旧函数名（未在本yaml中使用）
+  gen_res_for_c: operation_1_0.py
+  find_c: operation_1_0.py
+
+# =========================
+# 变量定义（多层次参数与隐式辅助，至少一个包含 diff_factor）
+# =========================
+variables:
+  # 偏移参数与模式
+  base_C:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 1
+  offset_mode:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 1
+  alt_K:
+    type: int
+    domain: "[1, 9]"
+    diff_factor: 0
+  fallback_val:
+    type: int
+    domain: "[18, 30]"
+    diff_factor: -1
+
+  # 规则文案（明确互为倍数优先级、全局参数与计算顺序、正整数取值）
+  rule_text:
+    formula: "'定义操作采用偏移加法与兜底值。所有出现的数均为正整数。若整数 a 与 b 满足 a 是 b 的倍数，则取 a 除以 b 的整数部分加上偏移参数 θ；若 b 是 a 的倍数，则取 b 除以 a 的整数部分加上偏移参数 θ；若两者同时互为倍数例如 a 等于 b 按第一种情形处理；否则取 ' + str(fallback_val) + '。计算采用括号优先再从左到右。四个小问共享同一组 θ 与兜底值，其中部分小问会明示 θ 的取值。'"
+  ans_format_demo:
+    formula: "'[[' + '123' + ']]'"
+
+  # 在需计算的小问中对外公布的 θ 数值
+  theta_known:
+    formula: "base_C if offset_mode == 0 else alt_K"
+    diff_factor: 0
+
+  # Q1：使用生成器保证至少两处非兜底，避免平凡化
+  q1_args:
+    formula: "gen_q1_args(base_C, alt_K, offset_mode, fallback_val)"
+    diff_factor: 0
+  a1:
+    formula: "q1_args[0]"
+    diff_factor: 0
+  a2:
+    formula: "q1_args[1]"
+    diff_factor: 0
+  a3:
+    formula: "q1_args[2]"
+    diff_factor: 0
+  a4:
+    formula: "q1_args[3]"
+    diff_factor: 0
+  b1:
+    formula: "q1_args[4]"
+    diff_factor: 0
+
+  # Q2 的目标值采用逆向约束生成，确保唯一的正整数解 X
+  target2:
+    formula: "gen_unique_target(a1, a2, a3, b1, base_C, alt_K, offset_mode, fallback_val)"
+    diff_factor: 0
+
+  # Q3 的参数对与结果：保证其中一个是另一个的倍数，避免兜底不确定
+  base_m:
+    type: int
+    domain: "[3, 80]"
+    diff_factor: 0
+  ratio_q3:
+    type: int
+    domain: "[2, 9]"
+    diff_factor: 1
+  mode_q3:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 0
+  v14:
+    formula: "make_v(base_m, ratio_q3, mode_q3, True)"
+    diff_factor: 0
+  v42:
+    formula: "make_v(base_m, ratio_q3, mode_q3, False)"
+    diff_factor: 0
+  res3:
+    formula: "gen_res_for_offset(v14, v42, base_C, alt_K, offset_mode, fallback_val)"
+    diff_factor: -1
+
+  # Q4 的多步等值推理：生成保证唯一且非退化的参数与目标
+  q4_params:
+    formula: "gen_q4_params(base_C, alt_K, offset_mode, fallback_val)"
+    diff_factor: 0
+  u1:
+    formula: "q4_params[0]"
+    diff_factor: 0
+  u2:
+    formula: "q4_params[1]"
+    diff_factor: 0
+  u3:
+    formula: "q4_params[2]"
+    diff_factor: 0
+  t1:
+    formula: "q4_params[3]"
+    diff_factor: 0
+  t2:
+    formula: "q4_params[4]"
+    diff_factor: 0
+  target4:
+    formula: "q4_params[5]"
+    diff_factor: 0
+
+# =========================
+# 本题为直接计算模式（不使用Z3求解）
+# =========================
+calc_solution: false
+
+# =========================
+# 查询与答案生成（全部通过自定义函数计算，附唯一解验证）
+# =========================
+queries:
+  # Q1：明确括号的链式计算（在本问中公布 θ；参数已保证至少两处非兜底）
+  q1:
+    desc: '{rule_text}请将每个答案用双方括号包裹，例如 {ans_format_demo}。在本问中已知 θ 等于 {theta_known}。现在计算表达式 {a1}※{a2}※{a3}※({a4}※{b1})。'
+    ans_formula: 'eval_chain(a1, a2, a3, a4, b1, base_C, alt_K, offset_mode, fallback_val)'
+    ans_text: "'[[' + str(_ans) + ']]'"
+    ans_assertion: 'True'
+
+  # Q2：逆向唯一求解 X（在本问中公布 θ，且 X 为正整数）
+  q2:
+    desc: '沿用上述规则，在本问中已知 θ 等于 {theta_known}。若 {a1}※{a2}※{a3}※(X※{b1}) 的值等于 {target2}，且 X 为正整数，求 X。请将答案用双方括号包裹，例如 {ans_format_demo}。'
+    ans_formula: 'solve_for_x(a1, a2, a3, b1, target2, base_C, alt_K, offset_mode, fallback_val)'
+    ans_text: "'[[' + str(_ans) + ']]'"
+    ans_assertion: 'assert_unique_x(a1, a2, a3, b1, target2, base_C, alt_K, offset_mode, fallback_val)'
+
+  # Q3：由非兜底情形反推出偏移参数 θ（本问中 θ 未知，且明确未触发兜底值）
+  q3:
+    desc: '沿用上述规则，在本问中 θ 未知。已知 {v14}※{v42} 的计算结果为 {res3}，且本次计算未触发兜底值，求偏移参数 θ。请将答案用双方括号包裹，例如 [[7]]。'
+    ans_formula: 'find_theta(v14, v42, res3, offset_mode)'
+    ans_text: "'[[' + str(_ans) + ']]'"
+    ans_assertion: 'assert_theta(v14, v42, res3, offset_mode)'
+
+  # Q4：等值条件下的唯一求解 Y（在本问中公布 θ，采用公共因子表述与求解一致）
+  q4:
+    desc: '沿用上述规则，在本问中已知 θ 等于 {theta_known}。记 A 等于 {u1}※{u2}，B 等于 {u3}※{t1}，于是左式 L 等于 A※B。右式 R 定义为 A※( Y※{t2} )，且两式的共同结果数值为 {target4}。若 Y 为正整数，求使右式取值为 {target4} 的 Y。请将答案用双方括号包裹，例如 {ans_format_demo}。'
+    ans_formula: 'solve_y_two_step(u1, u2, t2, target4, base_C, alt_K, offset_mode, fallback_val)'
+    ans_text: "'[[' + str(_ans) + ']]'"
+    ans_assertion: 'assert_unique_y_two_step(u1, u2, t2, target4, base_C, alt_K, offset_mode, fallback_val)'
+
+# =========================
+# 总体描述（题面说明与四个问题）
+# =========================
+desc: '{rule_text}请将每个答案用双方括号包裹，例如 {ans_format_demo}。现在回答四个问题。\n{q1}\n{q2}\n{q3}\n{q4}'

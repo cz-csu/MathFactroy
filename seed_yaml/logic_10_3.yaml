@@ -1,0 +1,113 @@
+# ================================
+# Custom operators: external Python helpers
+# ================================
+custom_operator:
+  pick_one: logic_10_3.py
+  choose_form: logic_10_3.py
+  choose_terms_pool: logic_10_3.py
+  render_statements: logic_10_3.py
+  detect_figure_and_mood: logic_10_3.py
+  fill_parentheses: logic_10_3.py
+  detect_letters: logic_10_3.py
+  make_term_binding: logic_10_3.py
+  compute_distribution: logic_10_3.py
+  map_mnemonic: logic_10_3.py
+  middle_term_distributed: logic_10_3.py
+  check_unique: logic_10_3.py
+  letters_mood_consistent: logic_10_3.py
+
+# ================================
+# Variables: randomized form, terms, and rendered statements
+# ================================
+variables:
+  # 选择一个有效的图式与式样组合，图式与式样的多样性提升难度
+  fm_pack:
+    formula: "choose_form()"
+    diff_factor: 1
+  figure:
+    formula: "fm_pack[0]"
+  mood:
+    formula: "fm_pack[1]"
+
+  # 为S、M、P随机选择术语池中的术语
+  terms_pack:
+    formula: "choose_terms_pool()"
+  term_S:
+    formula: "terms_pack[0]"
+  term_M:
+    formula: "terms_pack[1]"
+  term_P:
+    formula: "terms_pack[2]"
+
+  # 基于图式与式样渲染三条断言，模板含同义变化与否定变化
+  statements_pack:
+    formula: "render_statements(figure, mood, term_S, term_M, term_P)"
+  premise_major_text:
+    formula: "statements_pack[0]"
+  premise_minor_text:
+    formula: "statements_pack[1]"
+  conclusion_text:
+    formula: "statements_pack[2]"
+
+# ================================
+# Direct computation mode
+# ================================
+calc_solution: false
+
+# ================================
+# Queries: multi-step reasoning with strict formats
+# ================================
+queries:
+  # 识别图式与式样
+  q1:
+    desc: '问题一 识别该三段论的图式与式样并按固定格式输出 [[图式];[式样]] 示例 [[II];[EIO]]'
+    ans_formula: "detect_figure_and_mood(premise_major_text, premise_minor_text, conclusion_text, term_S, term_M, term_P)"
+    ans_text: str(_ans)
+    ans_assertion: 'check_unique(premise_major_text, premise_minor_text, conclusion_text, term_S, term_M, term_P)'
+
+  # 填括号：P()M SIM ∴S()P
+  q2:
+    desc: '问题二 按图式与式样填括号 P()M SIM ∴S()P 并按固定格式输出 [[前提括号];[结论括号]] 示例 [[E];[O]]'
+    ans_formula: "fill_parentheses(premise_major_text, premise_minor_text, conclusion_text)"
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+
+  # 输出术语绑定
+  q3:
+    desc: '问题三 按固定格式输出术语标记绑定 [[S术语];[M术语];[P术语]] 示例 [[研究生];[资深经理人];[上市公司高管]]'
+    ans_formula: "make_term_binding(term_S, term_M, term_P)"
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+
+  # 三条断言的字母
+  q4:
+    desc: '问题四 识别三条断言的字母并按固定格式输出 [[大前提];[小前提];[结论]] 示例 [[E];[I];[O]]'
+    ans_formula: "detect_letters(premise_major_text, premise_minor_text, conclusion_text)"
+    ans_text: str(_ans)
+    ans_assertion: 'letters_mood_consistent(premise_major_text, premise_minor_text, conclusion_text, mood)'
+
+  # 术语周延分布表
+  q5:
+    desc: '问题五 输出术语周延分布表并按固定格式给出 [[major:分布];[minor:分布];[conclusion:分布]] 其中分布是S,M,P的逗号分隔或为空 示例 [[major:S,M];[minor:];[conclusion:P]]'
+    ans_formula: "compute_distribution(premise_major_text, premise_minor_text, conclusion_text, term_S, term_M, term_P)"
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+
+  # 记忆术名称
+  q6:
+    desc: '问题六 给出该图式与式样对应的记忆术名称 输出为名称字符串 示例 Barbara'
+    ans_formula: "map_mnemonic(figure, mood)"
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+
+  # 中项是否在至少一前提中周延
+  q7:
+    desc: '问题七 判断中项是否在至少一前提中周延 输出为 True 或 False 示例 True'
+    ans_formula: "middle_term_distributed(premise_major_text, premise_minor_text, conclusion_text, term_S, term_M, term_P)"
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+
+# ================================
+# Description shown to the solver and the user
+# ================================
+desc: '语境中 S 表示 {term_S}，M 表示 {term_M}，P 表示 {term_P}。已知如下三段论：\n前提一（大前提）：{premise_major_text}\n前提二（小前提）：{premise_minor_text}\n结论：{conclusion_text}\n请回答以下问题并严格按指定格式作答，每问均给出示例：\n1 识别图式与式样，输出为 [[图式];[式样]]，示例 [[II];[EIO]]。\n2 按图式与式样填括号 P()M SIM ∴S()P，输出为 [[前提括号];[结论括号]]，示例 [[E];[O]]。\n3 输出术语标记绑定，格式 [[S术语];[M术语];[P术语]]，示例 [[研究生];[资深经理人];[上市公司高管]]。\n4 识别三条断言的字母，输出为 [[大前提];[小前提];[结论]]，示例 [[E];[I];[O]]。\n5 输出术语周延分布表，格式 [[major:分布];[minor:分布];[conclusion:分布]]，示例 [[major:S,M];[minor:];[conclusion:P]]。\n6 输出该图式与式样的记忆术名称，直接给出名称字符串，示例 Barbara。\n7 判断中项是否在至少一前提中周延，输出 True 或 False，示例 True。\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}'

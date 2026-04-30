@@ -1,0 +1,95 @@
+# =========================
+# 自定义操作符：引用外部Python文件函数
+# =========================
+custom_operator:
+  gen_labels: logic_9_2.py
+  pick_prefix: logic_9_2.py
+  pick_category_and_items: logic_9_2.py
+  randint_in_range: logic_9_2.py
+  make_bijection: logic_9_2.py
+  generate_unique_clues: logic_9_2.py
+  range_list: logic_9_2.py
+  join_list: logic_9_2.py
+  clue_formula_dispatch: logic_9_2.py
+  extract_assignment: logic_9_2.py
+  format_assignment: logic_9_2.py
+
+# =========================
+# 变量定义：人数、姓名前缀、名称、类别与物品、隐藏映射与线索
+# =========================
+variables:
+  n:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+  prefix:
+    formula: pick_prefix()
+  names:
+    formula: gen_labels(n, prefix)
+  category_items:
+    formula: pick_category_and_items(n)
+  category:
+    formula: "category_items[0]"
+  items:
+    formula: "category_items[1]"
+  assign:
+    formula: make_bijection(names, items)
+  target_clue_num:
+    formula: randint_in_range(5, 8)
+  clues_pack:
+    formula: generate_unique_clues(names, items, assign, target_clue_num, category)
+  clues:
+    formula: "clues_pack['clues']"
+  clue_texts:
+    formula: "clues_pack['texts']"
+  clue_num:
+    formula: "clues_pack['count']"
+  clue_ids:
+    formula: range_list(clue_num)
+  names_str:
+    formula: join_list(names)
+  items_str:
+    formula: join_list(items)
+
+# =========================
+# 符号定义：二元布尔符号 events[(人名, 物品)] 表示该对应关系是否成立
+# =========================
+symbols:
+  events:
+    source:
+    - names
+    - items
+    type: bool
+    desc: '{_names} 对应 {_items}'
+
+# =========================
+# 规则约束：一一对应 + 线索约束
+# =========================
+conditions:
+  each_person_one:
+    formula: And([Sum([If(events[(p, it)], 1, 0) for it in items]) == 1 for p in names])
+    desc: '每位参与者恰好对应一个{category}'
+  each_item_one:
+    formula: And([Sum([If(events[(p, it)], 1, 0) for p in names]) == 1 for it in items])
+    desc: '每个{category}恰好对应一位参与者'
+  clue_cond:
+    source:
+    - clue_ids
+    domain: "[clue_num, clue_num]"
+    formula: clue_formula_dispatch(events, names, items, clues[_sym[0]])
+    desc: '第{_index + 1}条：{clue_texts[_index]}\n'
+
+# =========================
+# 查询：输出从姓名到物品的字典字符串
+# =========================
+queries:
+  q1:
+    desc: '请给出从姓名到{category}的一一对应映射。答案格式为字典字符串，键与值均不加引号，按姓名字母序升序排列。例如 {{A:Apple, B:Banana}}。'
+    ans_formula: format_assignment(extract_assignment(_solutions, names, items, events))
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =========================
+# 描述文本：题干说明（显式换行用\n）
+# =========================
+desc: '有 {n} 位参与者，姓名分别为 {names_str}。有 {n} 个{category}，分别为 {items_str}。需要将每位参与者与一个{category}唯一对应，且每个{category}也恰好对应一位参与者。满足如下规则：\n{each_person_one}\n{each_item_one}\n以下为线索：\n{clue_cond}\n说明：部分线索涉及顺序与邻近关系，顺序以{category}按字母或数字排序得到的序号为准，序号从 1 开始；相邻指序号差为 1；集合类线索会指明集合与人数统计；序号求和线索给出两人的序号之和。\n问题：请按要求输出最终的一一对应关系。\n答题格式说明：答案为字典字符串，键与值均不加引号，按姓名字母序升序排列。例如 {{A:Apple, B:Banana}}。{q1}'

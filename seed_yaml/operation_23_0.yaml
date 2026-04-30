@@ -1,0 +1,114 @@
+# 自定义操作符：所有在公式中调用的函数均在 operation_23_0.py 中定义
+custom_operator:
+  random_int_matrix: operation_23_0.py
+  gen_ops_sequence: operation_23_0.py
+  choose_mask_mode: operation_23_0.py
+  choose_adj_mode: operation_23_0.py
+  compute_matrix: operation_23_0.py
+  matrix_to_str: operation_23_0.py
+  verify_matrix_answer: operation_23_0.py
+  ensure_unique: operation_23_0.py
+  ops_sequence_text: operation_23_0.py
+  adj_mode_text: operation_23_0.py
+  mask_mode_text: operation_23_0.py
+  compute_cap: operation_23_0.py
+  cap_text: operation_23_0.py
+  ops_def_text: operation_23_0.py
+  adj_block_text: operation_23_0.py
+  gen_mask: operation_23_0.py
+  mask_to_str: operation_23_0.py
+  cap_to_str: operation_23_0.py
+  verify_mask_answer: operation_23_0.py
+  verify_T_answer: operation_23_0.py
+
+# 变量定义：规模、取值范围、操作序列、掩码模式、收尾调整模式与数据
+variables:
+  # 矩阵行列数（难度正相关，避免退化尺寸）
+  rows:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  cols:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+
+  # A的取值控制：是否允许负数以及绝对值上限（难度正相关）
+  allow_neg:
+    type: bool
+    domain: "[True, False]"
+  base_abs_max:
+    type: int
+    domain: "[2, 9]"
+    diff_factor: 1
+  base_low:
+    formula: "-base_abs_max if allow_neg else 0"
+  base_high:
+    formula: "base_abs_max"
+
+  # B的非负整数指数上限（难度正相关）
+  exp_max:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+
+  # 操作步数与序列（难度正相关，保证至少三步与多样性）
+  step_num:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  ops_seq:
+    formula: "gen_ops_sequence(step_num)"
+  ops_text:
+    formula: "ops_sequence_text(ops_seq)"
+  ops_def:
+    formula: "ops_def_text()"
+
+  # 生成矩阵A和B（先生成数据，再选择掩码模式）
+  A:
+    formula: "random_int_matrix(rows, cols, base_low, base_high)"
+  B:
+    formula: "random_int_matrix(rows, cols, 0, exp_max)"
+
+  # 掩码与收尾调整模式（掩码模式基于A与B选择；收尾模式基于流水线选择，避免平凡）
+  mask_mode:
+    formula: "choose_mask_mode(A, B)"
+  mask_text:
+    formula: "mask_mode_text(mask_mode)"
+  adj_mode:
+    formula: "choose_adj_mode(A, B, mask_mode, ops_seq)"
+  adj_text:
+    formula: "adj_mode_text(adj_mode)"
+
+  # 按需展示参数T的说明与取值提示：始终给出T的定义，并说明是否使用
+  adj_block:
+    formula: "adj_block_text(adj_mode, A, B)"
+
+# 本题为直接计算类问题，不使用Z3求解
+calc_solution: false
+
+# 问题与答案：严格格式输出，并包含唯一性与一致性校验
+queries:
+  # 小问1：最终矩阵
+  q1:
+    desc: '请将最终矩阵按上述格式完整输出'
+    ans_formula: matrix_to_str(compute_matrix(A, B, ops_seq, mask_mode, adj_mode))
+    ans_text: _ans
+    ans_assertion: 'verify_matrix_answer(A, B, ops_seq, mask_mode, adj_mode, _ans) and ensure_unique(A, B, ops_seq, mask_mode, adj_mode)'
+
+  # 小问2：掩码M
+  q2:
+    desc: '请按与最终矩阵相同的格式完整输出掩码M'
+    ans_formula: mask_to_str(A, B, mask_mode)
+    ans_text: _ans
+    ans_assertion: 'verify_mask_answer(A, B, mask_mode, _ans)'
+
+  # 小问3：参数T的取值
+  q3:
+    desc: '请输出参数T的数值'
+    ans_formula: cap_to_str(A, B)
+    ans_text: _ans
+    ans_assertion: 'verify_T_answer(A, B, _ans)'
+
+# 题面描述：规则、格式、示例与已知数据
+desc: '以X=A为初始矩阵 在两个同型矩阵上按元素分步计算 并受掩码控制 操作序列为 {ops_text} {ops_def} 掩码M在整个步骤中保持不变 每一步只对掩码M中取1的位置更新 对于M中取0的位置保留上一步的值 全部步骤完成后 再进行收尾调整 {adj_text}\n掩码M的生成规则为 {mask_text}\n{adj_block}\n基础约定 0的0次方记为1 gcd(0,0,...,0)按1处理 带符号取模的结果范围为闭区间 [-(T-1), T-1]\n已知数据 矩阵A的规模为{rows}行{cols}列 矩阵B的规模为{rows}行{cols}列 其中A的元素取值范围为[{base_low},{base_high}] B的元素取值范围为[0,{exp_max}] 给出如下数据 A为{A} B为{B}\n答案格式要求\n1 不要包含空格\n2 对于矩阵或掩码 输出为[[((行1),(行2),...,(行{rows}))]] 每一行写作(x1,x2,...,x{cols})\n3 例如当结果为两行三列且数值分别为1,2,3,4,5,6时 标准答案写作 [[((1,2,3),(4,5,6))]]\n4 对于参数T 仅输出一个整数 例如当T为12时 标准答案写作 12\n请依次作答\n小问1 {q1}\n小问2 {q2}\n小问3 {q3}'

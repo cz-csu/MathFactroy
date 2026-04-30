@@ -1,0 +1,123 @@
+# ------------------------------
+# 高阶拓展版：多层包装与预置、§ 双义、至少/至多 与 倍数约束
+# 直接计算模式 + 严格唯一性验证，200+变体
+# ------------------------------
+
+# 自定义操作符：所有函数均在 operation_6_2.py 中定义
+custom_operator:
+  dollar_op: operation_6_2.py
+  section_op: operation_6_2.py
+  rand_int: operation_6_2.py
+  rand_bool_weighted: operation_6_2.py
+  rand_d_with_gcd: operation_6_2.py
+  pick_goal_type: operation_6_2.py
+  section_name: operation_6_2.py
+  goal_phrase: operation_6_2.py
+  goal_sentence: operation_6_2.py
+  comp_symbol: operation_6_2.py
+  constraint_desc: operation_6_2.py
+  pick_m: operation_6_2.py
+  gen_bound_value: operation_6_2.py
+  build_target_general: operation_6_2.py
+  compute_x_inequality_general: operation_6_2.py
+  extract_bound: operation_6_2.py
+  extract_comp: operation_6_2.py
+  validate_instance_general: operation_6_2.py
+  # 新增包装层相关
+  packaging_desc: operation_6_2.py
+  gen_pack_params: operation_6_2.py
+  compute_x_inequality_packed: operation_6_2.py
+  validate_instance_packed: operation_6_2.py
+  check_uniqueness_packed: operation_6_2.py
+
+# 变量：原子参数、文本片段与包装层参数
+variables:
+  a:
+    # 乘法基数
+    formula: rand_int(2, 30)
+    diff_factor: 1
+  c:
+    # 与 d 一起参与 § 运算
+    formula: rand_int(10, 200)
+    diff_factor: 0
+  d:
+    # 倾向与 c 有公因子
+    formula: rand_d_with_gcd(c)
+    diff_factor: 0
+  use_lcm_flag:
+    # § 的含义：True=>最小公倍数，False=>最大公约数
+    formula: rand_bool_weighted(0.5)
+    diff_factor: 0
+  goal_type:
+    # 目标：'at_least' 或 'at_most'
+    formula: pick_goal_type()
+    diff_factor: 0
+  require_multiple_flag:
+    # X 是否需为某个 m 的倍数
+    formula: rand_bool_weighted(0.5)
+    diff_factor: 0
+  m:
+    # 倍数约束参数；若不需要则为 1
+    formula: pick_m(require_multiple_flag)
+    diff_factor: 0
+  bound_value:
+    # 预设最终不等式边界（若需倍数约束则为 m 的倍数）
+    formula: gen_bound_value(m)
+    diff_factor: 1
+  exact_flag:
+    # 兼容保留：是否构造为整除（仅用于旧 target，不出现在题干）
+    formula: rand_bool_weighted(0.5)
+    diff_factor: 0
+  # 生成包装层参数（基于以上关键信息逆向构造）
+  pack_params:
+    formula: gen_pack_params(a, c, d, goal_type, use_lcm_flag, bound_value, m)
+    diff_factor: 0
+  pack_mode_flag:
+    formula: pack_params['pack_mode_flag']
+    diff_factor: 0
+  pack_size:
+    formula: pack_params['pack_size']
+    diff_factor: 0
+  preload:
+    formula: pack_params['preload']
+    diff_factor: 0
+  req_units:
+    formula: pack_params['req_units']
+    diff_factor: 1
+  # 题面文案片段
+  section_name_str:
+    formula: section_name(use_lcm_flag)
+    diff_factor: 0
+  goal_phrase_str:
+    formula: goal_phrase(goal_type)
+    diff_factor: 0
+  goal_sentence_str:
+    formula: goal_sentence(goal_type)
+    diff_factor: 0
+  comp_symbol_str:
+    formula: comp_symbol(goal_type)
+    diff_factor: 0
+  constraint_desc_str:
+    formula: constraint_desc(require_multiple_flag, m)
+    diff_factor: 0
+  pack_desc_str:
+    formula: packaging_desc(pack_mode_flag, pack_size, preload)
+    diff_factor: 0
+  example_num:
+    # 答案格式示例用随机整数（与真实答案无关）
+    formula: rand_int(3, 9)
+    diff_factor: 0
+
+# 直接计算模式
+calc_solution: false
+
+# 问题与答案（严格唯一解验证）
+queries:
+  q1:
+    desc: '定义特殊运算：a $ b 表示a与b的乘积，a § b 表示a与b的{section_name_str}。{pack_desc_str}为满足{goal_phrase_str}目标需求，需要的包装单位数为 {req_units}。将 (a $ X) 与 (c § d) 的计算结果相乘后，加上预置件数，再按包装规则统计包装单位数，使其{goal_sentence_str} {req_units}。已知 a={a}，c={c}，d={d}。{constraint_desc_str}X为非负整数。请给出X的不等式形式，要求只用≥或≤且必须用[[...]]包裹。答案格式示例为 [[X {comp_symbol_str} {example_num}]]，请严格按此格式作答'
+    ans_formula: compute_x_inequality_packed(a, c, d, goal_type, use_lcm_flag, require_multiple_flag, m, pack_mode_flag, pack_size, preload, req_units)
+    ans_text: str(_ans)
+    ans_assertion: 'validate_instance_packed(a, c, d, _ans, goal_type, use_lcm_flag, require_multiple_flag, m, pack_mode_flag, pack_size, preload, req_units) and extract_bound(_ans) == bound_value and extract_comp(_ans) == comp_symbol_str and check_uniqueness_packed(a, c, d, _ans, goal_type, use_lcm_flag, require_multiple_flag, m, pack_mode_flag, pack_size, preload, req_units)'
+
+# 题面描述
+desc: '定义特殊运算：a $ b 表示a与b的乘积，a § b 表示a与b的{section_name_str}。{pack_desc_str}为满足{goal_phrase_str}目标需求，需要的包装单位数为 {req_units}。将 (a $ X) 与 (c § d) 的计算结果相乘后，加上预置件数，再按包装规则统计包装单位数，使其{goal_sentence_str} {req_units}。已知 a={a}，c={c}，d={d}。{constraint_desc_str}X为非负整数。请给出X的不等式形式，要求只用≥或≤且必须用[[...]]包裹。答案格式示例为 [[X {comp_symbol_str} {example_num}]]\n{q1}'

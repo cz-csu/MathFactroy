@@ -1,0 +1,208 @@
+# 自定义操作符：引用 puzzle_12_0.py 中的函数
+custom_operator:
+  format_grid_answer: puzzle_12_0.py
+  gen_random_pattern: puzzle_12_0.py
+  gen_weight_scheme: puzzle_12_0.py
+  compute_row_sums: puzzle_12_0.py
+  compute_col_sums: puzzle_12_0.py
+  compute_counts: puzzle_12_0.py
+  choose_extra_rules_profile: puzzle_12_0.py
+  weight_rule_text: puzzle_12_0.py
+  gen_prime_weights: puzzle_12_0.py
+  choose_modulus: puzzle_12_0.py
+  compute_row_mod_sums: puzzle_12_0.py
+  compute_2x2_sums: puzzle_12_0.py
+  compute_parities: puzzle_12_0.py
+  compute_corner_sum: puzzle_12_0.py
+  choose_hidden_constraints: puzzle_12_0.py
+  build_rule_texts: puzzle_12_0.py
+  render_grid: puzzle_12_0.py
+  make_format_example: puzzle_12_0.py
+  opt_and: puzzle_12_0.py
+
+# 变量定义：规模、键名、唯一解网格与派生参数
+variables:
+  # 网格规模（3~6）
+  n:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: 1
+  # 数值行列索引 1..n
+  rows:
+    formula: 'list(range(1, n + 1))'
+  cols:
+    formula: 'list(range(1, n + 1))'
+  # 符号键使用的行列名，避免整型键导致的连接错误
+  row_keys:
+    formula: "['R' + str(i) for i in range(1, n + 1)]"
+  col_keys:
+    formula: "['C' + str(i) for i in range(1, n + 1)]"
+  # 随机生成的目标网格解（仅用于计算规则参数，不暴露解）
+  pattern:
+    formula: 'gen_random_pattern(n)'
+  # 权重方案（行权重用于列加权和，列权重用于行加权和）
+  weight_scheme:
+    formula: 'gen_weight_scheme(n)'
+  row_w_type:
+    formula: 'weight_scheme["row_w_type"]'
+  col_w_type:
+    formula: 'weight_scheme["col_w_type"]'
+  row_weights:
+    formula: 'weight_scheme["row_weights"]'
+  col_weights:
+    formula: 'weight_scheme["col_weights"]'
+  # 加权和（由唯一解网格与权重方案计算得到）
+  row_sums:
+    formula: 'compute_row_sums(pattern, col_weights)'
+  col_sums:
+    formula: 'compute_col_sums(pattern, row_weights)'
+  # 行列黑格计数与对角线计数
+  counts:
+    formula: 'compute_counts(pattern)'
+  row_counts:
+    formula: 'counts["row_counts"]'
+  col_counts:
+    formula: 'counts["col_counts"]'
+  total_ones:
+    formula: 'counts["total_ones"]'
+  diag_main_count:
+    formula: 'counts["diag_main"]'
+  diag_anti_count:
+    formula: 'counts["diag_anti"]'
+  # 素数权重与取模参数
+  prime_weights:
+    formula: 'gen_prime_weights(n)'
+  modulus:
+    formula: 'choose_modulus(n)'
+  row_mod_sums:
+    formula: 'compute_row_mod_sums(pattern, prime_weights, modulus)'
+  # 2x2 子块计数映射
+  block_sums_map:
+    formula: 'compute_2x2_sums(pattern)'
+  # 行列奇偶性
+  parities:
+    formula: 'compute_parities(row_counts, col_counts)'
+  row_parity:
+    formula: 'parities["row_parity"]'
+  col_parity:
+    formula: 'parities["col_parity"]'
+  # 四角约束值
+  corner_sum:
+    formula: 'compute_corner_sum(pattern)'
+  # 随机额外约束选择（基础 + 隐式）
+  extra_profile:
+    formula: 'choose_extra_rules_profile(n)'
+  take_total:
+    formula: 'extra_profile["take_total"]'
+  rows_known:
+    formula: 'extra_profile["rows_known"]'
+  cols_known:
+    formula: 'extra_profile["cols_known"]'
+  use_diag_main:
+    formula: 'extra_profile["use_diag_main"]'
+  use_diag_anti:
+    formula: 'extra_profile["use_diag_anti"]'
+  hidden_profile:
+    formula: 'choose_hidden_constraints(n)'
+  use_mod:
+    formula: 'hidden_profile["use_mod"]'
+  blocks_known:
+    formula: 'hidden_profile["blocks_known"]'
+  row_parity_known:
+    formula: 'hidden_profile["row_parity_known"]'
+  col_parity_known:
+    formula: 'hidden_profile["col_parity_known"]'
+  use_corner:
+    formula: 'hidden_profile["use_corner"]'
+  # 权重规则文本与整合规则文本（明确数学定义、索引顺序与 1 基）
+  row_rule_text:
+    formula: 'weight_rule_text(row_weights, col_weights)[0]'
+  col_rule_text:
+    formula: 'weight_rule_text(row_weights, col_weights)[1]'
+  rules_text:
+    formula: 'build_rule_texts(n, row_sums, col_sums, row_rule_text, col_rule_text, rows_known, cols_known, row_counts, col_counts, take_total, total_ones, use_diag_main, diag_main_count, use_diag_anti, diag_anti_count, use_mod, modulus, prime_weights, row_mod_sums, blocks_known, block_sums_map, row_parity_known, row_parity, col_parity_known, col_parity, use_corner, corner_sum)'
+  # 动态示例：根据 n 生成一致格式的示例
+  format_example:
+    formula: 'make_format_example(n)'
+
+# 符号：每个单元格的涂黑状态（布尔）
+symbols:
+  cell:
+    source:
+    - row_keys
+    - col_keys
+    type: bool
+    desc: '行 {_row_keys} 列 {_col_keys} 的单元格为黑时为真'
+
+# 约束：公开的规则（与题面一致）
+conditions:
+  # 每一行的加权和：该行中每个被涂黑的列 c 贡献权重 col_weights[c-1]
+  row_weighted_sums:
+    formula: And([Sum([If(cell[(row_keys[r - 1], col_keys[c - 1])], col_weights[c - 1], 0) for c in cols]) == row_sums[r - 1] for r in rows])
+    desc: '每一行的加权和等于该行内所有为黑的列 j 的列权重之和'
+  # 每一列的加权和：该列中每个被涂黑的行 r 贡献权重 row_weights[r-1]
+  col_weighted_sums:
+    formula: And([Sum([If(cell[(row_keys[r - 1], col_keys[c - 1])], row_weights[r - 1], 0) for r in rows]) == col_sums[c - 1] for c in cols])
+    desc: '每一列的加权和等于该列内所有为黑的行 i 的行权重之和'
+  # 公开基础形态约束：每一行至少一个黑格且不全为黑
+  row_nontrivial:
+    formula: And([And(Sum([If(cell[(row_keys[r - 1], col_keys[c - 1])], 1, 0) for c in cols]) >= 1, Sum([If(cell[(row_keys[r - 1], col_keys[c - 1])], 1, 0) for c in cols]) <= n - 1) for r in rows])
+    desc: '每一行至少有一个黑格且不全为黑'
+  # 公开基础形态约束：每一列至少一个黑格且不全为黑
+  col_nontrivial:
+    formula: And([And(Sum([If(cell[(row_keys[r - 1], col_keys[c - 1])], 1, 0) for r in rows]) >= 1, Sum([If(cell[(row_keys[r - 1], col_keys[c - 1])], 1, 0) for r in rows]) <= n - 1) for c in cols])
+    desc: '每一列至少有一个黑格且不全为黑'
+  # 额外约束：总黑格数量（按需启用）
+  total_black_count:
+    formula: opt_and(take_total, [Sum([If(cell[(row_keys[r - 1], col_keys[c - 1])], 1, 0) for r in rows for c in cols]) == total_ones])
+    desc: '若启用则总黑格数量固定'
+  # 额外约束：部分行的黑格数量（按需启用）
+  known_row_counts:
+    formula: opt_and(True, [Sum([If(cell[(row_keys[i - 1], col_keys[c - 1])], 1, 0) for c in cols]) == row_counts[i - 1] for i in rows_known])
+    desc: '若启用则指定行的黑格数量固定'
+  # 额外约束：部分列的黑格数量（按需启用）
+  known_col_counts:
+    formula: opt_and(True, [Sum([If(cell[(row_keys[r - 1], col_keys[j - 1])], 1, 0) for r in rows]) == col_counts[j - 1] for j in cols_known])
+    desc: '若启用则指定列的黑格数量固定'
+  # 额外约束：主对角线黑格数量（按需启用）
+  diag_main_count_cond:
+    formula: opt_and(use_diag_main, [Sum([If(cell[(row_keys[i - 1], col_keys[i - 1])], 1, 0) for i in rows]) == diag_main_count])
+    desc: '若启用则主对角线黑格数量固定'
+  # 额外约束：副对角线黑格数量（按需启用）
+  diag_anti_count_cond:
+    formula: opt_and(use_diag_anti, [Sum([If(cell[(row_keys[i - 1], col_keys[n - i])], 1, 0) for i in rows]) == diag_anti_count])
+    desc: '若启用则副对角线黑格数量固定'
+  # 隐式约束：行素数权重取模（按需启用）
+  row_mod_sums_cond:
+    formula: opt_and(use_mod, [Sum([If(cell[(row_keys[r - 1], col_keys[c - 1])], prime_weights[c - 1], 0) for c in cols]) % modulus == row_mod_sums[r - 1] for r in rows])
+    desc: '若启用则每行的素数权重取模结果固定'
+  # 隐式约束：若干 2x2 子块黑格数量（按需启用）
+  known_blocks_2x2:
+    formula: opt_and(True, [Sum([If(cell[(row_keys[i - 1], col_keys[j - 1])], 1, 0), If(cell[(row_keys[i - 1], col_keys[j])], 1, 0), If(cell[(row_keys[i], col_keys[j - 1])], 1, 0), If(cell[(row_keys[i], col_keys[j])], 1, 0)]) == block_sums_map[(i, j)] for (i, j) in blocks_known])
+    desc: '若启用则指定 2x2 子块的黑格数量固定 坐标为 1 基且为左上角位置'
+  # 隐式约束：部分行的奇偶性（按需启用）
+  known_row_parity:
+    formula: opt_and(True, [Sum([If(cell[(row_keys[i - 1], col_keys[c - 1])], 1, 0) for c in cols]) % 2 == row_parity[i - 1] for i in row_parity_known])
+    desc: '若启用则指定行的黑格数量奇偶性固定 0 表示偶 1 表示奇'
+  # 隐式约束：部分列的奇偶性（按需启用）
+  known_col_parity:
+    formula: opt_and(True, [Sum([If(cell[(row_keys[r - 1], col_keys[j - 1])], 1, 0) for r in rows]) % 2 == col_parity[j - 1] for j in col_parity_known])
+    desc: '若启用则指定列的黑格数量奇偶性固定 0 表示偶 1 表示奇'
+  # 隐式约束：四角黑格总数（按需启用）
+  corner_sum_cond:
+    formula: opt_and(use_corner, [Sum([If(cell[(row_keys[0], col_keys[0])], 1, 0), If(cell[(row_keys[0], col_keys[n - 1])], 1, 0), If(cell[(row_keys[n - 1], col_keys[0])], 1, 0), If(cell[(row_keys[n - 1], col_keys[n - 1])], 1, 0)]) == corner_sum])
+    desc: '若启用则四角的黑格总数固定'
+
+# 求解设置
+calc_solution: true
+
+# 问题与答案（输出格式严格定义）
+queries:
+  q1:
+    desc: '请输出满足题面公开规则的唯一网格答案需按固定格式双中括号包裹行内元素用空格分隔行与行之间用逗号分隔示例 {format_example}'
+    ans_formula: 'format_grid_answer(_solutions, cell, n, row_keys, col_keys)'
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# 描述文本（题面）
+desc: '有一个 {n} 行 {n} 列的方格需要按以下规则涂黑索引以 1 为基每一行至少有一个黑格且不全为黑每一列至少有一个黑格且不全为黑权重与序列均按 1 到 {n} 的顺序给出第 i 行加权和定义为该行内所有为黑的列 j 的列权重之和第 j 列加权和定义为该列内所有为黑的行 i 的行权重之和具体公开的数值信息如下\n{rules_text}\n答案格式说明用 1 表示黑格用 X 表示空格行内元素之间用空格分隔不同行之间用逗号分隔并用双中括号整体包裹示例如 {format_example} 最终答案如下 {q1}'

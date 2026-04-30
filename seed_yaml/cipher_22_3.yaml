@@ -1,0 +1,149 @@
+# =================================================================
+# 自定义操作符：引用外部Python文件cipher_22_3.py中的函数
+# =================================================================
+custom_operator:
+  compute_cipher_ext: cipher_22_3.py
+  compute_stage_output: cipher_22_3.py
+  compute_hamming_pt_fin: cipher_22_3.py
+  gen_plaintext: cipher_22_3.py
+  gen_key: cipher_22_3.py
+  to_hex2: cipher_22_3.py
+  pipeline_desc: cipher_22_3.py
+  pick_stage_code: cipher_22_3.py
+  pick_stage_text2: cipher_22_3.py
+  verify_instance_uniqueness: cipher_22_3.py
+  pick_flags: cipher_22_3.py
+  fix_const_xor: cipher_22_3.py
+  fix_fold_block: cipher_22_3.py
+
+# =================================================================
+# 变量定义：题面参数、管线配置与难度因子
+# =================================================================
+variables:
+  # 明文可用字符集（含空格）
+  alphabet:
+    formula: "'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '"
+
+  # 明文长度：适中以便手算但仍有多样性
+  plain_len:
+    type: int
+    domain: "[12, 20]"
+    diff_factor: 1
+
+  # 随机生成明文
+  plaintext:
+    formula: gen_plaintext(alphabet, plain_len)
+
+  # 密钥长度：适中范围
+  key_len:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+
+  # 随机生成密钥（大写英文字母）
+  key_str:
+    formula: gen_key(key_len)
+
+  # 管线拓扑代码：四种拓扑
+  pipe_code:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 0
+
+  # 位旋转参数（旋转始终执行）
+  rot_bits:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+  rot_dir_code:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 0
+
+  # 统一生成满足至少4步启用的开关组合（含旋转）
+  flags:
+    formula: pick_flags(pipe_code)
+
+  # 步骤开关（由flags派生）
+  use_key_xor:
+    formula: "flags['use_key_xor']"
+    diff_factor: 0
+  use_const_xor:
+    formula: "flags['use_const_xor']"
+    diff_factor: 1
+  nibble_swap:
+    formula: "flags['nibble_swap']"
+    diff_factor: 0
+  reverse_bytes:
+    formula: "flags['reverse_bytes']"
+    diff_factor: 0
+  use_fold:
+    formula: "flags['use_fold']"
+    diff_factor: 1
+
+  # 常量异或值与修正（启用常量异或时不为0）
+  const_xor:
+    type: int
+    domain: "[0, 255]"
+    diff_factor: 1
+  const_xor2:
+    formula: fix_const_xor(const_xor, use_const_xor)
+  const_xor_hex:
+    formula: to_hex2(const_xor2)
+
+  # 折叠步长与修正（避免为明文长度倍数）
+  fold_block:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+  fold_block2:
+    formula: fix_fold_block(fold_block, plain_len)
+
+  # 第二问的阶段选择（基于已配置的管线与开关，确保所选阶段必执行）
+  stage_code:
+    formula: pick_stage_code(pipe_code, use_key_xor, use_const_xor, nibble_swap, reverse_bytes, use_fold)
+  stage_desc:
+    formula: pick_stage_text2(stage_code, pipe_code, use_key_xor, use_const_xor, nibble_swap, reverse_bytes, use_fold)
+
+  # 渲染管线说明文本（仅包含本实例实际启用的步骤及其参数，并带步序）
+  pipe_desc_text:
+    formula: pipeline_desc(pipe_code, use_key_xor, rot_bits, rot_dir_code, use_const_xor, nibble_swap, reverse_bytes, const_xor_hex, use_fold, fold_block2)
+
+  # 输出十六进制长度提示（与明文字节数一致）
+  hex_len:
+    formula: "plain_len * 2"
+
+# =================================================================
+# 求解模式：纯计算类，无需符号与约束求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 查询：三问，均要求固定格式字符串或数字
+# =================================================================
+queries:
+  # 问题一：最终密文
+  q1:
+    desc: '输出最终密文 请按[[密文]]格式作答 示例[[ABCD]] 必须使用大写十六进制 仅可使用0123456789ABCDEF 长度为{hex_len} 严禁包含引号或额外字符'
+    ans_formula: compute_cipher_ext(plaintext, key_str, pipe_code, rot_bits, rot_dir_code, const_xor2, use_const_xor, nibble_swap, reverse_bytes, use_key_xor, use_fold, fold_block2)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'verify_instance_uniqueness(plaintext, key_str, pipe_code, rot_bits, rot_dir_code, const_xor2, use_const_xor, nibble_swap, reverse_bytes, use_key_xor, use_fold, fold_block2, stage_code)'
+
+  # 问题二：指定阶段的中间值（确保为已执行阶段，并标注步序）
+  q2:
+    desc: '给出{stage_desc} 该中间值指依照题干所示加工流程顺序执行至该阶段结束时的输出 请按[[中间值]]格式作答 示例[[00FF]] 必须使用大写十六进制 仅可使用0123456789ABCDEF 长度为{hex_len} 严禁包含引号或额外字符'
+    ans_formula: compute_stage_output(plaintext, key_str, pipe_code, rot_bits, rot_dir_code, const_xor2, use_const_xor, nibble_swap, reverse_bytes, use_key_xor, use_fold, fold_block2, stage_code)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'verify_instance_uniqueness(plaintext, key_str, pipe_code, rot_bits, rot_dir_code, const_xor2, use_const_xor, nibble_swap, reverse_bytes, use_key_xor, use_fold, fold_block2, stage_code)'
+
+  # 问题三：性质分析（字节层面的汉明距离）
+  q3:
+    desc: '请给出最终密文与明文在字节层面的不同位置个数 即两者的汉明距离 单位为字节 请按[[数字]]格式作答 示例[[13]] 本题所有处理均基于UTF-8字节'
+    ans_formula: compute_hamming_pt_fin(plaintext, key_str, pipe_code, rot_bits, rot_dir_code, const_xor2, use_const_xor, nibble_swap, reverse_bytes, use_key_xor, use_fold, fold_block2)
+    ans_text: "[[_ans]]"
+    ans_assertion: 'verify_instance_uniqueness(plaintext, key_str, pipe_code, rot_bits, rot_dir_code, const_xor2, use_const_xor, nibble_swap, reverse_bytes, use_key_xor, use_fold, fold_block2, stage_code)'
+
+# =================================================================
+# 整体描述：中文说明，包含流程与格式示例（仅展示启用步骤且明确执行顺序）
+# =================================================================
+desc: '值班记录加密 明文为{plaintext} 密钥为{key_str} {pipe_desc_text} 未列出的步骤表示未开启\n规则说明：\n1 密钥循环异或 将每个字节与密钥ASCII字节循环异或\n2 位旋转 每个字节按位左旋或右旋相同的位数 具体位数见上文加工流程描述\n3 常量异或 与给定常量逐字节异或\n4 半字节交换 高四位与低四位交换\n5 反转字节序 将整个字节序列反转\n6 块折叠异或 以步长k将每个位置与其偏移k处字节异或\n编码与输出约定：所有处理均基于UTF-8字节 明文字符均为ASCII字节 输出以大写十六进制表示 且长度为{hex_len}\n第二问所求的中间值需按加工流程依次执行至所选阶段结束时取得 该顺序以上文加工流程说明为准\n答题格式要求：三问答案均按[[XXXX]]或[[数字]]格式填写 示例[[ABCD]]或[[13]] 必须使用大写十六进制或十进制数字 仅可使用0123456789ABCDEF（若为十六进制） 严禁包含引号或额外字符\n{q1}\n{q2}\n{q3}'

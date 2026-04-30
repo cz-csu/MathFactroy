@@ -1,0 +1,86 @@
+# =========================================
+# 自定义操作符：外部Python函数（cipher_13_2.py）
+# =========================================
+custom_operator:
+  bifid_period_encrypt_mode_offset: cipher_13_2.py
+  bifid_period_decrypt_mode_offset: cipher_13_2.py
+  rail_fence_encrypt: cipher_13_2.py
+  rail_fence_decrypt: cipher_13_2.py
+  encrypt_pipeline: cipher_13_2.py
+  decrypt_pipeline: cipher_13_2.py
+  # 生成与工具
+  gen_random_plaintext: cipher_13_2.py
+  choose_one: cipher_13_2.py
+  get_mode_desc: cipher_13_2.py
+  check_unique_solution: cipher_13_2.py
+  render_polybius_square_text: cipher_13_2.py
+  strong_unique_solution: cipher_13_2.py
+  is_valid_polybius_text: cipher_13_2.py
+  pick_rails: cipher_13_2.py
+  choose_nonzero_offset: cipher_13_2.py
+  format_bracket: cipher_13_2.py
+
+# =========================================
+# 变量定义：控制长度更友好，仍具强随机性
+# =========================================
+variables:
+  # 分块大小 b，影响难度（越大越难）
+  b:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  # 分块数量（与b共同决定总长，控制在12~48内）
+  block_num:
+    type: int
+    domain: "[4, 8]"
+  # 明文总长度，保证为 b 的整数倍
+  plaintext_len:
+    formula: b * block_num
+  # 组合模式，控制行列序列的拼接方式
+  mode:
+    formula: choose_one(['RC', 'CR', 'RrC', 'rRC'])
+  # 模式中文说明，用于题面渲染
+  mode_desc:
+    formula: get_mode_desc(mode)
+  # Polybius方阵行排布文本（显式给出，避免歧义）
+  polybius_text:
+    formula: render_polybius_square_text()
+  # 所用字母表（I与J合并）
+  alphabet_text:
+    formula: "'ABCDEFGHIKLMNOPQRSTUVWXYZ'"
+  # 旋转位移量：强制非零且与2b互质，所有块统一使用该offset
+  offset:
+    formula: choose_nonzero_offset(b)
+  # Rail Fence 栅栏条数：保证2 <= rails < plaintext_len且rails <= 5
+  rails:
+    formula: pick_rails(plaintext_len)
+    diff_factor: 1
+  # 随机明文（Polybius 25字母表，J并入I）
+  plaintext:
+    formula: gen_random_plaintext(plaintext_len)
+  # 场景文本，增强题面多样性但不影响解题逻辑
+  story:
+    formula: choose_one(['某应急密通信','某探险队通联','某科研站加密通告','某情报简报','某卫星链路短报','某密码学课练习'])
+  # 二层加密管线产出的密文
+  ciphertext:
+    formula: encrypt_pipeline(plaintext, b, mode, offset, rails)
+
+# =========================================
+# 求解模式：直接计算（不使用Z3）
+# =========================================
+calc_solution: false
+
+# =========================================
+# 查询与答案生成
+# =========================================
+queries:
+  q1:
+    desc: '请输出按规则解得的明文答案格式必须为双中括号括起的大写字符串例如[[EXAMPLE]]答案仅包含A到Z的大写字母且不含J'
+    ans_formula: 'format_bracket(decrypt_pipeline(ciphertext, b, mode, offset, rails))'
+    ans_text: _ans
+    ans_assertion: 'check_unique_solution(ciphertext, b, mode, offset, rails) and is_valid_polybius_text(ciphertext) and len(ciphertext) == plaintext_len and is_valid_polybius_text(decrypt_pipeline(ciphertext, b, mode, offset, rails)) and len(decrypt_pipeline(ciphertext, b, mode, offset, rails)) == plaintext_len and decrypt_pipeline(ciphertext, b, mode, offset, rails) == plaintext'
+
+# =========================================
+# 题目描述（必须单引号，内部无英文引号）
+# =========================================
+desc: '{story}采用如下两层加密管线：\n第一层为分块Bifid Period规则使用标准5x5字母方阵I与J合并所用字母表为{alphabet_text}方阵按行从左到右的字母为{polybius_text}坐标取值范围均为1到5所有非字母忽略并统一为大写设块大小b为{b}共有{block_num}个块每块长度为b对每个块按以下步骤处理：一，将块内每个字母映射为行列坐标得到行序列与列序列；二，按组合模式标识为{mode}其含义为{mode_desc}构造长度为2b的序列；三，对该序列在每个块内独立执行循环左移offset位其中offset为{offset}且非零且与2b互质且对所有块统一使用同一offset若超出末端则从序列头部继续；四，循环左移后按序依次将索引配对为（0，1）、（2，3）、（4，5）……每对作为一个坐标并映射成字母得到该块的中间密文。\n第二层为Rail Fence换位加密将所有块的中间密文串接后按栅栏条数为{rails}的折线轨迹自上而下往返书写最后按行读取得到最终密文其中栅栏条数大于1且小于密文长度密文仅使用该字母表且总长度为{plaintext_len}。\n已给定参数b、mode、offset与rails并给出下列密文：{ciphertext}请按上述规则还原明文输出答案必须为双中括号括起的A到Z大写字母串且不含J例如[[EXAMPLE]]\n{q1}'

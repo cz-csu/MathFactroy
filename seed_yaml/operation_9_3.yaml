@@ -1,0 +1,120 @@
+# =========================
+# 自定义运算与求解函数
+# =========================
+custom_operator:
+  diamond: operation_9_3.py
+  gen_params: operation_9_3.py
+  solve_pairs: operation_9_3.py
+  format_pairs: operation_9_3.py
+  compute_span: operation_9_3.py
+  build_texts: operation_9_3.py
+
+# =========================
+# 变量定义：范围与系数
+# 至少一个变量包含 diff_factor
+# =========================
+variables:
+  # x 与 y 的取值下界与上界（正整数区间）
+  x_low:
+    type: int
+    domain: '[1, 6]'
+    diff_factor: 0
+  x_high:
+    type: int
+    domain: '[x_low + 4, x_low + 15]'
+    diff_factor: 1
+  y_low:
+    type: int
+    domain: '[1, 6]'
+    diff_factor: 0
+  y_high:
+    type: int
+    domain: '[y_low + 4, y_low + 15]'
+    diff_factor: 1
+
+  # 系数限制与分解自由度
+  coef_min:
+    type: int
+    domain: '[1, 6]'
+    diff_factor: 0
+  coef_max:
+    type: int
+    domain: '[coef_min + 3, coef_min + 10]'
+    diff_factor: 1
+  s_max:
+    type: int
+    domain: '[1, 6]'
+    diff_factor: 0
+
+  # 由自定义生成器产生满足唯一解的参数包（包含链式常数、差值与同余、文本符号）
+  params:
+    formula: gen_params(x_low, x_high, y_low, y_high, coef_min, coef_max, s_max)
+
+  # 拆解参数包为独立变量，便于渲染与求解
+  lhs_consts:
+    formula: params['lhs_consts']
+  rhs_consts:
+    formula: params['rhs_consts']
+  uni_is_x:
+    formula: params['uni_is_x']
+  uni_consts:
+    formula: params['uni_consts']
+  t_val:
+    formula: params['t_val']
+  op_symbol:
+    formula: params['op_symbol']
+  mix_x_consts:
+    formula: params['mix_x_consts']
+  mix_y_consts:
+    formula: params['mix_y_consts']
+  mix_delta:
+    formula: params['mix_delta']
+  mod_alpha:
+    formula: params['mod_alpha']
+  mod_beta:
+    formula: params['mod_beta']
+  mod_r:
+    formula: params['mod_r']
+  mod_val:
+    formula: params['mod_val']
+
+  # 文本表达式渲染（随机括号与变量位置，保证与数值一致）
+  _texts:
+    formula: build_texts(lhs_consts, rhs_consts, uni_is_x, uni_consts, mix_x_consts, mix_y_consts, op_symbol, mod_alpha, mod_beta, mod_r, mod_val)
+  cross_lhs_text:
+    formula: _texts['cross_lhs']
+  cross_rhs_text:
+    formula: _texts['cross_rhs']
+  uni_text:
+    formula: _texts['uni']
+  mix_l_text:
+    formula: _texts['mix_l']
+  mix_r_text:
+    formula: _texts['mix_r']
+  mod_text:
+    formula: _texts['mod']
+
+  # 难度估计量（区间跨度较大通常更难）
+  range_span:
+    formula: compute_span(x_low, x_high, y_low, y_high)
+    diff_factor: 1
+
+# =========================
+# 直接计算模式（不使用Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案（严格输出格式）
+# =========================
+queries:
+  q1:
+    desc: '请按严格格式输出所有满足条件的有序对列表 不要包含空格 例如 [(2,3)]'
+    ans_formula: 'solve_pairs(lhs_consts, rhs_consts, uni_is_x, uni_consts, t_val, mix_x_consts, mix_y_consts, mix_delta, mod_alpha, mod_beta, mod_r, mod_val, x_low, x_high, y_low, y_high)'
+    ans_text: 'format_pairs(_ans)'
+    ans_assertion: 'len(_ans) == 1'
+
+# =========================
+# 整体题面描述（使用单引号 无英文引号）
+# =========================
+desc: '在正整数范围内 变量 x 的取值范围为 [{x_low},{x_high}] 变量 y 的取值范围为 [{y_low},{y_high}] 定义二元运算 {op_symbol} 满足 a{op_symbol}b = a + b + a*b 等价于 (a+1)(b+1) - 1 并具备交换与结合性 以下四个条件同时成立\n1）{cross_lhs_text} = {cross_rhs_text}\n2）{uni_text} = {t_val}\n3）{mix_l_text} 与 {mix_r_text} 的差等于 {mix_delta}\n4）{mod_text}\n求所有满足条件的有序对 (x,y)。答案请按列表形式给出 且不得包含空格 例如 [(2,3)]。{q1}'

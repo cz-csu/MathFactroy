@@ -1,0 +1,126 @@
+# 直接计算类问题：多模板融合与变换规则复合，反推手续费并校验唯一解（优化版）
+custom_operator:
+  # 采样与计算函数均在 operation_7_1.py 中定义
+  sample_return: operation_7_1.py
+  sample_weight: operation_7_1.py
+  sample_a_coef: operation_7_1.py
+  sample_fee_base: operation_7_1.py
+  sample_delta: operation_7_1.py
+  sample_fusion_mode: operation_7_1.py
+  sample_transform_mode: operation_7_1.py
+  describe_fusion: operation_7_1.py
+  describe_transform: operation_7_1.py
+  compute_fused_general: operation_7_1.py
+  target_from_fee_full: operation_7_1.py
+  fee_from_target_general: operation_7_1.py
+  fee_diff_general: operation_7_1.py
+  fee_diff_abs_general: operation_7_1.py
+  format_num: operation_7_1.py
+  assert_fee_general: operation_7_1.py
+  assert_unique_fee_general: operation_7_1.py
+  assert_fee_delta_general: operation_7_1.py
+
+# 变量定义：全部随机生成，设置至少一个diff_factor；所有计算由自定义算子完成
+variables:
+  # 保留位数随机化，影响题目细微难度
+  round_digits:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+
+  a_return:
+    # 资产A当日收益（百分比数值，例如3.25表示3.25%），保留round_digits位
+    formula: 'sample_return(-5.0, 12.0, round_digits)'
+
+  b_return:
+    # 资产B当日收益（百分比数值），保留round_digits位
+    formula: 'sample_return(-5.0, 12.0, round_digits)'
+
+  p_weight:
+    # 融合权重p（A的权重），取值在[0.30, 0.70]，保留round_digits位
+    formula: 'sample_weight(0.30, 0.70, round_digits)'
+
+  a_coef:
+    # 线性变换的系数a，从预设集合随机抽取且不为0；难度正相关
+    formula: 'sample_a_coef()'
+    diff_factor: 1
+
+  # 展示用格式化字符串
+  a_return_str:
+    formula: 'format_num(a_return, round_digits)'
+  b_return_str:
+    formula: 'format_num(b_return, round_digits)'
+  p_weight_str:
+    formula: 'format_num(p_weight, round_digits)'
+
+  # 仅用于题面展示的a系数字符串（两位小数）
+  a_coef_str:
+    formula: 'format_num(a_coef, 2)'
+
+  fusion_mode:
+    # 融合规则模板与参数（加权/含偏置/含倾斜/截断，参数避免明显退化）
+    formula: 'sample_fusion_mode()'
+
+  transform_mode:
+    # 变换规则模板与参数（线性/仿射额外项/输入截断/输入比例）
+    formula: 'sample_transform_mode()'
+
+  fusion_rule_desc:
+    # 融合规则的中文描述（公式化表达）
+    formula: 'describe_fusion(fusion_mode, round_digits)'
+
+  transform_rule_desc:
+    # 变换规则的中文描述（公式化表达）
+    formula: 'describe_transform(transform_mode, round_digits)'
+
+  fee_base:
+    # 第一问对应的手续费基准值f_base
+    formula: 'sample_fee_base(-2.0, 2.5, round_digits)'
+
+  delta_fee:
+    # 两问之间的手续费差额delta（正数）
+    formula: 'sample_delta(0.10, 0.80, round_digits)'
+
+  target1:
+    # 第一问的目标输出y1，四舍五入到round_digits位（严格按完整口径计算，含clip模式）
+    formula: 'target_from_fee_full(a_return, b_return, p_weight, a_coef, fee_base, fusion_mode, transform_mode, round_digits)'
+
+  target2:
+    # 第二问的目标输出y2，对应手续费为f_base加delta_fee（严格按完整口径计算，含clip模式）
+    formula: 'target_from_fee_full(a_return, b_return, p_weight, a_coef, fee_base + delta_fee, fusion_mode, transform_mode, round_digits)'
+
+  # 展示用格式化目标值
+  target1_str:
+    formula: 'format_num(target1, round_digits)'
+  target2_str:
+    formula: 'format_num(target2, round_digits)'
+
+  example:
+    # 答案格式示例字符串，随保留位数变化
+    formula: 'format_num(1.25, round_digits)'
+
+# 不使用求解器，答案直接由自定义函数计算
+calc_solution: false
+
+# 三个问答型查询：分别在不同目标下，反推手续费f；第三问输出两问之差的正数；断言校验正确性与唯一性
+queries:
+  q1:
+    desc: '小问一 在目标输出为{target1_str}%时求对应的手续费 f 请直接输出保留{round_digits}位小数且不带百分号的数值字符串例如 {example}'
+    ans_formula: 'fee_from_target_general(a_return, b_return, target1, a_coef, p_weight, fusion_mode, transform_mode, round_digits)'
+    ans_text: 'format_num(_ans, round_digits)'
+    ans_assertion: 'assert_fee_general(a_return, b_return, p_weight, a_coef, target1, _ans, fusion_mode, transform_mode, round_digits) and assert_unique_fee_general(a_return, b_return, p_weight, a_coef, target1, _ans, fusion_mode, transform_mode, round_digits)'
+
+  q2:
+    desc: '小问二 若目标输出改为{target2_str}%在相同权重与系数下求对应的手续费 f 请直接输出保留{round_digits}位小数且不带百分号的数值字符串例如 {example}'
+    ans_formula: 'fee_from_target_general(a_return, b_return, target2, a_coef, p_weight, fusion_mode, transform_mode, round_digits)'
+    ans_text: 'format_num(_ans, round_digits)'
+    ans_assertion: 'assert_fee_general(a_return, b_return, p_weight, a_coef, target2, _ans, fusion_mode, transform_mode, round_digits) and assert_unique_fee_general(a_return, b_return, p_weight, a_coef, target2, _ans, fusion_mode, transform_mode, round_digits)'
+
+  q3:
+    desc: '小问三 请给出第二问的手续费与第一问的差额 以正数形式输出 请直接输出保留{round_digits}位小数且不带百分号的数值字符串例如 {example}'
+    ans_formula: 'fee_diff_abs_general(a_return, b_return, target1, target2, a_coef, p_weight, fusion_mode, transform_mode, round_digits)'
+    ans_text: 'format_num(_ans, round_digits)'
+    ans_assertion: 'assert_fee_delta_general(a_return, b_return, p_weight, a_coef, target1, target2, delta_fee, fusion_mode, transform_mode, round_digits)'
+
+# 题面描述（单引号，使用\n显式换行；包含规则解释与答案格式说明；明确公式口径与名词约定）
+desc: '某基金经理管理两类资产A与B，其当日收益分别为{a_return_str}%与{b_return_str}%。\n融合步骤 采用{fusion_rule_desc} 当前权重参数p为{p_weight_str}。\n变换步骤 采用{transform_rule_desc} 已知a系数为{a_coef_str}。\n名词约定与口径 记x为融合结果记y为最终输出记手续费为f 所有计算直接以百分比数值代入公式例如3.25表示百分之三点二五 若描述包含截断则按A与B较小值与较大值构成的闭区间截断 若描述包含比例或仿射额外项则按所示参数处理。\n现给出两次目标输出分别为{target1_str}%与{target2_str}%。\n答案格式说明 每个小问的答案均为一个保留{round_digits}位小数且不带百分号的数值字符串第三问需输出正数例如 {example}\n{q1}\n{q2}\n{q3}'

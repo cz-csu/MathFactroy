@@ -1,0 +1,170 @@
+# 直接计算型类比推理识别题（增强版：含前提完备性与适用性双检，随机无放回抽样）
+# 外部辅助函数：来自同名 Python 文件 logic_18_0.py
+custom_operator:
+  get_reasoning_method_q1: logic_18_0.py
+  get_reasoning_method_q2: logic_18_0.py
+  get_attribute_class_q3: logic_18_0.py
+  get_validity_q4: logic_18_0.py
+  get_validity_q5: logic_18_0.py
+  validate_uniqueness: logic_18_0.py
+  choose_core_attrs: logic_18_0.py
+  choose_plus_attr: logic_18_0.py
+  choose_noise_attr: logic_18_0.py
+  choose_life_conds: logic_18_0.py
+
+# 变量定义：参数化设定、措辞随机化、难度衡量与唯一性验证
+variables:
+  # 难度因子：观察样本数（越大越难）
+  obs_count:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+
+  # 校园名称池与随机选择（确保不同校区）
+  campus_pool:
+    formula: "['甲大学','乙大学','丙大学','丁大学','戊大学','己大学','庚大学','辛大学','壬大学','癸大学']"
+  campus_A_idx:
+    formula: "randint(0, 9)"
+  campus_B_idx:
+    formula: "(campus_A_idx + randint(1, 9)) % 10"
+  campus_A:
+    formula: "campus_pool[campus_A_idx]"
+  campus_B:
+    formula: "campus_pool[campus_B_idx]"
+
+  # 物种与属性设定（核心属性与加Ψ属性互斥）
+  species:
+    formula: "'乌鸦'"
+  core_attr_pool:
+    formula: "['黑色羽毛','弯曲喙','聪明','会藏食','识别面孔','声音嘶哑','喜好闪亮物','群居','记忆力强','警觉性高']"
+  core_attr_count:
+    type: int
+    domain: "[3, 5]"
+  core_attrs:
+    formula: "choose_core_attrs(core_attr_pool, core_attr_count)"
+  psi_plus_attr:
+    formula: "choose_plus_attr(core_attr_pool, core_attrs)"
+
+  # 噪声属性（偶发出现，不构成共性，显式与核心与加Ψ互斥）
+  noise_attr:
+    formula: "choose_noise_attr(core_attr_pool, core_attrs, psi_plus_attr)"
+
+  # 天体与生命条件设定（A 具备，B 不具备）
+  earth_like_name:
+    formula: "'地球'"
+  other_body_pool:
+    formula: "['月球','水星','火星','木卫一','木卫二','金星','谷神星','冥王星']"
+  other_body_idx:
+    formula: "randint(0, 7)"
+  other_body_name:
+    formula: "other_body_pool[other_body_idx]"
+  life_cond_pool:
+    formula: "['有大气','有液态水','适宜温度','昼夜温差不大','磁场保护']"
+  life_cond_count:
+    type: int
+    domain: "[3, 5]"
+  life_conds:
+    formula: "choose_life_conds(life_cond_pool, life_cond_count)"
+  life_phrase_pool:
+    formula: "['自然孕育生命','产生生命','维持生命']"
+  life_phrase_idx:
+    formula: "randint(0, 2)"
+  life_phrase:
+    formula: "life_phrase_pool[life_phrase_idx]"
+
+  # 描述措辞随机化
+  obs_verb_pool:
+    formula: "['观察到','连续观察到','统计记录到']"
+  obs_verb_idx:
+    formula: "randint(0, 2)"
+  obs_verb:
+    formula: "obs_verb_pool[obs_verb_idx]"
+
+  # 选项标签随机化：决定 A 或 B 对应 Ψ方法
+  psi_on_A:
+    formula: "randint(0, 1) == 1"
+  option_A_method:
+    formula: "'Ψ方法' if psi_on_A else '⌘方法'"
+  option_B_method:
+    formula: "'⌘方法' if psi_on_A else 'Ψ方法'"
+
+  # 文本串渲染
+  core_attrs_str:
+    formula: "', '.join(core_attrs)"
+  life_cond_str:
+    formula: "', '.join(life_conds)"
+  q_format_sample:
+    formula: "'[[A]]'"
+
+  # 方法定义描述模板随机化（两套等价定义，明确适用前提）
+  method_def_variant_idx:
+    formula: "randint(0, 1)"
+  method_def_desc:
+    formula: "('Ψ方法定义 对象A有属性a b c d 若对象B具备全部a b c 则推出对象B有d a b c称为Ψ属性 d称为加Ψ属性 ⌘方法定义 对象A有属性a b c d 若对象B在a b c各项上均不具备 则推出对象B不具备d 其中a b c称为负⌘属性 d称为加⌘属性' if method_def_variant_idx == 0 else 'Ψ方法中对象A具有属性a b c d 若对象B具备全部a b c 则可推得对象B也具有d 其中a b c为Ψ属性 d为加Ψ属性 ⌘方法中若对象B在a b c上均不具备 则可推得对象B不具备d 其中a b c为负⌘属性 d为加⌘属性')"
+
+  # 小问3参数：目标属性随机为核心属性或加Ψ属性
+  q3_target_is_plus:
+    formula: "randint(0, 1) == 1"
+  q3_target_attr:
+    formula: "psi_plus_attr if q3_target_is_plus else core_attrs[randint(0, core_attr_count - 1)]"
+
+  # 小问4参数：全部缺失或部分缺失（针对⌘方法）
+  q4_missing_all:
+    formula: "randint(0, 1) == 1"
+  q4_miss_k:
+    formula: "1 if life_cond_count == 3 else randint(1, life_cond_count - 1)"
+  q4_missing_phrase:
+    formula: "('全部不具备所列' + str(life_cond_count) + '项' if q4_missing_all else '仅不具备其中' + str(q4_miss_k) + '项')"
+
+  # 小问5参数：前提完备性（针对Ψ方法）
+  q5_missing_core_k:
+    formula: "randint(0, 1) * randint(1, core_attr_count - 1)"
+  q5_missing_phrase:
+    formula: "('全部具备' if q5_missing_core_k == 0 else '仅不具备其中' + str(q5_missing_core_k) + '项')"
+
+  # 唯一性验证（生成阶段即判定，不通过则重试）
+  uniqueness_ok:
+    formula: "validate_uniqueness(obs_count, core_attrs, psi_plus_attr, life_cond_count, psi_on_A, q4_missing_all, q3_target_attr, q5_missing_core_k)"
+
+# 本题采用直接计算模式，答案通过外部 Python 函数计算
+calc_solution: false
+
+# 查询与答案（固定格式字符串便于评测）
+queries:
+  # 小问1：正向类比识别（Ψ方法）
+  q1:
+    desc: '1 在{campus_A}{obs_verb}{obs_count}只{species} 均具备以下共同属性 {core_attrs_str} 并且这些样本还都具有属性 {psi_plus_attr} 此外偶发属性 {noise_attr} 仅在少数样本出现 未被列为共性 在{campus_B}观察到一只{species} 该个体已具备 {core_attrs_str} 但未知其是否具有 {psi_plus_attr} 据此有人宣称该个体也具有 {psi_plus_attr} 该论证遵循哪种方法 A {option_A_method}  B {option_B_method} 请按格式 [[A/B]] 作答 示例 {q_format_sample}'
+    ans_formula: 'get_reasoning_method_q1(psi_on_A, core_attrs, psi_plus_attr)'
+    ans_text: '_ans'
+    ans_assertion: 'uniqueness_ok'
+
+  # 小问2：负向类比识别（⌘方法）
+  q2:
+    desc: '2 天体{earth_like_name}具有以下自然条件 {life_cond_str} 因此能够{life_phrase} 天体{other_body_name}在同样条件列表中均不具备上述条件 据此宣称不能像{earth_like_name}那样{life_phrase} 该论证遵循哪种方法 A {option_A_method}  B {option_B_method} 请按格式 [[A/B]] 作答 示例 {q_format_sample}'
+    ans_formula: 'get_reasoning_method_q2(psi_on_A)'
+    ans_text: '_ans'
+    ans_assertion: 'uniqueness_ok'
+
+  # 小问3：属性归类判断（目标属性随机）
+  q3:
+    desc: '3 针对小问1的推理 若结论为该个体具有属性 {q3_target_attr} 相对于已知共性 {core_attrs_str} 该属性属于哪类 A Ψ属性  B 加Ψ属性 请按格式 [[A/B]] 作答 示例 {q_format_sample}'
+    ans_formula: 'get_attribute_class_q3(core_attrs, q3_target_attr)'
+    ans_text: '_ans'
+    ans_assertion: 'uniqueness_ok'
+
+  # 小问4：方法适用性有效性判断（全缺失 vs 部分缺失）
+  q4:
+    desc: '4 将上一问中的天体换为另一天体Z 在所列生命条件方面Z {q4_missing_phrase} 若按照⌘方法进行推断 结论是否有效 A 有效  B 无效 请按格式 [[A/B]] 作答 示例 {q_format_sample}'
+    ans_formula: 'get_validity_q4(q4_missing_all)'
+    ans_text: '_ans'
+    ans_assertion: 'uniqueness_ok'
+
+  # 小问5：Ψ方法前提完备性判断（全部具备 vs 部分缺失）
+  q5:
+    desc: '5 将小问1中的对象B进行变更 假设其在Ψ属性方面{q5_missing_phrase} 若按照Ψ方法进行推断 结论是否有效 A 有效  B 无效 请按格式 [[A/B]] 作答 示例 {q_format_sample}'
+    ans_formula: 'get_validity_q5(q5_missing_core_k)'
+    ans_text: '_ans'
+    ans_assertion: 'uniqueness_ok'
+
+# 问题整体描述：说明题型与答题格式示例（保持单行 用 \n 换行）
+desc: '本题考察两类类比推理 方法与格式如下 {method_def_desc} 下面给出五个场景进行判断与属性归类 请按固定格式作答 示例 [[A]]\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n'

@@ -1,0 +1,80 @@
+# 自定义操作符：引用外部 Python 文件中的函数（文件名与问题名一致）
+custom_operator:
+  rand_int_list: operation_24_3.py
+  list_to_2x2: operation_24_3.py
+  tuple2x2_str: operation_24_3.py
+  rand_choice: operation_24_3.py
+  rotate_2x2: operation_24_3.py
+  add_to_diag_2x2: operation_24_3.py
+  adjust_antidiag_2x2: operation_24_3.py
+  add_const_2x2: operation_24_3.py
+  flip_lr_2x2: operation_24_3.py
+  flip_ud_2x2: operation_24_3.py
+  elementwise_max: operation_24_3.py
+  format_ans_tuple2x2: operation_24_3.py
+  apply_ops_and_max: operation_24_3.py
+  apply_plan_and_max: operation_24_3.py
+  apply_plan_and_max_with_post: operation_24_3.py
+  gen_ops_plan: operation_24_3.py
+  build_plan_desc: operation_24_3.py
+  assert_unique_plan: operation_24_3.py
+  assert_unique_plan_post: operation_24_3.py
+  build_adjust_desc: operation_24_3.py
+  assert_unique: operation_24_3.py
+  assert_nontrivial_plan: operation_24_3.py
+
+# 变量定义：尺寸、范围、随机矩阵与操作计划
+variables:
+  rows:
+    type: int
+    domain: "[2, 2]"
+  cols:
+    type: int
+    domain: "[2, 2]"
+  min_entry:
+    type: int
+    domain: "[0, 7]"
+  max_entry:
+    type: int
+    domain: "[10, 20]"
+    diff_factor: 1
+  a_steps:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  b_steps:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  A_list:
+    formula: "rand_int_list(rows * cols, min_entry, max_entry)"
+  B_list:
+    formula: "rand_int_list(rows * cols, min_entry, max_entry)"
+  A:
+    formula: "list_to_2x2(A_list)"
+  B:
+    formula: "list_to_2x2(B_list)"
+  A_show:
+    formula: "tuple2x2_str(A)"
+  B_show:
+    formula: "tuple2x2_str(B)"
+  ops_plan:
+    formula: "gen_ops_plan(a_steps, b_steps, max_entry)"
+  plan_desc_A:
+    formula: "build_plan_desc(ops_plan, 'A')"
+  plan_desc_B:
+    formula: "build_plan_desc(ops_plan, 'B')"
+
+# 直接计算模式
+calc_solution: false
+
+# 问题与答案：开放式问答，答案通过自定义函数计算并格式化；包含严格唯一性与格式验证
+queries:
+  q1:
+    desc: '请直接输出严格格式的矩阵 C 的字符串'
+    ans_formula: 'format_ans_tuple2x2(apply_plan_and_max_with_post(A, B, ops_plan))'
+    ans_text: "_ans"
+    ans_assertion: 'assert_unique_plan_post(A, B, ops_plan) and assert_nontrivial_plan(A, B, ops_plan)'
+
+# 题面描述：规则说明、矩阵与格式要求
+desc: '运算 A@B 的定义如下：先对矩阵 A 依次执行以下操作序列：{plan_desc_A}，再对矩阵 B 依次执行以下操作序列：{plan_desc_B}。将处理后的矩阵分别记为 A1 和 B1。计算中间矩阵 C0 为 A1 与 B1 的逐元素最大。若 A1 的元素和大于 B1 的元素和则将 C0 顺时针旋转90度；若小于则将 C0 顺时针旋转270度；若相等则对 C0 做左右翻转，得到最终矩阵 C。记最终矩阵 C 为 A@B。\n已知 A 和 B 为 2×2 矩阵：\nA = {A_show}\nB = {B_show}\n答案必须严格写成 [[((a,b),(c,d))]] 的形式（不含任何空格），例如:[[((1,2),(3,4))]]\n{q1}'

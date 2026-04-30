@@ -1,0 +1,130 @@
+# 自定义操作符映射：所有函数来自 cipher_13_0.py
+custom_operator:
+  generate_grid: cipher_13_0.py
+  grid_to_rows: cipher_13_0.py
+  generate_plain: cipher_13_0.py
+  encrypt_text: cipher_13_0.py
+  decrypt_text: cipher_13_0.py
+  rule_description: cipher_13_0.py
+  generate_permutation: cipher_13_0.py
+  permutation_to_text: cipher_13_0.py
+  perm_to_list_text: cipher_13_0.py
+  verify_puzzle: cipher_13_0.py
+  order_to_text: cipher_13_0.py
+  bool_to_zh: cipher_13_0.py
+  is_valid_chars: cipher_13_0.py
+
+# 变量定义：随机省略字母 随机网格 规则参数 多层变换 明密文及校验
+variables:
+  # 省略字母：在 J 与 Q 中随机选一
+  omit_choice:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 0
+  omitted:
+    formula: "['J', 'Q'][omit_choice]"
+
+  # 生成5x5网格
+  grid:
+    formula: generate_grid(omitted)
+  # 行文本展示
+  grid_rows:
+    formula: grid_to_rows(grid)
+
+  # 拼接顺序 rows_cols 表示先行后列 cols_rows 表示先列后行（对外使用中文）
+  order_choice:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 0
+  concat_order:
+    formula: "['rows_cols', 'cols_rows'][order_choice]"
+  concat_order_text:
+    formula: order_to_text(concat_order)
+
+  # 分段period 0表示不分段（仅提供非1的候选保证复杂度）
+  period_candidates:
+    formula: "[0, 2, 3, 4, 5]"
+  period_index:
+    type: int
+    domain: "[0, 4]"
+    diff_factor: 1
+  period:
+    formula: "period_candidates[period_index]"
+
+  # 行列置换与位移
+  row_perm:
+    formula: generate_permutation()
+  col_perm:
+    formula: generate_permutation()
+  row_perm_text:
+    formula: permutation_to_text(row_perm)
+  col_perm_text:
+    formula: permutation_to_text(col_perm)
+  row_perm_list_text:
+    formula: perm_to_list_text(row_perm)
+  col_perm_list_text:
+    formula: perm_to_list_text(col_perm)
+
+  row_shift_index:
+    type: int
+    domain: "[0, 4]"
+    diff_factor: 1
+  row_shift:
+    formula: "row_shift_index"
+  col_shift_index:
+    type: int
+    domain: "[0, 4]"
+    diff_factor: 1
+  col_shift:
+    formula: "col_shift_index"
+  reverse_choice:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 1
+  reverse_each_block:
+    formula: "reverse_choice == 1"
+  reverse_text_zh:
+    formula: bool_to_zh(reverse_each_block)
+
+  # 规则中文说明（汇总）
+  rule_desc:
+    formula: rule_description(concat_order, period, row_shift, col_shift, row_perm, col_perm, reverse_each_block)
+
+  # 文本长度与内容
+  plaintext_length:
+    type: int
+    domain: "[8, 14]"
+    diff_factor: 1
+  cipher_source_length:
+    type: int
+    domain: "[8, 14]"
+    diff_factor: 1
+  plaintext:
+    formula: generate_plain(plaintext_length, grid)
+  ciphertext_source_plain:
+    formula: generate_plain(cipher_source_length, grid)
+  ciphertext:
+    formula: encrypt_text(ciphertext_source_plain, grid, concat_order, period, row_shift, col_shift, row_perm, col_perm, reverse_each_block)
+
+  # 内部唯一性与可逆性验证（自洽性双向检查 强化复杂度约束 与格式合法）
+  internal_ok:
+    formula: verify_puzzle(grid, concat_order, period, row_shift, col_shift, row_perm, col_perm, reverse_each_block, plaintext, ciphertext)
+
+# 直接计算模式：无需 Z3 符号求解
+calc_solution: false
+
+# 查询：两个小问 答案严格为双方括号包裹的全大写字母
+queries:
+  q1:
+    desc: '请根据题面规则将给定明文加密 输出格式为双方括号包裹的全大写字母 且仅由题面网格字母组成 答案长度与给定明文等长 示例 [[ABC]]'
+    ans_formula: encrypt_text(plaintext, grid, concat_order, period, row_shift, col_shift, row_perm, col_perm, reverse_each_block)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'internal_ok and is_valid_chars(_ans, grid) and decrypt_text(_ans, grid, concat_order, period, row_shift, col_shift, row_perm, col_perm, reverse_each_block) == plaintext'
+  q2:
+    desc: '请根据题面规则将给定密文解密 输出格式为双方括号包裹的全大写字母 且仅由题面网格字母组成 答案长度与给定密文等长 示例 [[ABC]]'
+    ans_formula: decrypt_text(ciphertext, grid, concat_order, period, row_shift, col_shift, row_perm, col_perm, reverse_each_block)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'internal_ok and is_valid_chars(_ans, grid) and encrypt_text(_ans, grid, concat_order, period, row_shift, col_shift, row_perm, col_perm, reverse_each_block) == ciphertext'
+
+# 题面描述：网格 规则全貌 两个小问与答案格式要求（不暴露内部验证）
+desc: '采用一个不包含某字母的五乘五字母表进行加密与解密 本题省略的字母为 {omitted} 字母表的五行内容如下 行0 {grid_rows[0]} 行1 {grid_rows[1]} 行2 {grid_rows[2]} 行3 {grid_rows[3]} 行4 {grid_rows[4]} 坐标编号采用0到4 编号的行与列 置换映射均表示原坐标i映射为perm[i] 行号置换映射为 {row_perm_text} 行号置换数组为 {row_perm_list_text} 列号置换映射为 {col_perm_text} 列号置换数组为 {col_perm_list_text} 行号整体位移为 {row_shift} 列号整体位移为 {col_shift} 拼接顺序为 {concat_order_text} 是否反转为 {reverse_text_zh} 分段长度为 {period} 0表示不分段 {rule_desc} 给定用于加密的明文为 {plaintext} 给定用于解密的密文为 {ciphertext} 所有给定文本仅由该网格字母组成 无需额外过滤 请分别完成以下两问 每问的答案均需采用双方括号包含的全大写字母格式 且仅由题面网格字母组成 且答案长度与对应给定文本等长 示例 [[ABC]]\n{queries}'

@@ -1,0 +1,282 @@
+# ==============================
+# 自定义操作符：引入外部Python辅助函数（文件名必须为 puzzle_23_0.py）
+# ==============================
+custom_operator:
+  randint_inclusive: puzzle_23_0.py
+  pick_unique_indices: puzzle_23_0.py
+  stable_sample: puzzle_23_0.py
+  format_names: puzzle_23_0.py
+  choose_select_num: puzzle_23_0.py
+  count_true: puzzle_23_0.py
+
+# ==============================
+# 变量定义：候选人数、入选人数、姓名及各类规则数量与规模
+# ==============================
+variables:
+  # 总候选人数
+  p_num:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+
+  # 需要入选的人数，围绕一半波动，且不致过小或过大（使用自定义函数避免解析误差）
+  select_num:
+    formula: "choose_select_num(p_num)"
+    diff_factor: 1
+
+  # 候选人姓名列表与拼接描述
+  names:
+    formula: "generate_letters(p_num)"
+  name_desc:
+    formula: "', '.join(names)"
+
+  # 各类规则出现的数量（均为闭区间，确保题目多样性）
+  xor_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  imply_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  anti_imply_num:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+
+  at_least_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  least_group_size:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  least_k:
+    type: int
+    domain: "[1, least_group_size]"
+    diff_factor: -1
+
+  at_most_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  most_group_size:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  most_k:
+    type: int
+    domain: "[1, most_group_size]"
+    diff_factor: -1
+
+  exactly_num:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  exact_group_size:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  exact_k:
+    type: int
+    domain: "[1, exact_group_size]"
+    diff_factor: -1
+
+  # 复合规则数量
+  chain_num:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+  exactly_one_num:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+
+# ==============================
+# 符号定义：每个候选人是否被选择
+# ==============================
+symbols:
+  events:
+    source:
+    - names
+    type: bool
+    desc: '{_names} 被选入最终名单'
+
+# ==============================
+# 条件规则：总人数约束与多类逻辑约束
+# ==============================
+conditions:
+  # 精确入选人数（显式将布尔转为0或1再求和）
+  the_number_of_selections:
+    formula: Sum([If(events[n], 1, 0) for n in names]) == select_num
+    desc: '最终入选人数为 {select_num} 人\n'
+
+  # XOR 约束：二者选其一且不能同时入选
+  xor_rules:
+    domain: "[xor_num, xor_num]"
+    source:
+    - names
+    amount:
+    - '2'
+    order:
+    - false
+    duplicate:
+    - false
+    dim_cond:
+    - - 0
+    domain_cond: true
+    formula: Xor(events[_sym[0][0]], events[_sym[0][1]])
+    desc: '两人二选一但不能同选 包含 {_sym[0][0]} 与 {_sym[0][1]}\n'
+
+  # 蕴含约束：若选择前者则必须选择后者
+  imply_rules:
+    domain: "[imply_num, imply_num]"
+    source:
+    - names
+    amount:
+    - '2'
+    order:
+    - false
+    duplicate:
+    - false
+    dim_cond:
+    - - 0
+    domain_cond: true
+    formula: Implies(events[_sym[0][0]], events[_sym[0][1]])
+    desc: '若选择 {_sym[0][0]} 则必须同时选择 {_sym[0][1]}\n'
+
+  # 否定蕴含约束：若选择前者则必须不选择后者
+  anti_imply_rules:
+    domain: "[anti_imply_num, anti_imply_num]"
+    source:
+    - names
+    amount:
+    - '2'
+    order:
+    - false
+    duplicate:
+    - false
+    dim_cond:
+    - - 0
+    domain_cond: true
+    formula: Implies(events[_sym[0][0]], Not(events[_sym[0][1]]))
+    desc: '若选择 {_sym[0][0]} 则不得选择 {_sym[0][1]}\n'
+
+  # 至少 K 人入选的多人数组约束
+  at_least_rules:
+    domain: "[at_least_num, at_least_num]"
+    source:
+    - names
+    amount:
+    - 'least_group_size'
+    order:
+    - false
+    duplicate:
+    - false
+    dim_cond:
+    - - 0
+    domain_cond: true
+    formula: Sum([If(events[_sym[0][i]], 1, 0) for i in range(least_group_size)]) >= least_k
+    desc: '以下多人至少入选 {least_k} 人 包含 {format_names(_sym[0], least_group_size)}\n'
+
+  # 至多 K 人入选的多人数组约束
+  at_most_rules:
+    domain: "[at_most_num, at_most_num]"
+    source:
+    - names
+    amount:
+    - 'most_group_size'
+    order:
+    - false
+    duplicate:
+    - false
+    dim_cond:
+    - - 0
+    domain_cond: true
+    formula: Sum([If(events[_sym[0][i]], 1, 0) for i in range(most_group_size)]) <= most_k
+    desc: '以下多人至多入选 {most_k} 人 包含 {format_names(_sym[0], most_group_size)}\n'
+
+  # 恰好 K 人入选的多人数组约束（可选出现）
+  exactly_rules:
+    domain: "[exactly_num, exactly_num]"
+    source:
+    - names
+    amount:
+    - 'exact_group_size'
+    order:
+    - false
+    duplicate:
+    - false
+    dim_cond:
+    - - 0
+    domain_cond: true
+    formula: Sum([If(events[_sym[0][i]], 1, 0) for i in range(exact_group_size)]) == exact_k
+    desc: '以下多人恰好入选 {exact_k} 人 包含 {format_names(_sym[0], exact_group_size)}\n'
+
+  # 重构后的三人枢纽型约束：A→B，C→B，且禁止 A 与 C 同时入选
+  chain_rules:
+    domain: "[chain_num, chain_num]"
+    source:
+    - names
+    amount:
+    - '3'
+    order:
+    - false
+    duplicate:
+    - false
+    dim_cond:
+    - - 0
+    domain_cond: true
+    formula: And(Implies(events[_sym[0][0]], events[_sym[0][1]]), Implies(events[_sym[0][2]], events[_sym[0][1]]), Not(And(events[_sym[0][0]], events[_sym[0][2]])))
+    desc: '枢纽约束 若选择 {_sym[0][0]} 则必须选择 {_sym[0][1]} 且若选择 {_sym[0][2]} 则必须选择 {_sym[0][1]} 并且禁止 {_sym[0][0]} 与 {_sym[0][2]} 同时入选\n'
+
+  # 三人中恰好一人入选
+  exactly_one_rules:
+    domain: "[exactly_one_num, exactly_one_num]"
+    source:
+    - names
+    amount:
+    - '3'
+    order:
+    - false
+    duplicate:
+    - false
+    dim_cond:
+    - - 0
+    domain_cond: true
+    formula: Sum([If(events[_sym[0][i]], 1, 0) for i in range(3)]) == 1
+    desc: '以下三人中恰好一人入选 包含 {format_names(_sym[0], 3)}\n'
+
+# ==============================
+# 求解设置：确保唯一解（超出一解则自动丢弃当前实例）
+# ==============================
+max_solution: 1
+
+# ==============================
+# 问题设置：自动生成选项与答案
+# ==============================
+queries:
+  # 多选题：找出可能的入选名单（选项输出为单个大写字母）
+  q1:
+    desc: '下列哪一组人是可能的入选名单 答案请输出单个大写字母例如 A'
+    opt_num: 5
+    source:
+    - names
+    amount:
+    - select_num
+    cond: any
+    opt_formula: count_true([get_value(_model, events[_opt[0][i]]) for i in range(select_num)]) == select_num
+    opt_text: '{format_names(_opt[0], select_num)}'
+
+  # 开放题：输出最终入选的全部人名列表
+  q2:
+    desc: '请输出最终入选的全部人名列表 严格按照示例格式例如 [A1, B2, C3] 使用方括号与逗号 逗号后恰好一个空格 不要包含多余空格或引号'
+    ans_formula: "[n for n in names if get_value(_solutions[0], events[n])]"
+    ans_text: "'[' + ', '.join(_ans) + ']'"
+    ans_assertion: 'len(_solutions) == 1'
+
+# ==============================
+# 题面文本：通俗描述与答案格式说明
+# ==============================
+desc: '从 {p_num} 名候选人中需要选出 {select_num} 人参加活动 候选人为 {name_desc} 需同时满足以下所有规则\n{the_number_of_selections}{xor_rules}{imply_rules}{anti_imply_rules}{at_least_rules}{at_most_rules}{exactly_rules}{chain_rules}{exactly_one_rules}问题一 请选择可能的入选名单 答案格式为单个大写字母例如 A\n{q1}\n问题二 请输出最终入选的全部人名列表 严格按照示例格式例如 [A1, B2, C3]\n{q2}\n为便于评测 请将两个问题的答案合并为 单个大写字母====列表 的格式一次性提交 示例 A====[A1, B2, C3]'

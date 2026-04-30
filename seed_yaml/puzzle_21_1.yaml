@@ -1,0 +1,237 @@
+# ------------------------------------------------------------
+# 北极环面或平面雷区 多元复合规则 两阶段唯一性校验（可生成200+题）
+# ------------------------------------------------------------
+custom_operator:
+  make_postgen: puzzle_21_1.py
+
+# ------------------------------------------------------------
+# 变量定义（避免使用min/max于YAML中，复杂上下界在公式中用条件表达）
+# ------------------------------------------------------------
+variables:
+  # 网格大小
+  n_rows:
+    type: int
+    domain: '[5, 7]'
+    diff_factor: 0
+  n_cols:
+    type: int
+    domain: '[5, 7]'
+    diff_factor: 0
+  rows:
+    formula: '[i for i in range(n_rows)]'
+  cols:
+    formula: '[j for j in range(n_cols)]'
+  row_keys:
+    formula: '[str(i) for i in range(n_rows)]'
+  col_keys:
+    formula: '[str(j) for j in range(n_cols)]'
+  cell_count:
+    formula: 'n_rows * n_cols'
+
+  # 邻域与拓扑
+  nbr_kind:
+    formula: '4 if randint(0, 1) == 0 else 8'
+    diff_factor: 1
+  nbrs:
+    formula: '[(-1,0),(1,0),(0,-1),(0,1)] if nbr_kind == 4 else [(-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)]'
+  wrap_mode:
+    formula: "['torus', 'plane'][randint(0, 1)]"
+  wrap_desc:
+    formula: "'环面 邻居越界按对边环绕' if wrap_mode == 'torus' else '平面 越界邻居不计入'"
+  nbr_desc:
+    formula: "'四邻域' if nbr_kind == 4 else '八邻域'"
+
+  # 难度与信息量控制（上下界用条件表达式，无max函数）
+  mine_total:
+    formula: "randint((1 if (cell_count // 6) < 1 else (cell_count // 6)), (2 if (cell_count // 3) < 2 else (cell_count // 3)))"
+    diff_factor: 1
+  given_count:
+    formula: "randint((8 if (cell_count // 4) < 8 else (cell_count // 4)), (8 if (cell_count // 2) < 8 else (cell_count // 2)))"
+    diff_factor: -1
+  coverage_hint:
+    type: bool
+    domain: '[True, False]'
+
+  # 规则族开关与参数（多样性来源）
+  use_row_sums:
+    formula: 'randint(0, 99) < 70'
+  use_col_sums:
+    formula: 'randint(0, 99) < 70'
+  use_diag_main:
+    formula: 'randint(0, 99) < 40'
+  use_diag_anti:
+    formula: 'randint(0, 99) < 40'
+  block_size_candidates:
+    formula: '[k for k in [2, 3] if n_rows % k == 0 and n_cols % k == 0]'
+  use_blocks:
+    formula: 'len(block_size_candidates) > 0 and randint(0, 99) < 50'
+  block_size:
+    formula: 'block_size_candidates[randint(0, len(block_size_candidates) - 1)] if len(block_size_candidates) > 0 else 0'
+  use_row_parity:
+    formula: 'randint(0, 99) < 40'
+  use_col_parity:
+    formula: 'randint(0, 99) < 40'
+
+  # 新增复合规则开关
+  use_border_sum:
+    formula: 'randint(0, 99) < 60'
+  use_corner_sum:
+    formula: 'randint(0, 99) < 50'
+  use_checkerboard_weight:
+    formula: 'randint(0, 99) < 50'
+  use_top_half:
+    formula: 'randint(0, 99) < 50'
+  use_left_half:
+    formula: 'randint(0, 99) < 50'
+  use_region_sum:
+    formula: 'randint(0, 99) < 60'
+  use_adjacent_forbid:
+    formula: 'randint(0, 99) < 50'
+
+# ------------------------------------------------------------
+# 符号定义：每个格子是否为地雷
+# ------------------------------------------------------------
+symbols:
+  is_mine:
+    source:
+    - row_keys
+    - col_keys
+    type: bool
+    desc: '格子 行号为 {_row_keys} 列号为 {_col_keys} 是地雷'
+
+# ------------------------------------------------------------
+# 第一阶段：仅约束全局地雷总数，获取随机种子解
+# ------------------------------------------------------------
+conditions:
+  global_mine_total:
+    formula: Sum([If(is_mine[(str(r), str(c))], 1, 0) for r in rows for c in cols]) == mine_total
+    desc: '全局地雷总数为 {mine_total}'
+
+# ------------------------------------------------------------
+# 启用求解与上限限制
+# ------------------------------------------------------------
+calc_solution: true
+max_solution: 5000
+
+# ------------------------------------------------------------
+# 第二阶段：基于种子解生成线索与复合规则，并作为新约束加入
+# ------------------------------------------------------------
+post_generation:
+  post_gen_vars:
+    # 来自第一阶段解的安全格与地雷坐标
+    safe_cells: '[(r, c) for r in rows for c in cols if not get_value(_sol, is_mine[(str(r), str(c))])]'
+    mine_coords: '[(r, c) for r in rows for c in cols if get_value(_sol, is_mine[(str(r), str(c))])]'
+    # 计算所有题面与规则数据（新增复合规则开关在此处传入）
+    pg: "make_postgen(rows, cols, n_rows, n_cols, nbr_kind, wrap_mode, given_count, coverage_hint, safe_cells, mine_coords, mine_total, use_row_sums, use_col_sums, use_diag_main, use_diag_anti, use_blocks, block_size, use_row_parity, use_col_parity, use_border_sum, use_corner_sum, use_checkerboard_weight, use_top_half, use_left_half, use_region_sum, use_adjacent_forbid)"
+    clue_positions: "pg['clue_positions']"
+    clues: "pg['clues']"
+    clue_nbr_lists: "pg['clue_nbr_lists']"
+    row_mines: "pg['row_mines']"
+    col_mines: "pg['col_mines']"
+    diag_main_cells: "pg['diag_main_cells']"
+    diag_anti_cells: "pg['diag_anti_cells']"
+    diag_main_mines: "pg['diag_main_mines']"
+    diag_anti_mines: "pg['diag_anti_mines']"
+    block_cells: "pg['block_cells']"
+    block_mines: "pg['block_mines']"
+    block_count: "len(pg['block_mines'])"
+    row_parities: "pg['row_parities']"
+    col_parities: "pg['col_parities']"
+    # 新增复合规则数据
+    border_cells: "pg['border_cells']"
+    border_mines: "pg['border_mines']"
+    corner_cells: "pg['corner_cells']"
+    corner_mines: "pg['corner_mines']"
+    checker_sum: "pg['checker_sum']"
+    top_half_cells: "pg['top_half_cells']"
+    top_half_mines: "pg['top_half_mines']"
+    top_half_range: "pg['top_half_range']"
+    left_half_cells: "pg['left_half_cells']"
+    left_half_mines: "pg['left_half_mines']"
+    left_half_range: "pg['left_half_range']"
+    region_kind: "pg['region_kind']"
+    region_cells: "pg['region_cells']"
+    region_mines: "pg['region_mines']"
+    region_range: "pg['region_range']"
+    adjacent_quads: "pg['adjacent_quads']"
+    # 渲染
+    grid_rows: "pg['grid_rows']"
+    grid_display: "pg['grid_display']"
+    rule_desc_block: "pg['rule_desc_block']"
+
+  post_gen_conditions:
+    # 所有显示数字的格子必须是安全格
+    clue_cells_are_safe:
+      formula: And([Not(is_mine[(str(r), str(c))]) for (r, c, v) in clues])
+      desc: '所有显示数字的格子本身不含地雷'
+    # 每个显示数字的格子邻域地雷数与该数字一致
+    neighbor_counts_match:
+      formula: And([Sum([If(is_mine[(str(rr), str(cc))], 1, 0) for (rr, cc) in clue_nbr_lists[i]]) == clues[i][2] for i in range(len(clues))])
+      desc: '每个显示数字的格子其定义邻域中的地雷数与该数字一致'
+
+    # 行列和开关
+    row_sum_constraints:
+      formula: And([Sum([If(is_mine[(str(r), str(c))], 1, 0) for c in cols]) == row_mines[r] for r in rows]) if use_row_sums else True
+      desc: '各行地雷总数从上到下依次为 {row_mines}'
+    col_sum_constraints:
+      formula: And([Sum([If(is_mine[(str(r), str(c))], 1, 0) for r in rows]) == col_mines[c] for c in cols]) if use_col_sums else True
+      desc: '各列地雷总数从左到右依次为 {col_mines}'
+
+    # 对角线总数约束
+    main_diag_sum_constraint:
+      formula: Sum([If(is_mine[(str(r), str(c))], 1, 0) for (r, c) in diag_main_cells]) == diag_main_mines if use_diag_main else True
+      desc: '主对角线地雷总数为 {diag_main_mines}'
+    anti_diag_sum_constraint:
+      formula: Sum([If(is_mine[(str(r), str(c))], 1, 0) for (r, c) in diag_anti_cells]) == diag_anti_mines if use_diag_anti else True
+      desc: '副对角线地雷总数为 {diag_anti_mines}'
+
+    # 分块总数约束
+    block_sum_constraints:
+      formula: And([Sum([If(is_mine[(str(r), str(c))], 1, 0) for (r, c) in block_cells[i]]) == block_mines[i] for i in range(block_count)]) if use_blocks else True
+      desc: '将网格划分为 {block_size} x {block_size} 的不重叠小块 各块地雷总数依题面所示'
+
+    # 奇偶约束（0 偶 1 奇）
+    row_parity_constraints:
+      formula: And([(Sum([If(is_mine[(str(r), str(c))], 1, 0) for c in cols]) % 2) == row_parities[r] for r in rows]) if use_row_parity else True
+      desc: '行奇偶约束 0 表示偶数 1 表示奇数'
+    col_parity_constraints:
+      formula: And([(Sum([If(is_mine[(str(r), str(c))], 1, 0) for r in rows]) % 2) == col_parities[c] for c in cols]) if use_col_parity else True
+      desc: '列奇偶约束 0 表示偶数 1 表示奇数'
+
+    # 新增复合规则约束
+    border_sum_constraint:
+      formula: Sum([If(is_mine[(str(r), str(c))], 1, 0) for (r, c) in border_cells]) == border_mines if use_border_sum else True
+      desc: '边界总数约束 位于网格四周边界的格子中地雷总数固定'
+    corner_sum_constraint:
+      formula: Sum([If(is_mine[(str(r), str(c))], 1, 0) for (r, c) in corner_cells]) == corner_mines if use_corner_sum else True
+      desc: '角落总数约束 四个角落位置的地雷总数固定'
+    checkerboard_weight_constraint:
+      formula: Sum([If(is_mine[(str(r), str(c))], (2 if ((r + c) % 2 == 0) else 1), 0) for r in rows for c in cols]) == checker_sum if use_checkerboard_weight else True
+      desc: '棋盘加权约束 黑格记2分 白格记1分 黑为行列索引之和为偶'
+    top_half_sum_constraint:
+      formula: Sum([If(is_mine[(str(r), str(c))], 1, 0) for (r, c) in top_half_cells]) == top_half_mines if use_top_half else True
+      desc: '半平面约束 上半区的地雷总数固定'
+    left_half_sum_constraint:
+      formula: Sum([If(is_mine[(str(r), str(c))], 1, 0) for (r, c) in left_half_cells]) == left_half_mines if use_left_half else True
+      desc: '半平面约束 左半区的地雷总数固定'
+    region_sum_constraint:
+      formula: Sum([If(is_mine[(str(r), str(c))], 1, 0) for (r, c) in region_cells]) == region_mines if use_region_sum else True
+      desc: '条带区域的地雷总数固定'
+    adjacent_forbid_constraint:
+      formula: And([Or(Not(is_mine[(str(r1), str(c1))]), Not(is_mine[(str(r2), str(c2))])) for (r1, c1, r2, c2) in adjacent_quads]) if use_adjacent_forbid else True
+      desc: '相邻禁配 任何一对相邻格子不可同时为地雷'
+
+# ------------------------------------------------------------
+# 查询：输出所有地雷坐标，按行优先再列排序
+# ------------------------------------------------------------
+queries:
+  q1:
+    desc: '请给出所有地雷坐标列表 使用零基行列索引 答案格式为列表 例如 [(0,0),(0,1)] 多个坐标按行号从小到大再列号从小到大排序'
+    ans_formula: '[(r, c) for r in rows for c in cols if get_value(_solutions[0], is_mine[(str(r), str(c))])]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ------------------------------------------------------------
+# 描述：题面文本与玩家所见信息严格一致
+# ------------------------------------------------------------
+desc: '标题 自适应网格雷区 规则 网格为 {wrap_desc} 邻居类型为 {nbr_desc} 数字统计仅计算该邻域下的相邻地雷数 数字提示的格子已在下方网格中直接给出 X 表示未知\n网格大小为 {n_rows} x {n_cols} 行列索引从0开始 若题面包含对角线约束 主对角线指满足 行号等于列号 的格子 副对角线指满足 行号加列号等于 n_cols 减 1 的格子 若包含分块约束 则为不重叠的等大小小块 按行优先顺序编号 若包含棋盘加权 以行列索引之和为偶的格为黑 记2分 奇为白 记1分 若包含相邻禁配 则以本题邻域定义与环绕方式为准 相邻格子不得同时为地雷\n给定网格如下 数字表示该格相邻的地雷数 X 表示未知\n{grid_display}\n规则说明 以下约束全部同时成立\n{rule_desc_block}\n请按题意推断所有地雷位置 并按如下格式作答 示例 [(0,0),(0,1)] 请确保坐标排序正确\n{q1}'

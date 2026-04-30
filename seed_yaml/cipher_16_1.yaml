@@ -1,0 +1,99 @@
+# 自定义操作符：引用外部Python文件中的函数
+custom_operator:
+  rand_int: cipher_16_1.py
+  rand_choice: cipher_16_1.py
+  gen_plaintext: cipher_16_1.py
+  encrypt_rf: cipher_16_1.py
+  format_bracket_ciphertext: cipher_16_1.py
+  unique_encryption: cipher_16_1.py
+  non_trivial_encryption: cipher_16_1.py
+  count_vowels: cipher_16_1.py
+  compute_offset_k: cipher_16_1.py
+  choose_block_num: cipher_16_1.py
+  balanced_block_sizes: cipher_16_1.py
+  rail_counts: cipher_16_1.py
+  permute_blocks: cipher_16_1.py
+  rotate_left: cipher_16_1.py
+  rotate_right: cipher_16_1.py
+  make_rule_text_plus: cipher_16_1.py
+  encrypt_pipeline: cipher_16_1.py
+  verify_unique_pipeline: cipher_16_1.py
+  verify_recoverable_pipeline: cipher_16_1.py
+  non_trivial_pipeline: cipher_16_1.py
+
+# 变量定义：随机化栏数、明文长度、明文、起始模式、读出顺序、扩展规则参数与中文说明
+variables:
+  rail_min:
+    type: int
+    domain: '[3, 4]'
+    diff_factor: 1
+  rail_max:
+    type: int
+    domain: '[6, 7]'
+  rail_num:
+    formula: rand_int(rail_min, rail_max)
+    diff_factor: 1
+
+  plaintext_min_len:
+    type: int
+    domain: '[16, 24]'
+    diff_factor: 1
+  plaintext_max_len:
+    type: int
+    domain: '[25, 36]'
+  plaintext_len:
+    formula: rand_int(plaintext_min_len, plaintext_max_len)
+
+  alphabet:
+    formula: "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'"
+  plaintext:
+    formula: gen_plaintext(plaintext_len, alphabet)
+
+  start_modes:
+    formula: "['up_first', 'down_first']"
+  start_mode:
+    formula: rand_choice(start_modes)
+  mode_cn:
+    formula: "('先上后下' if start_mode == 'up_first' else '先下后上')"
+
+  read_orders:
+    formula: "['top_down', 'bottom_up']"
+  read_order:
+    formula: rand_choice(read_orders)
+  read_cn:
+    formula: "('自上而下' if read_order == 'top_down' else '自下而上')"
+
+  vowel_set:
+    formula: "'AEIOU'"
+  vowel_count:
+    formula: count_vowels(plaintext, vowel_set)
+  consonant_count:
+    formula: plaintext_len - vowel_count
+  k:
+    formula: compute_offset_k(vowel_count, consonant_count, rail_num)
+
+  block_num:
+    formula: choose_block_num(plaintext_len, rail_num)
+    diff_factor: 1
+  perm_style:
+    formula: rand_int(1, 3)
+    diff_factor: 1
+
+  rule_style:
+    formula: rand_int(1, 3)
+  rule_text:
+    formula: make_rule_text_plus(rule_style, rail_num, mode_cn, read_cn, block_num, perm_style, k)
+
+# 本题为纯计算类，无需求解符号
+calc_solution: false
+
+# 题目查询：开放题，直接调用自定义函数计算标准答案；包含唯一性、可逆性与非平凡性断言
+queries:
+  q1:
+    desc: '请依据题面扩展栅栏规则完成三阶段加密并输出最终密文答案必须用双方括号包裹且不含空格双方括号内部仅包含大写英文字母示例 [[ABCDE]]'
+    ans_formula: format_bracket_ciphertext(encrypt_pipeline(plaintext, rail_num, start_mode, read_order, block_num, perm_style, k))
+    ans_text: '_ans'
+    ans_assertion: 'verify_unique_pipeline(plaintext, rail_num, start_mode, read_order, block_num, perm_style, k) and verify_recoverable_pipeline(plaintext, rail_num, start_mode, read_order, block_num, perm_style, k) and non_trivial_pipeline(plaintext, rail_num, start_mode, read_order, block_num, perm_style, k) and len(_ans) == len(plaintext) + 4'
+
+# 描述模板：整体规则与问题陈述（包含参数与随机化的规则文字）
+desc: '加密任务 采用扩展栅栏密码 明文只包含大写英文字母无空格标点 本题参数汇总 栏数 {rail_num} 指针初始方向 {mode_cn} 读出顺序 {read_cn} \n{rule_text}\n你的答案必须使用双方括号包裹并且不含空格双方括号内部仅包含大写英文字母示例 [[ABCDE]] 本次加密的明文为 {plaintext} 请严格按上述规则完成加密 并按规定的格式作答 {q1}'

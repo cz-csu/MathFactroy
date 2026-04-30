@@ -1,0 +1,290 @@
+# ===============================================
+# Twin-grid Star Battle specification (debug-fixed for feasibility and uniqueness)
+# ===============================================
+
+# 1) Custom operators referenced from external python file
+custom_operator:
+  generate_coords: puzzle_19_0.py
+  generate_adjacent_pairs_by_mode: puzzle_19_0.py
+  block_partition: puzzle_19_0.py
+  regions_from_grid: puzzle_19_0.py
+  format_coords: puzzle_19_0.py
+  combine_two: puzzle_19_0.py
+  parse_key: puzzle_19_0.py
+  choose_factor: puzzle_19_0.py
+  count_compare: puzzle_19_0.py
+  pick_from: puzzle_19_0.py
+  sample_wo_replace: puzzle_19_0.py
+  sample_excluding: puzzle_19_0.py
+  sample_no_adjacent: puzzle_19_0.py
+  assign_region_counts: puzzle_19_0.py
+  format_key_list: puzzle_19_0.py
+  adjacency_text: puzzle_19_0.py
+  mode_phrase: puzzle_19_0.py
+  describe_region_rule: puzzle_19_0.py
+  range_list: puzzle_19_0.py
+  pair_lists: puzzle_19_0.py
+  format_rowcol_pairs: puzzle_19_0.py
+  choose_row_link_num: puzzle_19_0.py
+  choose_region_link_num: puzzle_19_0.py
+  pair_regions: puzzle_19_0.py
+  format_region_pairs: puzzle_19_0.py
+  checkerboard_black_keys: puzzle_19_0.py
+  complement_keys: puzzle_19_0.py
+  color_link_phrase: puzzle_19_0.py
+  color_target_keys: puzzle_19_0.py
+  region_pairs_to_col_index_pairs: puzzle_19_0.py
+  # new helpers to ensure feasibility
+  choose_rowcol_pairs: puzzle_19_0.py
+  pair_regions_avoid_cols: puzzle_19_0.py
+
+# 2) Variables: sizes, star counts, partitions, modes, region counts, row/col/region links, color link
+variables:
+  # --- Grid 1 parameters ---
+  rows1:
+    type: int
+    domain: '[6, 6]'
+    diff_factor: 1
+  cols1:
+    formula: 'rows1'
+  n1:
+    type: int
+    domain: '[1, 1]'
+    diff_factor: 1
+  # 固定为按列分区 每列一个分区 共 rows1 个
+  blocks_r1:
+    formula: '1'
+  blocks_c1:
+    formula: 'rows1'
+  labels1:
+    formula: 'block_partition(rows1, cols1, blocks_r1, blocks_c1)'
+  grid_coords1:
+    formula: 'generate_coords(rows1, cols1)'
+  regions1:
+    formula: 'regions_from_grid(labels1)'
+  adjacency_mode1:
+    formula: "'rook'"
+  adj_pairs1:
+    formula: 'generate_adjacent_pairs_by_mode(rows1, cols1, adjacency_mode1)'
+  # 行列采用至多模式 在总量与分区规则作用下等价于每行每列恰 1
+  row_mode1:
+    formula: "'at_most'"
+  col_mode1:
+    formula: "'at_most'"
+  # 分区规则为恰有
+  reg_mode1:
+    formula: "'exact'"
+  region_uniform1:
+    formula: 'True'
+  reg_counts1:
+    formula: 'assign_region_counts(labels1, regions1, n1, region_uniform1)'
+  # 仅黑格放置星的规则文本
+  parity_rule_text1:
+    formula: "'网格1仅可在黑格放置星'"
+  # text snippets for grid 1
+  adj_text1:
+    formula: 'adjacency_text(adjacency_mode1)'
+  row_rule_text1:
+    formula: "'每行' + mode_phrase(row_mode1) + ' ' + str(n1) + ' 颗星'"
+  col_rule_text1:
+    formula: "'每列' + mode_phrase(col_mode1) + ' ' + str(n1) + ' 颗星'"
+  region_rule_text1:
+    formula: "describe_region_rule(regions1, reg_counts1, mode_phrase(reg_mode1))"
+  partition_text1:
+    formula: "'网格1按 ' + str(blocks_r1) + 'x' + str(blocks_c1) + ' 个等大矩形分区 从左上到右下按行优先以大写字母依次命名'"
+
+  # --- Grid 2 parameters ---
+  rows2:
+    formula: 'rows1'
+  cols2:
+    formula: 'rows2'
+  # 使两网格星数基准一致
+  n2:
+    formula: 'n1'
+  # 同样固定为按列分区
+  blocks_r2:
+    formula: '1'
+  blocks_c2:
+    formula: 'rows2'
+  labels2:
+    formula: 'block_partition(rows2, cols2, blocks_r2, blocks_c2)'
+  grid_coords2:
+    formula: 'generate_coords(rows2, cols2)'
+  regions2:
+    formula: 'regions_from_grid(labels2)'
+  # 网格2相邻模式 rook
+  adjacency_mode2:
+    formula: "'rook'"
+  adj_pairs2:
+    formula: 'generate_adjacent_pairs_by_mode(rows2, cols2, adjacency_mode2)'
+  row_mode2:
+    formula: "'at_most'"
+  col_mode2:
+    formula: "'at_most'"
+  reg_mode2:
+    formula: "'exact'"
+  region_uniform2:
+    formula: 'True'
+  reg_counts2:
+    formula: 'assign_region_counts(labels2, regions2, n2, region_uniform2)'
+  # text snippets for grid 2
+  adj_text2:
+    formula: 'adjacency_text(adjacency_mode2)'
+  row_rule_text2:
+    formula: "'每行' + mode_phrase(row_mode2) + ' ' + str(n2) + ' 颗星'"
+  col_rule_text2:
+    formula: "'每列' + mode_phrase(col_mode2) + ' ' + str(n2) + ' 颗星'"
+  region_rule_text2:
+    formula: "describe_region_rule(regions2, reg_counts2, mode_phrase(reg_mode2))"
+  partition_text2:
+    formula: "'网格2按 ' + str(blocks_r2) + 'x' + str(blocks_c2) + ' 个等大矩形分区 从左上到右下按行优先以大写字母依次命名'"
+
+  # --- Cross-grid link parameters ---
+  # 行列链接：生成满足 列不相邻 且 行列奇偶相同 的配对
+  row_links_num:
+    formula: 'choose_row_link_num(rows1)'
+  rows1_list:
+    formula: 'range_list(rows1)'
+  cols2_list:
+    formula: 'range_list(cols2)'
+  rowcol_pairs:
+    formula: 'choose_rowcol_pairs(rows1_list, cols2_list, row_links_num)'
+  col_link_cols2:
+    formula: '[pair[1] for pair in rowcol_pairs]'
+  rowcol_text:
+    formula: 'format_rowcol_pairs(rowcol_pairs)'
+
+  # 分区配对：固定 2 对 分区(网格1)↔分区(网格2) 右侧避开已用于行列链接的列 且两侧列号奇偶一致
+  region_link_num:
+    formula: '2'
+  region_pairs:
+    formula: 'pair_regions_avoid_cols(regions1, regions2, region_link_num, col_link_cols2)'
+  region_index_pairs:
+    formula: 'region_pairs_to_col_index_pairs(regions1, regions2, region_pairs)'
+  region_link_text:
+    formula: 'format_region_pairs(region_pairs)'
+
+  # 棋盘颜色链接：网格1黑格 与 网格2黑格 的星数相等
+  black1_keys:
+    formula: 'checkerboard_black_keys(rows1, cols1)'
+  color_link_mode:
+    formula: "'black1_eq_black2'"
+  color_rule_text:
+    formula: 'color_link_phrase(color_link_mode)'
+  color_target2_keys:
+    formula: 'color_target_keys(rows2, cols2, color_link_mode)'
+
+# 3) Symbols: star placements for each grid cell (string keys 'i_j')
+symbols:
+  star1:
+    source:
+    - grid_coords1
+    type: bool
+    desc: '{_grid_coords1} 在网格1中放置星'
+  star2:
+    source:
+    - grid_coords2
+    type: bool
+    desc: '{_grid_coords2} 在网格2中放置星'
+
+# 4) Conditions: per-grid constraints, cross-grid links
+conditions:
+  # --- Grid 1 constraints ---
+  # 仅允许在黑格放置星
+  black_only1:
+    formula: And([Not(star1[f"{i}_{j}"]) for i in range(1, rows1 + 1) for j in range(1, cols1 + 1) if (i + j) % 2 == 1])
+    desc: '网格1仅可在黑格放置星'
+  # 预置一个必须星 (1,1)
+  pre_fix1:
+    formula: star1['1_1']
+    desc: '网格1预置必须坐标见题面描述'
+  row_cond1:
+    formula: And([count_compare(Sum([If(star1[f"{i}_{j}"], 1, 0) for j in range(1, cols1 + 1)]), n1, row_mode1) for i in range(1, rows1 + 1)])
+    desc: '网格1行规则见题面描述'
+  col_cond1:
+    formula: And([count_compare(Sum([If(star1[f"{i}_{j}"], 1, 0) for i in range(1, rows1 + 1)]), n1, col_mode1) for j in range(1, cols1 + 1)])
+    desc: '网格1列规则见题面描述'
+  region_cond1:
+    formula: And([count_compare(Sum([If(star1[f"{i}_{j}"], 1, 0) for i in range(1, rows1 + 1) for j in range(1, cols1 + 1) if labels1[i - 1][j - 1] == r]), reg_counts1[r], reg_mode1) for r in regions1])
+    desc: '网格1分区规则见题面描述'
+  adjacency_cond1:
+    formula: And([Or(Not(star1[p[0]]), Not(star1[p[1]])) for p in adj_pairs1])
+    desc: '网格1相邻限制见题面描述'
+
+  # --- Grid 2 constraints ---
+  row_cond2:
+    formula: And([count_compare(Sum([If(star2[f"{i}_{j}"], 1, 0) for j in range(1, cols2 + 1)]), n2, row_mode2) for i in range(1, rows2 + 1)])
+    desc: '网格2行规则见题面描述'
+  col_cond2:
+    formula: And([count_compare(Sum([If(star2[f"{i}_{j}"], 1, 0) for i in range(1, rows2 + 1)]), n2, col_mode2) for j in range(1, cols2 + 1)])
+    desc: '网格2列规则见题面描述'
+  region_cond2:
+    formula: And([count_compare(Sum([If(star2[f"{i}_{j}"], 1, 0) for i in range(1, rows2 + 1) for j in range(1, cols2 + 1) if labels2[i - 1][j - 1] == r]), reg_counts2[r], reg_mode2) for r in regions2])
+    desc: '网格2分区规则见题面描述'
+  adjacency_cond2:
+    formula: And([Or(Not(star2[p[0]]), Not(star2[p[1]])) for p in adj_pairs2])
+    desc: '网格2相邻限制见题面描述'
+
+  # --- Cross-grid links for deeper reasoning ---
+  # 行列链接：星数相等（恒为1）基础上，进一步加入位置链接（列号等于行号）
+  cross_rowcol_link:
+    formula: And([Sum([If(star1[f"{r}_{j}"], 1, 0) for j in range(1, cols1 + 1)]) == Sum([If(star2[f"{i}_{c}"], 1, 0) for i in range(1, rows2 + 1)]) for (r, c) in rowcol_pairs])
+    desc: '跨网格行列链接规则见题面描述'
+  cross_rowcol_pos_link:
+    formula: And([Sum([j * If(star1[f"{r}_{j}"], 1, 0) for j in range(1, cols1 + 1)]) == Sum([i * If(star2[f"{i}_{c}"], 1, 0) for i in range(1, rows2 + 1)]) for (r, c) in rowcol_pairs])
+    desc: '跨网格行列位置链接规则见题面描述'
+  cross_region_link:
+    formula: And([Sum([If(star1[f"{i}_{j}"], 1, 0) for i in range(1, rows1 + 1) for j in range(1, cols1 + 1) if labels1[i - 1][j - 1] == rp[0]]) == Sum([If(star2[f"{i2}_{j2}"], 1, 0) for i2 in range(1, rows2 + 1) for j2 in range(1, cols2 + 1) if labels2[i2 - 1][j2 - 1] == rp[1]]) for rp in region_pairs])
+    desc: '跨网格分区配对规则见题面描述'
+  cross_region_pos_link:
+    formula: And([Sum([i * If(star1[f"{i}_{j1}"], 1, 0) for i in range(1, rows1 + 1)]) == Sum([i2 * If(star2[f"{i2}_{j2}"], 1, 0) for i2 in range(1, rows2 + 1)]) for (j1, j2) in region_index_pairs])
+    desc: '跨网格分区位置链接规则见题面描述'
+  cross_color_link:
+    formula: Sum([If(star1[k], 1, 0) for k in black1_keys]) == Sum([If(star2[k], 1, 0) for k in color_target2_keys])
+    desc: '跨网格棋盘颜色链接规则见题面描述'
+
+# 5) Solver configuration
+calc_solution: true
+max_solution: 6000
+
+# 6) Post-generation: derive must/forbid givens from one valid solution to ensure consistency and enhance uniqueness
+post_generation:
+  post_gen_vars:
+    # Grid1 stars/non-stars from the selected solution
+    sol_star1: '[k for k in grid_coords1 if get_value(_sol, star1[k])]'
+    sol_nonstar1: 'complement_keys(rows1, cols1, sol_star1)'
+    must1_sel: 'sample_wo_replace(sol_star1, 3)'
+    forbid1_sel: 'sample_wo_replace(sol_nonstar1, 3)'
+    must1_text: 'format_key_list(must1_sel)'
+    forbid1_text: 'format_key_list(forbid1_sel)'
+    # Grid2 stars/non-stars from the selected solution
+    sol_star2: '[k for k in grid_coords2 if get_value(_sol, star2[k])]'
+    sol_nonstar2: 'complement_keys(rows2, cols2, sol_star2)'
+    must2_sel: 'sample_wo_replace(sol_star2, 3)'
+    forbid2_sel: 'sample_wo_replace(sol_nonstar2, 3)'
+    must2_text: 'format_key_list(must2_sel)'
+    forbid2_text: 'format_key_list(forbid2_sel)'
+  post_gen_conditions:
+    must_fix1:
+      formula: And([star1[k] for k in must1_sel])
+      desc: '网格1必须放置坐标见题面描述'
+    forbid_fix1:
+      formula: And([Not(star1[k]) for k in forbid1_sel])
+      desc: '网格1禁放坐标见题面描述'
+    must_fix2:
+      formula: And([star2[k] for k in must2_sel])
+      desc: '网格2必须放置坐标见题面描述'
+    forbid_fix2:
+      formula: And([Not(star2[k]) for k in forbid2_sel])
+      desc: '网格2禁放坐标见题面描述'
+
+# 7) Query: combined final answer with required formatting and uniqueness assertion
+queries:
+  q_all:
+    desc: '请在两个网格中分别放置星 你的答案必须是两段固定格式字符串并用====连接 每段采用双方括号包裹并按分区字母顺序逐行输出分区及其内坐标 每行格式为 分区名后紧接若干坐标示例如 A(1,1)(2,3) 示例 [[A(1,1)]]====[[B(2,2)]]'
+    ans_formula: 'combine_two(format_coords([parse_key(k) for k in grid_coords1 if get_value(_solutions[0], star1[k])], labels1, regions1), format_coords([parse_key(k) for k in grid_coords2 if get_value(_solutions[0], star2[k])], labels2, regions2))'
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# 8) Description: final problem text with full rule set and answer format
+desc: '星战双网格进阶谜题\n本题包含两个独立网格 需在每个网格中放置若干颗星 星与星不能相邻 相邻定义见下文 每行每列及每个分区内的星数满足相应模式规则 同时两个网格之间满足若干链接规则 你的任务是在两个网格中同时放置星 并按指定格式输出答案\n网格1为 {rows1}x{cols1} 星数基准为 {n1} 分区说明 {partition_text1} 规则如下\n{row_rule_text1}\n{col_rule_text1}\n{region_rule_text1}\n{adj_text1}\n{parity_rule_text1}\n预置必须放置星的坐标 网格1为 (1,1)\n必须放置星的坐标 网格1为 {must1_text} 禁放坐标 网格1为 {forbid1_text}\n网格2为 {rows2}x{cols2} 星数基准为 {n2} 分区说明 {partition_text2} 规则如下\n{row_rule_text2}\n{col_rule_text2}\n{region_rule_text2}\n{adj_text2}\n必须放置星的坐标 网格2为 {must2_text} 禁放坐标 网格2为 {forbid2_text}\n跨网格规则如下 请与上面的单网格规则同时满足\n行列链接规则 {rowcol_text} 中的每一对表示网格1的某行与网格2的某列星数相等 且进一步满足位置链接 即网格1该行所处列号等于网格2该列所处行号\n分区配对规则 {region_link_text} 中的每一对表示两个网格对应分区的星数相等 且进一步满足位置链接 即这些对应列中的星所在行号相同 此外为保证与棋盘颜色链接共同可满足 这些配对对应的列号奇偶性相同\n棋盘颜色链接规则 {color_rule_text} 棋盘颜色按标准黑白棋盘定义 即行列之和为偶数者为黑格\n答案格式要求 两段字符串用====无空格连接 每段采用双方括号包裹并按分区字母顺序逐行列出该分区内所有坐标 每个坐标以括号表示 且不包含多余空格 示例 [[A(1,1)]]====[[B(2,2)]]\n{q_all}'

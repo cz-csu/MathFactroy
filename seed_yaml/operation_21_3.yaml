@@ -1,0 +1,173 @@
+# =========================
+# 自定义操作符：引入外部 Python 文件
+# 文件名与问题名一致；函数名保持一致
+# =========================
+custom_operator:
+  sample_m: operation_21_3.py
+  sample_p: operation_21_3.py
+  sample_alpha: operation_21_3.py
+  sample_beta: operation_21_3.py
+  sample_r_interval: operation_21_3.py
+  sample_term_counts: operation_21_3.py
+  sample_freqs: operation_21_3.py
+  sample_phase_list: operation_21_3.py
+  sample_weights_multi: operation_21_3.py
+  sample_weights_multi2: operation_21_3.py
+  compute_integral_value_multi2: operation_21_3.py
+  compute_radials: operation_21_3.py
+  compute_angulars: operation_21_3.py
+  build_integrand_text_multi2: operation_21_3.py
+  build_dependence_text_multi2: operation_21_3.py
+  format_pair_string: operation_21_3.py
+  format_terms_answer: operation_21_3.py
+  compute_total_terms2: operation_21_3.py
+  check_instance_valid2: operation_21_3.py
+  format_q1: operation_21_3.py
+  compare_dominant: operation_21_3.py
+  format_dominant: operation_21_3.py
+  build_formula_hint: operation_21_3.py
+
+# =========================
+# 变量定义：两组角向与两段径向
+# 至少一个变量带 diff_factor
+# =========================
+variables:
+  # 径向指数
+  m:
+    formula: sample_m()
+    diff_factor: 1
+  p:
+    formula: sample_p()
+    diff_factor: 1
+  # 角区间
+  alpha:
+    formula: sample_alpha()
+  beta:
+    formula: sample_beta(alpha)
+  angle_width:
+    formula: beta - alpha
+  # 径向区间
+  r_interval:
+    formula: sample_r_interval()
+  R1:
+    formula: r_interval[0]
+  R2:
+    formula: r_interval[1]
+  radial_width:
+    formula: R2 - R1
+    diff_factor: 1
+
+  # 组A 项数与参数
+  term_counts_A:
+    formula: sample_term_counts()
+  k1_sin:
+    formula: term_counts_A[0]
+  k1_cos:
+    formula: term_counts_A[1]
+  freqs_A:
+    formula: sample_freqs(k1_sin, k1_cos)
+  n1_sin_list:
+    formula: freqs_A[0]
+  n1_cos_list:
+    formula: freqs_A[1]
+  phases_A_sin:
+    formula: sample_phase_list(k1_sin)
+  phases_A_cos:
+    formula: sample_phase_list(k1_cos)
+  weights_A:
+    formula: sample_weights_multi(k1_sin, k1_cos)
+  a1_list:
+    formula: weights_A['a_list']
+  b1_list:
+    formula: weights_A['b_list']
+  c1:
+    formula: weights_A['c']
+
+  # 组B 项数与参数
+  term_counts_B:
+    formula: sample_term_counts()
+  k2_sin:
+    formula: term_counts_B[0]
+  k2_cos:
+    formula: term_counts_B[1]
+  freqs_B:
+    formula: sample_freqs(k2_sin, k2_cos)
+  n2_sin_list:
+    formula: freqs_B[0]
+  n2_cos_list:
+    formula: freqs_B[1]
+  phases_B_sin:
+    formula: sample_phase_list(k2_sin)
+  phases_B_cos:
+    formula: sample_phase_list(k2_cos)
+  weights_B:
+    formula: sample_weights_multi2(k2_sin, k2_cos)
+  a2_list:
+    formula: weights_B['a2_list']
+  b2_list:
+    formula: weights_B['b2_list']
+  c2:
+    formula: weights_B['c2']
+
+  # 文本化的被积函数说明
+  integrand_text:
+    formula: build_integrand_text_multi2(c1, m, a1_list, b1_list, n1_sin_list, n1_cos_list, phases_A_sin, phases_A_cos, c2, p, a2_list, b2_list, n2_sin_list, n2_cos_list, phases_B_sin, phases_B_cos)
+
+  # 公式提示文本（通用计算公式）
+  formula_hint:
+    formula: build_formula_hint()
+
+  # 总项数估计
+  total_terms:
+    formula: compute_total_terms2(a1_list, b1_list, a2_list, b2_list)
+    diff_factor: 1
+
+# =========================
+# 求解模式：直接计算，无 Z3
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案：开放式多问
+# =========================
+queries:
+  # 主问：统一结构化答案
+  q1:
+    desc: '已知上文中的区域与被积函数 请写出 dependence 与 value 其中 dependence 为 [m, p, α, β, R1, R2] 且六位小数 value 为最终数值 且六位小数 答案格式严格为 dependence=[m, p, α, β, R1, R2]; value=数值 示例 dependence=[-1.000000, 2.000000, -3.141593, -2.141593, 1.000000, 2.000000]; value=0.123456'
+    ans_formula: compute_integral_value_multi2(m, p, alpha, beta, R1, R2, a1_list, b1_list, n1_sin_list, n1_cos_list, phases_A_sin, phases_A_cos, c1, a2_list, b2_list, n2_sin_list, n2_cos_list, phases_B_sin, phases_B_cos, c2)
+    ans_text: "format_q1(m, p, alpha, beta, R1, R2, _ans)"
+    ans_assertion: 'check_instance_valid2(m, p, alpha, beta, R1, R2, a1_list, b1_list, n1_sin_list, n1_cos_list, phases_A_sin, phases_A_cos, c1, a2_list, b2_list, n2_sin_list, n2_cos_list, phases_B_sin, phases_B_cos, c2, _ans)'
+
+  # 子问：径向因子数值
+  q2:
+    desc: '请分别计算两段径向因子的数值 即 径向因子A 与 径向因子B 并四舍五入保留六位小数 答案格式为 radials=[x1, x2] 示例 radials=[0.123456, -1.234567]'
+    ans_formula: compute_radials(m, p, R1, R2)
+    ans_text: "format_pair_string('radials', _ans[0], _ans[1])"
+    ans_assertion: 'True'
+
+  # 子问：角向因子数值
+  q3:
+    desc: '请分别计算两组角向因子的数值 即 角向因子A 与 角向因子B 并四舍五入保留六位小数 答案格式为 angulars=[y1, y2] 示例 angulars=[1.000000, 2.500000]'
+    ans_formula: compute_angulars(alpha, beta, a1_list, n1_sin_list, phases_A_sin, b1_list, n1_cos_list, phases_A_cos, a2_list, n2_sin_list, phases_B_sin, b2_list, n2_cos_list, phases_B_cos)
+    ans_text: "format_pair_string('angulars', _ans[0], _ans[1])"
+    ans_assertion: 'True'
+
+  # 子问：角向总项数
+  q4:
+    desc: '请给出本题角向总项数 即两组正弦与余弦项个数之和 答案格式为 terms=整数 示例 terms=7'
+    ans_formula: compute_total_terms2(a1_list, b1_list, a2_list, b2_list)
+    ans_text: "format_terms_answer(_ans)"
+    ans_assertion: 'True'
+
+  # 子问：主导贡献判断
+  q5:
+    desc: '比较两组在 I 中的绝对贡献哪一组更大 若相等则记为 E 答案格式为 dominant=字符 示例 dominant=A'
+    ans_formula: compare_dominant(m, p, alpha, beta, R1, R2, a1_list, b1_list, n1_sin_list, n1_cos_list, phases_A_sin, phases_A_cos, c1, a2_list, b2_list, n2_sin_list, n2_cos_list, phases_B_sin, phases_B_cos, c2)
+    ans_text: "format_dominant(_ans)"
+    ans_assertion: 'True'
+
+# =========================
+# 描述：题面文本与答案格式说明
+# 使用单引号；集合花括号用双花括号；不含英文引号
+# =========================
+desc: '扇形区域 D 的极坐标表示为 {{ (r,θ) | {R1} ≤ r ≤ {R2}, {alpha} ≤ θ ≤ {beta} }} 被积函数结构如下 {integrand_text} 计算公式提示：{formula_hint} 我们将积分分离为两段径向因子与两组角向因子 最终 I 等于 c1 乘以 径向因子A 乘以 角向因子A 加 c2 乘以 径向因子B 乘以 角向因子B 规则说明：一 当 m 加 2 或 p 加 2 等于 0 时 径向因子取 ln R2 除以 R1 且 R1 必须为正 二 正弦项频率为 0 时其在角区间的积分为 0 三 余弦项频率为 0 时其在角区间的积分为 β 减 α 乘以 cos 相位 注意：答案需严格遵循下述格式 便于程序判定 \n一 主问 q1 的答案格式为 dependence=[m, p, α, β, R1, R2]; value=数值 示例 dependence=[-1.000000, 2.000000, -3.141593, -2.141593, 1.000000, 2.000000]; value=0.123456 \n二 子问 q2 的答案格式为 radials=[x1, x2] 示例 radials=[0.123456, -1.234567] \n三 子问 q3 的答案格式为 angulars=[y1, y2] 示例 angulars=[1.000000, 2.500000] \n四 子问 q4 的答案格式为 terms=整数 示例 terms=7 \n五 子问 q5 的答案格式为 dominant=字符 其中字符取 A 或 B 或 E 示例 dominant=A \n问题如下 \n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

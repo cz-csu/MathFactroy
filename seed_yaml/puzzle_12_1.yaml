@@ -1,0 +1,201 @@
+# =========================
+# 高阶版 港口起重机调度涂黑问题（n×n，多层线索：行列统一类型加权和、对角线线索、相邻限制、2x2块限制、可选全局权重总和）
+# 生成模式：双阶段（第一阶段用全部公开约束求一解 -> 提取行列与对角线目标值 -> 固化为题面线索 -> 再次求解并验证唯一性）
+# =========================
+
+# 自定义算子：用于生成权重序列
+custom_operator:
+  gen_weights: puzzle_12_1.py
+
+# 变量定义
+variables:
+  n: # 网格大小
+    type: int
+    domain: "[5, 8]"
+    diff_factor: 1
+  k: # 每行与每列恰好涂黑的格数
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  rows: # 行索引（数值型 1..n）
+    formula: "list(range(1, n + 1))"
+  cols: # 列索引（数值型 1..n）
+    formula: "list(range(1, n + 1))"
+  rows_s: # 行索引的字符串版本，用作符号字典键
+    formula: "[str(i) for i in rows]"
+  cols_s: # 列索引的字符串版本，用作符号字典键
+    formula: "[str(j) for j in cols]"
+  # 行列权重类型选择（0:线性；1:平方；2:三角）
+  row_weights_type:
+    type: int
+    domain: "[0, 2]"
+  col_weights_type:
+    type: int
+    domain: "[0, 2]"
+  # 生成行、列的权重序列
+  row_weights:
+    formula: "gen_weights(n, row_weights_type)"
+  col_weights:
+    formula: "gen_weights(n, col_weights_type)"
+  # 预生成平方值列表（常数权重，便于线索类型使用）
+  sq_rows:
+    formula: "[i * i for i in rows]"
+  sq_cols:
+    formula: "[j * j for j in cols]"
+  # 行线索类型与列线索类型（统一于全行或全列）
+  row_main_type:
+    type: int
+    domain: "[0, 2]"
+  col_main_type:
+    type: int
+    domain: "[0, 2]"
+  # 是否加入全局额外约束：所有涂黑格的行/列权重总和固定
+  use_global_totals:
+    type: bool
+    domain: "[True, False]"
+  # 是否启用相邻限制（行与列可分别启用）
+  use_non_adjacent_rows:
+    type: bool
+    domain: "[True, False]"
+  use_non_adjacent_cols:
+    type: bool
+    domain: "[True, False]"
+  # 是否启用2x2块的涂黑格上限（每个2x2中涂黑格至多为1）
+  use_block_limit:
+    type: bool
+    domain: "[True, False]"
+  # 是否启用对角线线索（主对角线与副对角线各有一种类型）
+  use_diagonal_clues:
+    type: bool
+    domain: "[True, False]"
+  diag_main_type: # 主对角线线索类型 0:数量之和 1:列序号之和 2:列权重之和
+    type: int
+    domain: "[0, 2]"
+  diag_anti_type: # 副对角线线索类型 0:数量之和 1:列序号之和 2:列权重之和
+    type: int
+    domain: "[0, 2]"
+
+# 符号定义：每个格子是否涂黑（布尔），键使用字符串行列索引
+symbols:
+  black:
+    source:
+    - rows_s
+    - cols_s
+    type: bool
+    desc: '{_rows_s}行与{_cols_s}列的交叉格涂黑'
+
+# 约束条件（第一阶段：公开约束全部纳入，确保后续线索来源与题面一致）
+conditions:
+  row_k_black: # 每行恰好涂黑k格
+    formula: And([Sum([If(black[(rows_s[i], cols_s[j])], 1, 0) for j in range(n)]) == k for i in range(n)])
+    desc: '每行均恰好涂黑{k}格'
+  col_k_black: # 每列恰好涂黑k格
+    formula: And([Sum([If(black[(rows_s[i], cols_s[j])], 1, 0) for i in range(n)]) == k for j in range(n)])
+    desc: '每列均恰好涂黑{k}格'
+  # 行相邻限制：若启用则每行相邻两格涂黑数之和不超过1
+  non_adjacent_rows_cond:
+    formula: Implies(use_non_adjacent_rows, And([And([Sum([If(black[(rows_s[i], cols_s[j])], 1, 0), If(black[(rows_s[i], cols_s[j + 1])], 1, 0)]) <= 1 for j in range(n - 1)]) for i in range(n)]))
+    desc: '若启用行相邻限制 则每行任意两相邻位置不能同时涂黑'
+  # 列相邻限制：若启用则每列相邻两格涂黑数之和不超过1
+  non_adjacent_cols_cond:
+    formula: Implies(use_non_adjacent_cols, And([And([Sum([If(black[(rows_s[i], cols_s[j])], 1, 0), If(black[(rows_s[i + 1], cols_s[j])], 1, 0)]) <= 1 for i in range(n - 1)]) for j in range(n)]))
+    desc: '若启用列相邻限制 则每列任意两相邻位置不能同时涂黑'
+  # 2x2块限制：若启用则每个2x2小方块涂黑格总数不超过1
+  block_limit_cond:
+    formula: Implies(use_block_limit, And([And([Sum([If(black[(rows_s[i], cols_s[j])], 1, 0), If(black[(rows_s[i], cols_s[j + 1])], 1, 0), If(black[(rows_s[i + 1], cols_s[j])], 1, 0), If(black[(rows_s[i + 1], cols_s[j + 1])], 1, 0)]) <= 1 for j in range(n - 1)]) for i in range(n - 1)]))
+    desc: '若启用2x2块限制 则任意2x2小方块内涂黑格数量至多为1'
+
+# 后生成步骤：从第一阶段求得的一个解中提取各类行和与列和与对角线和 并固化为第二阶段约束（统一类型）
+post_generation:
+  post_gen_vars:
+    # 行目标值（三类）
+    row_targets_index: "[sum([cols[j] for j in range(n) if get_value(_sol, black[(rows_s[i], cols_s[j])])]) for i in range(n)]"
+    row_targets_square: "[sum([sq_cols[j] for j in range(n) if get_value(_sol, black[(rows_s[i], cols_s[j])])]) for i in range(n)]"
+    row_targets_weight: "[sum([col_weights[j] for j in range(n) if get_value(_sol, black[(rows_s[i], cols_s[j])])]) for i in range(n)]"
+    # 列目标值（三类）
+    col_targets_index: "[sum([rows[i] for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[j])])]) for j in range(n)]"
+    col_targets_square: "[sum([sq_rows[i] for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[j])])]) for j in range(n)]"
+    col_targets_weight: "[sum([row_weights[i] for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[j])])]) for j in range(n)]"
+    # 对角线目标值（主对角线与副对角线）
+    diag_main_count_target: "sum([1 for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[i])])])"
+    diag_main_index_target: "sum([cols[i] for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[i])])])"
+    diag_main_weight_target: "sum([col_weights[i] for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[i])])])"
+    diag_anti_count_target: "sum([1 for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[n - 1 - i])])])"
+    diag_anti_index_target: "sum([cols[n - 1 - i] for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[n - 1 - i])])])"
+    diag_anti_weight_target: "sum([col_weights[n - 1 - i] for i in range(n) if get_value(_sol, black[(rows_s[i], cols_s[n - 1 - i])])])"
+    # 全局权重和（可选）
+    global_col_weight_total: "sum([col_weights[j] for i in range(n) for j in range(n) if get_value(_sol, black[(rows_s[i], cols_s[j])])])"
+    global_row_weight_total: "sum([row_weights[i] for i in range(n) for j in range(n) if get_value(_sol, black[(rows_s[i], cols_s[j])])])"
+    # 文本片段（行列线索类型说明与目标值列表）
+    row_clue_text: "( '行线索类型为列序号之和 按第1行到第' + str(n) + '行依次为 ' + str(row_targets_index) ) if row_main_type == 0 else ( '行线索类型为列序号平方和 按第1行到第' + str(n) + '行依次为 ' + str(row_targets_square) ) if row_main_type == 1 else ( '行线索类型为列权重和 按第1行到第' + str(n) + '行依次为 ' + str(row_targets_weight) )"
+    col_clue_text: "( '列线索类型为行序号之和 按第1列到第' + str(n) + '列依次为 ' + str(col_targets_index) ) if col_main_type == 0 else ( '列线索类型为行序号平方和 按第1列到第' + str(n) + '列依次为 ' + str(col_targets_square) ) if col_main_type == 1 else ( '列线索类型为行权重和 按第1列到第' + str(n) + '列依次为 ' + str(col_targets_weight) )"
+    # 相邻限制文本
+    row_adj_desc: "( '每行涂黑格之间不得相邻' ) if use_non_adjacent_rows else ( '每行不设相邻限制' )"
+    col_adj_desc: "( '每列涂黑格之间不得相邻' ) if use_non_adjacent_cols else ( '每列不设相邻限制' )"
+    # 2x2块限制文本
+    block_text: "( '任意2x2小方块中涂黑格数量至多为1' ) if use_block_limit else ( '不设2x2小方块限制' )"
+    # 对角线文本
+    diag_text: "( '主对角线指行号等于列号 副对角线指行号加列号等于' + str(n) + '+1 主对角线线索类型为' + ( '数量之和 目标值为 ' + str(diag_main_count_target) if diag_main_type == 0 else '列序号之和 目标值为 ' + str(diag_main_index_target) if diag_main_type == 1 else '列权重之和 目标值为 ' + str(diag_main_weight_target) ) + ' 副对角线线索类型为' + ( '数量之和 目标值为 ' + str(diag_anti_count_target) if diag_anti_type == 0 else '列序号之和 目标值为 ' + str(diag_anti_index_target) if diag_anti_type == 1 else '列权重之和 目标值为 ' + str(diag_anti_weight_target) ) ) if use_diagonal_clues else '无对角线额外线索'"
+    # 全局文本
+    global_text: "( '另外全局约束为所有涂黑格的列权重和为 ' + str(global_col_weight_total) + ' 且所有涂黑格的行权重和为 ' + str(global_row_weight_total) ) if use_global_totals else '无全局额外约束'"
+  post_gen_conditions:
+    # 行统一类型线索锁定
+    row_sum_cond_index:
+      formula: And([Implies(row_main_type == 0, Sum([If(black[(rows_s[i], cols_s[j])], cols[j], 0) for j in range(n)]) == row_targets_index[i]) for i in range(n)])
+      desc: '当行线索类型为列序号之和时 每行涂黑格的列序号之和分别为{row_targets_index}'
+    row_sum_cond_square:
+      formula: And([Implies(row_main_type == 1, Sum([If(black[(rows_s[i], cols_s[j])], sq_cols[j], 0) for j in range(n)]) == row_targets_square[i]) for i in range(n)])
+      desc: '当行线索类型为列序号平方和时 每行涂黑格的列序号平方和分别为{row_targets_square}'
+    row_sum_cond_weight:
+      formula: And([Implies(row_main_type == 2, Sum([If(black[(rows_s[i], cols_s[j])], col_weights[j], 0) for j in range(n)]) == row_targets_weight[i]) for i in range(n)])
+      desc: '当行线索类型为列权重和时 每行涂黑格的列权重和分别为{row_targets_weight}'
+    # 列统一类型线索锁定
+    col_sum_cond_index:
+      formula: And([Implies(col_main_type == 0, Sum([If(black[(rows_s[i], cols_s[j])], rows[i], 0) for i in range(n)]) == col_targets_index[j]) for j in range(n)])
+      desc: '当列线索类型为行序号之和时 每列涂黑格的行序号之和分别为{col_targets_index}'
+    col_sum_cond_square:
+      formula: And([Implies(col_main_type == 1, Sum([If(black[(rows_s[i], cols_s[j])], sq_rows[i], 0) for i in range(n)]) == col_targets_square[j]) for j in range(n)])
+      desc: '当列线索类型为行序号平方和时 每列涂黑格的行序号平方和分别为{col_targets_square}'
+    col_sum_cond_weight:
+      formula: And([Implies(col_main_type == 2, Sum([If(black[(rows_s[i], cols_s[j])], row_weights[i], 0) for i in range(n)]) == col_targets_weight[j]) for j in range(n)])
+      desc: '当列线索类型为行权重和时 每列涂黑格的行权重和分别为{col_targets_weight}'
+    # 对角线线索锁定
+    diag_main_cond_count:
+      formula: Implies(And(use_diagonal_clues, diag_main_type == 0), Sum([If(black[(rows_s[i], cols_s[i])], 1, 0) for i in range(n)]) == diag_main_count_target)
+      desc: '当主对角线线索为数量之和时 主对角线上涂黑格数量为给定值'
+    diag_main_cond_index:
+      formula: Implies(And(use_diagonal_clues, diag_main_type == 1), Sum([If(black[(rows_s[i], cols_s[i])], cols[i], 0) for i in range(n)]) == diag_main_index_target)
+      desc: '当主对角线线索为列序号之和时 主对角线上涂黑格列序号之和为给定值'
+    diag_main_cond_weight:
+      formula: Implies(And(use_diagonal_clues, diag_main_type == 2), Sum([If(black[(rows_s[i], cols_s[i])], col_weights[i], 0) for i in range(n)]) == diag_main_weight_target)
+      desc: '当主对角线线索为列权重之和时 主对角线上涂黑格列权重之和为给定值'
+    diag_anti_cond_count:
+      formula: Implies(And(use_diagonal_clues, diag_anti_type == 0), Sum([If(black[(rows_s[i], cols_s[n - 1 - i])], 1, 0) for i in range(n)]) == diag_anti_count_target)
+      desc: '当副对角线线索为数量之和时 副对角线上涂黑格数量为给定值'
+    diag_anti_cond_index:
+      formula: Implies(And(use_diagonal_clues, diag_anti_type == 1), Sum([If(black[(rows_s[i], cols_s[n - 1 - i])], cols[n - 1 - i], 0) for i in range(n)]) == diag_anti_index_target)
+      desc: '当副对角线线索为列序号之和时 副对角线上涂黑格列序号之和为给定值'
+    diag_anti_cond_weight:
+      formula: Implies(And(use_diagonal_clues, diag_anti_type == 2), Sum([If(black[(rows_s[i], cols_s[n - 1 - i])], col_weights[n - 1 - i], 0) for i in range(n)]) == diag_anti_weight_target)
+      desc: '当副对角线线索为列权重之和时 副对角线上涂黑格列权重之和为给定值'
+    # 可选全局约束：两个总加权和同时匹配
+    global_totals_cond:
+      formula: Implies(use_global_totals, And(Sum([If(black[(rows_s[i], cols_s[j])], col_weights[j], 0) for i in range(n) for j in range(n)]) == global_col_weight_total, Sum([If(black[(rows_s[i], cols_s[j])], row_weights[i], 0) for i in range(n) for j in range(n)]) == global_row_weight_total))
+      desc: '若启用全局约束 则所有涂黑格的列权重和与行权重和分别固定为给定值'
+
+# 问题（开放题）
+queries:
+  q1:
+    desc: '请给出所有需要涂黑的格子坐标 坐标以行号列号从1开始 采用Python列表元组格式 且按行号优先列号升序排列 示例[(1,2),(1,4),(2,1),(2,5)]'
+    ans_formula: '[(rows[i], cols[j]) for i in range(n) for j in range(n) if get_value(_solutions[0], black[(rows_s[i], cols_s[j])])]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# 是否计算解
+calc_solution: true
+
+# 限制最大解数 保障求解效率
+max_solution: 2000
+
+# 整体描述（通俗说明线索类型与答案格式）
+desc: '在一个{n}行{n}列的网格中每行与每列均需恰好涂黑{k}格 本题按行与按列分别给出统一类型的加权和线索 三种类型分别为序号之和 序号平方和 与权重和 权重为严格递增的正整数序列且在题面中给出 行权重为{row_weights} 列权重为{col_weights}\n设n为{n} 每行与每列均需涂黑{k}格 行线索为{row_clue_text} 列线索为{col_clue_text}\n同时{row_adj_desc} 且{col_adj_desc} 另外{block_text} {diag_text} {global_text}\n行列编号均从1开始 答案格式为Python列表的元组序列例如[(1,2),(1,4)] 要求按行号优先列号升序排列 输出所有需要涂黑的格子坐标 {q1}'

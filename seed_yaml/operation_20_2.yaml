@@ -1,0 +1,68 @@
+# 物理外衣移除版：二次多项式积分运算的单位元与逆元（多模板随机化，直接计算模式，严格格式对齐）
+# --------------------------------------------------------------
+# 自定义操作符：所有函数均在 operation_20_2.py 中定义
+custom_operator:
+  pick_template_id: operation_20_2.py
+  gen_k_by_template: operation_20_2.py
+  gen_c_by_template: operation_20_2.py
+  compute_identity_e: operation_20_2.py
+  get_coeff_conditions_tuple: operation_20_2.py
+  get_inverse_info_struct: operation_20_2.py
+  format_coeff_tuple: operation_20_2.py
+  format_inverse_info: operation_20_2.py
+  check_unique: operation_20_2.py
+  get_star_human_desc: operation_20_2.py
+
+# --------------------------------------------------------------
+# 变量区（至少一项包含 diff_factor；随机模板与参数）
+variables:
+  # 难度环境等级：影响模板选择分布
+  context_level:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  # 模板标识：1,2,3 三类
+  template_id:
+    formula: pick_template_id(context_level)
+    diff_factor: 1
+  # 整数参数 k，避免退化 k=1
+  param_k:
+    formula: gen_k_by_template(template_id)
+    diff_factor: 1
+  # 整数常数项 c，满足对应模板的整除约束以确保 e 为整数
+  const_c:
+    formula: gen_c_by_template(param_k, template_id)
+    diff_factor: 1
+  # 运算定义的人类可读说明（用于题面渲染）
+  star_desc:
+    formula: get_star_human_desc(template_id)
+
+# --------------------------------------------------------------
+# 直接计算模式：不使用 Z3 求解器
+calc_solution: false
+
+# --------------------------------------------------------------
+# 提问区：三问分别输出整数、无空格三元组字符串、无引号字典字符串
+queries:
+  # Q1：单位元 e（整数）
+  q1:
+    desc: '求满足对任意 a 有 a★e 等于 a 的右单位元 e 的值；答案格式为整数，例如 6'
+    ans_formula: 'compute_identity_e(param_k, const_c, template_id)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'check_unique(param_k, const_c, template_id)'
+  # Q2：系数条件 (α,β,γ)（无空格三元组字符串）
+  q2:
+    desc: '给出使右单位元存在的系数三元组 (α,β,γ)；答案格式为不含空格的三元组字符串，例如 (0,0,-1)'
+    ans_formula: 'format_coeff_tuple(param_k, template_id)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'check_unique(param_k, const_c, template_id)'
+  # Q3：逆元存在性与一般形式（无引号字典字符串）
+  q3:
+    desc: '在该条件下判断逆元是否存在并给出 a 的逆元的一般形式；答案格式为字典字符串，键不加引号，例如 {{exists:1,A:1/2,B:-3/4}}，其中表示 a^{{-1}} 等于 A·a 加 B；若不存在则为 {{exists:0}}'
+    ans_formula: 'format_inverse_info(param_k, const_c, template_id)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'check_unique(param_k, const_c, template_id)'
+
+# --------------------------------------------------------------
+# 任务描述（通俗易懂，包含答案格式说明与样例；不暴露内部生成逻辑）
+desc: '设二次多项式函数 f(x)=αx^2+βx+γ，定义二元运算 a★b 如下：{star_desc}，其中 ∫ 表示定积分且 α、β、γ 为整数。给定整数参数 k={param_k} 与整数常数项 c={const_c}，并已知存在右单位元 e∈Z 使得对任意实数 a 都有 a★e 等于 a。问题：\n一，求单位元 e 的值；答案格式为整数，例如 6。\n二，求使上述条件成立的系数三元组 (α,β,γ)；答案格式为不含空格的三元组字符串，例如 (0,0,-1)。\n三，在该条件下，右逆元定义为满足 a★x 等于 e 的 x，判断是否存在逆元并给出 a 的逆元的一般形式；答案格式为字典字符串，键不加引号，例如 {{exists:1,A:1/2,B:-3/4}}；若不存在则为 {{exists:0}}，其中表示 a^{{-1}} 等于 A·a 加 B。\n{q1}\n{q2}\n{q3}'

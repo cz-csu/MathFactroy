@@ -1,0 +1,73 @@
+# 自定义操作符：所有辅助函数均在 cipher_25_1.py 中实现
+custom_operator:
+  choose_prefix: cipher_25_1.py
+  choose_suffix: cipher_25_1.py
+  choose_delim: cipher_25_1.py
+  gen_params: cipher_25_1.py
+  build_key2: cipher_25_1.py
+  rand_plaintext: cipher_25_1.py
+  encrypt_stream: cipher_25_1.py
+  decrypt_stream: cipher_25_1.py
+  verify_decryption2: cipher_25_1.py
+  verify_unique_and_correct: cipher_25_1.py
+  render_rule_text: cipher_25_1.py
+  format_answer: cipher_25_1.py
+  hex_len: cipher_25_1.py
+  digest_preview_hex: cipher_25_1.py
+
+# 变量定义（按依赖顺序）
+variables:
+  prefix_tag:
+    # 随机前缀标识
+    formula: 'choose_prefix()'
+    diff_factor: 0
+  suffix_tag:
+    # 随机后缀标识，避免与前缀完全相同
+    formula: 'choose_suffix(prefix_tag)'
+    diff_factor: 0
+  delim_ch:
+    # 连接分隔符
+    formula: 'choose_delim()'
+    diff_factor: 0
+  params:
+    # 加密方案参数：n的计算方式、段顺序、摘要与密钥流模式、后处理与校验段
+    formula: 'gen_params()'
+    diff_factor: 0
+  key_string:
+    # 构造密钥字符串
+    formula: 'build_key2(prefix_tag, suffix_tag, params, delim_ch)'
+    diff_factor: 0
+  plaintext:
+    # 随机生成的明文
+    formula: 'rand_plaintext()'
+    diff_factor: -1
+  ciphertext_hex:
+    # 由明文与密钥加密得到的十六进制密文
+    formula: 'encrypt_stream(key_string, plaintext, params)'
+    diff_factor: 0
+  cipher_len:
+    # 密文字节长度，作为难度正相关因素
+    formula: 'hex_len(ciphertext_hex)'
+    diff_factor: 1
+  digest_hex:
+    # 提供用于密钥流的32字节摘要十六进制值，便于手动核算（repeat或rotate模式）
+    formula: 'digest_preview_hex(key_string, params)'
+    diff_factor: 0
+  rule_text:
+    # 针对本次随机化方案的自然语言规则描述
+    formula: 'render_rule_text(prefix_tag, suffix_tag, params, delim_ch)'
+    diff_factor: 0
+
+# 本题为直接计算模式，不进行符号求解
+calc_solution: false
+
+# 提问：输出解密结果，严格规定答案格式
+queries:
+  q1:
+    desc: '请根据题目规则解密给定密文并输出明文 使用格式[[plaintext]] 示例[[HELLO WORLD]]'
+    ans_formula: 'decrypt_stream(build_key2(prefix_tag, suffix_tag, params, delim_ch), ciphertext_hex, params)'
+    ans_text: 'format_answer(_ans)'
+    ans_assertion: 'verify_unique_and_correct(prefix_tag, suffix_tag, params, delim_ch, ciphertext_hex, _ans)'
+
+# 题面描述（对求解步骤进行完整说明并提供答案格式示例）
+desc: '场景 加密通信解码 规则 {rule_text} 为便于核算 本题提供密钥摘要的十六进制值 {digest_hex} 若密钥流为rotate模式 则以该32字节摘要按块序号循环左移生成各块 说明 如果规则中声明添加了校验段 则解密后需去除末尾对应字节数的校验值 只输出剩余明文 密文以十六进制小写表示 不含空格 示例答案格式为[[HELLO WORLD]] 现在给出密文 {ciphertext_hex} 请依规则求出明文 并按要求输出 {q1}'

@@ -1,0 +1,135 @@
+# =========================
+# 自定义操作符：引入外部Python函数
+# =========================
+custom_operator:
+  gen_cols: cipher_18_3.py
+  gen_perm: cipher_18_3.py
+  choose_fill_char: cipher_18_3.py
+  choose_plaintext: cipher_18_3.py
+  choose_use_col_perm: cipher_18_3.py
+  choose_orientation: cipher_18_3.py
+  choose_start_corner: cipher_18_3.py
+  choose_first_move: cipher_18_3.py
+  choose_read_order: cipher_18_3.py
+  choose_flip_mode: cipher_18_3.py
+  choose_pair_swap: cipher_18_3.py
+  orientation_cn: cipher_18_3.py
+  corner_cn: cipher_18_3.py
+  dir_cn: cipher_18_3.py
+  read_order_cn: cipher_18_3.py
+  col_perm_status_cn: cipher_18_3.py
+  flip_mode_cn: cipher_18_3.py
+  pair_swap_cn: cipher_18_3.py
+  encrypt_general: cipher_18_3.py
+  decrypt_general: cipher_18_3.py
+  verify_unique: cipher_18_3.py
+  strict_verify_unique: cipher_18_3.py
+  compute_pad_num: cipher_18_3.py
+  compute_cols: cipher_18_3.py
+  dir_cycle_cn: cipher_18_3.py
+  dir_cycle_cn_start: cipher_18_3.py
+  perm_cols_text: cipher_18_3.py
+  is_valid_plaintext: cipher_18_3.py
+
+# =========================
+# 变量定义（参数随机化）
+# =========================
+variables:
+  rows:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  cols:
+    formula: "gen_cols(rows)"
+    diff_factor: 1
+  fill_char:
+    formula: "choose_fill_char()"
+    diff_factor: 0
+  perm_rows:
+    formula: "gen_perm(rows)"
+    diff_factor: 1
+  use_col_perm:
+    formula: "choose_use_col_perm()"
+    diff_factor: 0
+  perm_cols:
+    formula: "gen_perm(cols)"
+    diff_factor: 1
+  orientation:
+    formula: "choose_orientation()"
+    diff_factor: 0
+  start_corner:
+    formula: "choose_start_corner()"
+    diff_factor: 0
+  first_move:
+    formula: "choose_first_move(orientation)"
+    diff_factor: 0
+  read_order:
+    formula: "choose_read_order()"
+    diff_factor: 0
+  flip_mode:
+    formula: "choose_flip_mode()"
+    diff_factor: 0
+  pair_swap:
+    formula: "choose_pair_swap()"
+    diff_factor: 0
+  orientation_cn_v:
+    formula: "orientation_cn(orientation)"
+    diff_factor: 0
+  start_corner_cn_v:
+    formula: "corner_cn(start_corner)"
+    diff_factor: 0
+  first_move_cn_v:
+    formula: "dir_cn(first_move)"
+    diff_factor: 0
+  read_order_cn_v:
+    formula: "read_order_cn(read_order)"
+    diff_factor: 0
+  col_perm_status_cn_v:
+    formula: "col_perm_status_cn(use_col_perm)"
+    diff_factor: 0
+  flip_mode_cn_v:
+    formula: "flip_mode_cn(flip_mode)"
+    diff_factor: 0
+  pair_swap_cn_v:
+    formula: "pair_swap_cn(pair_swap)"
+    diff_factor: 0
+  dir_cycle_cn_start_v:
+    formula: "dir_cycle_cn_start(orientation, first_move)"
+    diff_factor: 0
+  perm_cols_text_v:
+    formula: "perm_cols_text(use_col_perm, perm_cols)"
+    diff_factor: 0
+  plaintext:
+    formula: "choose_plaintext(rows, cols, fill_char)"
+    diff_factor: -1
+  ciphertext:
+    formula: "encrypt_general(plaintext, rows, cols, perm_rows, use_col_perm, perm_cols, fill_char, start_corner, orientation, first_move, read_order, flip_mode, pair_swap)"
+    diff_factor: 0
+  pad_num:
+    formula: "compute_pad_num(rows, cols, plaintext)"
+    diff_factor: 1
+
+# =========================
+# 纯计算模式
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案
+# =========================
+queries:
+  q1:
+    desc: '问题一 请根据题面描述的加密流程完整还原去除填充字符后的明文 输出格式为[[PLAINTEXT]] 示例 [[HELLO123]] 请以大写英文字母与数字输出'
+    ans_formula: 'decrypt_general(ciphertext, rows, perm_rows, use_col_perm, perm_cols, fill_char, start_corner, orientation, first_move, read_order, flip_mode, pair_swap)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_valid_plaintext(_ans) and verify_unique(ciphertext, rows, perm_rows, use_col_perm, perm_cols, fill_char, start_corner, orientation, first_move, read_order, flip_mode, pair_swap) and strict_verify_unique(ciphertext, rows, cols, perm_rows, use_col_perm, perm_cols, fill_char, start_corner, orientation, first_move, read_order, flip_mode, pair_swap)'
+  q2:
+    desc: '问题二 请给出用于填充的占位符数量 即矩阵容量减去原始明文长度 输出格式为[[N]] 示例 [[7]]'
+    ans_formula: 'pad_num'
+    ans_text: "[[_ans]]"
+    ans_assertion: '_ans == pad_num and _ans == compute_pad_num(rows, compute_cols(ciphertext, rows), decrypt_general(ciphertext, rows, perm_rows, use_col_perm, perm_cols, fill_char, start_corner, orientation, first_move, read_order, flip_mode, pair_swap))'
+
+# =========================
+# 整体描述（题面）
+# =========================
+desc: '任务类型为解密 你需要根据下述严格定义的流程从密文还原去除填充字符后的明文 环境约束 原始明文仅由大写英文字母与数字组成 且不包含填充字符 列数等于密文长度除以行数且必须整除 步骤如下 1 将明文按指定螺旋路径写入一个{rows}行未知列的矩阵 螺旋起点为{start_corner_cn_v} 初始移动为{first_move_cn_v} 转向方式为{orientation_cn_v} 转向循环以初始移动为起点 顺序为{dir_cycle_cn_start_v} 当前进至边界或已写入单元时按该顺序转向继续 直至填满 若未写满则用填充字符填满 填充字符为{fill_char} 2 按行置换向量对矩阵的行进行重排 该向量为1基下标 且新矩阵第i行取自旧矩阵第perm_rows[i]行 3 列置换状态为{col_perm_status_cn_v} 若使用则按列置换向量对列进行重排 同样为1基下标 且新矩阵第j列取自旧矩阵第perm_cols[j]列 4 进行一次行列翻转操作 模式为{flip_mode_cn_v} 5 {pair_swap_cn_v} 若列数为奇数则最后一列保持不变 该对换在每一行独立进行 6 最后按照{read_order_cn_v}读出得到密文 其中按行优先即逐行从左到右依次拼接为字符串 按列优先即逐列从上到下依次拼接为字符串 已知行数为{rows} 行置换向量为{perm_rows} 列置换向量为{perm_cols_text_v} 密文为{ciphertext} 列数不直接给出 列数可由密文长度除以行数得到 请根据上述规则还原去除所有填充字符后的明文\n注意 答案格式为严格的双中括号形式 示例 [[HELLO123]] 与 [[7]]\n{q1}\n{q2}'

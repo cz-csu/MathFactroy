@@ -1,0 +1,93 @@
+custom_operator:
+  function_1: cipher_1_1.py
+  compose_encrypt_seq: cipher_1_1.py
+  compose_decrypt_seq: cipher_1_1.py
+  build_unique_instance: cipher_1_1.py
+  rule_pool_human_desc: cipher_1_1.py
+  format_pairs: cipher_1_1.py
+  build_ans_example: cipher_1_1.py
+  build_ans_constraints: cipher_1_1.py
+
+calc_solution: false
+
+variables:
+  case_mode:
+    type: enum
+    domain: "['upper', 'lower']"
+
+  # 提升逻辑深度：固定序列长度为3
+  L_min:
+    type: int
+    domain: "[3, 3]"
+  L_max:
+    formula: "L_min"
+
+  k_min:
+    formula: "1"
+  k_max:
+    formula: "25"
+
+  enc_len_min:
+    type: int
+    domain: "[6, 10]"
+  enc_len_max:
+    formula: "enc_len_min + randint(2, 6)"
+  dec_len_min:
+    type: int
+    domain: "[6, 10]"
+  dec_len_max:
+    formula: "dec_len_min + randint(2, 6)"
+
+  rule_pool:
+    formula: "['reverse','swap_halves','pair_swap','rotate','block_reverse']"
+  rule_pool_desc:
+    formula: "rule_pool_human_desc(rule_pool)"
+
+  instance:
+    formula: "build_unique_instance(case_mode, k_min, k_max, rule_pool, L_min, L_max, enc_len_min, enc_len_max, dec_len_min, dec_len_max)"
+
+  k:
+    formula: "instance['k']"
+  rule_seq:
+    formula: "instance['rule_seq']"
+  samples_plain:
+    formula: "instance['samples_plain']"
+  samples_cipher:
+    formula: "instance['samples_cipher']"
+
+  plain_enc:
+    formula: "instance['plain_enc']"
+  final_cipher_from_enc:
+    formula: "instance['cipher_enc']"
+
+  dec_original:
+    formula: "instance['dec_original']"
+  cipher_dec:
+    formula: "instance['cipher_dec']"
+  recovered_plain:
+    formula: "instance['recovered_plain']"
+
+  case_desc:
+    formula: "'大写' if case_mode == 'upper' else '小写'"
+  pairs_text:
+    formula: "format_pairs(samples_plain, samples_cipher)"
+  ans_example:
+    formula: "build_ans_example(case_mode)"
+  ans_constraints:
+    formula: "build_ans_constraints(case_mode)"
+  seq_constraints_desc:
+    formula: "'不出现相邻相同规则，且序列中至少包含一条旋转规则 rotate(r∈[1,3])'"
+
+queries:
+  q1:
+    desc: '问题1: 请结合训练样例唯一确定规则序列与移位量k, 然后对题干明文进行加密并给出最终密文。答案格式见题尾示例与约束。'
+    ans_formula: final_cipher_from_enc
+    ans_text: final_cipher_from_enc
+    ans_assertion: "True"
+  q2:
+    desc: '问题2: 使用同一规则序列与移位量k, 对题干密文进行解密并给出最终原文。答案格式见题尾示例与约束。'
+    ans_formula: recovered_plain
+    ans_text: recovered_plain
+    ans_assertion: "recovered_plain == dec_original"
+
+desc: '场景: 金融风控预偏移高阶版。字符集大小写模式={case_mode}。规则池说明: [{rule_pool_desc}]。训练样例(明文->密文，均由同一未知管线生成): [{pairs_text}]。规则序列按未知固定顺序依次应用，顺序敏感；并满足: {seq_constraints_desc}。规则仅作用于字母并保持大小写。规则序列长度范围为[{L_min},{L_max}]，移位量k为[{k_min},{k_max}]内的整数。题干明文: {plain_enc}；题干密文: {cipher_dec}。完成两项任务: 1) 加密任务: 对题干明文先+ k 位Caesar轮换，再按唯一确定的规则序列依次处理，输出最终密文；2) 解密任务: 对题干密文按规则序列逆序应用逆操作后再- k 位Caesar轮换恢复原文。答案格式: 第一问的密文====第二问的原文；示例: {ans_example}；答案约束: {ans_constraints}。{q1}{q2}'

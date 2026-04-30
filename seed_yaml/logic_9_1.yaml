@@ -1,0 +1,47 @@
+# =========================================
+# 自定义函数：用于生成题目与两步链判定
+# =========================================
+custom_operator:
+  gen_case_chain: logic_9_1.py
+  determine_chain_two_steps: logic_9_1.py
+
+# =========================================
+# 变量定义：高参数化与难度控制（两步链且两步不同且无单步可达）
+# =========================================
+variables:
+  complexity_level:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  case:
+    formula: gen_case_chain(complexity_level)
+  premise:
+    formula: "case['premise']"
+  conclusion:
+    formula: "case['conclusion']"
+  answer_chain:
+    formula: "case['answer_chain']"
+  unique_ok:
+    formula: "case['unique']"
+  no_single_step_ok:
+    formula: "case['no_single']"
+
+# =========================================
+# 直接计算模式：不使用Z3求解
+# =========================================
+calc_solution: false
+
+# =========================================
+# 查询定义（开放题，标准化两步答案格式）
+# =========================================
+queries:
+  q1:
+    desc: 'Identify the exact two step inference chain that transforms the premise into the conclusion Use exactly two different operations no repetition allowed Operation letters A B C denote Conversion Obversion Contraposition respectively Conventions Conversion on E always renders the no form no P are S while Obversion on E toggles between no and all not forms Answer format must be X->Y uppercase letters from A B C no spaces and X must not equal Y example A->B.'
+    ans_formula: determine_chain_two_steps(premise, conclusion)
+    ans_text: _ans
+    ans_assertion: '(_ans == answer_chain) and unique_ok and no_single_step_ok'
+
+# =========================================
+# 整体题面描述（操作定义与等价说明，含两步不同与无单步可达约束）
+# =========================================
+desc: 'You are given one categorical premise and one conclusion Determine a two step inference chain using exactly two different operations to transform the premise into the conclusion Operation codes A B C correspond to Conversion Obversion Contraposition respectively Rules A Conversion swap subject and predicate valid only for E or I and when applied to E this puzzle always renders the result in the no form no P are S the all not variant appears only via Obversion B Obversion change quality and complement the predicate for A turn all S are P into no S are not P for E toggle between no S are P and all S are not P C Contraposition valid only for A turn all S are P into all not P are not S Equivalence E has two surface forms no S are P and all S are not P they are treated as the same proposition Double negation simplification not not X equals X and is always simplified in rendering and judging Additional constraint no single operation alone can transform the premise into the conclusion you must use two distinct operations Constraint the two operations must be different so patterns like A->A B->B C->C are invalid Answer format must be X->Y uppercase letters from A B C no spaces and X must not equal Y example A->B Premise {premise} Conclusion {conclusion} {q1}'

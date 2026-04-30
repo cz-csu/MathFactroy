@@ -1,0 +1,124 @@
+# =========================
+# 图论性质P的复合传播与唯一性验证（直接计算模式，量化事实表述）
+# =========================
+custom_operator:
+  # 外部Python文件中的辅助函数，均在logic_16_1.py中定义
+  pick_one: logic_16_1.py
+  sample_indices: logic_16_1.py
+  build_p_desc: logic_16_1.py
+  pick_r: logic_16_1.py
+  pick_t: logic_16_1.py
+  pick_subset_eq_all: logic_16_1.py
+  decide_cover_all: logic_16_1.py
+  decide_support: logic_16_1.py
+  build_rule_header: logic_16_1.py
+  build_cover_desc: logic_16_1.py
+  build_support_desc: logic_16_1.py
+  classify_ab: logic_16_1.py
+  symbolize_pc_str: logic_16_1.py
+  assert_pc_format: logic_16_1.py
+  justification_tags_str: logic_16_1.py
+  ensure_unique: logic_16_1.py
+  assert_symbolization: logic_16_1.py
+  assert_tags_semantics: logic_16_1.py
+
+# =========================
+# 变量定义（全局随机化，量化事实呈现）
+# =========================
+variables:
+  # 顶点数 v（有限图）
+  v:
+    type: int
+    domain: "[5, 12]"
+    diff_factor: 1
+  # 顶点名称列表 E
+  E:
+    formula: generate_letters(v)
+  # 性质P形式代码
+  op_code:
+    formula: 'pick_one(["le", "ge", "eq", "range"])'
+  # 阈值参数 k1
+  k1:
+    formula: 'randint(0, v - 1)'
+  # 阈值参数 k2（仅当范围型时使用，否则等于k1）
+  k2:
+    formula: 'k1 if op_code != "range" else randint(k1, v - 1)'
+  # P的中文描述
+  P_desc:
+    formula: build_p_desc(op_code, k1, k2)
+  # 是否让S等于E（为避免显见线索，内部函数默认概率为0）
+  subset_eq_all_flag:
+    formula: 'pick_subset_eq_all(v)'
+  # 子集S的规模 s
+  s:
+    formula: 'v if subset_eq_all_flag else randint(1, v - 1)'
+    diff_factor: -1
+  # 子集S的索引列表（固定排序）
+  S_idx:
+    formula: sample_indices(v, s)
+  # 子集S的名称列表
+  S:
+    formula: '[E[i] for i in S_idx]'
+  # 传播规则类型 仅在monotone与threshold间取值
+  rule_type:
+    formula: 'pick_one(["monotone", "threshold"])'
+  # 传播半径 r（避免在YAML使用min等内置函数）
+  r:
+    formula: pick_r(v)
+  # 阈值 t（仅当threshold时使用）
+  t:
+    formula: pick_t(v, s)
+  # 覆盖性判定：S的r邻域是否覆盖E
+  cover_all_flag:
+    formula: decide_cover_all(subset_eq_all_flag, rule_type)
+  # 支持性判定：每个顶点的r邻域内是否至少有t个来自S的支持者（仅threshold关注）
+  support_flag:
+    formula: decide_support(rule_type, subset_eq_all_flag, cover_all_flag, t, s, v)
+  # 展示字符串
+  E_desc:
+    formula: "', '.join(E)"
+  S_desc:
+    formula: "', '.join(S)"
+  # 规则头与量化事实描述
+  rule_header:
+    formula: build_rule_header(rule_type, r, t)
+  cover_desc:
+    formula: build_cover_desc(cover_all_flag, r)
+  support_desc:
+    formula: build_support_desc(rule_type, support_flag, r, t)
+  # 避免在desc中出现英文引号的安全拼接（support为空则空字符串，否则前置一个空格）
+  support_desc2:
+    formula: 'support_desc if support_desc == "" else " " + support_desc'
+
+# =========================
+# 查询（开放式回答，严格格式与示例）
+# =========================
+queries:
+  # 问题1：判断为A或B（仅输出A或B）
+  q1:
+    desc: '问题1 判定A或B A表示能够推出结论∀x∈E P(x) B表示不能推出 仅输出A或B 示例 A'
+    ans_formula: classify_ab(E, S, rule_type, cover_all_flag, support_flag)
+    ans_text: _ans
+    ans_assertion: 'ensure_unique(E, S, rule_type, cover_all_flag, support_flag)'
+  # 问题2：给出符号化（固定格式 单字符串）
+  q2:
+    desc: '问题2 按premise symbolisation; conclusion symbolisation给出符号化 输出为一个字符串 合取式由P(Ai)累加 若题面给出传播性单调规则追加Prop({r}) 若给出阈值传播规则追加Thresh({r},{t}) 若明确每个顶点有{t}个来自S的支持追加Support({t}) 若明确覆盖追加Cover 追加顺序固定为传播相关在前其后Support最后Cover 结论固定为∀x∈E P(x) 示例 P(A1) ∧ P(A3) ∧ Prop({r}) ∧ Cover; ∀x∈E P(x)'
+    ans_formula: symbolize_pc_str(E, S, rule_type, r, t, cover_all_flag, support_flag)
+    ans_text: _ans
+    ans_assertion: 'assert_symbolization(E, S, rule_type, r, t, cover_all_flag, support_flag, _ans)'
+  # 问题3：输出判定理由标签列表（严格格式 无引号）
+  q3:
+    desc: '问题3 输出判定理由标签列表 标签集包含S_EQ_E Prop({r}) Thresh({r},{t}) Support({t}) Cover 若某标签不适用则不写 请按S_EQ_E在前 其后为传播相关标签 最后为Cover 输出格式使用中括号包裹 并用逗号和空格分隔 示例 [S_EQ_E, Prop({r}), Cover]'
+    ans_formula: justification_tags_str(E, S, rule_type, cover_all_flag, support_flag, r, t)
+    ans_text: _ans
+    ans_assertion: 'assert_tags_semantics(E, S, rule_type, cover_all_flag, support_flag, r, t, _ans)'
+
+# =========================
+# 直接计算模式（无需Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 题目描述（环境信息与格式说明统一，量化事实呈现）
+# =========================
+desc: '场景 图论分析 有限图G的顶点全集E包含{v}个顶点 顶点命名为{E_desc} 距离定义为图上最短路径长度 定义性质P为{P_desc} 从E中选取集合S 共{s}个顶点 列表为{S_desc} 并逐一检查 得到S中的每个顶点都满足性质P 规则说明 {rule_header} 另有事实 {cover_desc}{support_desc2} 需判定是否能够据此推出顶点全集E上的所有顶点都具有性质P\n任务\n1 判定A或B A表示能够推出结论∀x∈E P(x) B表示不能推出 仅输出A或B 示例 A\n2 给出符号化 以premise symbolisation; conclusion symbolisation的形式 合取式由P(Ai)组成 若题面明确给出传播性单调规则则追加Prop({r}) 若给出阈值传播规则则追加Thresh({r},{t}) 若明确每个顶点的{r}邻域内至少有{t}个来自S则追加Support({t}) 若明确覆盖则追加Cover 追加顺序固定为传播相关在前其后Support最后Cover 结论固定为∀x∈E P(x) 示例 P(A1) ∧ P(A3) ∧ Prop({r}) ∧ Cover; ∀x∈E P(x)\n3 输出判定理由标签列表 使用固定记号S_EQ_E Prop({r}) Thresh({r},{t}) Support({t}) Cover 按固定顺序从左到右选择适用标签 示例 [S_EQ_E, Prop({r}), Cover]\n{q1}\n{q2}\n{q3}'

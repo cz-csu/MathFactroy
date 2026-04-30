@@ -1,0 +1,283 @@
+# ================================
+# Forest Rangers with Rivers - Parametric Tents with Advanced Constraints (Robust Fix)
+# ================================
+
+# ----------------
+# 自定义操作符函数入口
+# ----------------
+custom_operator:
+  generate_base_grid: puzzle_20_2.py
+  format_tent_positions: puzzle_20_2.py
+  transform_grid2: puzzle_20_2.py
+  join_with_semicolon: puzzle_20_2.py
+  join_ints_with_comma: puzzle_20_2.py
+  tplus_dirs: puzzle_20_2.py
+  has_allowed_grass: puzzle_20_2.py
+  format_dirs_zh: puzzle_20_2.py
+
+# ----------------
+# 变量定义（参数化，含鲁棒性修复）
+# ----------------
+variables:
+  n:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+  # 为避免旋转/环移与方向约束偶发错配，固定几何变换为无变化
+  rot:
+    formula: "0"
+    diff_factor: 0
+  flip_h:
+    formula: "False"
+    diff_factor: 0
+  flip_v:
+    formula: "False"
+    diff_factor: 0
+  shift_r:
+    formula: "0"
+    diff_factor: 0
+  shift_c:
+    formula: "0"
+    diff_factor: 0
+
+  # 基本规则开关
+  adjacency_is_king:
+    formula: "True"
+    diff_factor: 0
+  forbid_river_touch:
+    formula: "True"
+    diff_factor: 0
+  limit_tents_around_river:
+    formula: "False"
+    diff_factor: 0
+  forbid_dense_block:
+    formula: "(randint(0, 1) == 1)"
+    diff_factor: 0
+
+  # 公开信息开关：至少公开行或列；黑白信息至少公开一种
+  publish_rows:
+    formula: "(randint(0, 1) == 1)"
+    diff_factor: 0
+  publish_cols:
+    formula: "True if not publish_rows else (randint(0, 1) == 1)"
+    diff_factor: 0
+  publish_total:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+
+  chess_offset:
+    type: int
+    domain: "[0, 1]"
+    diff_factor: 0
+
+  publish_bw_counts:
+    formula: "(randint(0, 1) == 1)"
+    diff_factor: 0
+  publish_bw_diff:
+    formula: "(randint(0, 1) == 1)"
+    diff_factor: 0
+  publish_bw_parity:
+    formula: "True if not (publish_bw_counts or publish_bw_diff) else (randint(0, 1) == 1)"
+    diff_factor: 0
+
+  tplus_base_mode:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 0
+
+  # 允许与禁止方向（最终用于约束，考虑旋转/翻转；此处旋转/翻转固定为无变化）
+  tplus_allow_dirs:
+    formula: "tplus_dirs(rot, flip_h, flip_v, tplus_base_mode)[0]"
+  tplus_forbid_dirs:
+    formula: "tplus_dirs(rot, flip_h, flip_v, tplus_base_mode)[1]"
+  # 允许方向（用于基础网格生成，不考虑旋转/翻转）
+  tplus_allow_dirs_base:
+    formula: "tplus_dirs(0, False, False, tplus_base_mode)[0]"
+
+  row_ids:
+    formula: "list(range(n))"
+  col_ids:
+    formula: "list(range(n))"
+  row_ids_str:
+    formula: "[str(i) for i in range(n)]"
+  col_ids_str:
+    formula: "[str(i) for i in range(n)]"
+  n_minus_1:
+    formula: "n - 1"
+  coords_example:
+    formula: "'[(0,0), (1,2)]'"
+
+  tree_min:
+    formula: "max(n, (n * n) // 8)"
+  tree_max:
+    formula: "(n * n) // 3"
+  river_seg_min:
+    formula: "1"
+    diff_factor: 0
+  river_seg_max:
+    formula: "max(1, n // 3)"
+    diff_factor: 0
+  tplus_ratio_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+  tplus_ratio_den:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 0
+
+  # 基础格：传入基础允许方向与河岸禁相邻，确保 T+ 可行（内部已加入稳健性修复）
+  base_grid:
+    formula: "generate_base_grid(n, tree_min, tree_max, river_seg_min, river_seg_max, tplus_ratio_num, tplus_ratio_den, tplus_allow_dirs_base, forbid_river_touch)"
+  # 最终使用基础格（不做旋转/环移），提升初次可满足性稳健性
+  grid:
+    formula: "base_grid"
+
+  black_cells:
+    formula: "[(r, c) for r in range(n) for c in range(n) if (r + c + chess_offset) % 2 == 0]"
+  white_cells:
+    formula: "[(r, c) for r in range(n) for c in range(n) if (r + c + chess_offset) % 2 == 1]"
+
+  grid_rows:
+    formula: "[' '.join(row) for row in grid]"
+  grid_rows_text:
+    formula: "join_with_semicolon(grid_rows)"
+
+  adjacency_text:
+    formula: "'八邻域' if adjacency_is_king else '四邻域'"
+  allow_dirs_text:
+    formula: "format_dirs_zh(tplus_allow_dirs)"
+  river_touch_text:
+    formula: "'已启用' if forbid_river_touch else '未启用'"
+  dense_block_state_text:
+    formula: "'已启用' if forbid_dense_block else '未启用'"
+  river_cap_state_text:
+    formula: "'已启用' if (limit_tents_around_river and (not forbid_river_touch)) else '未启用'"
+
+# ----------------
+# 符号：每格是否放置帐篷
+# ----------------
+symbols:
+  tent:
+    source:
+    - row_ids_str
+    - col_ids_str
+    type: bool
+    desc: '在行 {_row_ids_str} 列 {_col_ids_str} 放置帐篷'
+
+# ----------------
+# 初始约束（不含行列计数与黑白信息）
+# ----------------
+conditions:
+  # 信息开关一致性
+  at_least_one_axis_published:
+    formula: "publish_rows or publish_cols"
+  at_least_one_bw_published:
+    formula: "publish_bw_counts or publish_bw_diff or publish_bw_parity"
+
+  # 只能在草地放置帐篷
+  not_on_forbidden:
+    formula: "And([Implies(grid[r][c] != 'X', Not(tent[(row_ids_str[r], col_ids_str[c])])) for r in range(n) for c in range(n)])"
+    desc: '河流与树格禁止放置帐篷'
+
+  # 每一顶帐篷都必须与某棵树正交相邻
+  each_tent_adjacent_to_tree:
+    formula: "And([Implies(tent[(row_ids_str[r], col_ids_str[c])], Or([ (grid[rr][cc] == 'T' or grid[rr][cc] == 'T+') for (rr, cc) in [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)] if 0 <= rr and rr < n and 0 <= cc and cc < n ])) for r in range(n) for c in range(n)])"
+    desc: '每一顶帐篷都必须与某棵树在正交方向上相邻'
+
+  # 每一顶帐篷必须且仅与一棵树正交相邻
+  tent_adjacent_to_only_one_tree:
+    formula: "And([Implies(tent[(row_ids_str[r], col_ids_str[c])], Sum([If((0 <= r + dr and r + dr < n and 0 <= c + dc and c + dc < n and ((grid[r + dr][c + dc] == 'T') or (grid[r + dr][c + dc] == 'T+'))), 1, 0) for dr, dc in [(1, 0), (-1, 0), (0, 1), (0, -1)]]) == 1) for r in range(n) for c in range(n)])"
+    desc: '每一顶帐篷必须且仅能与一棵树在正交方向上相邻'
+
+  # 帐篷之间禁相邻（八邻域或四邻域）
+  tent_adjacency_rule:
+    formula: "And([Implies(tent[(row_ids_str[r], col_ids_str[c])], And([Implies(adjacency_is_king, And([Not(tent[(row_ids_str[r + dr], col_ids_str[c + dc])]) for dr in [-1, 0, 1] for dc in [-1, 0, 1] if not (dr == 0 and dc == 0) and 0 <= r + dr and r + dr < n and 0 <= c + dc and c + dc < n])), Implies(Not(adjacency_is_king), And([Not(tent[(row_ids_str[r + dr2], col_ids_str[c + dc2])]) for dr2, dc2 in [(1, 0), (-1, 0), (0, 1), (0, -1)] if 0 <= r + dr2 and r + dr2 < n and 0 <= c + dc2 and c + dc2 < n]))])) for r in range(n) for c in range(n)])"
+    desc: '帐篷之间遵循邻域禁相邻规则'
+
+  # 禁止与河流正交相邻
+  no_tent_adjacent_to_river:
+    formula: "And([Implies(forbid_river_touch, Implies(tent[(row_ids_str[r], col_ids_str[c])], And([grid[rr][cc] != 'R' for rr, cc in [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)] if 0 <= rr and rr < n and 0 <= cc and cc < n]))) for r in range(n) for c in range(n)])"
+    desc: '若启用河岸禁相邻规则 帐篷不得与河流正交相邻'
+
+  # 河格邻接上限（默认关闭）
+  river_adjacent_cap:
+    formula: "And([Implies(limit_tents_around_river and (not forbid_river_touch), Sum([If(tent[(row_ids_str[rr], col_ids_str[cc])], 1, 0) for rr, cc in [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)] if 0 <= rr and rr < n and 0 <= cc and cc < n]) <= 1) for r in range(n) for c in range(n) if grid[r][c] == 'R'])"
+    desc: '若启用河格邻接上限规则 则每个河格正交邻接的帐篷数量至多为一'
+
+  # 每棵树恰好邻接一个帐篷
+  tree_exactly_one_tent:
+    formula: "And([Sum([If(tent[(row_ids_str[r + dr], col_ids_str[c + dc])], 1, 0) for dr, dc in [(1, 0), (-1, 0), (0, 1), (0, -1)] if 0 <= r + dr and r + dr < n and 0 <= c + dc and c + dc < n]) == 1 for r in range(n) for c in range(n) if (grid[r][c] == 'T' or grid[r][c] == 'T+')])"
+    desc: '每棵树必须恰好邻接一个帐篷'
+
+  # 特殊树方向规则：有合法允许方向草地则必须在允许方向，否则按普通树处理
+  tplus_directional_rule:
+    formula: 'And([ (Sum([If(tent[(row_ids_str[r + dr], col_ids_str[c + dc])], 1, 0) for dr, dc in tplus_allow_dirs if 0 <= r + dr and r + dr < n and 0 <= c + dc and c + dc < n and grid[r + dr][c + dc] == "X" and ((not forbid_river_touch) or ((r + dr + 1 >= n or grid[r + dr + 1][c + dc] != "R") and (r + dr - 1 < 0 or grid[r + dr - 1][c + dc] != "R") and (c + dc + 1 >= n or grid[r + dr][c + dc + 1] != "R") and (c + dc - 1 < 0 or grid[r + dr][c + dc - 1] != "R")) )]) == 1) if has_allowed_grass(grid, r, c, tplus_allow_dirs, n, forbid_river_touch) else (Sum([If(tent[(row_ids_str[r + dr], col_ids_str[c + dc])], 1, 0) for dr, dc in [(1, 0), (-1, 0), (0, 1), (0, -1)] if 0 <= r + dr and r + dr < n and 0 <= c + dc and c + dc < n]) == 1) for r in range(n) for c in range(n) if grid[r][c] == "T+" ])'
+    desc: '若启用河岸禁相邻规则 且特殊树允许方向存在可合法放置的草地 则帐篷必须且仅能放在允许方向 否则按普通树处理'
+
+  # 稀疏块约束
+  sparse_block_constraint:
+    formula: "And([Implies(forbid_dense_block, Sum([If(tent[(row_ids_str[rr], col_ids_str[cc])], 1, 0) for rr in [r, r + 1] for cc in [c, c + 1]]) <= 2) for r in range(n - 1) for c in range(n - 1)])"
+    desc: '若启用稀疏块约束 任意2×2区域内的帐篷数量至多为二'
+
+  # 可行性自检：每棵树至少有一个合法草地相邻（考虑河岸禁相邻）
+  feasible_tree_neighbors_exist:
+    formula: "And([ Or([ (grid[rr][cc] == 'X' and ((not forbid_river_touch) or ((rr + 1 >= n or grid[rr + 1][cc] != 'R') and (rr - 1 < 0 or grid[rr - 1][cc] != 'R') and (cc + 1 >= n or grid[rr][cc + 1] != 'R') and (cc - 1 < 0 or grid[rr][cc - 1] != 'R'))) ) for (rr, cc) in [(r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)] if 0 <= rr and rr < n and 0 <= cc and cc < n ]) for r in range(n) for c in range(n) if (grid[r][c] == 'T' or grid[r][c] == 'T+') ])"
+    desc: '每棵树至少有一个可合法放置的草地在其正交相邻位置'
+
+# ----------------
+# 解后定约束（从首次求解的解中抽取计数与黑白信息 再次求解以确保唯一解）
+# ----------------
+post_generation:
+  post_gen_vars:
+    row_counts: "[sum([1 if get_value(_sol, tent[(row_ids_str[r], col_ids_str[c])]) else 0 for c in range(n)]) for r in range(n)]"
+    col_counts: "[sum([1 if get_value(_sol, tent[(row_ids_str[r], col_ids_str[c])]) else 0 for r in range(n)]) for c in range(n)]"
+    total_tents: "sum(row_counts)"
+    black_count: "sum(1 for (r, c) in black_cells if get_value(_sol, tent[(row_ids_str[r], col_ids_str[c])]))"
+    white_count: "sum(1 for (r, c) in white_cells if get_value(_sol, tent[(row_ids_str[r], col_ids_str[c])]))"
+    bw_diff: "black_count - white_count"
+    bw_parity_black: "black_count % 2"
+    row_counts_text: "join_ints_with_comma(row_counts) if publish_rows else '未给出'"
+    col_counts_text: "join_ints_with_comma(col_counts) if publish_cols else '未给出'"
+    total_tents_text: "str(total_tents) if publish_total else '未给出'"
+    bw_text: "('黑格帐篷总数为 ' + str(black_count) + ' 白格帐篷总数为 ' + str(white_count)) if publish_bw_counts else (('黑白总数之差为 ' + str(bw_diff)) if publish_bw_diff else ('黑格帐篷总数的奇偶为 ' + ('偶' if bw_parity_black == 0 else '奇')))"
+  post_gen_conditions:
+    row_sum_ok:
+      formula: "And([Implies(publish_rows, Sum([If(tent[(row_ids_str[r], col_ids_str[c])], 1, 0) for c in range(n)]) == row_counts[r]) for r in range(n)])"
+      desc: '若公开行计数 则每行的帐篷数量满足给定行约束'
+    col_sum_ok:
+      formula: "And([Implies(publish_cols, Sum([If(tent[(row_ids_str[r], col_ids_str[c])], 1, 0) for r in range(n)]) == col_counts[c]) for c in range(n)])"
+      desc: '若公开列计数 则每列的帐篷数量满足给定列约束'
+    total_sum_ok:
+      formula: "Implies(publish_total, Sum([If(tent[(row_ids_str[r], col_ids_str[c])], 1, 0) for r in range(n) for c in range(n)]) == total_tents)"
+      desc: '若公开总数 则全部帐篷数量满足给定总量'
+    bw_counts_ok:
+      formula: "Implies(publish_bw_counts, And(Sum([If(tent[(row_ids_str[r], col_ids_str[c])], 1, 0) for (r, c) in black_cells]) == black_count, Sum([If(tent[(row_ids_str[r], col_ids_str[c])], 1, 0) for (r, c) in white_cells]) == white_count))"
+      desc: '若公开黑白总数 则黑格与白格上的帐篷总数满足给定约束'
+    bw_diff_ok:
+      formula: "Implies(publish_bw_diff, (Sum([If(tent[(row_ids_str[r], col_ids_str[c])], 1, 0) for (r, c) in black_cells]) - Sum([If(tent[(row_ids_str[r], col_ids_str[c])], 1, 0) for (r, c) in white_cells])) == bw_diff)"
+      desc: '若公开黑白差值 则黑白总数之差满足给定约束'
+    bw_parity_ok:
+      formula: "Implies(publish_bw_parity, (Sum([If(tent[(row_ids_str[r], col_ids_str[c])], 1, 0) for (r, c) in black_cells]) % 2) == bw_parity_black)"
+      desc: '若公开黑格总数奇偶 则黑格上的帐篷总数之奇偶满足给定约束'
+
+# ----------------
+# 问题与答案（唯一解）
+# ----------------
+queries:
+  q1:
+    desc: '请给出所有帐篷的坐标列表 采用行优先顺序 输出格式为列表 其中每个元素为以括号表示的坐标对 例如 [(0,0)] 或 {coords_example} 元素之间用逗号加空格分隔 行列编号均从0开始 范围为 0 到 {n_minus_1} 请严格按照该格式作答'
+    ans_formula: "format_tent_positions([(row_ids[r], col_ids[c]) for r in range(n) for c in range(n) if get_value(_solutions[0], tent[(row_ids_str[r], col_ids_str[c])])])"
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ----------------
+# 计算限制（防止超时）
+# ----------------
+max_solution: 3000
+
+# ----------------
+# 题干描述
+# ----------------
+desc: '在一个方形营地地图上 森林护林员需要按照规则搭建帐篷 网格大小为 n 等于 {n} 地图字符含义为 X 表示草地 T 表示普通树 T+ 表示特殊树 R 表示河流 需要满足的基本规则为 只能在草地放置帐篷 每棵树必须恰好有一个与其正交相邻的帐篷 每一顶帐篷也必须且仅能与一棵树在正交方向上相邻 帐篷之间按照{adjacency_text}不得相邻 若启用河岸禁相邻规则 则帐篷不得与河流正交相邻 若未启用则可能启用河格邻接上限规则 其含义是每个河格正交邻接的帐篷数量至多为一 对于所有特殊树 T+ 本题采用全局统一的允许方向集合 允许方向为 {allow_dirs_text} 方向基于行列坐标系 上表示行减一 下表示行加一 左表示列减一 右表示列加一 若启用河岸禁相邻规则且在允许方向中存在至少一格可合法放置的草地 则该特殊树的帐篷必须且仅能放在允许方向 否则按普通树处理 合法草地指在允许方向内且不与河流正交相邻的草地 另有稀疏块约束 若启用 则任意2×2区域内的帐篷数量至多为二 我们采用棋盘着色辅助推断 黑格定义为行号加列号再加偏移值 chess_offset 的结果为偶数的格 本题偏移值为 {chess_offset} 并公开如下与黑白格有关的信息 {bw_text} 为便于你使用行列统计信息 我们分别给出各行与各列的帐篷数量 未公开的部分以 未给出 标示 每行帐篷数依次为 {row_counts_text} 每列帐篷数依次为 {col_counts_text} 帐篷总数为 {total_tents_text} 规则开关状态提示 河岸禁相邻规则状态为 {river_touch_text} 河格邻接上限规则状态为 {river_cap_state_text} 稀疏块约束状态为 {dense_block_state_text} 地图文本说明 每行用单个空格分隔 行与行之间用分号分隔 坐标说明 行列编号均从0开始 取值范围为 0 到 {n_minus_1} 地图各行从上到下依次为 {grid_rows_text} 请按以下格式回答所有帐篷的坐标 列表以行优先顺序排列 答案格式示例为 [(0,0)] 或 {coords_example} 要求元素之间用逗号加空格分隔 你的答案需与此格式完全一致 {q1}'

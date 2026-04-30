@@ -1,0 +1,245 @@
+# ================================
+# 自定义操作符：引用外部 Python 文件
+# ================================
+custom_operator:
+  gen_word_pool: cipher_22_1.py
+  gen_plaintext: cipher_22_1.py
+  join_words: cipher_22_1.py
+  caesar_shift_text: cipher_22_1.py
+  ascii_hex_upper: cipher_22_1.py
+  encrypt_broadcast: cipher_22_1.py
+  bracket_wrap: cipher_22_1.py
+  check_hex_upper: cipher_22_1.py
+  is_upper_alpha_space: cipher_22_1.py
+  string_len: cipher_22_1.py
+  dir_word: cipher_22_1.py
+  signed_shift: cipher_22_1.py
+  reverse_if: cipher_22_1.py
+  repeat_concat: cipher_22_1.py
+  substr_first_n: cipher_22_1.py
+  rand_even_in_range: cipher_22_1.py
+  rand_even_cap: cipher_22_1.py
+  compute_final_cipher: cipher_22_1.py
+  # 复合逻辑与验证
+  select_key_words: cipher_22_1.py
+  derive_mask_from_words: cipher_22_1.py
+  xor_hex_repeat: cipher_22_1.py
+  cond_xor: cipher_22_1.py
+  block_rotate: cipher_22_1.py
+  choose_checksum_method: cipher_22_1.py
+  append_checksum_cond: cipher_22_1.py
+  rotate_word: cipher_22_1.py
+  checksum_word: cipher_22_1.py
+  compute_pipeline_final: cipher_22_1.py
+  checksum_or_none: cipher_22_1.py
+  is_hex_byte_or_none: cipher_22_1.py
+  compute_checksum_byte: cipher_22_1.py
+  unique_verify: cipher_22_1.py
+  bool_cn: cipher_22_1.py
+
+# ================================
+# 变量定义：词库、明文、位移与多层规则
+# ================================
+variables:
+  pool_size:
+    type: int
+    domain: "[60, 140]"
+    diff_factor: 1
+
+  word_min:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: -1
+
+  word_max:
+    type: int
+    domain: "[word_min + 1, word_min + 3]"
+    diff_factor: 0
+
+  word_pool:
+    formula: "gen_word_pool(pool_size)"
+    diff_factor: 0
+
+  plaintext:
+    formula: "gen_plaintext(word_pool, word_min, word_max)"
+    diff_factor: 0
+
+  shift:
+    type: int
+    domain: "[3, 9]"
+    diff_factor: 1
+
+  dir_right:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+
+  dir_word_text:
+    formula: "dir_word(dir_right)"
+    diff_factor: 0
+
+  shift_signed:
+    formula: "signed_shift(shift, dir_right)"
+    diff_factor: 0
+
+  shifted:
+    formula: "caesar_shift_text(plaintext, shift_signed)"
+    diff_factor: 0
+
+  cipher_hex:
+    formula: "ascii_hex_upper(shifted)"
+    diff_factor: 0
+
+  key_word_count:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+
+  key_words:
+    formula: "select_key_words(word_pool, key_word_count)"
+    diff_factor: 0
+
+  key_words_text:
+    formula: "join_words(key_words)"
+    diff_factor: 0
+
+  mask_seed:
+    formula: "derive_mask_from_words(key_words)"
+    diff_factor: 0
+
+  use_mask:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+
+  use_mask_word:
+    formula: "bool_cn(use_mask)"
+    diff_factor: 0
+
+  cipher_masked:
+    formula: "cond_xor(cipher_hex, mask_seed, use_mask)"
+    diff_factor: 0
+
+  block_bytes:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+
+  rotate_right:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+
+  rotate_word_text:
+    formula: "rotate_word(rotate_right)"
+    diff_factor: 0
+
+  cipher_rotated:
+    formula: "block_rotate(cipher_masked, block_bytes, rotate_right)"
+    diff_factor: 0
+
+  use_checksum:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+
+  use_checksum_word:
+    formula: "bool_cn(use_checksum)"
+    diff_factor: 0
+
+  checksum_method:
+    formula: "choose_checksum_method()"
+    diff_factor: 0
+
+  checksum_text:
+    formula: "checksum_word(checksum_method)"
+    diff_factor: 0
+
+  cipher_ck:
+    formula: "append_checksum_cond(cipher_rotated, use_checksum, checksum_method)"
+    diff_factor: 0
+
+  rev_hex:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+
+  rev_hex_word:
+    formula: "bool_cn(rev_hex)"
+    diff_factor: 0
+
+  cipher_post:
+    formula: "reverse_if(cipher_ck, rev_hex)"
+    diff_factor: 0
+
+  broadcast_times:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+
+  final_hex:
+    formula: "compute_pipeline_final(plaintext, shift, dir_right, use_mask, mask_seed, block_bytes, rotate_right, use_checksum, checksum_method, rev_hex, broadcast_times)"
+    diff_factor: 0
+
+  cipher_wrapped:
+    formula: "bracket_wrap(final_hex)"
+    diff_factor: 0
+
+  # 确保截取长度不超过最终十六进制串长度
+  sample_n:
+    formula: "rand_even_cap(4, 12, string_len(final_hex))"
+    diff_factor: -1
+
+  # 全局一致性与唯一性验证
+  uniq_ok:
+    formula: "unique_verify(final_hex, plaintext, shift, dir_right, use_mask, mask_seed, block_bytes, rotate_right, rev_hex, broadcast_times, use_checksum, checksum_method)"
+    diff_factor: 0
+
+# ================================
+# 求解模式：直接计算（不使用 Z3）
+# ================================
+calc_solution: false
+
+# ================================
+# 问题与答案：五问，覆盖多步推演
+# ================================
+queries:
+  # 问题1：输出最终密文（综合所有步骤并包裹）
+  q1:
+    desc: '问题1 输出最终密文 按规则依次进行位移 转为十六进制 若启用掩码则将由关键词首字母拼接并按ASCII编码得到的十六进制掩码与HEX按字节循环异或 然后按块内{rotate_word_text}循环位移一步 若某块字节数不足2则该块不变 若启用校验则追加单字节校验 随后根据设置对十六进制字符串是否整体逆序 最后按次数拼接 并用双中括号包裹 答案格式 双中括号包裹的大写十六进制字符串 示例 [[414243]]'
+    ans_formula: 'cipher_wrapped'
+    ans_text: _ans
+    ans_assertion: '(_ans == cipher_wrapped) and uniq_ok'
+
+  # 问题2：输出位移后的明文
+  q2:
+    desc: '问题2 输出位移后的明文 答案格式 仅包含大写英文字母与空格 示例 ABC DEF'
+    ans_formula: 'shifted'
+    ans_text: _ans
+    ans_assertion: '(_ans == shifted) and is_upper_alpha_space(_ans) and uniq_ok'
+
+  # 问题3：输出问题1最终密文的长度
+  q3:
+    desc: '问题3 输出问题1最终密文的长度 答案格式 整数 示例 12'
+    ans_formula: 'string_len(cipher_wrapped)'
+    ans_text: _ans
+    ans_assertion: '(_ans == string_len(cipher_wrapped)) and (_ans > 0) and uniq_ok'
+
+  # 问题4：输出最终密文去除包裹后的前 {sample_n} 个十六进制字符
+  q4:
+    desc: '问题4 输出最终密文去除包裹后的前 {sample_n} 个十六进制字符 答案格式 大写十六进制字符串 示例 1A2B3C4D'
+    ans_formula: 'substr_first_n(final_hex, sample_n)'
+    ans_text: _ans
+    ans_assertion: '(_ans == substr_first_n(final_hex, sample_n)) and check_hex_upper(_ans) and uniq_ok'
+
+  # 问题5：总是计算基于分块旋转后十六进制的单字节校验值
+  q5:
+    desc: '问题5 计算基于分块旋转后十六进制按指定方法得到的单字节校验值 不受校验开关影响 总是输出两位大写十六进制 答案格式 两位大写十六进制 示例 A5'
+    ans_formula: 'compute_checksum_byte(cipher_rotated, checksum_method)'
+    ans_text: _ans
+    ans_assertion: 'check_hex_upper(_ans) and (string_len(_ans) == 2) and uniq_ok'
+
+# ================================
+# 整体描述：题面呈现与格式示例
+# ================================
+desc: '场景 调度中心高级广播 现有一段明文用于广播 明文为 {plaintext}\n加密流程 依次执行以下步骤 并在规则中给出涉及的参数值\n一 位移 仅对英文字母进行{dir_word_text}循环位移 位移步数为 {shift} 空格保持不变 得到位移后的明文\n二 转码 将位移后的明文按ASCII编码转为十六进制大写 记为HEX\n三 掩码 若启用掩码则对HEX与掩码按字节循环异或 掩码启用值为 {use_mask_word} 掩码的生成方式为 每个关键词取首字母拼接后按ASCII转为十六进制大写 关键词列表为 {key_words_text}\n四 分块旋转 按字节将当前十六进制字符串划分为大小为 {block_bytes} 的块 在每个块内进行{rotate_word_text}循环位移一步 若某块字节数不足2则该块不变\n五 校验 若启用校验则在当前十六进制尾部追加单字节校验 校验启用值为 {use_checksum_word} 校验方法为 {checksum_method} 其中 SUM 表示按字节求和再模256 XOR 表示按字节异或\n六 逆序 随后根据设置对整个十六进制字符串是否整体逆序 逆序设置值为 {rev_hex_word}\n七 广播 将处理后的十六进制字符串连续拼接 {broadcast_times} 次\n八 包裹 最终输出格式为用双中括号包裹的密文 例如 [[414243]]\n请按顺序回答以下问题 并严格遵循答案格式要求 每道题均给出示例 仅为格式参考 不代表本题答案\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

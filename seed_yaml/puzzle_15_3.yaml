@@ -1,0 +1,156 @@
+# 箭头数独（Arrow Sudoku，9x9）改进版：提高逻辑深度、明确坐标格式、控制已知数规模、严格对齐题面与约束（递增约束按可行性动态呈现）
+custom_operator:
+  make_random_sudoku: puzzle_15_3.py
+  find_arrows_general: puzzle_15_3.py
+  choose_anchor_givens: puzzle_15_3.py
+  choose_support_givens: puzzle_15_3.py
+  gen_arrow_cells: puzzle_15_3.py
+  gen_arrow_text: puzzle_15_3.py
+  gen_arrow_constraints: puzzle_15_3.py
+  gen_given_equalities: puzzle_15_3.py
+  design_extra_rules: puzzle_15_3.py
+  gen_arrow_extra_constraints: puzzle_15_3.py
+  ensure_unique_with_timeout: puzzle_15_3.py
+  refine_givens_to_unique: puzzle_15_3.py
+
+# ------------------------------
+# 变量定义
+# ------------------------------
+variables:
+  rows:
+    formula: 'list(range(1, 10))'
+  cols:
+    formula: 'list(range(1, 10))'
+  rkeys:
+    formula: '[f"r{i}" for i in range(1, 10)]'
+  ckeys:
+    formula: '[f"c{j}" for j in range(1, 10)]'
+  # 箭头数量与路径长度范围（增强逻辑深度，至少两条箭头）
+  arrow_count:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+  path_len_min:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+  path_len_max:
+    type: int
+    domain: '[3, 4]'
+    diff_factor: 1
+  # 不重叠倾向
+  prefer_disjoint:
+    type: int
+    domain: '[1, 1]'
+    diff_factor: 0
+  # 锚点与支撑已知数数量参数（控制规模）
+  anchor_count:
+    type: int
+    domain: '[5, 9]'
+    diff_factor: -1
+  extras_count:
+    type: int
+    domain: '[10, 16]'
+    diff_factor: -1
+
+# ------------------------------
+# 符号定义：9x9格子，每格为int类型（以字符串键索引）
+# ------------------------------
+symbols:
+  cell_s:
+    source:
+    - rkeys
+    - ckeys
+    type: int
+
+# ------------------------------
+# 初始占位条件
+# ------------------------------
+conditions:
+  init_true:
+    formula: 'True'
+    desc: '初始化占位条件'
+
+# ------------------------------
+# 二次生成与唯一性验证（增量补充支撑已知数）
+# ------------------------------
+post_generation:
+  post_gen_vars:
+    # 生成随机已解九宫格（内部规范化第一行，不对外暴露）
+    grid: 'make_random_sudoku()'
+    # 随机选择箭头（路径数值互异与圆圈数值全局尽量互异）
+    arrows: 'find_arrows_general(grid, arrow_count, path_len_min, path_len_max, bool(prefer_disjoint))'
+    arrow_num: 'len(arrows)'
+    # 箭头相关格与文字描述（不向玩家公布数值，仅内部使用坐标集合）
+    arrow_cells: 'gen_arrow_cells(arrows, grid)'
+    arrow_text: 'gen_arrow_text(arrows)'
+    # 锚点与支撑已知数（初始）
+    anchors: 'choose_anchor_givens(grid, arrows, anchor_count)'
+    anchor_num: 'len(anchors)'
+    anchor_text: '" ".join(["r" + str(d["r"]) + "c" + str(d["c"]) + "等于" + str(d["v"]) for d in anchors])'
+    extras: 'choose_support_givens(grid, arrows, extras_count, anchors)'
+    # 细化规则设计与描述（按可行性确定：严格递增、圆圈奇偶、圆圈两两不同）
+    extra_rules: 'design_extra_rules(arrows, grid)'
+    extra_text: 'extra_rules["desc"]'
+    inc_exists: 'extra_rules["inc_exists"]'
+    inc_text: '"至少一条指定路径需沿给定顺序严格递增" if inc_exists else "本题未对任一箭头路径施加严格递增要求"'
+    # 增量补充支撑已知数以确保唯一解（返回 refined extras2）
+    extras2: 'refine_givens_to_unique(9, arrows, anchors, extras, arrow_cells, extra_rules)'
+    extras2_num: 'len(extras2)'
+    extras2_text: '" ".join(["r" + str(d["r"]) + "c" + str(d["c"]) + "等于" + str(d["v"]) for d in extras2])'
+    # 唯一性验证（失败将抛出异常使本题作废，使用 extras2）
+    unique_ok: 'ensure_unique_with_timeout(9, arrows, anchors, extras2, arrow_cells, extra_rules)'
+  post_gen_conditions:
+    # 取值域约束：所有格子在1..9
+    cell_domain:
+      formula: 'And([And(cell_s[(rk, ck)] >= 1, cell_s[(rk, ck)] <= 9) for rk in rkeys for ck in ckeys])'
+      desc: '所有格子的取值均在一到九之间'
+    # 行唯一性
+    row_distinct:
+      formula: 'And([Distinct([cell_s[(rk, ck)] for ck in ckeys]) for rk in rkeys])'
+      desc: '每一行的九个格子互不相同'
+    # 列唯一性
+    col_distinct:
+      formula: 'And([Distinct([cell_s[(rk, ck)] for rk in rkeys]) for ck in ckeys])'
+      desc: '每一列的九个格子互不相同'
+    # 宫唯一性
+    block_distinct:
+      formula: 'And([Distinct([cell_s[(rkeys[rs + i], ckeys[cs + j])] for i in range(3) for j in range(3)]) for rs in [0, 3, 6] for cs in [0, 3, 6]])'
+      desc: '每个三乘三的宫内的九个格子互不相同'
+    # 箭头规则：每个圆圈等于路径各格之和
+    arrow_rules_all:
+      formula: 'gen_arrow_constraints(cell_s, rkeys, ckeys, arrows)'
+      desc: '每个圆圈内的数字等于其对应路径各格上的数字之和'
+    # 细化规则：严格递增（若启用）、路径互异、圆圈奇偶与全局圆圈互异（按可行性动态确定）
+    arrow_extras_all:
+      formula: 'gen_arrow_extra_constraints(cell_s, rkeys, ckeys, arrows, extra_rules)'
+      desc: '此外还附加如下箭头细化规则 {extra_text}'
+    # 锚点已知数批量注入
+    given_anchors:
+      formula: 'gen_given_equalities(cell_s, rkeys, ckeys, anchors)'
+      desc: '给出{anchor_num}个锚点已知数 以空格分隔列出为 {anchor_text}'
+    # 支撑已知数批量注入（使用 refine 后的 extras2）
+    given_extras:
+      formula: 'gen_given_equalities(cell_s, rkeys, ckeys, extras2)'
+      desc: '此外还给出{extras2_num}个支撑已知数 以空格分隔列出为 {extras2_text}'
+
+# ------------------------------
+# 计算模式与解枚举上限
+# ------------------------------
+calc_solution: true
+max_solution: 2
+
+# ------------------------------
+# 查询：输出完整解，采用九乘九列表格式
+# ------------------------------
+queries:
+  q1:
+    desc: '请输出完整的九宫格解并验证每个圆圈位置的数值等于对应路径各格数字之和 同时满足以下细化规则 路径格在同一条箭头上互不相同 每个圆圈的奇偶性如题面所示 {inc_text} 若题面声明圆圈两两不同则需满足 本题包含{arrow_num}条箭头 其坐标采用rXcY格式 其中r表示行 c表示列 例如r3c5表示第三行第五列 各箭头的坐标与路径已在题面给出 并给出若干已知数值 题目采用标准数独的行列宫约束 答案格式为九乘九整数矩阵的Python列表表示 示例 [[1,2,3,4,5,6,7,8,9],[4,5,6,7,8,9,1,2,3],[7,8,9,1,2,3,4,5,6],[2,3,4,5,6,7,8,9,1],[5,6,7,8,9,1,2,3,4],[8,9,1,2,3,4,5,6,7],[3,4,5,6,7,8,9,1,2],[6,7,8,9,1,2,3,4,5],[9,1,2,3,4,5,6,7,8]]'
+    ans_formula: '[[get_value(_solutions[0], cell_s[(rkeys[i], ckeys[j])]) for j in range(9)] for i in range(9)]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ------------------------------
+# 整体描述（题面）
+# ------------------------------
+desc: '箭头数独九乘九 基本规则为圆圈内数字必须等于其对应路径各格上的数字之和 本题包含{arrow_num}条箭头 其坐标与路径如下 {arrow_text} 坐标采用rXcY格式 其中r表示行 c表示列 例如r3c5表示第三行第五列 在标准数独行列宫约束基础上 额外增加以下细化规则 所有箭头的路径格在同一条箭头上互不相同 每个箭头的圆圈奇偶性已在下述规则中明确指明 {inc_text} 若题面声明圆圈两两不同则需满足 具体细化规则列表为 {extra_text} 本题给出如下已知数 包含{anchor_num}个锚点已知数 列表为 {anchor_text} 以及{extras2_num}个支撑已知数 列表为 {extras2_text} 请在满足上述所有规则的前提下完成解 并给出答案 答案格式为九乘九整数矩阵的Python列表表示 示例 [[1,2,3,4,5,6,7,8,9],[4,5,6,7,8,9,1,2,3],[7,8,9,1,2,3,4,5,6],[2,3,4,5,6,7,8,9,1],[5,6,7,8,9,1,2,3,4],[8,9,1,2,3,4,5,6,7],[3,4,5,6,7,8,9,1,2],[6,7,8,9,1,2,3,4,5],[9,1,2,3,4,5,6,7,8]] {q1}'

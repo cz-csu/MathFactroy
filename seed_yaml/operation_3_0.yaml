@@ -1,0 +1,238 @@
+# =================================================================
+# 自定义运算外部函数
+# =================================================================
+custom_operator:
+  eval_rule: operation_3_0.py
+  solve_x: operation_3_0.py
+  solve_a_d: operation_3_0.py
+  is_unique_a_d: operation_3_0.py
+  randint_inclusive: operation_3_0.py
+  rand_nonzero: operation_3_0.py
+  rand_choice: operation_3_0.py
+  choose_k_a: operation_3_0.py
+  rand_b_with_nonzero_denom: operation_3_0.py
+  rand_b_with_nonzero_denom_ad: operation_3_0.py
+  generate_rule_text: operation_3_0.py
+  generate_relation_text: operation_3_0.py
+  choose_k_c_nonzero: operation_3_0.py
+  pick_u4: operation_3_0.py
+  solve_b_c_two_evals: operation_3_0.py
+  is_unique_b_c: operation_3_0.py
+
+# =================================================================
+# 变量区：规则、范围与题目参数
+# =================================================================
+variables:
+  # ---- 规则系数，抽象为可随机的整数参数（k_ab与k_c非零便于逆推） ----
+  k_ab:
+    formula: 'rand_choice([-2, -1, 1, 2])'
+  k_a:
+    formula: 'choose_k_a(k_ab)'
+  k_b:
+    formula: 'rand_choice([-4, -3, -2, -1, 0, 1, 2, 3, 4])'
+  k_c:
+    formula: 'choose_k_c_nonzero()'
+  k_d:
+    formula: 'rand_choice([-4, -3, -2, -1, 0, 1, 2, 3, 4])'
+  k_const:
+    formula: 'randint_inclusive(-20, 20)'
+
+  # ---- 文本生成：规则公式与关系文字 ----
+  rule_text:
+    formula: 'generate_rule_text(k_ab, k_a, k_b, k_c, k_d, k_const)'
+
+  # ---- Q1 范围，一定程度影响难度 ----
+  min_a1:
+    type: int
+    domain: '[2, 10]'
+    diff_factor: 1
+  max_a1:
+    type: int
+    domain: '[min_a1 + 10, min_a1 + 30]'
+  min_b1:
+    type: int
+    domain: '[1, 8]'
+  max_b1:
+    type: int
+    domain: '[min_b1 + 10, min_b1 + 25]'
+  min_c1:
+    type: int
+    domain: '[0, 20]'
+  max_c1:
+    type: int
+    domain: '[min_c1 + 20, min_c1 + 40]'
+  min_d1:
+    type: int
+    domain: '[0, 10]'
+  max_d1:
+    type: int
+    domain: '[min_d1 + 10, min_d1 + 30]'
+
+  a1:
+    formula: 'randint_inclusive(min_a1, max_a1)'
+  b1:
+    formula: 'rand_nonzero(min_b1, max_b1)'
+  c1:
+    formula: 'randint_inclusive(min_c1, max_c1)'
+  d1:
+    formula: 'randint_inclusive(min_d1, max_d1)'
+
+  # ---- Q2 逆向生成，确保分母非零与唯一解 ----
+  min_x2:
+    type: int
+    domain: '[1, 15]'
+    diff_factor: 1
+  max_x2:
+    type: int
+    domain: '[min_x2 + 15, min_x2 + 35]'
+  min_b2:
+    type: int
+    domain: '[1, 12]'
+  max_b2:
+    type: int
+    domain: '[min_b2 + 10, min_b2 + 25]'
+  min_c2:
+    type: int
+    domain: '[0, 25]'
+  max_c2:
+    type: int
+    domain: '[min_c2 + 20, min_c2 + 40]'
+  min_d2:
+    type: int
+    domain: '[0, 15]'
+  max_d2:
+    type: int
+    domain: '[min_d2 + 10, min_d2 + 30]'
+
+  x2:
+    formula: 'randint_inclusive(min_x2, max_x2)'
+  b2:
+    formula: 'rand_b_with_nonzero_denom(min_b2, max_b2, k_ab, k_a)'
+  c2:
+    formula: 'randint_inclusive(min_c2, max_c2)'
+  d2:
+    formula: 'randint_inclusive(min_d2, max_d2)'
+  target_val:
+    formula: 'eval_rule(x2, b2, c2, d2, k_ab, k_a, k_b, k_c, k_d, k_const)'
+
+  # ---- Q3 联立方程，关系符号随机 ----
+  min_a3:
+    type: int
+    domain: '[1, 20]'
+  max_a3:
+    type: int
+    domain: '[min_a3 + 20, min_a3 + 40]'
+  min_b3:
+    type: int
+    domain: '[1, 12]'
+  max_b3:
+    type: int
+    domain: '[min_b3 + 10, min_b3 + 25]'
+  min_c3:
+    type: int
+    domain: '[0, 25]'
+  max_c3:
+    type: int
+    domain: '[min_c3 + 20, min_c3 + 40]'
+  min_d3:
+    type: int
+    domain: '[0, 15]'
+  max_d3:
+    type: int
+    domain: '[min_d3 + 10, min_d3 + 30]'
+
+  a3:
+    formula: 'randint_inclusive(min_a3, max_a3)'
+  s3:
+    formula: 'rand_choice([-1, 1])'
+  b3:
+    formula: 'rand_b_with_nonzero_denom_ad(min_b3, max_b3, k_ab, k_a, k_d)'
+  c3:
+    formula: 'randint_inclusive(min_c3, max_c3)'
+  d3:
+    formula: 'randint_inclusive(min_d3, max_d3)'
+  m3:
+    formula: 's3 * (a3 - d3)'
+  t3:
+    formula: 'eval_rule(a3, b3, c3, d3, k_ab, k_a, k_b, k_c, k_d, k_const)'
+  rel_text3:
+    formula: 'generate_relation_text(s3, m3)'
+
+  # ---- Q4 双评估逆推b与c：仅a增加步长u4，b与c未知 ----
+  min_a4:
+    type: int
+    domain: '[2, 20]'
+  max_a4:
+    type: int
+    domain: '[min_a4 + 10, min_a4 + 35]'
+  min_b4:
+    type: int
+    domain: '[0, 12]'
+  max_b4:
+    type: int
+    domain: '[min_b4 + 10, min_b4 + 25]'
+  min_c4:
+    type: int
+    domain: '[0, 25]'
+  max_c4:
+    type: int
+    domain: '[min_c4 + 15, min_c4 + 40]'
+  min_d4:
+    type: int
+    domain: '[0, 15]'
+  max_d4:
+    type: int
+    domain: '[min_d4 + 10, min_d4 + 30]'
+
+  a4:
+    formula: 'randint_inclusive(min_a4, max_a4)'
+  b4:
+    formula: 'randint_inclusive(min_b4, max_b4)'
+  c4:
+    formula: 'randint_inclusive(min_c4, max_c4)'
+  d4:
+    formula: 'randint_inclusive(min_d4, max_d4)'
+  u4:
+    formula: 'pick_u4()'
+  t41:
+    formula: 'eval_rule(a4, b4, c4, d4, k_ab, k_a, k_b, k_c, k_d, k_const)'
+  t42:
+    formula: 'eval_rule(a4 + u4, b4, c4, d4, k_ab, k_a, k_b, k_c, k_d, k_const)'
+
+# =================================================================
+# 直接计算模式：不进行符号求解
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 四问：计算值、反求X、联立解有序对、双评估逆推b与c
+# =================================================================
+queries:
+  q1:
+    desc: '题一定义运算R括号a逗号b逗号c逗号d括号等于{rule_text}其中a等于{a1} b等于{b1} c等于{c1} d等于{d1}请计算R括号a逗号b逗号c逗号d括号的值答案必须以双方括号包裹的整数格式并与示例一致例如[[123]]'
+    ans_formula: eval_rule(a1, b1, c1, d1, k_ab, k_a, k_b, k_c, k_d, k_const)
+    ans_text: "[[_ans]]"
+    ans_assertion: 'True'
+
+  q2:
+    desc: '题二沿用同一运算规则已知R括号X逗号{b2}逗号{c2}逗号{d2}括号等于{target_val}求X本题保证存在整数解答案必须以双方括号包裹的整数格式并与示例一致例如[[45]]'
+    ans_formula: solve_x(target_val, b2, c2, d2, k_ab, k_a, k_b, k_c, k_d, k_const)
+    ans_text: "[[_ans]]"
+    ans_assertion: 'solve_x(target_val, b2, c2, d2, k_ab, k_a, k_b, k_c, k_d, k_const) == x2'
+
+  q3:
+    desc: '题三沿用同一运算规则已知R括号a逗号{b3}逗号{c3}逗号d括号等于{t3}且{rel_text3}本题保证存在整数解求有序对a逗号d答案必须以双方括号包裹的有序对格式并与示例一致例如[[8,3]]'
+    ans_formula: solve_a_d(t3, b3, c3, m3, s3, k_ab, k_a, k_b, k_c, k_d, k_const)
+    ans_text: '[[_ans[0],_ans[1]]]'
+    ans_assertion: 'is_unique_a_d(t3, b3, c3, m3, s3, k_ab, k_a, k_b, k_c, k_d, k_const) and solve_a_d(t3, b3, c3, m3, s3, k_ab, k_a, k_b, k_c, k_d, k_const) == [a3, d3]'
+
+  q4:
+    desc: '题四沿用同一运算规则已知R括号a逗号b逗号c逗号d括号等于{t41}且仅a增加了步长u等于{u4}其余b逗号c逗号d保持不变时R括号a加u逗号b逗号c逗号d括号等于{t42}其中a等于{a4} d等于{d4}本题保证存在整数解求有序对b逗号c答案必须以双方括号包裹的有序对格式并与示例一致例如[[8,3]]'
+    ans_formula: solve_b_c_two_evals(t41, t42, a4, d4, u4, k_ab, k_a, k_b, k_c, k_d, k_const)
+    ans_text: '[[_ans[0],_ans[1]]]'
+    ans_assertion: 'is_unique_b_c(t41, t42, a4, d4, u4, k_ab, k_a, k_b, k_c, k_d, k_const) and solve_b_c_two_evals(t41, t42, a4, d4, u4, k_ab, k_a, k_b, k_c, k_d, k_const) == [b4, c4]'
+
+# =================================================================
+# 题目整体描述
+# =================================================================
+desc: '本题定义运算R括号a逗号b逗号c逗号d括号等于{rule_text}所有参数均为整数并且本题保证在给定数据下各小问均存在整数解且唯一四个小问的答案必须以双方括号包裹的整数或有序对示例为[[123]]或[[8,3]]\n{q1}\n{q2}\n{q3}\n{q4}'

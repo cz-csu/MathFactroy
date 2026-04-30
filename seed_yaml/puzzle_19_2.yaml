@@ -1,0 +1,311 @@
+# =========================================
+# Ring City Grid (Star Battle variant) advanced generalized spec
+# =========================================
+
+# --- Custom operators in external python file ---
+custom_operator:
+  # region utilities
+  list_regions: puzzle_19_2.py
+  build_region_map: puzzle_19_2.py
+  generate_region_grid: puzzle_19_2.py
+  # grid helpers and adjacency
+  index_strings: puzzle_19_2.py
+  grid_to_string: puzzle_19_2.py
+  permute_regions: puzzle_19_2.py
+  pick_adj_flag: puzzle_19_2.py
+  gen_adjacency_pairs_mode: puzzle_19_2.py
+  # layout and quotas
+  find_star_layout: puzzle_19_2.py
+  quotas_from_layout: puzzle_19_2.py
+  diag_quota: puzzle_19_2.py
+  ring_layers: puzzle_19_2.py
+  ring_quotas: puzzle_19_2.py
+  # new complex quotas
+  partition_bands: puzzle_19_2.py
+  band_quotas: puzzle_19_2.py
+  checkerboard_cells: puzzle_19_2.py
+  checkerboard_quota: puzzle_19_2.py
+  border_cells: puzzle_19_2.py
+  border_quota: puzzle_19_2.py
+  # givens selector
+  select_givens: puzzle_19_2.py
+  select_no_givens: puzzle_19_2.py
+  # parameter pickers
+  pick_given_count: puzzle_19_2.py
+  pick_no_given_count: puzzle_19_2.py
+  pick_region_rule_type: puzzle_19_2.py
+  pick_show_row_flag: puzzle_19_2.py
+  pick_show_col_flag: puzzle_19_2.py
+  pick_use_diag_main: puzzle_19_2.py
+  pick_use_diag_anti: puzzle_19_2.py
+  pick_use_ring_quota: puzzle_19_2.py
+  pick_use_band_quota: puzzle_19_2.py
+  pick_use_checker_quota: puzzle_19_2.py
+  pick_use_border_quota: puzzle_19_2.py
+  pick_row_diff_pairs: puzzle_19_2.py
+  # text helpers
+  adjacency_desc: puzzle_19_2.py
+  region_rule_desc: puzzle_19_2.py
+  row_quota_desc: puzzle_19_2.py
+  col_quota_desc: puzzle_19_2.py
+  diag_main_desc: puzzle_19_2.py
+  diag_anti_desc: puzzle_19_2.py
+  ring_quota_desc: puzzle_19_2.py
+  band_quota_desc: puzzle_19_2.py
+  checker_desc: puzzle_19_2.py
+  border_quota_desc: puzzle_19_2.py
+  row_diff_desc: puzzle_19_2.py
+
+# --- Variables: puzzle parameters and derived helpers ---
+variables:
+  # grid size
+  n:
+    type: int
+    domain: "[8, 12]"
+    diff_factor: 1
+  # number of stars per region
+  k:
+    type: int
+    domain: "[1, 1]"
+    diff_factor: 1
+  # counts of revealed stars and revealed empty cells
+  given_count:
+    formula: "pick_given_count(n, k)"
+    diff_factor: -1
+  no_given_count:
+    formula: "pick_no_given_count(n, k)"
+    diff_factor: -1
+
+  # index keys to avoid join type error
+  rows_keys:
+    formula: "index_strings(n)"
+  cols_keys:
+    formula: "index_strings(n)"
+
+  # procedurally generated, connected region layout with exactly n regions
+  region_grid:
+    formula: "generate_region_grid(n)"
+  # permute labels to generate textual variants
+  region_grid_perm:
+    formula: "permute_regions(region_grid)"
+  regions:
+    formula: "list_regions(region_grid_perm)"
+  region_map:
+    formula: "build_region_map(region_grid_perm)"
+
+  # adjacency mode and pairs
+  adj8_flag:
+    formula: "pick_adj_flag()"
+  adjacency_pairs:
+    formula: "gen_adjacency_pairs_mode(n, adj8_flag)"
+
+  # grid text
+  grid_text:
+    formula: "grid_to_string(region_grid_perm)"
+
+  # generate a feasible hidden star layout, then extract quotas
+  star_layout:
+    formula: "find_star_layout(region_grid_perm, n, k, adj8_flag)"
+  row_quota:
+    formula: "quotas_from_layout(star_layout, n)[0]"
+  col_quota:
+    formula: "quotas_from_layout(star_layout, n)[1]"
+
+  # region rule type
+  region_rule_type:
+    formula: "pick_region_rule_type()"
+
+  # choose some given star cells to reveal
+  givens:
+    formula: "select_givens(star_layout, given_count)"
+  # choose some given empty cells to reveal
+  no_givens:
+    formula: "select_no_givens(star_layout, n, no_given_count, givens, region_grid_perm)"
+  # human readable texts for givens
+  givens_text:
+    formula: "str([(r + 1, c + 1) for (r, c) in givens])"
+  no_givens_text:
+    formula: "str([(r + 1, c + 1) for (r, c) in no_givens])"
+
+  # hint toggles and quotas
+  show_row_quota:
+    formula: "pick_show_row_flag(n, k)"
+  show_col_quota:
+    formula: "pick_show_col_flag(n, k, show_row_quota)"
+  diag_main_flag:
+    formula: "pick_use_diag_main(n, k)"
+  diag_anti_flag:
+    formula: "pick_use_diag_anti(n, k)"
+  ring_quota_flag:
+    formula: "pick_use_ring_quota(n, k, show_row_quota, show_col_quota)"
+  band_quota_flag:
+    formula: "pick_use_band_quota(n, k, show_row_quota, show_col_quota)"
+  checker_quota_flag:
+    formula: "pick_use_checker_quota(n, k, show_row_quota, show_col_quota, ring_quota_flag)"
+  border_quota_flag:
+    formula: "pick_use_border_quota(n, k)"
+
+  # diagonal quotas values
+  diag_main_quota:
+    formula: "diag_quota(star_layout, n, 'main')"
+  diag_anti_quota:
+    formula: "diag_quota(star_layout, n, 'anti')"
+
+  # ring quotas and layers
+  ring_layers_var:
+    formula: "ring_layers(n)"
+  ring_quotas_var:
+    formula: "ring_quotas(star_layout, n)"
+  ring_count:
+    formula: "len(ring_quotas_var)"
+
+  # bands and quotas
+  bands_var:
+    formula: "partition_bands(n)"
+  band_quotas_var:
+    formula: "band_quotas(star_layout, n, bands_var)"
+  band_count:
+    formula: "len(bands_var)"
+
+  # checkerboard cells and quotas
+  checker_cells_black:
+    formula: "checkerboard_cells(n)[0]"
+  checker_cells_white:
+    formula: "checkerboard_cells(n)[1]"
+  checker_bw_quota:
+    formula: "checkerboard_quota(star_layout, n)"
+  checker_black_quota:
+    formula: "checker_bw_quota[0]"
+  checker_white_quota:
+    formula: "checker_bw_quota[1]"
+
+  # border cells and quota
+  border_cells_var:
+    formula: "border_cells(n)"
+  border_quota_var:
+    formula: "border_quota(star_layout, n)"
+
+  # row difference hints when row quotas are hidden
+  row_diff_pairs:
+    formula: "pick_row_diff_pairs(n, row_quota, show_row_quota)"
+  row_diff_enabled:
+    formula: "len(row_diff_pairs) > 0"
+
+  # text lines derived
+  adjacency_text:
+    formula: "adjacency_desc(adj8_flag)"
+  region_rule_text:
+    formula: "region_rule_desc(region_rule_type, k)"
+  row_quota_text:
+    formula: "row_quota_desc(row_quota, show_row_quota)"
+  col_quota_text:
+    formula: "col_quota_desc(col_quota, show_col_quota)"
+  diag_main_text:
+    formula: "diag_main_desc(diag_main_flag, diag_main_quota)"
+  diag_anti_text:
+    formula: "diag_anti_desc(diag_anti_flag, diag_anti_quota)"
+  ring_quota_text:
+    formula: "ring_quota_desc(ring_quota_flag, ring_quotas_var)"
+  band_text:
+    formula: "band_quota_desc(band_quota_flag, bands_var, band_quotas_var)"
+  checker_text:
+    formula: "checker_desc(checker_quota_flag, checker_black_quota, checker_white_quota)"
+  border_text:
+    formula: "border_quota_desc(border_quota_flag, border_quota_var)"
+  row_diff_text:
+    formula: "row_diff_desc(row_diff_pairs)"
+
+# --- Symbols: star at each cell (row, col) ---
+symbols:
+  star:
+    source:
+    - rows_keys
+    - cols_keys
+    type: bool
+    desc: '单元格{_rows_keys},{_cols_keys}是否放置星'
+
+# --- Conditions: final constraints (single solve) ---
+conditions:
+  # region rule
+  region_exact_cond:
+    formula: True if region_rule_type != "exact" else And([Sum([If(star[(rows_keys[rc[0]], cols_keys[rc[1]])], 1, 0) for rc in region_map[reg]]) == k for reg in regions])
+    desc: '分区规则已生效'
+  region_at_least_cond:
+    formula: True if region_rule_type != "at_least" else And([Sum([If(star[(rows_keys[rc[0]], cols_keys[rc[1]])], 1, 0) for rc in region_map[reg]]) >= k for reg in regions])
+    desc: '分区规则已生效'
+  region_at_most_cond:
+    formula: True if region_rule_type != "at_most" else And([Sum([If(star[(rows_keys[rc[0]], cols_keys[rc[1]])], 1, 0) for rc in region_map[reg]]) <= k for reg in regions])
+    desc: '分区规则已生效'
+
+  # Stars must be non-adjacent under chosen mode
+  no_adjacent:
+    formula: And([Or(Not(star[(rows_keys[p[0][0]], cols_keys[p[0][1]])]), Not(star[(rows_keys[p[1][0]], cols_keys[p[1][1]])])) for p in adjacency_pairs])
+    desc: '{adjacency_text}'
+
+  # row quotas (enabled when shown)
+  row_quota_constraints:
+    formula: True if not show_row_quota else And([Sum([If(star[(rows_keys[r], cols_keys[c])], 1, 0) for c in range(n)]) == row_quota[r] for r in range(n)])
+    desc: '{row_quota_text}'
+  # column quotas (enabled when shown)
+  col_quota_constraints:
+    formula: True if not show_col_quota else And([Sum([If(star[(rows_keys[r], cols_keys[c])], 1, 0) for r in range(n)]) == col_quota[c] for c in range(n)])
+    desc: '{col_quota_text}'
+
+  # diagonal quotas (optional)
+  diag_main_constraints:
+    formula: True if not diag_main_flag else Sum([If(star[(rows_keys[i], cols_keys[i])], 1, 0) for i in range(n)]) == diag_main_quota
+    desc: '{diag_main_text}'
+  diag_anti_constraints:
+    formula: True if not diag_anti_flag else Sum([If(star[(rows_keys[i], cols_keys[n - 1 - i])], 1, 0) for i in range(n)]) == diag_anti_quota
+    desc: '{diag_anti_text}'
+
+  # ring quotas (optional)
+  ring_quota_constraints:
+    formula: True if not ring_quota_flag else And([Sum([If(star[(rows_keys[r], cols_keys[c])], 1, 0) for (r, c) in ring_layers_var[i]]) == ring_quotas_var[i] for i in range(ring_count)])
+    desc: '{ring_quota_text}'
+
+  # band quotas (optional)
+  band_quota_constraints:
+    formula: True if not band_quota_flag else And([Sum([If(star[(rows_keys[r], cols_keys[c])], 1, 0) for (r, c) in bands_var[i]]) == band_quotas_var[i] for i in range(band_count)])
+    desc: '{band_text}'
+
+  # checkerboard quotas (optional)
+  checker_black_constraint:
+    formula: True if not checker_quota_flag else Sum([If(star[(rows_keys[r], cols_keys[c])], 1, 0) for (r, c) in checker_cells_black]) == checker_black_quota
+    desc: '{checker_text}'
+  checker_white_constraint:
+    formula: True if not checker_quota_flag else Sum([If(star[(rows_keys[r], cols_keys[c])], 1, 0) for (r, c) in checker_cells_white]) == checker_white_quota
+    desc: '{checker_text}'
+
+  # border quota (optional)
+  border_quota_constraint:
+    formula: True if not border_quota_flag else Sum([If(star[(rows_keys[r], cols_keys[c])], 1, 0) for (r, c) in border_cells_var]) == border_quota_var
+    desc: '{border_text}'
+
+  # row difference constraints (optional)
+  row_diff_constraints:
+    formula: True if not row_diff_enabled else And([Sum([If(star[(rows_keys[p[0]], cols_keys[c])], 1, 0) for c in range(n)]) == Sum([If(star[(rows_keys[p[1]], cols_keys[c])], 1, 0) for c in range(n)]) + p[2] for p in row_diff_pairs])
+    desc: '{row_diff_text}'
+
+  # givens: these cells must contain stars
+  given_star_constraints:
+    formula: And([star[(rows_keys[r], cols_keys[c])] for (r, c) in givens])
+    desc: '以下指定坐标的单元格必有星'
+  # no-givens: these cells must not contain stars
+  no_star_given_constraints:
+    formula: And([Not(star[(rows_keys[r], cols_keys[c])]) for (r, c) in no_givens])
+    desc: '以下指定坐标的单元格必无星'
+
+# --- Solver settings: limit models for uniqueness check ---
+max_solution: 2
+
+# --- Queries: output the coordinates of stars (1-based) ---
+queries:
+  q1:
+    desc: '请给出所有星的坐标按行优先升序排列坐标使用一基索引答案以Python列表形式输出例如[(1,1),(1,3)]仅为格式示例并非本题答案'
+    ans_formula: '[(r + 1, c + 1) for r in range(n) for c in range(n) if get_value(_solutions[0], star[(rows_keys[r], cols_keys[c])])]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# --- Description: final puzzle text ---
+desc: '环城电网星战进阶版规则如下\n不允许两颗星落在相邻单元相邻规则如下\n{adjacency_text}\n{region_rule_text}\n网格尺寸为{n}×{n}布局如下相同行内相同字母代表同一分区行列从1开始计数\n{grid_text}\n若下列信息非空则为已知配额或限制\n{row_quota_text}\n{col_quota_text}\n{diag_main_text}\n{diag_anti_text}\n{ring_quota_text}\n{band_text}\n{checker_text}\n{border_text}\n{row_diff_text}\n此外以下坐标的单元格必有星{givens_text}\n以及以下坐标的单元格必无星{no_givens_text}\n答案格式说明请按行优先升序输出所有星的坐标使用一基索引并以Python列表表示例如[(1,1),(1,3)]仅为格式示例并非本题答案\n{q1}'

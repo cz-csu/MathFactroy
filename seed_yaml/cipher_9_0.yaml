@@ -1,0 +1,90 @@
+# 自定义操作符：全部辅助函数与规则加解密逻辑
+custom_operator:
+  encrypt_cipher: cipher_9_0.py
+  decrypt_cipher: cipher_9_0.py
+  encrypt_general: cipher_9_0.py
+  decrypt_general: cipher_9_0.py
+  gen_rule_config: cipher_9_0.py
+  format_rule_desc: cipher_9_0.py
+  gen_alpha_perm: cipher_9_0.py
+  gen_plaintext_from_alphabet: cipher_9_0.py
+  gen_plaintext_for_rule: cipher_9_0.py
+  suggest_len: cipher_9_0.py
+  rand_int: cipher_9_0.py
+  verify_instance: cipher_9_0.py
+  rule_complexity_score: cipher_9_0.py
+
+# 变量定义：随机的双盘与两条规则、样例文本与校验
+variables:
+  # 随机外环与内环（26个大写字母的全排列）
+  outer_disk:
+    formula: 'gen_alpha_perm()'
+    diff_factor: 1
+  inner_disk:
+    formula: 'gen_alpha_perm()'
+    diff_factor: 1
+
+  # 规则随机生成与文本化描述
+  rule1:
+    formula: 'gen_rule_config()'
+    diff_factor: 1
+  rule2:
+    formula: 'gen_rule_config()'
+    diff_factor: 1
+  rule1_desc:
+    formula: 'format_rule_desc(rule1)'
+    diff_factor: 0
+  rule2_desc:
+    formula: 'format_rule_desc(rule2)'
+    diff_factor: 0
+
+  # 基于规则的建议长度与按规则生成的明文（保证旋转次数充足）
+  len1:
+    formula: 'suggest_len(rule1)'
+    diff_factor: 1
+  len2:
+    formula: 'suggest_len(rule2)'
+    diff_factor: 1
+  plaintext1:
+    formula: 'gen_plaintext_for_rule(len1, outer_disk, rule1)'
+    diff_factor: 0
+  plaintext2:
+    formula: 'gen_plaintext_for_rule(len2, outer_disk, rule2)'
+    diff_factor: 0
+
+  # 用第二问规则先加密，题面给出密文，解密作为作答
+  ciphertext2:
+    formula: 'encrypt_general(plaintext2, rule2, outer_disk, inner_disk)'
+    diff_factor: 0
+
+  # 复杂度评分与实例唯一性验证（内部使用）
+  complexity_score:
+    formula: 'rule_complexity_score(rule1) + rule_complexity_score(rule2) + len1 + len2'
+    diff_factor: 1
+  instance_ok:
+    formula: 'verify_instance(rule1, rule2, outer_disk, inner_disk, plaintext1, plaintext2, ciphertext2)'
+    diff_factor: 0
+
+# 直接计算模式：无需Z3求解
+calc_solution: false
+
+# 问题与答案生成：三问，均要求[[答案]]格式
+queries:
+  q1:
+    desc: '第一问 使用同一对圆盘 外环为{outer_disk} 内环为{inner_disk} 规则说明 {rule1_desc} 加密步骤为 对每个明文字母在外环中找到其位置 取当前内环同位置字母写入密文 然后按规则判定是否旋转内环 请对下列明文进行加密 并将得到的密文以[[密文]]的格式输出 且必须全为大写字母 示例[[ABCDEF]] 明文为{plaintext1}'
+    ans_formula: 'encrypt_general(plaintext1, rule1, outer_disk, inner_disk)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'decrypt_general(_ans, rule1, outer_disk, inner_disk) == plaintext1 and instance_ok'
+  q2:
+    desc: '第二问 继续使用上述外环与内环 规则说明 {rule2_desc} 解密步骤为 对每个密文字母在当前内环中找到其位置 取外环同位置字母写入明文 然后按规则判定是否旋转内环 请对下列密文进行解密 并将得到的明文以[[明文]]的格式输出 且必须全为大写字母 示例[[ABCDEF]] 密文为{ciphertext2}'
+    ans_formula: 'decrypt_general(ciphertext2, rule2, outer_disk, inner_disk)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'encrypt_general(_ans, rule2, outer_disk, inner_disk) == ciphertext2 and instance_ok'
+  q3:
+    desc: '第三问 规则一说明 {rule1_desc} 规则二说明 {rule2_desc} 在第一问的明文{plaintext1}上先按规则一进行加密 得到中间密文 随后在该中间密文上按规则二继续加密 输出最终密文 并以[[密文]]的格式作答 且必须全为大写字母 示例[[ABCDEF]]'
+    ans_formula: 'encrypt_general(encrypt_general(plaintext1, rule1, outer_disk, inner_disk), rule2, outer_disk, inner_disk)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'decrypt_general(decrypt_general(_ans, rule2, outer_disk, inner_disk), rule1, outer_disk, inner_disk) == plaintext1 and instance_ok'
+
+# 描述：整体说明、三种旋转机制释义与三问提示以及答案格式说明
+desc: '本题采用旋转双盘替换密码 系统由固定外环与内环两条圆盘组成 外环为{outer_disk} 内环为{inner_disk} 初始位置由规则中的初始位移决定 将内环按给定方向整体旋转指定位数作为开始前的初始位置 加密时对每个明文字母在外环中找到其位置 取当前内环同位置字母写入密文 然后按规则判定是否旋转内环 解密时对每个密文字母在当前内环中找到其位置 取外环同位置字母写入明文 然后按规则判定是否旋转内环 旋转机制有三类 固定周期 每处理k个字符按方向旋转t位 循环周期 使用若干个周期与对应旋转位数组成循环 两个列表按相同顺序循环使用 每完成一个周期旋转对应位数 触发集合 当明文字母属于给定集合时立即旋转 若使用触发集合 在解密过程中以刚恢复出的明文字母判定是否旋转 加密与解密仅处理大写字母 不含空格与标点 答案格式要求 每个小问的答案均需使用双中括号包裹且全部大写字母 示例[[ABCDEF]] 请依次作答\n{q1}\n{q2}\n{q3}'

@@ -1,0 +1,50 @@
+# --------------------------------
+# Modal Logic Generator (Direct Computation Mode, strengthened)
+# --------------------------------
+
+# 自定义操作符：全部在 logic_11_2.py 中定义
+custom_operator:
+  make_prop_letters: logic_11_2.py
+  join_with_space: logic_11_2.py
+  build_example_answer: logic_11_2.py
+  generate_meta_pack: logic_11_2.py
+  render_desc_text: logic_11_2.py
+  build_final_answer: logic_11_2.py
+  validate_unique: logic_11_2.py
+
+# 变量：参数随机化与文本渲染
+variables:
+  atom_num: # 原子命题数量扩大以增强变体
+    type: int
+    domain: "[4, 7]"
+    diff_factor: 1
+  tasks_num: # 规则表条目数与复杂度控制
+    type: int
+    domain: "[6, 9]"
+    diff_factor: 1
+  separator: # 答案分隔符
+    formula: "'===='"
+  props: # 生成原子列表
+    formula: make_prop_letters(atom_num)
+  atoms_text: # 用空格连接的原子展示文本
+    formula: join_with_space(props)
+  meta_pack: # 生成规则表、任务与标准答案部件
+    formula: generate_meta_pack(props, tasks_num, separator)
+  example_text: # 答案格式示例（仅演示格式）
+    formula: build_example_answer(separator)
+  task_text: # 题面拼接文本
+    formula: render_desc_text(meta_pack, props, separator)
+
+# 不进行SMT求解，全部逻辑交由自定义函数完成
+calc_solution: false
+
+# 单问：返回五段括号答案拼接字符串
+queries:
+  q1:
+    desc: '按题面规则返回用分隔符连接的五段括号答案字符串，不能包含多余空格或标点'
+    ans_formula: build_final_answer(meta_pack, separator)
+    ans_text: str(_ans)
+    ans_assertion: 'validate_unique(meta_pack)'
+
+# 题面描述：中文说明、规则表与任务、答案格式示例
+desc: '使用模态记号如下：# 表示必然，$ 表示可能，! 表示否定，- 表示或，> 表示蕴含。可用原子命题为 {atoms_text}。\n下面给出规则表与任务说明：\n{task_text}\n答案格式要求：输出一个由五段括号答案组成的单行字符串，按顺序依次对应 Q1 Q2 Q3 Q4 Q5，各段之间使用分隔符 {separator} 连接。示例仅说明格式，非本题答案：{example_text}\n{q1}'

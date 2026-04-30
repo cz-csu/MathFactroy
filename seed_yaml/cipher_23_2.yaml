@@ -1,0 +1,131 @@
+# 自定义操作符：引入外部Python文件中的函数
+custom_operator:
+  encrypt_bio_cipher: cipher_23_2.py
+  decrypt_bio_cipher: cipher_23_2.py
+  gen_bio_rsa_params: cipher_23_2.py
+  gen_plaintext: cipher_23_2.py
+  gen_shift_conf: cipher_23_2.py
+  encrypt_bio_cipher_v2: cipher_23_2.py
+  decrypt_bio_cipher_v2: cipher_23_2.py
+  gen_rule_config: cipher_23_2.py
+  gen_rule_description: cipher_23_2.py
+  render_int_list: cipher_23_2.py
+  str_len: cipher_23_2.py
+  get_prime_pool_str: cipher_23_2.py
+  gen_segment_params: cipher_23_2.py
+  take_segment: cipher_23_2.py
+  decrypt_bio_cipher_segment: cipher_23_2.py
+  encrypt_bio_cipher_segment: cipher_23_2.py
+  compute_rsa_d: cipher_23_2.py
+  verify_rsa_d: cipher_23_2.py
+  enumerate_rule_space: cipher_23_2.py
+  encode_rule_config: cipher_23_2.py
+  decode_rule_config: cipher_23_2.py
+  gen_hidden_rule_task: cipher_23_2.py
+  verify_unique_rule_answer: cipher_23_2.py
+
+# 变量定义：全面随机化参数与中间派生
+variables:
+  # 明文长度下界
+  min_len:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: -1
+  # 明文长度上界
+  max_len:
+    type: int
+    domain: "[min_len + 2, min_len + 6]"
+  # 随机明文
+  plaintext:
+    formula: "gen_plaintext(min_len, max_len)"
+  # RSA参数字典
+  rsa_params:
+    formula: "gen_bio_rsa_params()"
+  e:
+    formula: "rsa_params['e']"
+  n:
+    formula: "rsa_params['n']"
+  # 多阶段规则配置与描述（任务1-3使用，阶段1到3）
+  rule_config:
+    formula: "gen_rule_config(1, 3, 1, 3)"
+  rule_desc:
+    formula: "gen_rule_description(rule_config)"
+  # 候选素数池描述
+  prime_pool_desc:
+    formula: "get_prime_pool_str()"
+  # 明文长度用于难度评估
+  pt_len:
+    formula: "str_len(plaintext)"
+    diff_factor: 1
+  # 分段参数
+  segment_params:
+    formula: "gen_segment_params(pt_len, 5)"
+  seg_start:
+    formula: "segment_params['start']"
+  seg_len:
+    formula: "segment_params['length']"
+    diff_factor: -1
+  # 为任务2与任务3准备的密文及其渲染
+  cipher_for_task2:
+    formula: "encrypt_bio_cipher_v2(plaintext, e, n, rule_config)"
+  cipher_str:
+    formula: "render_int_list(cipher_for_task2)"
+  segment_cipher:
+    formula: "take_segment(cipher_for_task2, seg_start, seg_len)"
+  segment_cipher_str:
+    formula: "render_int_list(segment_cipher)"
+  # 任务5隐藏规则反推数据，确保唯一解（规范编码空间）
+  hidden_task:
+    formula: "gen_hidden_rule_task(e, n)"
+  probe1:
+    formula: "hidden_task['probes'][0]"
+  probe2:
+    formula: "hidden_task['probes'][1]"
+  probe3:
+    formula: "hidden_task['probes'][2]"
+  probe1_cipher:
+    formula: "hidden_task['ciphers'][0]"
+  probe2_cipher:
+    formula: "hidden_task['ciphers'][1]"
+  probe3_cipher:
+    formula: "hidden_task['ciphers'][2]"
+  probe1_cipher_str:
+    formula: "render_int_list(probe1_cipher)"
+  probe2_cipher_str:
+    formula: "render_int_list(probe2_cipher)"
+  probe3_cipher_str:
+    formula: "render_int_list(probe3_cipher)"
+
+# 直接计算模式
+calc_solution: false
+
+# 问题与标准答案
+queries:
+  q1:
+    desc: '任务1 加密 将明文 {plaintext} 按题面规则加密并输出 [[...]] 注意 输出为整数列表 示例 [[1,2,3]]'
+    ans_formula: 'encrypt_bio_cipher_v2(plaintext, e, n, rule_config)'
+    ans_text: "'[[' + ','.join([str(x) for x in _ans]) + ']]'"
+    ans_assertion: 'decrypt_bio_cipher_v2(_ans, e, n, rule_config) == plaintext'
+  q2:
+    desc: '任务2 解密 已知密文 {cipher_str} 请按题面规则解密并输出 [[...]] 注意 输出为大写字母字符串 示例 [[ABC]]'
+    ans_formula: 'decrypt_bio_cipher_v2(cipher_for_task2, e, n, rule_config)'
+    ans_text: "'[[' + str(_ans) + ']]'"
+    ans_assertion: 'encrypt_bio_cipher_v2(_ans, e, n, rule_config) == cipher_for_task2'
+  q3:
+    desc: '任务3 分段解密 位置从1开始计数 对整体第 {seg_start} 位起长度为 {seg_len} 的密文片段 {segment_cipher_str} 进行解密并输出 [[...]] 注意 输出为大写字母字符串 示例 [[AB]]'
+    ans_formula: 'decrypt_bio_cipher_segment(segment_cipher, e, n, rule_config, seg_start)'
+    ans_text: "'[[' + str(_ans) + ']]'"
+    ans_assertion: 'encrypt_bio_cipher_segment(_ans, e, n, rule_config, seg_start) == segment_cipher'
+  q4:
+    desc: '任务4 计算RSA私钥 已知公钥指数 e 为 {e} 模数 n 为 {n} 且 n 的质因数来自以下候选素数集合 {prime_pool_desc} 请计算私钥指数 d 并按 [[...]] 输出 示例 [[17]]'
+    ans_formula: 'compute_rsa_d(e, n)'
+    ans_text: "'[[' + str(_ans) + ']]'"
+    ans_assertion: 'verify_rsa_d(e, n, _ans)'
+  q5:
+    desc: '任务5 逆向规则 另一批次使用未知的多阶段位移与映射规则 你将获得三组探针明文明文与对应密文 请根据下述已知条件唯一确定该批次的规则并按指定编码输出\n已知条件 一 位移阶段次数在1到3之间 每一阶段仅作用于奇数或偶数位置 方向为向前或向后 平移步长在1到3之间 二 字母映射风格为两种之一 A到Z映射为1到26 或 A到Z映射为0到25 三 所有阶段按顺序作用在明文上\n探针一 明文 {probe1} 密文整数序列 {probe1_cipher_str}\n探针二 明文 {probe2} 密文整数序列 {probe2_cipher_str}\n探针三 明文 {probe3} 密文整数序列 {probe3_cipher_str}\n答案格式 使用规则编码字符串 不含空格 格式为 映射;阶段一,阶段二,... 映射为A1或A0 阶段编码为 奇偶-方向-步长 例如 A1;odd-forward-2,even-backward-1 单阶段示例 A0;odd-backward-3 输出时使用双层方括号 示例 [[A1;odd-forward-2,even-backward-1]]'
+    ans_formula: "hidden_task['ans_code']"
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: "verify_unique_rule_answer(e, n, hidden_task['probes'], hidden_task['ciphers'], decode_rule_config(_ans))"
+
+# 题面描述
+desc: '场景 生物样本批次标识采用多阶段位移与按位幂加密 所有位置从1开始计数 规则配置为 {rule_desc} 参数 e 为 {e} n 为 {n} 模 n 的质因数来自这些候选素数 {prime_pool_desc} 答案格式 任务1与任务2使用双层方括号 加密输出为整数列示例 [[1,2,3]] 解密输出为大写字母字符串示例 [[ABC]] 任务3输出为片段解密结果示例 [[AB]] 任务4输出为整数示例 [[17]] 任务5输出为规则编码字符串示例 [[A1;odd-forward-2,even-backward-1]] 任务说明 {q1}\n{q2}\n{q3}\n{q4}\n{q5}'

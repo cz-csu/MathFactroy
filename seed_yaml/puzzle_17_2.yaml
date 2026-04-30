@@ -1,0 +1,285 @@
+# -------------------------------
+# Generalized Latin puzzle with tuned clue density and uniqueness locking
+# -------------------------------
+
+# custom_operator: external Python helpers (must exist in puzzle_17_2.py)
+custom_operator:
+  gen_solution_grid: puzzle_17_2.py
+  sample_givens: puzzle_17_2.py
+  rand_density: puzzle_17_2.py
+  gen_inequalities: puzzle_17_2.py
+  rand_cage_params: puzzle_17_2.py
+  gen_cages: puzzle_17_2.py
+  choose_target_cell: puzzle_17_2.py
+  rand_extra_k: puzzle_17_2.py
+  choose_extra_cells: puzzle_17_2.py
+  format_triplets: puzzle_17_2.py
+  format_ineq_text: puzzle_17_2.py
+  format_cages_text: puzzle_17_2.py
+  rand_flag: puzzle_17_2.py
+  rand_ineq_mode: puzzle_17_2.py
+  filter_ineq_by_mode_cond: puzzle_17_2.py
+  gen_thermo_chains: puzzle_17_2.py
+  format_thermo_text: puzzle_17_2.py
+  gen_sandwiches: puzzle_17_2.py
+  format_sandwich_text: puzzle_17_2.py
+  ineq_mode_text: puzzle_17_2.py
+  gen_row_sum_clues: puzzle_17_2.py
+  format_row_sum_text: puzzle_17_2.py
+  gen_col_sum_clues: puzzle_17_2.py
+  format_col_sum_text: puzzle_17_2.py
+  gen_xsum_pairs: puzzle_17_2.py
+  format_xsum_text: puzzle_17_2.py
+  gen_diff_edges: puzzle_17_2.py
+  format_diff_text: puzzle_17_2.py
+  diag_is_distinct: puzzle_17_2.py
+  cages_distinct_ok: puzzle_17_2.py
+  format_ineq_full_text: puzzle_17_2.py
+
+# variables: core parameters and rule selections
+variables:
+  # grid size
+  n:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+
+  # indices and keys
+  rows:
+    formula: "list(range(1, n + 1))"
+  cols:
+    formula: "list(range(1, n + 1))"
+  row_keys:
+    formula: "[ 'r' + str(i) for i in range(1, n + 1) ]"
+  col_keys:
+    formula: "[ 'c' + str(i) for i in range(1, n + 1) ]"
+
+  # hidden solution grid
+  sol_grid:
+    formula: "gen_solution_grid(n)"
+
+  # givens (from solution) with reduced density
+  givens:
+    formula: "sample_givens(sol_grid, n)"
+
+  # inequality generation and activation
+  use_ineq:
+    formula: "rand_flag(0.6)"
+  ineq_density:
+    formula: "rand_density(n)"
+  ineq_dict:
+    formula: "gen_inequalities(sol_grid, ineq_density)"
+  ineq_lt:
+    formula: "ineq_dict['lt']"
+  ineq_gt:
+    formula: "ineq_dict['gt']"
+  ineq_mode:
+    formula: "rand_ineq_mode()"
+  ineq_active_pair:
+    formula: "filter_ineq_by_mode_cond(ineq_lt, ineq_gt, ineq_mode, use_ineq)"
+  ineq_active_lt:
+    formula: "ineq_active_pair[0]"
+  ineq_active_gt:
+    formula: "ineq_active_pair[1]"
+  # unified inequality text for desc
+  ineq_full_text:
+    formula: "format_ineq_full_text(ineq_active_lt, ineq_active_gt, ineq_mode, use_ineq)"
+
+  # cages: parameters, generation, distinct flag
+  cage_params:
+    formula: "rand_cage_params(n)"
+  cage_num:
+    formula: "cage_params[0]"
+  cage_max_size:
+    formula: "cage_params[1]"
+  cages:
+    formula: "gen_cages(sol_grid, cage_num, cage_max_size)"
+  # enable distinct only if sol_grid cages are distinct (consistency-safe)
+  use_cage_distinct:
+    formula: "rand_flag(0.7) and cages_distinct_ok(sol_grid, cages)"
+  active_cage_distinct:
+    formula: "cages if use_cage_distinct else []"
+  cages_text:
+    formula: "format_cages_text(cages)"
+  distinct_text:
+    formula: "('且每个笼子内的数字不重复' if use_cage_distinct else '且笼子内允许重复')"
+
+  # thermo chains (optional, reduced probability)
+  use_thermo:
+    formula: "rand_flag(0.35)"
+  thermo_chains:
+    formula: "gen_thermo_chains(sol_grid, n) if use_thermo else []"
+  thermo_text:
+    formula: "format_thermo_text(thermo_chains)"
+
+  # sandwiches (optional, reduced probability, inner segment length >= 2)
+  use_sandwich:
+    formula: "rand_flag(0.3)"
+  sandwich_list:
+    formula: "gen_sandwiches(sol_grid, n) if use_sandwich else []"
+  sandwich_text:
+    formula: "format_sandwich_text(sandwich_list)"
+
+  # diagonal distinct (optional, enabled only if sol_grid diagonal is distinct; reduced probability)
+  use_diag_main:
+    formula: "rand_flag(0.35) and diag_is_distinct(sol_grid, True)"
+  use_diag_anti:
+    formula: "rand_flag(0.35) and diag_is_distinct(sol_grid, False)"
+  diag_main_list:
+    formula: "([(i, i) for i in range(1, n + 1)] if use_diag_main else [])"
+  diag_anti_list:
+    formula: "([(i, n + 1 - i) for i in range(1, n + 1)] if use_diag_anti else [])"
+  diag_main_text:
+    formula: "('主对角线两两不同' if use_diag_main else '无')"
+  diag_anti_text:
+    formula: "('副对角线两两不同' if use_diag_anti else '无')"
+
+  # row/col sum clues (optional, reduced probability)
+  use_row_sum:
+    formula: "rand_flag(0.35)"
+  use_col_sum:
+    formula: "rand_flag(0.35)"
+  row_sum_clues:
+    formula: "gen_row_sum_clues(sol_grid, n) if use_row_sum else []"
+  col_sum_clues:
+    formula: "gen_col_sum_clues(sol_grid, n) if use_col_sum else []"
+  row_sum_text:
+    formula: "format_row_sum_text(row_sum_clues)"
+  col_sum_text:
+    formula: "format_col_sum_text(col_sum_clues)"
+
+  # x-sum clues (optional, reduced probability)
+  use_xsum:
+    formula: "rand_flag(0.3)"
+  xsum_pairs:
+    formula: "gen_xsum_pairs(sol_grid, n) if use_xsum else []"
+  xsum_text:
+    formula: "format_xsum_text(xsum_pairs)"
+
+  # difference edges (optional, reduced probability)
+  use_diff:
+    formula: "rand_flag(0.3)"
+  diff_edges:
+    formula: "gen_diff_edges(sol_grid, n) if use_diff else []"
+  diff_text:
+    formula: "format_diff_text(diff_edges)"
+
+  # query target and extra-givens selection
+  ask_cell:
+    formula: "choose_target_cell(n, givens)"
+  extra_k:
+    formula: "rand_extra_k(n)"
+  extra_cells:
+    formula: "choose_extra_cells(n, givens, ask_cell, extra_k)"
+
+  # avoid nested quotes in ans_formula by prebuilding tuple keys
+  ask_key_r:
+    formula: "'r' + str(ask_cell[0])"
+  ask_key_c:
+    formula: "'c' + str(ask_cell[1])"
+
+  # text for givens
+  givens_text:
+    formula: "format_triplets(givens)"
+
+# symbols: grid cell symbols addressed by ('rX','cY') keys
+symbols:
+  cell:
+    source:
+    - row_keys
+    - col_keys
+    type: int
+    desc: '单元格位置为({_row_keys},{_col_keys})'
+
+# conditions: Latin rules + optional rule families
+conditions:
+  # value range
+  value_domain:
+    formula: And([And(cell[('r' + str(r), 'c' + str(c))] >= 1, cell[('r' + str(r), 'c' + str(c))] <= n) for r in rows for c in cols])
+    desc: '每个单元格取值范围为 1 到 n'
+  # rows and columns distinct
+  row_distinct:
+    formula: And([Distinct([cell[('r' + str(r), 'c' + str(c))] for c in cols]) for r in rows])
+    desc: '每一行中的数字两两不同'
+  col_distinct:
+    formula: And([Distinct([cell[('r' + str(r), 'c' + str(c))] for r in rows]) for c in cols])
+    desc: '每一列中的数字两两不同'
+
+  # givens
+  givens_cond:
+    formula: And([cell[('r' + str(r), 'c' + str(c))] == v for (r, c, v) in givens])
+    desc: '满足给定的已知数位置和值'
+
+  # cages sum
+  cages_sum:
+    formula: And([Sum([cell[('r' + str(rc[0]), 'c' + str(rc[1]))] for rc in cs]) == s for (cs, s) in cages])
+    desc: '每个笼子中的数字之和等于目标和'
+  # optional cage distinct（启用时保证笼子内数字不重复）
+  cage_distinct:
+    formula: And([Distinct([cell[('r' + str(rc[0]), 'c' + str(rc[1]))] for rc in cs]) for (cs, s) in active_cage_distinct])
+    desc: '满足笼子内数字不重复的约束（若启用）'
+
+  # active inequalities
+  lt_ineq:
+    formula: And([cell[('r' + str(r1), 'c' + str(c1))] < cell[('r' + str(r2), 'c' + str(c2))] for (r1, c1, r2, c2) in ineq_active_lt])
+    desc: '满足给定的小于不等式关系（若有）'
+  gt_ineq:
+    formula: And([cell[('r' + str(r1), 'c' + str(c1))] > cell[('r' + str(r2), 'c' + str(c2))] for (r1, c1, r2, c2) in ineq_active_gt])
+    desc: '满足给定的大于不等式关系（若有）'
+
+  # thermo chains: strictly increasing along each chain
+  thermo_cond:
+    formula: And([And([cell[('r' + str(ch[i][0]), 'c' + str(ch[i][1]))] < cell[('r' + str(ch[i + 1][0]), 'c' + str(ch[i + 1][1]))] for i in range(len(ch) - 1)]) for ch in thermo_chains])
+    desc: '满足所有温度计的严格递增关系（若有）'
+
+  # sandwiches: row segment sums equal targets (inner segment length >= 2)
+  sandwich_cond:
+    formula: And([Sum([cell[('r' + str(r), 'c' + str(c))] for c in range(c1 + 1, c2)]) == S for (r, c1, c2, S) in sandwich_list])
+    desc: '满足所有三明治约束指定的行内区间和且区间长度不少于 2（若有）'
+
+  # diagonal distinct（当列表为空时该约束自然为真）
+  diag_main_cond:
+    formula: And([cell[('r' + str(diag_main_list[i][0]), 'c' + str(diag_main_list[i][1]))] != cell[('r' + str(diag_main_list[j][0]), 'c' + str(diag_main_list[j][1]))] for i in range(len(diag_main_list)) for j in range(i + 1, len(diag_main_list))])
+    desc: '满足主对角线两两不同的约束（若启用）'
+  diag_anti_cond:
+    formula: And([cell[('r' + str(diag_anti_list[i][0]), 'c' + str(diag_anti_list[i][1]))] != cell[('r' + str(diag_anti_list[j][0]), 'c' + str(diag_anti_list[j][1]))] for i in range(len(diag_anti_list)) for j in range(i + 1, len(diag_anti_list))])
+    desc: '满足副对角线两两不同的约束（若启用）'
+
+  # row and column total sum clues
+  row_sum_cond:
+    formula: And([Sum([cell[('r' + str(r), 'c' + str(c))] for c in cols]) == S for (r, S) in row_sum_clues])
+    desc: '满足给出的行总和线索（若有）'
+  col_sum_cond:
+    formula: And([Sum([cell[('r' + str(r), 'c' + str(c))] for r in rows]) == S for (c, S) in col_sum_clues])
+    desc: '满足给出的列总和线索（若有）'
+
+  # x-sum clues based on pairs of (cells, S)
+  xsum_cond:
+    formula: And([Sum([cell[('r' + str(rc[0]), 'c' + str(rc[1]))] for rc in cells]) == S for (cells, S) in xsum_pairs])
+    desc: '满足给出的X和线索（若有）'
+
+  # difference edges clues
+  diff_cond:
+    formula: And([Or(cell[('r' + str(r1), 'c' + str(c1))] - cell[('r' + str(r2), 'c' + str(c2))] == d, cell[('r' + str(r2), 'c' + str(c2))] - cell[('r' + str(r1), 'c' + str(c1))] == d) for (r1, c1, r2, c2, d) in diff_edges])
+    desc: '满足给出的相邻绝对差值线索（若有）'
+
+# post_generation: lock extra givens extracted from initial solution to ensure uniqueness
+post_generation:
+  post_gen_vars:
+    extra_givens: "[(r, c, get_value(_sol, cell[('r' + str(r), 'c' + str(c))])) for (r, c) in extra_cells]"
+    extra_givens_text: "format_triplets(extra_givens)"
+  post_gen_conditions:
+    extra_givens_cond:
+      formula: And([cell[('r' + str(r), 'c' + str(c))] == v for (r, c, v) in extra_givens])
+      desc: '满足附加已知数位置和值'
+
+# queries: single precise question with integer answer format
+queries:
+  q1:
+    desc: '单元格 ({ask_cell[0]},{ask_cell[1]}) 的数值是多少，请以整数格式作答例如 3'
+    ans_formula: 'get_value(_solutions[0], cell[(ask_key_r, ask_key_c)])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# desc: natural language; includes rule explanation and explicit constraints
+desc: '在一个 {n}×{n} 的数字谜题中需要填入 1 到 {n} 的数字使得每行每列均不重复，行列索引从 1 开始。存在若干笼子，其内格子之和等于给定目标和{distinct_text}；若给出温度计则沿温度计从起点到终点数值严格递增；若给出三明治线索则在某一行中两列之间的连续格之和等于给定值且区间长度不少于 2；若启用主对角线或副对角线约束，则相应对角线上的数字两两不同。行和线索为 {row_sum_text}。列和线索为 {col_sum_text}。主对角线线索为 {diag_main_text}。副对角线线索为 {diag_anti_text}。X和线索为 {xsum_text}。相邻绝对差值线索为 {diff_text}。不等式线索为 {ineq_full_text}。已知数为 {givens_text}。笼子及其和为 {cages_text}。温度计为 {thermo_text}。三明治为 {sandwich_text}。附加已知数为 {extra_givens_text}。{q1}'

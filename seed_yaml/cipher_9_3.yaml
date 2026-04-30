@@ -1,0 +1,54 @@
+# =========================
+# 自定义操作符：引用外部 Python 函数
+# =========================
+custom_operator:
+  generate_plaintext: cipher_9_3.py
+  generate_cipher_plan: cipher_9_3.py
+  apply_cipher_with_plan: cipher_9_3.py
+  build_plan_description: cipher_9_3.py
+  verify_unique_answer: cipher_9_3.py
+
+# =========================
+# 变量定义：明文与两阶段加密计划
+# =========================
+variables:
+  # 明文总长度，保证题面规模适中
+  p_len:
+    type: int
+    domain: "[12, 24]"
+    diff_factor: 1
+
+  # 随机生成仅含大写字母的明文
+  plaintext:
+    formula: "generate_plaintext(p_len)"
+    diff_factor: 0
+
+  # 生成两阶段加密计划：第一阶段分段块旋转 第二阶段列换位
+  plan:
+    formula: "generate_cipher_plan(p_len)"
+    diff_factor: 1
+
+  # 将计划渲染为清晰的人类可读描述，避免在 desc 中直接嵌入复杂结构
+  plan_desc:
+    formula: "build_plan_description(plan)"
+    diff_factor: 0
+
+# =========================
+# 直接计算模式：答案由自定义函数计算得到
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案：计算密文
+# =========================
+queries:
+  q1:
+    desc: '请给出两阶段加密后的最终密文 答案格式 仅包含大写字母的连续字符串 长度为 {p_len} 示例 ABCDE 示例仅示意 字符数量以题面长度为准'
+    ans_formula: apply_cipher_with_plan(plaintext, plan)
+    ans_text: str(_ans)
+    ans_assertion: 'len(_ans) == p_len and verify_unique_answer(plaintext, plan, _ans)'
+
+# =========================
+# 描述：场景与加密规则说明
+# =========================
+desc: '场景 网络广播采用两阶段复合加密 第一阶段为分段块旋转加密 第二阶段为列换位 加密时按以下步骤执行 规则描述如下 {plan_desc} 给定明文 {plaintext} 请根据上述规则计算最终密文 并按题目规定的答案格式作答\n{q1}'

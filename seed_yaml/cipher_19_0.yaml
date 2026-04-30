@@ -1,0 +1,134 @@
+# ================================================================
+# 自定义算子：随机与两阶段加解密逻辑均在 cipher_19_0.py 中实现
+# ================================================================
+custom_operator:
+  gen_rule_config: cipher_19_0.py
+  gen_block_size: cipher_19_0.py
+  gen_charset_by_size: cipher_19_0.py
+  gen_alphabet_n: cipher_19_0.py
+  gen_matrix_n: cipher_19_0.py
+  format_matrix_rows_text: cipher_19_0.py
+  gen_plaintext: cipher_19_0.py
+  gen_perm_key: cipher_19_0.py
+  invert_perm: cipher_19_0.py
+  build_perm_text: cipher_19_0.py
+  pick_len_divisible: cipher_19_0.py
+  encrypt_pipeline: cipher_19_0.py
+  decrypt_pipeline: cipher_19_0.py
+  build_rule_text: cipher_19_0.py
+  build_answer_wrappers: cipher_19_0.py
+  render_example: cipher_19_0.py
+  enforce_uniqueness: cipher_19_0.py
+  build_answer_note: cipher_19_0.py
+
+# ================================================================
+# 变量定义：两阶段规则、字符集、矩阵、区块置换、两问的明文与密文、答案包裹样式与统一说明
+# ================================================================
+variables:
+  # 规则配置：size ∈ {5,6}，mode ∈ {'concat','swap','interleave'}
+  rule_cfg:
+    formula: gen_rule_config()
+
+  # 网格尺寸
+  grid_size:
+    formula: rule_cfg['size']
+
+  # 字符集，长度为 grid_size，来自 ADFGX 或 ADFGVX 的随机排列
+  charset:
+    formula: gen_charset_by_size(grid_size)
+
+  # 字母全集，长度为 grid_size * grid_size
+  alphabet_n:
+    formula: gen_alphabet_n(grid_size)
+
+  # grid_size x grid_size 矩阵，按行填充
+  matrix:
+    formula: gen_matrix_n(alphabet_n, grid_size)
+
+  # 第二阶段区块长度与置换键
+  block_size:
+    formula: gen_block_size()
+  perm_key:
+    formula: gen_perm_key(block_size)
+  perm_text:
+    formula: build_perm_text(perm_key)
+
+  # 规则中文说明文本（不含英文引号，含索引与方向约定）
+  rule_text:
+    formula: build_rule_text(grid_size, rule_cfg['mode'], block_size, perm_key)
+
+  # 为题干美观展示而生成的矩阵行文本
+  matrix_rows_text:
+    formula: format_matrix_rows_text(matrix)
+
+  # 答案包裹样式
+  answer_wrap:
+    formula: build_answer_wrappers()
+
+  # 前后缀与样式文本
+  answer_prefix:
+    formula: answer_wrap['prefix']
+  answer_suffix:
+    formula: answer_wrap['suffix']
+  answer_type_text:
+    formula: answer_wrap['type_text']
+
+  # 统一的答案格式说明
+  answer_note:
+    formula: build_answer_note()
+
+  # 答案格式示例（不在desc中直接写引号）
+  answer_example:
+    formula: render_example(answer_prefix, answer_suffix, 'ABC')
+
+  # 问一明文长度，需满足 2*L 可被 block_size 整除
+  p_len1:
+    formula: pick_len_divisible(block_size, 6, 14)
+    diff_factor: 1
+
+  # 问一明文
+  plaintext1:
+    formula: gen_plaintext(alphabet_n, p_len1)
+
+  # 问二明文长度（同样满足可整分）
+  p_len2:
+    formula: pick_len_divisible(block_size, 6, 14)
+    diff_factor: 1
+
+  # 问二明文（不在题面展示，仅用于生成密文）
+  plaintext2:
+    formula: gen_plaintext(alphabet_n, p_len2)
+
+  # 问二密文（在题面展示，使用相同两阶段规则）
+  ciphertext2:
+    formula: encrypt_pipeline(plaintext2, matrix, charset, rule_cfg['mode'], perm_key)
+
+  # 内部唯一性校验：若失败将抛出异常触发重抽样
+  uniqueness_guard:
+    formula: enforce_uniqueness(ciphertext2, matrix, charset, rule_cfg['mode'], perm_key)
+
+# ================================================================
+# 本题为纯计算型，两阶段加解密为确定性双射，无需符号求解
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# 两道问题：问一两阶段加密、问二两阶段解密；答案统一用随机选择的包裹样式
+# ================================================================
+queries:
+  q1_encrypt:
+    desc: '问一 给定明文 {plaintext1} 请按题述两阶段规则加密 并将最终密文以指定样式包裹输出 {answer_note} 答案格式为 {answer_type_text} 示例 {answer_example}'
+    ans_formula: render_example(answer_prefix, answer_suffix, encrypt_pipeline(plaintext1, matrix, charset, rule_cfg['mode'], perm_key))
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q2_decrypt:
+    desc: '问二 给定密文 {ciphertext2} 请按题述两阶段规则解密 并将最终明文以指定样式包裹输出 {answer_note} 答案格式为 {answer_type_text} 示例 {answer_example}'
+    ans_formula: render_example(answer_prefix, answer_suffix, decrypt_pipeline(ciphertext2, matrix, charset, rule_cfg['mode'], perm_key))
+    ans_text: '_ans'
+    ans_assertion: 'True'
+
+# ================================================================
+# 题面描述：说明两阶段随机化规则与环境，并包含统一答案格式、示例与两道题目（不重复问一问二）
+# 注意：desc内部不出现英文引号，如需特殊展示在变量中预先构造
+# ================================================================
+desc: '你是一位擅长加解密的智能助手 本题采用两阶段变换 先行列映射后按区块重排 {rule_text}\n字符集为 {charset}\n矩阵按行展开为 {matrix_rows_text}\n区块长度为 {block_size} 重排序列为 {perm_text}\n答案格式统一为 {answer_type_text} 示例 {answer_example}\n{queries}'

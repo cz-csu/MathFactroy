@@ -1,0 +1,160 @@
+# ===============================================================
+# Custom operators: external Python helpers defined in logic_18_1.py
+# ===============================================================
+custom_operator:
+  build_feature_sets: logic_18_1.py
+  compute_overlap_count: logic_18_1.py
+  core_missing_indices: logic_18_1.py
+  build_ruleset: logic_18_1.py
+  ruleset_block_text: logic_18_1.py
+  classification_summary_text: logic_18_1.py
+  classify_method_dynamic: logic_18_1.py
+  validate_consistency_dynamic: logic_18_1.py
+  validate_unique_solution_dynamic: logic_18_1.py
+  join_by_comma: logic_18_1.py
+  enumerate_core_text: logic_18_1.py
+  rule_count: logic_18_1.py
+  list_len: logic_18_1.py
+  satisfied_rule_indices: logic_18_1.py
+  violated_rule_indices: logic_18_1.py
+  min_changes_to_flip_classification: logic_18_1.py
+
+# ===============================================================
+# Variables: randomized parameters and derived textual pieces
+# ===============================================================
+variables:
+  # Core size controls
+  core_min:
+    type: int
+    domain: "[3, 4]"
+  core_span:
+    type: int
+    domain: "[1, 2]"
+  core_max:
+    formula: "core_min + core_span"
+
+  # Vocabulary pool sizes
+  enabling_pool_size:
+    type: int
+    domain: "[8, 14]"
+  output_pool_size:
+    type: int
+    domain: "[5, 9]"
+  filler_pool_size:
+    type: int
+    domain: "[6, 12]"
+
+  # Filler selections for complex and simplified models
+  filler_complex_max:
+    type: int
+    domain: "[0, 3]"
+  filler_simple_max:
+    type: int
+    domain: "[0, 3]"
+
+  # Probability simplified model includes all core, as percent
+  include_core_prob_percent:
+    type: int
+    domain: "[40, 70]"
+
+  # Exclusion features count
+  exclusion_count:
+    type: int
+    domain: "[1, 3]"
+
+  # Scenario construction via external helper
+  feature_sets:
+    formula: "build_feature_sets(core_min, core_max, enabling_pool_size, output_pool_size, filler_pool_size, filler_complex_max, filler_simple_max, include_core_prob_percent, exclusion_count)"
+
+  enabling_core:
+    formula: "feature_sets['enabling_core']"
+  target_property:
+    formula: "feature_sets['target_property']"
+  complex_features:
+    formula: "feature_sets['complex_features']"
+  simple_features:
+    formula: "feature_sets['simple_features']"
+  exclusions:
+    formula: "feature_sets['exclusions']"
+
+  # Dynamic ruleset construction and texts
+  ruleset:
+    formula: "build_ruleset(enabling_core, complex_features, simple_features, exclusions, target_property)"
+  rule_block:
+    formula: "ruleset_block_text(ruleset)"
+  classification_summary:
+    formula: "classification_summary_text(ruleset)"
+
+  # Renderable text without using Python join in YAML
+  core_enumerated_desc:
+    formula: "enumerate_core_text(enabling_core)"
+  complex_desc:
+    formula: "join_by_comma(complex_features)"
+  simple_desc:
+    formula: "join_by_comma(simple_features)"
+  exclusion_desc:
+    formula: "join_by_comma(exclusions)"
+
+  # Difficulty proxies
+  overlap_count:
+    formula: "compute_overlap_count(enabling_core, simple_features)"
+    diff_factor: 1
+  rule_cnt:
+    formula: "rule_count(ruleset)"
+    diff_factor: 1
+  core_size:
+    formula: "list_len(enabling_core)"
+    diff_factor: 1
+  simple_size:
+    formula: "list_len(simple_features)"
+    diff_factor: 1
+
+# ===============================================================
+# Solver mode: direct calculation (no Z3 symbols)
+# ===============================================================
+calc_solution: false
+
+# ===============================================================
+# Queries: tasks with strict answer formats
+# ===============================================================
+queries:
+  q1:
+    desc: 'Q1 方法判定：{classification_summary}。答案格式为单个大写字母例如 A。'
+    ans_formula: "classify_method_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)"
+    ans_text: "_ans"
+    ans_assertion: 'validate_consistency_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property) and validate_unique_solution_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)'
+
+  q2:
+    desc: 'Q2 缺失核心索引：请给出简化模型相对于机制核心特征的缺失项索引列表，索引从1开始对应K1至Kn，按升序输出。答案格式为整数列表例如 [1, 3]，若无缺失则输出 []。'
+    ans_formula: "core_missing_indices(enabling_core, simple_features)"
+    ans_text: "str(_ans)"
+    ans_assertion: 'validate_consistency_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property) and validate_unique_solution_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)'
+
+  q3:
+    desc: 'Q3 核心覆盖计数：简化模型与机制核心特征的重叠个数是多少。答案格式为单个整数例如 2。'
+    ans_formula: "compute_overlap_count(enabling_core, simple_features)"
+    ans_text: "str(_ans)"
+    ans_assertion: 'validate_consistency_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property) and validate_unique_solution_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)'
+
+  q4:
+    desc: 'Q4 已满足规则索引：请输出满足的规则索引列表，索引从1开始按升序输出。答案格式为整数列表例如 [1, 3]。'
+    ans_formula: "satisfied_rule_indices(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)"
+    ans_text: "str(_ans)"
+    ans_assertion: 'validate_consistency_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property) and validate_unique_solution_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)'
+
+  q5:
+    desc: 'Q5 未满足规则索引：请输出未满足的规则索引列表，索引从1开始按升序输出。答案格式为整数列表例如 [2]，若全部满足则输出 []。'
+    ans_formula: "violated_rule_indices(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)"
+    ans_text: "str(_ans)"
+    ans_assertion: 'validate_consistency_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property) and validate_unique_solution_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)'
+
+  q6:
+    desc: 'Q6 最少修改次数以反转判定：在不改变题面规则与特征含义的前提下，最少需要对简化模型增加或移除多少个特征才能将方法判定从当前结果反转。一次操作指增加或移除一个特征或目标属性或排除特征。答案格式为单个整数例如 1。'
+    ans_formula: "min_changes_to_flip_classification(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)"
+    ans_text: "str(_ans)"
+    ans_assertion: 'validate_consistency_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property) and validate_unique_solution_dynamic(enabling_core, simple_features, exclusions, ruleset, complex_features, target_property)'
+
+# ===============================================================
+# Problem description: complete scenario with rules and embedded questions
+# ===============================================================
+desc: '在一个建模任务中，可靠模型集成了 {complex_desc}；简化模型集成了 {simple_desc}。机制核心特征按顺序编号为 {core_enumerated_desc}；目标属性为 {target_property}。此外，为避免副作用，若简化模型包含以下任一特征则可能产生不良影响：{exclusion_desc}。判定说明：{classification_summary}；具体规则为：{rule_block}。术语说明：非目标特征指可靠模型中除目标属性外的全部特征。作答要求：请将六个答案按顺序用====连接在一行输出，格式为 Q1====Q2====Q3====Q4====Q5====Q6，例如 A====[1, 3]====2====[1, 3]====[2]====1。各题具体格式要求如下：Q1 输出单个大写字母例如 A；Q2 输出升序整数列表例如 [1, 3] 表示缺失的核心索引，无缺失则 []；Q3 输出单个整数例如 2；Q4 输出满足规则的索引列表例如 [1, 3]；Q5 输出未满足规则的索引列表例如 [2]；Q6 输出最少修改次数的单个整数例如 1。{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}'

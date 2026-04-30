@@ -1,0 +1,129 @@
+# =========================
+# 自定义运算符函数定义文件映射（必须与 operation_5_3.py 中一致）
+# =========================
+custom_operator:
+  make_ops: operation_5_3.py
+  make_lengths: operation_5_3.py
+  compute_sn_general: operation_5_3.py
+  xor_two_general: operation_5_3.py
+  period_length_general: operation_5_3.py
+  recurrence_and_closed_general: operation_5_3.py
+  growth_order_general: operation_5_3.py
+  verify_unique_period: operation_5_3.py
+  verify_closed_form: operation_5_3.py
+  seq_cycle_len: operation_5_3.py
+  format_ops: operation_5_3.py
+  format_lengths: operation_5_3.py
+  in_range: operation_5_3.py
+  verify_growth_text: operation_5_3.py
+
+# =========================
+# 随机参数定义（多阶段循环，复合算子与阶段盐值漂移）
+# =========================
+variables:
+  bit_width:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 0
+  S0:
+    formula: "randint(0, 2**bit_width - 1)"
+    diff_factor: 0
+  t:
+    formula: "randint(0, 2**bit_width - 1)"
+    diff_factor: 0
+  d:
+    formula: "randint(0, 2**bit_width - 1)"
+    diff_factor: 0
+  alpha:
+    formula: "randint(1, 2**min(10, bit_width) - 1)"
+    diff_factor: 1
+  beta:
+    formula: "randint(1, 2**min(10, bit_width) - 1)"
+    diff_factor: 1
+  num_phases:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  ops:
+    formula: "make_ops(num_phases)"
+    diff_factor: 1
+  lengths:
+    formula: "make_lengths(num_phases)"
+    diff_factor: 1
+  cycle_len:
+    formula: "seq_cycle_len(lengths)"
+    diff_factor: 1
+  # 循环左移位数说明所用（与函数内部一致）
+  rot:
+    formula: "((t ^ d) % bit_width) if ((t ^ d) % bit_width) != 0 else 1"
+    diff_factor: 0
+  # 文本渲染辅助：无英文引号
+  op_seq_str:
+    formula: "format_ops(ops, t, d, bit_width)"
+    diff_factor: 0
+  lengths_str:
+    formula: "format_lengths(lengths)"
+    diff_factor: 0
+  # 计算位置参数
+  k1:
+    type: int
+    domain: "[2, 10]"
+    diff_factor: 0
+  k2:
+    type: int
+    domain: "[k1 + 1, k1 + 10]"
+    diff_factor: 0
+  n:
+    type: int
+    domain: "[k2 + 1, k2 + 50]"
+    diff_factor: 1
+
+# =========================
+# 直接计算模式（无需Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 多个子问（答案为确定值或固定格式字符串）
+# =========================
+queries:
+  q1:
+    desc: '计算S{k1}的值 输出不含空格的十进制整数 示例8'
+    ans_formula: 'compute_sn_general(S0, bit_width, ops, lengths, t, d, alpha, beta, k1)'
+    ans_text: str(_ans)
+    ans_assertion: 'in_range(_ans, bit_width)'
+  q2:
+    desc: '计算S{k2}的值 输出不含空格的十进制整数 示例5'
+    ans_formula: 'compute_sn_general(S0, bit_width, ops, lengths, t, d, alpha, beta, k2)'
+    ans_text: str(_ans)
+    ans_assertion: 'in_range(_ans, bit_width)'
+  q3:
+    desc: '给出递推与一般项 输出固定格式字符串 递推周期M等于{cycle_len} 阶段操作按{op_seq_str} 长度按{lengths_str} 一般项按n模M逐一给出值 示例递推周期M等于2 阶段操作按[异或，加法] 长度按[1，1] 一般项当n模M等于0时S_n等于8 一般项当n模M等于1时S_n等于13'
+    ans_formula: 'recurrence_and_closed_general(S0, bit_width, ops, lengths, t, d, alpha, beta)'
+    ans_text: _ans
+    ans_assertion: 'verify_closed_form(S0, bit_width, ops, lengths, t, d, alpha, beta, _ans)'
+  q4:
+    desc: '给出以n为变量的增长阶 输出固定格式字符串 示例常数阶Θ(1)'
+    ans_formula: 'growth_order_general(S0, bit_width, ops, lengths, t, d, alpha, beta)'
+    ans_text: _ans
+    ans_assertion: 'verify_growth_text(_ans)'
+  q5:
+    desc: '计算S{n}的值 输出不含空格的十进制整数 示例13'
+    ans_formula: 'compute_sn_general(S0, bit_width, ops, lengths, t, d, alpha, beta, n)'
+    ans_text: str(_ans)
+    ans_assertion: 'in_range(_ans, bit_width)'
+  q6:
+    desc: '求序列的最小正周期L 输出不含空格的十进制整数 示例2'
+    ans_formula: 'period_length_general(S0, bit_width, ops, lengths, t, d, alpha, beta)'
+    ans_text: str(_ans)
+    ans_assertion: 'verify_unique_period(S0, bit_width, ops, lengths, t, d, alpha, beta, _ans)'
+  q7:
+    desc: '计算S{k1}与S{k2}的按位异或值 输出不含空格的十进制整数 示例3'
+    ans_formula: 'xor_two_general(S0, bit_width, ops, lengths, t, d, alpha, beta, k1, k2)'
+    ans_text: str(_ans)
+    ans_assertion: 'in_range(_ans, bit_width)'
+
+# =========================
+# 题面叙述模板（清晰解释规则与答案格式）
+# =========================
+desc: '某迭代序列采用分阶段循环规则 设比特宽度为{bit_width} 初值S0为{S0} 基础盐值t为{t} 基础常数d为{d} 阶段数为{num_phases} 周期长度M为{cycle_len}\n每个周期包含若干阶段 第j个阶段的操作由序列{op_seq_str}给出 该阶段重复的步数由{lengths_str}给出 j从0开始计数\n操作分三类\n1 异或 若阶段操作为异或 则在该阶段的每一步执行当前值与t_j的按位异或 其中t_j等于t加alpha乘j后对2的bit宽度次幂取模 alpha为{alpha}\n2 加法 若阶段操作为加法 则在该阶段的每一步执行当前值与d_j的加法并对2的bit宽度次幂取模 其中d_j等于d加beta乘j后对2的bit宽度次幂取模 beta为{beta}\n3 循环左移 若阶段操作为循环左移 则在该阶段的每一步将当前值在比特宽度内循环左移r位 r等于t异或d后再对bit宽度取模 若为0则取1 本题中r为{rot}\n完成一个阶段规定的步数后进入下一阶段 周期结束后从第一阶段重新开始 从S0开始定义S_n为进行n次更新后的值\n答案格式要求\n- 所有数值类答案统一输出不含空格的十进制整数\n- 固定格式字符串必须完全匹配示例中的格式与顺序\n请完成以下问题 并严格按所述答案格式作答\n1 计算S{k1} 输出十进制整数 示例8\n2 计算S{k2} 输出十进制整数 示例5\n3 给出递推与一般项 输出固定格式字符串 必须完全匹配如下格式 递推周期M等于{cycle_len} 阶段操作按{op_seq_str} 长度按{lengths_str} 以及对于r从0到M减1逐一给出 一般项当n模M等于r时S_n等于v 的拼接 示例递推周期M等于2 阶段操作按[异或，加法] 长度按[1，1] 一般项当n模M等于0时S_n等于8 一般项当n模M等于1时S_n等于13\n4 给出以n为变量的增长阶 输出固定格式字符串 示例常数阶Θ(1)\n5 计算S{n} 输出十进制整数 示例13\n6 求序列的最小正周期L 输出十进制整数 示例2\n7 计算S{k1}与S{k2}的按位异或值 输出十进制整数 示例3\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}'

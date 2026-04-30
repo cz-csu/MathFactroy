@@ -1,0 +1,70 @@
+# 逻辑翻译与分类题的参数化生成框架（纯计算模式，无Z3）
+# 注意：严格遵循自定义操作符、变量、desc与解析顺序规范
+
+# 1) 引入自定义Python函数（全部在 logic_1_2.py 中定义）
+custom_operator:
+  gen_atoms: logic_1_2.py
+  assign_phrases: logic_1_2.py
+  make_atom_desc: logic_1_2.py
+  choose_class: logic_1_2.py
+  choose_token_style: logic_1_2.py
+  render_operator_guide: logic_1_2.py
+  build_rulepack_seed: logic_1_2.py
+  build_rulepack_struct_guide: logic_1_2.py
+  clause_count_by_pack: logic_1_2.py
+  compute_complexity_bonus: logic_1_2.py
+  gen_example_answer: logic_1_2.py
+  compose_answer_strict_ext: logic_1_2.py
+  validate_pack_seed: logic_1_2.py
+  validate_pack_and_uniqueness: logic_1_2.py
+  ensure_atoms_coverage: logic_1_2.py
+  validate_final_constraints: logic_1_2.py
+
+# 2) 变量定义（原子化参数）
+variables:
+  seed_token:
+    type: int
+    domain: '[1, 1000000000]'
+  atom_num:
+    type: int
+    domain: '[3, 5]'
+    diff_factor: 1
+  atoms:
+    formula: gen_atoms(atom_num)
+  atom_phrases:
+    formula: assign_phrases(atoms, seed_token)
+  atom_desc:
+    formula: make_atom_desc(atoms, atom_phrases)
+  class_choice:
+    formula: choose_class(seed_token)
+    diff_factor: 0
+  token_style:
+    formula: choose_token_style(seed_token)
+  op_guide:
+    formula: render_operator_guide(token_style)
+  nat_statement_core:
+    formula: build_rulepack_seed(atoms, atom_phrases, class_choice, seed_token)
+  struct_guide:
+    formula: build_rulepack_struct_guide(atoms, atom_phrases, class_choice, seed_token, token_style)
+  clause_num:
+    formula: clause_count_by_pack(atoms, atom_phrases, class_choice, seed_token)
+    diff_factor: 1
+  complexity_score:
+    formula: compute_complexity_bonus(atoms, atom_phrases, class_choice, seed_token)
+    diff_factor: 1
+  ans_format_example:
+    formula: gen_example_answer(token_style)
+
+# 3) 本题为纯计算问题，不使用Z3求解
+calc_solution: false
+
+# 4) 题目查询与答案生成
+queries:
+  q1:
+    desc: '请将下述自然语言命题翻译为符号公式并进行分类与计数：{atom_desc}；规则如下：{nat_statement_core}；为避免歧义，请按以下结构还原：{struct_guide}；{op_guide}；分类为 A 表示永真式，B 表示永假式，C 表示既非。答案格式为 [[(a) <公式> ; (b) X ; (c) T]]，其中 X 属于 {{A,B,C}}，T 为使公式为真时的赋值组合数量；请严格依照括号与空格规范书写且仅保留必要括号，且分组 S1、S2、S3 均需整体保留括号，且对于蕴含与当且仅当的两个操作数必须各用一对括号包裹。{ans_format_example}'
+    ans_formula: 'compose_answer_strict_ext(atoms, class_choice, seed_token, atom_phrases, token_style)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_final_constraints(atoms, class_choice, seed_token, atom_phrases, token_style)'
+
+# 5) 整体题干描述（引用查询）
+desc: '逻辑翻译与分类综合题。根据给定的原子命题含义与复合叙述，完成符号化、分类与真值计数。{q1}'

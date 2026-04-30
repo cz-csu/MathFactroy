@@ -1,0 +1,108 @@
+# 自定义算子：参数生成、解算与计算函数，均在 operation_19_2.py 中定义
+custom_operator:
+  gen_params: operation_19_2.py
+  solve_ck: operation_19_2.py
+  compute_S: operation_19_2.py
+  verify_unique_ck: operation_19_2.py
+  solve_and_compute_S: operation_19_2.py
+  solve_and_compute_T: operation_19_2.py
+  solve_and_checksum: operation_19_2.py
+
+# 随机变量：区间与参数范围设置（保证t_min < t_max，c不为零，k为正），星运算核Ax加B由生成器选择
+variables:
+  # 时间取值范围
+  t_min:
+    type: int
+    domain: "[-12, -3]"
+  t_max:
+    type: int
+    domain: "[4, 15]"
+
+  # 时间平移c与系数k的取值范围
+  c_min:
+    type: int
+    domain: "[-8, -2]"
+  c_max:
+    type: int
+    domain: "[2, 8]"
+  k_min:
+    type: int
+    domain: "[1, 4]"
+  k_max:
+    type: int
+    domain: "[5, 12]"
+    diff_factor: 1
+
+  # 一次性生成并返回所有原子参数与观测值，保证可解且唯一
+  params:
+    formula: gen_params(t_min, t_max, c_min, c_max, k_min, k_max)
+
+  # 解出的各项原子参数（通过指针引用params，避免硬编码）
+  t1a:
+    formula: params['t1a']
+  t2a:
+    formula: params['t2a']
+  R1:
+    formula: params['R1']
+  t1b:
+    formula: params['t1b']
+  t2b:
+    formula: params['t2b']
+  R2:
+    formula: params['R2']
+  t1c:
+    formula: params['t1c']
+  t2c:
+    formula: params['t2c']
+  A:
+    formula: params['A']
+  B:
+    formula: params['B']
+
+  # 组合问法的隐式参数
+  d:
+    formula: params['d']
+  e:
+    formula: params['e']
+  mod_m:
+    formula: params['mod_m']
+
+  # 随机选择的题面叙述风格文本
+  intro_text:
+    formula: params['intro_text']
+  s_text:
+    formula: params['s_text']
+
+  # 难度指标（不泄露给题面，仅用于评估）
+  diff_index:
+    formula: params['diff_index']
+    diff_factor: 1
+
+# 直接计算模式：不使用Z3约束求解
+calc_solution: false
+
+# 四个小问：先解[c, k]，再在新区间计算S，随后计算加权组合T与模校验K
+queries:
+  q1:
+    desc: '第一问 求出整数时间平移参数c与系数k 将你的答案按列表[c, k]的格式提交 示例[3, 2]'
+    ans_formula: 'solve_ck(t1a, t2a, R1, t1b, t2b, R2, A, B)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'isinstance(_ans, list) and len(_ans) == 2 and isinstance(_ans[0], int) and isinstance(_ans[1], int)'
+  q2:
+    desc: '第二问 在你得到的c与k下计算S在{t1c}到{t2c}的值 输出一个整数'
+    ans_formula: 'solve_and_compute_S(t1c, t2c, t1a, t2a, R1, t1b, t2b, R2, A, B)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'isinstance(_ans, int)'
+  q3:
+    desc: '第三问 定义T为{d}乘以括号S在{t1a}到{t2a}的值减去S在{t1b}到{t2b}的值括号再减去{e} 在你得到的c与k下计算T 输出一个整数'
+    ans_formula: 'solve_and_compute_T(t1a, t2a, t1b, t2b, R1, R2, A, B, d, e)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'isinstance(_ans, int)'
+  q4:
+    desc: '第四问 在你得到的c与k下计算校验值K等于k乘以括号A加B括号再加上c乘以A的值对{mod_m}取模 输出一个整数'
+    ans_formula: 'solve_and_checksum(t1a, t2a, R1, t1b, t2b, R2, A, B, mod_m)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'isinstance(_ans, int) and _ans >= 0 and _ans < mod_m'
+
+# 题干描述（包含答案格式说明与示例）
+desc: '本题定义星运算与函数S如下\n{intro_text}\n{s_text}\n已知两段观测满足 S在{t1a}到{t2a}的值为{R1} 且S在{t1b}到{t2b}的值为{R2} 请推算唯一的c与k 并进一步完成后续计算\n另外定义T为{d}乘以括号S在{t1a}到{t2a}的值减去S在{t1b}到{t2b}的值括号再减去{e} 定义校验值K为k乘以括号A加B括号再加上c乘以A的值对{mod_m}取模\n答案格式说明\n一 第一问答案输出列表[c, k] 示例[3, 2]\n二 第二问答案输出整数 示例42\n三 第三问答案输出整数 示例7\n四 第四问答案输出整数 示例5\n{q1}\n{q2}\n{q3}\n{q4}'

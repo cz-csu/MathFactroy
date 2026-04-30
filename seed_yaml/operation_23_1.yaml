@@ -1,0 +1,194 @@
+# ================================================================
+# Custom operators: 引入外部 Python 函数
+# ================================================================
+custom_operator:
+  randint_inclusive: operation_23_1.py
+  gen_base_matrix: operation_23_1.py
+  # 统计与校验
+  count_negative_exponents: operation_23_1.py
+  count_zero_exponents: operation_23_1.py
+  count_positive_exponents: operation_23_1.py
+  counts_triplet: operation_23_1.py
+  shape_match_func: operation_23_1.py
+  validate_nonzero_bases_for_negative: operation_23_1.py
+  exponent_distribution_ok: operation_23_1.py
+  # 可见线索统一校验
+  in_range_ok: operation_23_1.py
+  counts_match: operation_23_1.py
+  visible_clues_ok: operation_23_1.py
+  # 遮蔽与线索
+  pick_mask_positions: operation_23_1.py
+  masked_matrix_str: operation_23_1.py
+  get_values_at_positions: operation_23_1.py
+  build_clues_text: operation_23_1.py
+  # 逐元素幂与输出
+  compute_elementwise_power: operation_23_1.py
+  format_matrix: operation_23_1.py
+  denominators_product: operation_23_1.py
+  zero_exponent_positions: operation_23_1.py
+  negative_exponent_positions: operation_23_1.py
+  positive_exponent_positions: operation_23_1.py
+  positions_by_type: operation_23_1.py
+  counts_list_reordered: operation_23_1.py
+  # 旧规则相关
+  choose_pos_parity_rule: operation_23_1.py
+  choose_row_zero_req: operation_23_1.py
+  choose_nontrivial_flag: operation_23_1.py
+  generate_count_order: operation_23_1.py
+  count_order_text: operation_23_1.py
+  # 新增列奇偶与模约束
+  choose_col_parity_mask: operation_23_1.py
+  col_parity_ok: operation_23_1.py
+  compute_exp_sum_mod: operation_23_1.py
+  # 文本与生成
+  build_rules_text: operation_23_1.py
+  gen_exponent_matrix_rules: operation_23_1.py
+  positive_parity_ok: operation_23_1.py
+  row_has_zero_ok: operation_23_1.py
+  nontrivial_fraction_ok: operation_23_1.py
+  # 选择与标签
+  q4_type_label: operation_23_1.py
+  pick_q4_type: operation_23_1.py
+  # 复杂度与唯一性验证（升级为穷举）
+  complexity_ok_check: operation_23_1.py
+  verify_uniqueness_masked: operation_23_1.py
+  # 最小数量门槛选择（修复缺失）
+  pick_min_neg: operation_23_1.py
+  pick_min_zero: operation_23_1.py
+  pick_min_pos: operation_23_1.py
+
+# ================================================================
+# Variables: 随机矩阵 规则与可见线索（注意依赖顺序）
+# ================================================================
+variables:
+  # 形状与规模
+  rows:
+    formula: 'randint_inclusive(2, 4)'
+    diff_factor: 1
+  cols:
+    formula: 'randint_inclusive(3, 6)'
+  total_cells:
+    formula: 'rows * cols'
+
+  # 底数与指数范围
+  base_abs_max:
+    formula: 'randint_inclusive(5, 12)'
+  exp_abs_max:
+    formula: 'randint_inclusive(2, 5)'
+
+  # 底数是否允许 0
+  zero_base_allowed:
+    formula: 'randint_inclusive(0, 1) == 1'
+
+  # 底数矩阵 A
+  A:
+    formula: 'gen_base_matrix(rows, cols, base_abs_max, zero_base_allowed)'
+
+  # 指数分布门槛（内部生成用）
+  neg_min:
+    formula: 'pick_min_neg(total_cells)'
+  zero_min:
+    formula: 'pick_min_zero(total_cells, neg_min)'
+  pos_min:
+    formula: 'pick_min_pos(total_cells, neg_min, zero_min)'
+
+  # 基础规则随机选择（强化线索强度）
+  pos_parity_rule:
+    formula: 'choose_pos_parity_rule()'
+  row_zero_req:
+    formula: 'choose_row_zero_req(rows)'
+  need_nontrivial_fraction:
+    formula: 'choose_nontrivial_flag(total_cells)'
+  col_parity_mask:
+    formula: 'choose_col_parity_mask(cols)'
+
+  # 指数矩阵 B 满足扩展规则（提前到依赖之前）
+  B:
+    formula: 'gen_exponent_matrix_rules(rows, cols, neg_min, zero_min, pos_min, A, exp_abs_max, pos_parity_rule, row_zero_req, need_nontrivial_fraction, col_parity_mask)'
+
+  # q4 类型与标签（依赖 B）
+  q4_type:
+    formula: 'pick_q4_type(B)'
+  q4_label:
+    formula: 'q4_type_label(q4_type)'
+
+  # 模约束参数与目标值（依赖 B）
+  mod_m:
+    formula: 'randint_inclusive(3, 6)'
+  exp_sum_mod_target:
+    formula: 'compute_exp_sum_mod(B, mod_m)'
+
+  # 统计计数与校验（依赖 B 和前述规则）
+  neg_exp_count:
+    formula: 'count_negative_exponents(B)'
+    diff_factor: 1
+  zero_exp_count:
+    formula: 'count_zero_exponents(B)'
+  pos_exp_count:
+    formula: 'count_positive_exponents(B)'
+  shape_match:
+    formula: 'shape_match_func(A, B)'
+
+  # 可见线索合规（严格对齐题面）
+  visible_ok:
+    formula: 'visible_clues_ok(A, B, exp_abs_max, pos_parity_rule, row_zero_req, need_nontrivial_fraction, col_parity_mask, mod_m, exp_sum_mod_target, neg_exp_count, zero_exp_count, pos_exp_count)'
+
+  # 复杂度与综合规则
+  complexity_ok:
+    formula: 'complexity_ok_check(A, B)'
+  all_rules_ok:
+    formula: 'shape_match and visible_ok'
+
+  # 遮蔽配置与可见文本（依赖 B，智能选择遮蔽位确保唯一性）
+  mask_positions:
+    formula: 'pick_mask_positions(B, A, exp_abs_max, pos_parity_rule, row_zero_req, need_nontrivial_fraction, col_parity_mask, mod_m, exp_sum_mod_target, neg_exp_count, zero_exp_count, pos_exp_count)'
+  B_masked_str:
+    formula: 'masked_matrix_str(B, mask_positions)'
+  clues_text:
+    formula: 'build_clues_text(exp_abs_max, pos_parity_rule, row_zero_req, need_nontrivial_fraction, col_parity_mask, mod_m, exp_sum_mod_target, neg_exp_count, zero_exp_count, pos_exp_count)'
+
+  # 唯一性验证（穷举遮蔽位候选，依赖前述全部）
+  answers_unique:
+    formula: 'verify_uniqueness_masked(A, B, exp_abs_max, pos_parity_rule, row_zero_req, need_nontrivial_fraction, col_parity_mask, mod_m, exp_sum_mod_target, neg_exp_count, zero_exp_count, pos_exp_count, mask_positions)'
+
+# ================================================================
+# Solver mode: 直接计算模式
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# Queries: 四个小问（答案格式均为可直接比较的结构）
+# ================================================================
+queries:
+  # q1: 还原被遮蔽位置的指数
+  q1:
+    desc: '根据题面所给线索推断 B 中被遮蔽位置的指数值 遮蔽位在被遮蔽矩阵中以占位符 ? 标记 并已按行优先顺序给出 请按相同的行优先顺序输出被遮蔽位置的指数值列表 示例 [2, -1]'
+    ans_formula: 'get_values_at_positions(B, mask_positions)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'all_rules_ok and answers_unique and complexity_ok'
+
+  # q2: 逐元素幂运算
+  q2:
+    desc: '在求得完整的 B 后 计算逐元素幂 A&B 每个元素为 A_ij 的 B_ij 次幂 负指数用最简分数表示 分母仅取绝对值 若分数为负则以负号标记分子 若结果恰为 1 则输出 1 零指数为 1 正指数为整数 请按矩阵字符串格式输出答案 示例 [[-1/2, 1, 9], [4, 1/25, 216]]'
+    ans_formula: 'compute_elementwise_power(A, B)'
+    ans_text: 'format_matrix(_ans)'
+    ans_assertion: 'all_rules_ok and answers_unique and complexity_ok'
+
+  # q3: 所有分数分母的连乘
+  q3:
+    desc: '在 A&B 的结果矩阵中 取所有分数的分母并连乘 输出该乘积的整数值 若无分数则输出 1 示例 50'
+    ans_formula: 'denominators_product(compute_elementwise_power(A, B))'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'all_rules_ok and answers_unique and complexity_ok'
+
+  # q4: 按类型输出位置列表
+  q4:
+    desc: '输出 B 中所有{q4_label}的位置列表 按行优先顺序 索引从 0 开始 以索引对列表形式输出 示例 [[0, 2], [1, 1]]'
+    ans_formula: 'positions_by_type(B, q4_type)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'all_rules_ok and answers_unique and complexity_ok'
+
+# ================================================================
+# Description: 题面文本（避免英文引号）
+# ================================================================
+desc: '按位幂运算矩阵问题 矩阵维度为 {rows} 行 {cols} 列 索引从 0 开始 A&B 表示按位幂运算 即结果矩阵的每个元素为 A_ij 的 B_ij 次幂 负指数用最简分数表示 分母仅取绝对值 若分数为负则以负号标记分子 若结果恰为 1 则记作 1 而非 1/1 零指数为 1 正指数为整数\n已知底数矩阵 A 以及部分遮蔽的指数矩阵 B 以及如下可用线索\nA = {A}\n被遮蔽的 B 为 {B_masked_str}\n线索\n{clues_text}\n请分别回答四个小问并严格遵守答案格式\n1 还原被遮蔽位置的指数列表 遮蔽位已按行优先顺序给出 示例 [2, -1]\n2 逐元素幂结果 A&B 按矩阵字符串格式输出 示例 [[-1/2, 1, 9], [4, 1/25, 216]]\n3 A&B 中所有分数分母的乘积 输出整数 若无分数则输出 1 示例 50\n4 B 中{q4_label}的位置列表 以索引对列表形式输出 索引从 0 开始 示例 [[0, 2], [1, 1]]\n{q1}\n{q2}\n{q3}\n{q4}'

@@ -1,0 +1,312 @@
+# 7x7 海港泊位多米诺覆盖规划生成框架（文本分行与信息充分性增强版）
+custom_operator:
+  gen_region_grid: puzzle_23_2.py
+  gen_forbidden_and_shaded: puzzle_23_2.py
+  compute_region_boundaries: puzzle_23_2.py
+  compute_cells_2x2: puzzle_23_2.py
+  compute_legal_start_cells: puzzle_23_2.py
+  enumerate_feasible_shaded_dir: puzzle_23_2.py
+  compute_region_dir_pairs: puzzle_23_2.py
+  gen_row_orientation_targets: puzzle_23_2.py
+  gen_region_orientation_targets: puzzle_23_2.py
+  safe_min: puzzle_23_2.py
+  sort_dominoes: puzzle_23_2.py
+
+# 变量定义
+variables:
+  rows:
+    type: int
+    domain: "[7, 7]"
+    diff_factor: 0
+  cols:
+    type: int
+    domain: "[7, 7]"
+    diff_factor: 0
+  seed:
+    type: int
+    domain: "[1, 999999937]"
+    diff_factor: 0
+
+  grid_regions:
+    formula: gen_region_grid(rows, cols, seed)
+  grid_lines:
+    formula: "[' '.join(row) for row in grid_regions]"
+  grid_text:
+    formula: "'\\n'.join(grid_lines)"
+
+  region_letters:
+    formula: "sorted(list({ch for row in grid_regions for ch in row}))"
+  region_letters_cnt:
+    formula: "len(region_letters)"
+
+  forb_min:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  forb_span:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+  forb_max:
+    formula: "forb_min + forb_span"
+  shaded_min:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+  shaded_span:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  shaded_max:
+    formula: "shaded_min + shaded_span"
+
+  forb_shaded_pack:
+    formula: gen_forbidden_and_shaded(rows, cols, grid_regions, forb_min, forb_max, shaded_min, shaded_max, seed + 12345)
+  forbidden_cells:
+    formula: "forb_shaded_pack['forb']"
+    diff_factor: 1
+  shaded_cells:
+    formula: "forb_shaded_pack['shaded']"
+    diff_factor: 1
+
+  cells_2x2:
+    formula: compute_cells_2x2(rows, cols)
+  legal_start_cells:
+    formula: compute_legal_start_cells(rows, cols, grid_regions, forbidden_cells)
+  shaded_dir_pairs:
+    formula: enumerate_feasible_shaded_dir(shaded_cells, grid_regions, forbidden_cells, rows, cols)
+  region_dir_pairs:
+    formula: compute_region_dir_pairs(rows, cols, grid_regions, forbidden_cells)
+
+  boundary_pairs:
+    formula: compute_region_boundaries(rows, cols, grid_regions)
+    diff_factor: 1
+  row_targets:
+    formula: gen_row_orientation_targets(rows, cols, grid_regions, forbidden_cells, seed + 567)
+    diff_factor: 1
+  region_targets:
+    formula: gen_region_orientation_targets(rows, cols, grid_regions, forbidden_cells, seed + 890)
+    diff_factor: 1
+
+  blocked_num:
+    formula: "len(forbidden_cells)"
+    diff_factor: 1
+  priority_num:
+    formula: "len(shaded_cells)"
+    diff_factor: 1
+  shaded_rule_max:
+    formula: safe_min(3, priority_num)
+  row_target_cnt:
+    formula: "len(row_targets)"
+  region_target_cnt:
+    formula: "len(region_targets)"
+  boundary_cnt:
+    formula: "len(boundary_pairs)"
+  boundary_rule_max:
+    formula: safe_min(4, boundary_cnt)
+  region_rule_max:
+    formula: safe_min(3, region_letters_cnt)
+
+  cells:
+    formula: "[(r, c) for r in range(1, rows + 1) for c in range(1, cols + 1)]"
+  dirs:
+    formula: "['R', 'D']"
+  rows_strs:
+    formula: "['r' + str(i) for i in range(1, rows + 1)]"
+  cols_strs:
+    formula: "['c' + str(i) for i in range(1, cols + 1)]"
+  forbidden_text:
+    formula: "', '.join([str(t) for t in forbidden_cells])"
+  shaded_text:
+    formula: "', '.join([str(t) for t in shaded_cells])"
+
+  # 新增：告知总多米诺数量，提升可解性与答案自检
+  need_domino_num:
+    formula: "(rows * cols - blocked_num) // 2"
+    diff_factor: 0
+
+  # 若 source 池长度小于规则上界，限制随机域上界，避免随机抽样失败
+  shaded_dir_cnt:
+    formula: "len(shaded_dir_pairs)"
+  shaded_rule_upper:
+    formula: safe_min(shaded_rule_max, shaded_dir_cnt)
+  region_dir_cnt:
+    formula: "len(region_dir_pairs)"
+  region_rule_upper:
+    formula: safe_min(region_rule_max, region_dir_cnt)
+  legal_start_cnt:
+    formula: "len(legal_start_cells)"
+  legal_start_upper:
+    formula: safe_min(4, legal_start_cnt)
+  cells_2x2_cnt:
+    formula: "len(cells_2x2)"
+  cells_2x2_upper:
+    formula: safe_min(3, cells_2x2_cnt)
+
+# 符号定义：每个起点与方向对应一个布尔符号，表示是否在该位置放置对应方向的多米诺
+symbols:
+  domino:
+    source:
+    - rows_strs
+    - cols_strs
+    - dirs
+    type: bool
+    desc: '（{{行}} {_rows_strs}, {{列}} {_cols_strs}）方向 {_dirs} 放置多米诺'
+
+# 约束条件（基础+动态规则）
+conditions:
+  right_domino_validity:
+    formula: |
+      And(
+        [Implies(domino[(rows_strs[r - 1], cols_strs[c - 1], "R")],
+                 And(Not(Or(((r, c) in forbidden_cells), ((r, c + 1) in forbidden_cells))),
+                     grid_regions[r - 1][c - 1] == grid_regions[r - 1][c])) for (r, c) in cells if c + 1 <= cols]
+        +
+        [Not(domino[(rows_strs[r - 1], cols_strs[c - 1], "R")]) for (r, c) in cells if c + 1 > cols]
+      )
+    desc: '所有右向 INF 多米诺若被放置则不会越界不会覆盖禁止格且保持在同一区域内'
+  down_domino_validity:
+    formula: |
+      And(
+        [Implies(domino[(rows_strs[r - 1], cols_strs[c - 1], "D")],
+                 And(Not(Or(((r, c) in forbidden_cells), ((r + 1, c) in forbidden_cells))),
+                     grid_regions[r - 1][c - 1] == grid_regions[r][c - 1])) for (r, c) in cells if r + 1 <= rows]
+        +
+        [Not(domino[(rows_strs[r - 1], cols_strs[c - 1], "D")]) for (r, c) in cells if r + 1 > rows]
+      )
+    desc: '所有下向 INF 多米诺若被放置则不会越界不会覆盖禁止格且保持在同一区域内'
+  cover_each_non_forbidden_once:
+    formula: 'And([Sum([If(domino[(rows_strs[r - 1], cols_strs[c - 1], "R")], 1, 0) if c + 1 <= cols else 0, If(domino[(rows_strs[r - 1], cols_strs[c - 1], "D")], 1, 0) if r + 1 <= rows else 0, If(domino[(rows_strs[r - 1], cols_strs[c - 2], "R")], 1, 0) if c - 1 >= 1 else 0, If(domino[(rows_strs[r - 2], cols_strs[c - 1], "D")], 1, 0) if r - 1 >= 1 else 0]) == 1 for (r, c) in cells if (r, c) not in forbidden_cells])'
+    desc: '每个非禁止格恰好由一个多米诺覆盖'
+  cover_forbidden_zero:
+    formula: 'And([Sum([If(domino[(rows_strs[r - 1], cols_strs[c - 1], "R")], 1, 0) if c + 1 <= cols else 0, If(domino[(rows_strs[r - 1], cols_strs[c - 1], "D")], 1, 0) if r + 1 <= rows else 0, If(domino[(rows_strs[r - 1], cols_strs[c - 2], "R")], 1, 0) if c - 1 >= 1 else 0, If(domino[(rows_strs[r - 2], cols_strs[c - 1], "D")], 1, 0) if r - 1 >= 1 else 0]) == 0 for (r, c) in forbidden_cells])'
+    desc: '禁止格不得被任何多米诺覆盖'
+  cover_shaded_once:
+    formula: 'And([Sum([If(domino[(rows_strs[r - 1], cols_strs[c - 1], "R")], 1, 0) if c + 1 <= cols else 0, If(domino[(rows_strs[r - 1], cols_strs[c - 1], "D")], 1, 0) if r + 1 <= rows else 0, If(domino[(rows_strs[r - 1], cols_strs[c - 2], "R")], 1, 0) if c - 1 >= 1 else 0, If(domino[(rows_strs[r - 2], cols_strs[c - 1], "D")], 1, 0) if r - 1 >= 1 else 0]) == 1 for (r, c) in shaded_cells])'
+    desc: '所有重点格必须被覆盖一次'
+
+  orientation_for_shaded:
+    source:
+    - shaded_dir_pairs
+    amount:
+    - '1'
+    domain: "[0, shaded_rule_upper]"
+    formula: |
+      Sum([
+        If(domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[_sym[0][0][1] - 1], "R")], 1, 0) if (_sym[0][0][2] == "R") else 0,
+        If(domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[_sym[0][0][1] - 2], "R")], 1, 0) if (_sym[0][0][2] == "R") else 0,
+        If(domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[_sym[0][0][1] - 1], "D")], 1, 0) if (_sym[0][0][2] == "D") else 0,
+        If(domino[(rows_strs[_sym[0][0][0] - 2], cols_strs[_sym[0][0][1] - 1], "D")], 1, 0) if (_sym[0][0][2] == "D") else 0
+      ]) == 1
+    desc: '以重点泊位 {str((_sym[0][0][0], _sym[0][0][1]))} 为起点按 {str(_sym[0][0][2])} 方向放置的多米诺必须出现一次\n'
+
+  region_has_orientation_at_least_one:
+    source:
+    - region_dir_pairs
+    amount:
+    - '1'
+    domain: "[0, region_rule_upper]"
+    formula: |
+      Sum([
+        If(
+          And(grid_regions[r - 1][c - 1] == _sym[0][0][0],
+              ((_sym[0][0][1] == "R" and c + 1 <= cols) or (_sym[0][0][1] == "D" and r + 1 <= rows))),
+          If(domino[(rows_strs[r - 1], cols_strs[c - 1], _sym[0][0][1])], 1, 0),
+          0
+        )
+        for (r, c) in cells
+      ]) >= 1
+    desc: '区域 {str(_sym[0][0][0])} 内至少有一个起点按 {str(_sym[0][0][1])} 方向放置的多米诺且该起点位于该区域内\n'
+
+  forbid_start_positions:
+    source:
+    - legal_start_cells
+    amount:
+    - '1'
+    domain: "[0, legal_start_upper]"
+    formula: |
+      And(
+        Not(Or(
+          domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[_sym[0][0][1] - 1], "R")],
+          domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[_sym[0][0][1] - 1], "D")]
+        ))
+      )
+    desc: '起点 {str((_sym[0][0][0], _sym[0][0][1]))} 不得放置任何多米诺\n'
+
+  block_exactly_one_domino:
+    source:
+    - cells_2x2
+    amount:
+    - '1'
+    domain: "[0, cells_2x2_upper]"
+    formula: |
+      Sum([
+        If(domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[_sym[0][0][1] - 1], "R")], 1, 0),
+        If(domino[(rows_strs[_sym[0][0][0]],     cols_strs[_sym[0][0][1] - 1], "R")], 1, 0),
+        If(domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[_sym[0][0][1] - 1], "D")], 1, 0),
+        If(domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[_sym[0][0][1]],     "D")], 1, 0)
+      ]) == 1
+    desc: '二乘二方块左上角为 {str((_sym[0][0][0], _sym[0][0][1]))} 的方块内恰好有一个多米诺完全位于该方块内\n'
+
+  row_orientation_at_least_k:
+    source:
+    - row_targets
+    amount:
+    - '1'
+    domain: "[0, row_target_cnt]"
+    formula: |
+      Sum([
+        If(domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[c - 1], "R")], 1, 0) for c in range(1, cols + 1)
+      ]) >= _sym[0][0][2] if _sym[0][0][1] == "R" else
+      Sum([
+        If(domino[(rows_strs[_sym[0][0][0] - 1], cols_strs[c - 1], "D")], 1, 0) for c in range(1, cols + 1)
+      ]) >= _sym[0][0][2]
+    desc: '在第 {str(_sym[0][0][0])} 行至少放置 {str(_sym[0][0][2])} 个 {str(_sym[0][0][1])} 方向的多米诺起点\n'
+
+  region_orientation_quota:
+    source:
+    - region_targets
+    amount:
+    - '1'
+    domain: "[0, region_target_cnt]"
+    formula: |
+      Sum([
+        If(
+          And(grid_regions[r - 1][c - 1] == _sym[0][0][0],
+              ((_sym[0][0][1] == "R" and c + 1 <= cols) or (_sym[0][0][1] == "D" and r + 1 <= rows))),
+          If(domino[(rows_strs[r - 1], cols_strs[c - 1], _sym[0][0][1])], 1, 0),
+          0
+        )
+        for (r, c) in cells
+      ]) >= _sym[0][0][2]
+    desc: '区域 {str(_sym[0][0][0])} 内至少放置 {str(_sym[0][0][2])} 个 {str(_sym[0][0][1])} 方向的多米诺起点\n'
+
+  region_boundary_start_forbid:
+    source:
+    - boundary_pairs
+    amount:
+    - '1'
+    domain: "[0, boundary_rule_max]"
+    formula: |
+      And(
+        Not(Or(
+          domino[(rows_strs[_sym[0][0][1][0] - 1], cols_strs[_sym[0][0][1][1] - 1], "R")],
+          domino[(rows_strs[_sym[0][0][1][0] - 1], cols_strs[_sym[0][0][1][1] - 1], "D")]
+        ))
+      )
+    desc: '区域边界起点 {str((_sym[0][0][1][0], _sym[0][0][1][1]))} 不得放置任何多米诺\n'
+
+# 查询：输出按固定顺序排序的多米诺对列表（唯一解）
+queries:
+  q1:
+    desc: '请以列表形式输出所有多米诺的坐标对要求严格遵守以下格式与排序规则\n一 坐标体系为1基索引坐标记作 (r,c) 其中 r 为行 c 为列\n二 每个多米诺用二元组表示且第一个坐标必须是该多米诺的起点若为右向则为 ((r,c),(r,c+1)) 若为下向则为 ((r,c),(r+1,c))\n三 将所有多米诺组成列表整体按键 (r1,c1,r2,c2) 进行字典序升序排序即先比较起点行再起点列再第二格行再第二格列\n四 输出必须是Python风格的列表对象不得包含其他文字例如 [[(1,1),(1,2)]]\n五 列表长度必须等于 {need_domino_num}'
+    ans_formula: 'sort_dominoes([[(r, c), (r, c + 1)] for r in range(1, rows + 1) for c in range(1, cols) if get_value(_solutions[0], domino[(rows_strs[r - 1], cols_strs[c - 1], dirs[0])])] + [[(r, c), (r + 1, c)] for r in range(1, rows) for c in range(1, cols + 1) if get_value(_solutions[0], domino[(rows_strs[r - 1], cols_strs[c - 1], dirs[1])])])'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# 求解控制
+calc_solution: true
+max_solution: 2
+
+# 整体描述（使用显式 \n 控制换行，文本规范化）
+desc: '海港泊位规划问题网格为 {rows} 行 {cols} 列区域布局如下\n{grid_text}\n坐标体系为1基索引坐标记作 (r,c)\n起点定义为多米诺覆盖的首格若为右向则覆盖 ((r,c),(r,c+1)) 若为下向则覆盖 ((r,c),(r+1,c))\n基本覆盖规则如下\n一 多米诺覆盖两个相邻的正交格且两个格必须在同一区域内\n二 禁止格不得覆盖\n三 每个非禁止格恰好覆盖一次\n四 所有多米诺不得越界\n已知禁止泊位坐标为 {forbidden_text} 必须覆盖的重点泊位为 {shaded_text}\n需放置的多米诺总数为 {need_domino_num}\n附加规则如下若无则为空行\n{orientation_for_shaded}{region_has_orientation_at_least_one}{forbid_start_positions}{block_exactly_one_domino}{row_orientation_at_least_k}{region_orientation_quota}{region_boundary_start_forbid}\n答案格式要求如下\n一 每个多米诺用二元组表示且第一个坐标必须是该多米诺的起点若为右向则为 ((r,c),(r,c+1)) 若为下向则为 ((r,c),(r+1,c))\n二 将所有多米诺组成列表整体按键 (r1,c1,r2,c2) 进行字典序升序排序\n三 输出必须是Python风格的列表对象不得包含其他文字例如 [[(1,1),(1,2)]]\n四 列表长度必须等于 {need_domino_num}'

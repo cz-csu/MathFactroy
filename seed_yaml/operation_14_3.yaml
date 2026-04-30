@@ -1,0 +1,93 @@
+# =========================
+# 自定义运算符：外部 Python 文件
+# =========================
+custom_operator:
+  generate_problem_params: operation_14_3.py
+  format_pair_answer: operation_14_3.py
+  assert_unique_consistent: operation_14_3.py
+
+# =========================
+# 变量定义：从自定义生成器获取完整参数与描述片段
+# =========================
+variables:
+  # 聚合生成的所有参数
+  params:
+    formula: generate_problem_params()
+  # 运算系数与常量
+  a1:
+    formula: params['a1']
+  b1:
+    formula: params['b1']
+  c1:
+    formula: params['c1']
+  a2:
+    formula: params['a2']
+  b2:
+    formula: params['b2']
+  c2:
+    formula: params['c2']
+  # 输入常量 A、B
+  A:
+    formula: params['A']
+    diff_factor: 0
+  B:
+    formula: params['B']
+    diff_factor: 0
+  # 主等式右端复数
+  R:
+    formula: params['R']
+    diff_factor: 0
+  I:
+    formula: params['I']
+    diff_factor: 1
+  # 唯一解（内部使用）
+  x_ans:
+    formula: params['x_ans']
+  y_ans:
+    formula: params['y_ans']
+  # 主等式的左右项标签与符号
+  t1:
+    formula: params['t1']
+  t2:
+    formula: params['t2']
+  sign_text:
+    formula: params['sign_text']
+  # 辅助条件文本
+  extra_desc:
+    formula: params['extra_desc']
+  # 分层校验量：A◎B 与 x◎y 的组合
+  real_ab:
+    formula: params['real_ab']
+  imag_ab:
+    formula: params['imag_ab']
+  s_real:
+    formula: params['s_real']
+  d_imag:
+    formula: params['d_imag']
+  # 难度系数：行列式绝对值（由 Python 端给出，无需在 YAML 端计算）
+  lin_det_abs:
+    formula: params['lin_det_abs']
+    diff_factor: 1
+
+# =========================
+# 直接计算模式：无需Z3
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案生成
+# =========================
+queries:
+  q1:
+    # 题目文本：解释运算定义、常量、主等式、辅助条件与分层校验量 S、D，并给出答案格式说明
+    desc: '定义二元运算◎：对任意实数 a、b，记 a◎b 的实部为 {a1}·a + {b1}·b + {c1}，虚部为 {a2}·a + {b2}·b + {c2}。已知常量 A = {A}，B = {B}，且 {t1} {sign_text} {t2} = {R} + {I}i，{extra_desc}。另知对 A、B 使用同样的运算得到的值与 x◎y 的分量满足 S 与 D 条件：S = {s_real} 表示两者实部之和，D = {d_imag} 表示 A◎B 的虚部减去 x◎y 的虚部。并且 x 与 y 为整数且奇偶性不同。请解出整数对 (x, y)。答案格式为 [[x,y]]，例如 [[0,3]]。'
+    # 计算答案
+    ans_formula: 'format_pair_answer(x_ans, y_ans)'
+    ans_text: _ans
+    # 唯一解校验与一致性校验（直接计算模式下的断言）
+    ans_assertion: 'assert_unique_consistent(params)'
+
+# =========================
+# 整体描述：单行字符串，显式使用 \n 进行换行
+# =========================
+desc: '自定义复数风格二元运算求解题\n请根据以下信息求解整数对 (x, y)：\n1 运算定义：对任意实数 a、b，a◎b 的实部为 {a1}·a + {b1}·b + {c1}，虚部为 {a2}·a + {b2}·b + {c2}。\n2 常量取值：A = {A}，B = {B}。\n3 已知等式：{t1} {sign_text} {t2} = {R} + {I}i，且 {extra_desc}。\n4 校验条件：对 A、B 使用运算与 x◎y 的分量满足 S 与 D 条件，S = {s_real} 表示两者实部之和，D = {d_imag} 表示 A◎B 的虚部减去 x◎y 的虚部。\n5 整数与奇偶性：x 与 y 为整数且奇偶性不同。\n请按 [[x,y]] 的格式输出答案，例如 [[0,3]]。\n{q1}'

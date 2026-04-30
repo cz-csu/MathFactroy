@@ -1,0 +1,169 @@
+# =================================================================
+# Custom operators: link YAML calls to functions defined in cipher_17_0.py
+# =================================================================
+custom_operator:
+  choose_one: cipher_17_0.py
+  choose_sep_diff: cipher_17_0.py
+  gen_upper_string: cipher_17_0.py
+  encrypt_flex: cipher_17_0.py
+  decrypt_flex: cipher_17_0.py
+  make_rule_desc: cipher_17_0.py
+  example_cipher: cipher_17_0.py
+  gen_deduction_case: cipher_17_0.py
+  get_case_field: cipher_17_0.py
+  get_case_answer_codes: cipher_17_0.py
+  chain_encrypt: cipher_17_0.py
+  chain_decrypt: cipher_17_0.py
+  compute_lines_by_width: cipher_17_0.py
+  compute_lines_from_text: cipher_17_0.py
+
+# =================================================================
+# Variables: randomized rule profiles and inputs for three tasks
+# =================================================================
+variables:
+  # ---------- Task 1: Double encryption with two randomized rule profiles ----------
+  width1:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+  len1:
+    type: int
+    domain: "[24, 60]"
+    diff_factor: 1
+  start_ltr1:
+    type: bool
+    domain: "[True, False]"
+  col_dir1:
+    formula: "choose_one(['down', 'up'])"
+  sep1:
+    formula: "choose_one(['#', '|', '/', '~', '^'])"
+  trailing1:
+    type: bool
+    domain: "[True, False]"
+  # second-stage rule for Q1 (ensure different separator for clarity)
+  width1b:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+  start_ltr1b:
+    type: bool
+    domain: "[True, False]"
+  col_dir1b:
+    formula: "choose_one(['down', 'up'])"
+  sep1b:
+    formula: "choose_sep_diff(sep1)"
+  trailing1b:
+    type: bool
+    domain: "[True, False]"
+  plaintext_input:
+    formula: "gen_upper_string(len1)"
+  rule_desc_1a:
+    formula: "make_rule_desc(width1, start_ltr1, col_dir1, sep1, trailing1, 'encrypt')"
+  rule_desc_1b:
+    formula: "make_rule_desc(width1b, start_ltr1b, col_dir1b, sep1b, trailing1b, 'encrypt')"
+  example_format_q1:
+    formula: "example_cipher(sep1b, trailing1b)"
+
+  # ---------- Task 2: Double decryption with two randomized rule profiles ----------
+  width2:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+  len2:
+    type: int
+    domain: "[24, 60]"
+    diff_factor: 1
+  start_ltr2:
+    type: bool
+    domain: "[True, False]"
+  col_dir2:
+    formula: "choose_one(['down', 'up'])"
+  sep2:
+    formula: "choose_one(['#', '|', '/', '~', '^'])"
+  trailing2:
+    type: bool
+    domain: "[True, False]"
+  # second-stage rule for Q2 (must differ from stage-A separator to guarantee invertibility)
+  width2b:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+  start_ltr2b:
+    type: bool
+    domain: "[True, False]"
+  col_dir2b:
+    formula: "choose_one(['down', 'up'])"
+  sep2b:
+    formula: "choose_sep_diff(sep2)"
+  trailing2b:
+    type: bool
+    domain: "[True, False]"
+  plaintext_for_decrypt:
+    formula: "gen_upper_string(len2)"
+  # stage-A encryption output for Q2 (used to compute lines for stage B)
+  ciphertext_after_stage1:
+    formula: "encrypt_flex(plaintext_for_decrypt, width2, start_ltr2, col_dir2, sep2, trailing2)"
+  # final ciphertext for Q2 (double encryption output)
+  ciphertext_input2:
+    formula: "encrypt_flex(ciphertext_after_stage1, width2b, start_ltr2b, col_dir2b, sep2b, trailing2b)"
+  # lines for stage-A and stage-B decrypt (provided to solver/player explicitly)
+  number_of_lines2a:
+    formula: "compute_lines_by_width(len2, width2)"
+  number_of_lines2b:
+    formula: "compute_lines_from_text(ciphertext_after_stage1, width2b)"
+  rule_desc_2a:
+    formula: "make_rule_desc(width2, start_ltr2, col_dir2, sep2, trailing2, 'decrypt')"
+  rule_desc_2b:
+    formula: "make_rule_desc(width2b, start_ltr2b, col_dir2b, sep2b, trailing2b, 'decrypt')"
+  example_format_q2:
+    formula: "example_cipher(sep2b, trailing2b)"
+
+  # ---------- Task 3: Hidden-rule deduction with uniqueness verification ----------
+  case3:
+    formula: "gen_deduction_case()"
+  plaintext3:
+    formula: "get_case_field(case3, 'plaintext')"
+  ciphertext3:
+    formula: "get_case_field(case3, 'ciphertext')"
+  width3:
+    formula: "get_case_field(case3, 'width')"
+  start_ltr3:
+    formula: "get_case_field(case3, 'start_ltr')"
+  col_dir3:
+    formula: "get_case_field(case3, 'col_dir')"
+  sep3:
+    formula: "get_case_field(case3, 'sep')"
+  trailing3:
+    formula: "get_case_field(case3, 'trailing')"
+
+# =================================================================
+# Pure computation mode: deterministic cipher, no SMT solver
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# Queries: upgraded tasks with multistep reasoning and a hidden-rule deduction
+# =================================================================
+queries:
+  q1:
+    desc: '1 双重加密任务 先按规则A对给定明文加密 再将得到的密文视为明文按规则B再次加密 并以双中括号输出\n规则A {rule_desc_1a}\n规则B {rule_desc_1b}\n已知明文为 {plaintext_input}\n答案格式为[[密文]] 示例外观为 {example_format_q1}'
+    ans_formula: 'chain_encrypt(plaintext_input, width1, start_ltr1, col_dir1, sep1, trailing1, width1b, start_ltr1b, col_dir1b, sep1b, trailing1b)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'chain_encrypt(plaintext_input, width1, start_ltr1, col_dir1, sep1, trailing1, width1b, start_ltr1b, col_dir1b, sep1b, trailing1b) == _ans'
+
+  q2:
+    desc: '2 双重解密任务 已知最终密文与两套规则 先按规则B解密得到中间文本 再按规则A解密得到原始明文 并以双中括号输出\n规则A {rule_desc_2a}\n规则B {rule_desc_2b}\n提示 解密时仅按当前阶段的分隔符进行分段 其他符号一律视为普通字符\n已知最终密文为 {ciphertext_input2}\n规则A的行数为 {number_of_lines2a}\n规则B的行数为 {number_of_lines2b}\n答案格式为[[明文]] 示例外观为 {example_format_q2}'
+    ans_formula: 'chain_decrypt(ciphertext_input2, number_of_lines2b, start_ltr2b, col_dir2b, sep2b, trailing2b, number_of_lines2a, start_ltr2, col_dir2, sep2, trailing2)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'chain_decrypt(ciphertext_input2, number_of_lines2b, start_ltr2b, col_dir2b, sep2b, trailing2b, number_of_lines2a, start_ltr2, col_dir2, sep2, trailing2) == _ans'
+
+  q3:
+    desc: '3 隐藏规则推断 给出一段明文与其密文 二者由同一套蛇形行方向与列读取规则生成但规则未显式给出 请根据这对数据唯一确定规则的五个参数 并按规定编码输出五元组\n编码说明 以[[W,S,C,P,T]]形式作答 其中W为每行最大字符数 S为起始行方向编码 1表示起始行为从左到右 0表示起始行为从右到左 C为列读取方向编码 0表示按列自上而下读取 1表示按列自下而上读取 P为分隔符编码 顺序为1井号 2竖线 3斜杠 4波浪线 5脱字符 T为末尾分隔符编码 1表示末尾再加一个分隔符 0表示末尾不加分隔符\n已知明文为 {plaintext3}\n已知密文为 {ciphertext3}\n答案格式为[[W,S,C,P,T]] 例如[[5,1,0,2,0]]'
+    ans_formula: 'get_case_answer_codes(case3)'
+    ans_text: '[[_ans[0], _ans[1], _ans[2], _ans[3], _ans[4]]]'
+    ans_assertion: 'get_case_answer_codes(case3) == _ans'
+
+# =================================================================
+# Description: consolidated statement with enhanced multistep tasks and deduction
+# =================================================================
+desc: '这是一道基于蛇形行方向与列读取的综合加解密题 包含三个相互独立的小问 所有规则均来自同一类型但参数各不相同 明文仅包含大写字母 分隔符只可能为 # | / ~ ^ 并且不与字母冲突\n小问1 双重加密 先按规则A加密 再按规则B加密 并以[[密文]]形式作答\n小问2 双重解密 已知最终密文与两套规则 先按规则B解密 再按规则A解密 并以[[明文]]形式作答\n小问3 给出一段明文与其密文 请唯一确定隐藏的规则参数 并按编码说明输出[[W,S,C,P,T]]\n{q1}\n{q2}\n{q3}'

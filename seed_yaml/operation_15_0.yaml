@@ -1,0 +1,107 @@
+# =========================
+# 扩展版：自定义运算 f△g 在两个指定点的值（双点）
+# 指数型输出为规范 e^(...) 组合；多项式/仿射型输出为整数
+# 直接计算模式，使用自定义算子进行答案计算与描述渲染，并加入唯一性验证
+# 增加第二小问 q2：系数和 Σk 的整数结果，增强逻辑步骤与可评估性
+# =========================
+custom_operator:
+  compute_comp_derivative_value: operation_15_0.py
+  compute_pair_value: operation_15_0.py
+  choose_g_type: operation_15_0.py
+  choose_rule_type: operation_15_0.py
+  choose_x0: operation_15_0.py
+  choose_x1: operation_15_0.py
+  gen_f_terms: operation_15_0.py
+  sum_coeffs: operation_15_0.py
+  compute_sigma_k: operation_15_0.py
+  build_f_desc: operation_15_0.py
+  build_g_desc: operation_15_0.py
+  build_rule_desc: operation_15_0.py
+  is_valid_answer: operation_15_0.py
+  is_valid_integer_answer: operation_15_0.py
+  ensure_unique_answer: operation_15_0.py
+
+# =========================
+# 变量定义 全量参数化 不使用硬编码常量
+# =========================
+variables:
+  # f(x) 的项数
+  f_terms_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+
+  # f(x) 的项 列表，每项为 (k, p)，表示 k x^p，p 去重自 {2,3,4}
+  f_terms:
+    formula: gen_f_terms(f_terms_num)
+
+  # 系数和 Σk
+  sigma_k:
+    formula: sum_coeffs(f_terms)
+    diff_factor: 1
+
+  # g(x) 类型与对应参数
+  g_type:
+    formula: choose_g_type()
+  m:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+  t:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+  s:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  u:
+    type: int
+    domain: "[-5, 5]"
+    diff_factor: 0
+
+  # 导数阶数规则 与 求值点
+  rule_type:
+    formula: choose_rule_type()
+  x0:
+    formula: choose_x0(g_type, s, rule_type)
+    diff_factor: 0
+  x1:
+    formula: choose_x1(x0, g_type, s, rule_type)
+    diff_factor: 0
+
+  # 展示用描述字符串
+  f_desc:
+    formula: build_f_desc(f_terms)
+  g_desc:
+    formula: build_g_desc(g_type, m, t, s, u)
+  rule_desc:
+    formula: build_rule_desc(rule_type, x0, sigma_k)
+
+# =========================
+# 直接计算模式 不进行Z3求解
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案
+# =========================
+queries:
+  # q1：双点值，答案为 [[comp0|comp1]]，严格无空格与引号
+  q1:
+    desc: '请在 x 等于 {x0} 和 x 等于 {x1} 处分别计算 f△g 的值 按照自定义运算规则 {rule_desc} 若 g 为指数函数 e^(m x) 则每个组件的答案格式为 A*e^(B)+C*e^(D) 或单项 E*e^(F) 合并相同指数项 系数为整数 指数按升序排列 零项省略 若结果为 0 则该组件为 0 若 g 为多项式 t x^s 加减 |u| 或仿射 t x 加减 |u| 则每个组件为整数 答案使用双中括号包裹且不包含空格 两个组件之间使用竖线分隔 示例 [[5*e^(6)+7*e^(9)|2*e^(3)]] 或 [[12|-48]]'
+    ans_formula: compute_pair_value(f_terms, g_type, m, t, s, u, x0, x1, rule_type)
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_valid_answer(_ans) and ensure_unique_answer(f_terms, g_type, m, t, s, u, x0, x1, rule_type, _ans)'
+
+  # q2：系数和 Σk 的数值，答案为不带空格的单个整数
+  q2:
+    desc: '请计算 f 的系数和 Σk 并以不带空格的单个整数作答 示例 15'
+    ans_formula: compute_sigma_k(f_terms)
+    ans_text: _ans
+    ans_assertion: 'is_valid_integer_answer(str(_ans))'
+
+# =========================
+# 问题整体描述
+# =========================
+desc: '已知 f(x) 等于 {f_desc} g(x) 等于 {g_desc} 按照自定义运算规则 {rule_desc} 现要求分别在 x 等于 {x0} 与 x 等于 {x1} 处计算 f△g 的值 并按题目要求的格式作答 另外需要计算系数和 Σk 的数值 {q1}\n{q2}'

@@ -1,0 +1,84 @@
+# =========================
+# 自定义操作符：引用外部python文件
+# =========================
+custom_operator:
+  gen_plaintext: cipher_14_1.py
+  gen_pipeline_params: cipher_14_1.py
+  render_rule_desc: cipher_14_1.py
+  encrypt_pipeline: cipher_14_1.py
+  compute_difficulty: cipher_14_1.py
+  sample_answer_format: cipher_14_1.py
+  pipeline_signature: cipher_14_1.py
+  intermediate_lengths: cipher_14_1.py
+  get_stage_num: cipher_14_1.py
+  validate_unique_solution: cipher_14_1.py
+  wrap_cipher: cipher_14_1.py
+  bundle_answers: cipher_14_1.py
+  sample_bundle_format: cipher_14_1.py
+  validate_bundle_format: cipher_14_1.py
+  plaintext_length: cipher_14_1.py
+
+# =========================
+# 变量定义（参数化与随机规则）
+# =========================
+variables:
+  # 明文长度下界（字母计）
+  min_len:
+    type: int
+    domain: "[8, 16]"
+    diff_factor: 1
+  # 明文长度上界（总字符计）
+  max_len:
+    type: int
+    domain: "[min_len + 2, min_len + 10]"
+    diff_factor: 1
+  # 多阶段加密流水线参数（阶段数与类型随机）
+  pipeline:
+    formula: 'gen_pipeline_params()'
+  # 明文（仅由大写字母与单空格组成）
+  plaintext:
+    formula: 'gen_plaintext(min_len, max_len)'
+  # 规则描述文本（包含稳定排序与轨迹说明以及长度统计口径提示）
+  rule_text:
+    formula: 'render_rule_desc(pipeline)'
+  # 答案格式示例（单密文）
+  example_fmt:
+    formula: 'sample_answer_format()'
+  # 聚合答案格式示例
+  bundle_example:
+    formula: 'sample_bundle_format()'
+  # 明文长度用于难度估计（按总字符计，使用自定义操作符）
+  text_len:
+    formula: 'plaintext_length(plaintext)'
+    diff_factor: 1
+  # 规则复杂度用于难度估计
+  rules_complexity:
+    formula: 'compute_difficulty(pipeline)'
+    diff_factor: 1
+  # 流水线结构签名
+  sig:
+    formula: 'pipeline_signature(pipeline)'
+  # 阶段数量
+  stage_num:
+    formula: 'get_stage_num(pipeline)'
+    diff_factor: 1
+
+# =========================
+# 直接计算模式（无需Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 单一查询：按聚合格式一次性输出三个结果
+# =========================
+queries:
+  q_all:
+    desc: '请按题目给定的多阶段规则依次对明文进行加密并一次性输出三个结果 采用统一聚合格式 将三段结果按顺序用四个等号连接 输出总格式为 [[密文]]====[长度列表]====[结构摘要] 示例 {bundle_example} 仅输出该一行聚合结果 答案必须严格符合该固定格式 长度列表的长度必须等于阶段数'
+    ans_formula: 'bundle_answers(plaintext, pipeline)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_bundle_format(_ans) and (_ans == bundle_answers(plaintext, pipeline)) and validate_unique_solution(plaintext, pipeline, encrypt_pipeline(plaintext, pipeline))'
+
+# =========================
+# 描述模板（包含环境说明与规则解释）
+# =========================
+desc: '多阶段随机加密任务\n环境说明 使用英文字母表A到Z 明文仅由大写字母与单空格组成 执行过程中仅对字母进行变换 非字母若未明确去除则保持不变 字母A对应零\n长度统计规则 以每一步输出后的字符串长度为准 包括空格 若某一步在规则中明确去除空格 则自该步开始长度不再包含空格 长度列表的长度必须等于阶段数\n给定明文 {plaintext}\n加密流程描述 {rule_text}\n请将以下三个结果按顺序用四个等号连接输出 统一为一行\n一 最终密文 使用双中括号包裹 例如 {example_fmt}\n二 每一步加密结束后的文本长度列表 使用Python列表格式\n三 流水线结构摘要 列表格式为 [阶段数, 代换类数量, 置换类数量, 是否存在去空格, 是否存在填充, 是否包含阿特巴什]\n总格式示例 {bundle_example}\n{q_all}'

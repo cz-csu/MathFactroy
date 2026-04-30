@@ -1,0 +1,131 @@
+# ----------------------------
+# 自定义操作符映射：所有函数位于 cipher_1_2.py
+# ----------------------------
+custom_operator:
+  # 随机与生成
+  random_choice: cipher_1_2.py
+  gen_keyword: cipher_1_2.py
+  gen_trans_key: cipher_1_2.py
+  gen_plaintext: cipher_1_2.py
+  string_length: cipher_1_2.py
+  random_rail_depth: cipher_1_2.py
+  # 替换表构造与描述
+  build_substitution_alphabet: cipher_1_2.py
+  make_sub_desc: cipher_1_2.py
+  gen_plug_pairs: cipher_1_2.py
+  apply_plug_pairs: cipher_1_2.py
+  make_plug_desc: cipher_1_2.py
+  # 换位与描述
+  make_trans_desc_general: cipher_1_2.py
+  encrypt_pipeline_general: cipher_1_2.py
+  # 验证器
+  validate_instance_general: cipher_1_2.py
+  substitute_only: cipher_1_2.py
+  validate_sub_only: cipher_1_2.py
+  ensure_unique_instance_advanced: cipher_1_2.py
+
+# ----------------------------
+# 原子参数与复杂度增强变量
+# ----------------------------
+variables:
+  # 基础字母表
+  standard_alphabet:
+    formula: "'ABCDEFGHIJKLMNOPQRSTUVWXYZ'"
+
+  # 关键字与替换表规则
+  keyword_len_min:
+    type: int
+    domain: "[4, 6]"
+  keyword_len_max:
+    type: int
+    domain: "[keyword_len_min + 2, keyword_len_min + 6]"
+  keyword:
+    formula: "gen_keyword(keyword_len_min, keyword_len_max)"
+  shift:
+    type: int
+    domain: "[1, 25]"
+    diff_factor: 1
+  sub_rule:
+    formula: "random_choice(['keyed_right_shift', 'keyed_left_shift', 'reverse_keyed'])"
+  substitution_alphabet:
+    formula: "build_substitution_alphabet(sub_rule, standard_alphabet, keyword, shift)"
+
+  # Plugboard 扩展
+  plug_pairs_num:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  plug_pairs:
+    formula: "gen_plug_pairs(standard_alphabet, plug_pairs_num)"
+  substitution_alphabet_final:
+    formula: "apply_plug_pairs(substitution_alphabet, plug_pairs)"
+  plug_desc:
+    formula: "make_plug_desc(plug_pairs)"
+
+  # 换位方式与参数
+  trans_rule:
+    formula: "random_choice(['columnar', 'rail', 'double_columnar', 'rail_then_columnar'])"
+  trans_key_len:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+  trans_key:
+    formula: "gen_trans_key(trans_key_len, trans_key_len)"
+  trans_key2_len:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+  trans_key2:
+    formula: "gen_trans_key(trans_key2_len, trans_key2_len)"
+
+  # 明文长度与内容
+  min_len:
+    type: int
+    domain: "[12, 20]"
+    diff_factor: 1
+  max_len:
+    type: int
+    domain: "[min_len + 2, min_len + 10]"
+  plaintext:
+    formula: "gen_plaintext(min_len, max_len)"
+  plaintext_len:
+    formula: "string_length(plaintext)"
+    diff_factor: 1
+
+  # Rail 深度依赖明文长度（避免退化）
+  rail_depth:
+    formula: "random_rail_depth(plaintext_len)"
+
+  # 中文规则描述片段（无英文引号）
+  sub_desc:
+    formula: "make_sub_desc(sub_rule, keyword, shift, standard_alphabet)"
+  trans_desc:
+    formula: "make_trans_desc_general(trans_rule, trans_key, trans_key2, rail_depth)"
+  steps_summary:
+    formula: "sub_desc + '。' + plug_desc + '。' + trans_desc"
+
+# ----------------------------
+# 直接计算模式：不使用符号求解
+# ----------------------------
+calc_solution: false
+
+# ----------------------------
+# 问题与答案（两问多步推理）
+# ----------------------------
+queries:
+  q2:
+    desc: '请先写出仅进行替换步骤后的文本（不做任何换位）。答案格式为仅包含大写字母的字符串，例如 ABCXYZ'
+    ans_formula: 'substitute_only(plaintext, standard_alphabet, substitution_alphabet_final)'
+    ans_text: _ans
+    ans_assertion: 'validate_sub_only(plaintext, standard_alphabet, substitution_alphabet_final, _ans)'
+
+  q1:
+    desc: '在完成替换后按题面中的换位步骤继续加密，给出最终密文。答案格式为仅包含大写字母的字符串，例如 ABCXYZ'
+    ans_formula: 'encrypt_pipeline_general(plaintext, standard_alphabet, substitution_alphabet_final, trans_rule, trans_key, trans_key2, rail_depth)'
+    ans_text: _ans
+    ans_assertion: 'ensure_unique_instance_advanced(plaintext, standard_alphabet, substitution_alphabet_final, trans_rule, trans_key, trans_key2, rail_depth, _ans)'
+
+# ----------------------------
+# 题面描述：严格使用单引号，无英文引号；包含答案格式说明与示例
+# ----------------------------
+desc: '已知标准字母表为 {standard_alphabet}。给定关键字 {keyword}。{steps_summary}。若题目中的换位包含列移位步骤且最后一行不足以密钥长度则在尾部用 X 补齐。明文为 {plaintext}。请先用最终替换表对明文逐字母进行单表替换，然后按照上述换位步骤完成加密。\n{q2}\n{q1}'

@@ -1,0 +1,124 @@
+# =========================
+# Custom operators (Python helpers)
+# =========================
+custom_operator:
+  gen_plaintext: cipher_3_2.py
+  gen_key: cipher_3_2.py
+  encode_numbers_advanced: cipher_3_2.py
+  pick_delim: cipher_3_2.py
+  pick_one: cipher_3_2.py
+  join_numbers: cipher_3_2.py
+  parse_cipher_text: cipher_3_2.py
+  decode_with_rules: cipher_3_2.py
+  validate_cipher_advanced: cipher_3_2.py
+  has_unique_decoding: cipher_3_2.py
+  encode_numbers_general: cipher_3_2.py
+  decode_with_key_general: cipher_3_2.py
+  validate_cipher: cipher_3_2.py
+  is_upper_alpha: cipher_3_2.py
+  strict_decode: cipher_3_2.py
+  noise_desc: cipher_3_2.py
+  to_bracket_answer: cipher_3_2.py
+
+# =========================
+# Variables (forward generation with layered rules)
+# =========================
+variables:
+  msg_len:
+    type: int
+    domain: '[8, 16]'
+    diff_factor: 1
+
+  key_period:
+    type: int
+    domain: '[2, 6]'
+    diff_factor: 1
+  k_low:
+    type: int
+    domain: '[-6, -1]'
+  k_high:
+    type: int
+    domain: '[1, 6]'
+  key_seq:
+    formula: 'gen_key(key_period, k_low, k_high)'
+
+  block_size:
+    type: int
+    domain: '[2, 4]'
+    diff_factor: 1
+  block_period:
+    type: int
+    domain: '[2, 5]'
+  b_low:
+    type: int
+    domain: '[-3, -1]'
+  b_high:
+    type: int
+    domain: '[1, 3]'
+  block_offsets:
+    formula: 'gen_key(block_period, b_low, b_high)'
+
+  map_mode_choices:
+    formula: '["A1Z26", "A0Z25"]'
+  map_mode_base:
+    formula: 'pick_one(map_mode_choices)'
+  map_schedule_choices:
+    formula: '["const", "alt_idx", "alt_block"]'
+  map_schedule:
+    formula: 'pick_one(map_schedule_choices)'
+
+  op_mode_choices:
+    formula: '["plus", "minus"]'
+  op_mode_base:
+    formula: 'pick_one(op_mode_choices)'
+  op_schedule_choices:
+    formula: '["same", "alt_idx"]'
+  op_schedule:
+    formula: 'pick_one(op_schedule_choices)'
+
+  noise_policy_choices:
+    formula: '["bounded", "zero", "nonneg", "nonpos"]'
+  noise_policy:
+    formula: 'pick_one(noise_policy_choices)'
+  wrap_max:
+    type: int
+    domain: '[0, 3]'
+    diff_factor: 1
+  noise_desc_str:
+    formula: 'noise_desc(wrap_max, noise_policy)'
+
+  plaintext_str:
+    formula: 'gen_plaintext(msg_len)'
+  cipher_nums:
+    formula: 'encode_numbers_advanced(plaintext_str, key_seq, block_offsets, block_size, wrap_max, map_mode_base, map_schedule, op_mode_base, op_schedule, noise_policy)'
+
+  delim_choices:
+    formula: '["^", "|", "/", ";", ":", "."]'
+  delim:
+    formula: 'pick_delim(delim_choices)'
+  cipher_text:
+    formula: 'join_numbers(cipher_nums, delim)'
+
+  # Cache decoded plaintext to avoid repeated calls and ensure consistency
+  decoded_plaintext:
+    formula: 'strict_decode(cipher_text, delim, key_seq, block_offsets, block_size, map_mode_base, map_schedule, op_mode_base, op_schedule, msg_len)'
+
+# =========================
+# No SMT solving needed (direct computation mode)
+# =========================
+calc_solution: false
+
+# =========================
+# Queries (answer computed via custom operators)
+# =========================
+queries:
+  q1:
+    desc: '请按下述多层规则将给定密文解出无空格的大写明文 并用[[明文]]格式作答 示例 [[HELLOWORLD]]'
+    ans_formula: 'to_bracket_answer(decoded_plaintext)'
+    ans_text: _ans
+    ans_assertion: 'is_upper_alpha(decoded_plaintext) and len(decoded_plaintext) == msg_len and len(parse_cipher_text(cipher_text, delim)) == msg_len and has_unique_decoding(cipher_text, delim, key_seq, block_offsets, block_size, map_mode_base, map_schedule, op_mode_base, op_schedule) and validate_cipher_advanced(cipher_text, delim, key_seq, block_offsets, block_size, decoded_plaintext, map_mode_base, map_schedule, op_mode_base, op_schedule) and decoded_plaintext == plaintext_str'
+
+# =========================
+# Final description (problem statement)
+# =========================
+desc: '量子门禁校验高阶 复合调度规则版 给定由分隔符{delim}分隔的整数序列 整数可带负号 请严格依据以下编码与解码规则\n1 字母数字映射 若模式为A1Z26 则将1到26对应A到Z 若模式为A0Z25 则将0到25对应A到Z 本题基础映射为 {map_mode_base} 映射日程为 {map_schedule} 其中const表示全程使用基础映射 alt_idx表示按位置索引奇偶在两种映射间交替 alt_block表示按块索引奇偶交替 索引从0开始计数 交替起点由基础映射决定\n2 周期密钥 存在长度为{key_period}的基础密钥序列{key_seq} 且各元素非零\n3 分块偏移 存在块大小为{block_size}的分块机制 与长度为{block_period}的偏移序列{block_offsets} 其中分块周期等于偏移序列长度 即block_period等于{block_period} 块索引定义为 i 整除 {block_size} 的结果再对 {block_period} 取模 从0开始计数 位置i的有效密钥等于基础密钥加上对应块偏移\n4 运算模式 基础运算为 {op_mode_base} 运算日程为 {op_schedule} 若为same则各位置相同 若为alt_idx则按位置索引i的奇偶在plus与minus间交替 起点由基础运算决定 索引i从0开始计数\n5 记录等式 设第i个明文字母按其所在位置的映射得到的数字为p_i 有效密钥为k_i 若当前位置运算为plus 则记录整数为 n_i 等于 p_i 加 k_i 再加上二十六的整数倍 若为minus 则 n_i 等于 p_i 减 k_i 再加上二十六的整数倍 其中倍数m_i受第6条约束\n6 偏移策略 {noise_desc_str} m_i仅影响记录整数的数值表达 不改变归约后得到的字母\n7 解码 对每个位置求 t_i 若当前位置运算为plus 则 t_i 等于 n_i 减去有效密钥k_i 若为minus 则 t_i 等于 n_i 加上有效密钥k_i 将t_i按映射模式归约到对应区间 A1Z26模式下使用((t_i-1)%26)+1归约到1到26 A0Z25模式下使用(t_i%26)归约到0到25 依据归约结果还原为字母 得到长度为{msg_len}的连续大写明文 不含空格\n8 输出要求 使用[[明文]]的格式作答 示例 [[HELLOWORLD]]\n现给出密文 序列分隔符为{delim} 基础映射为{map_mode_base} 映射日程为{map_schedule} 基础运算为{op_mode_base} 运算日程为{op_schedule} 基础密钥序列{key_seq} 块大小{block_size} 分块偏移序列{block_offsets} 分块周期{block_period} 偏移策略{noise_policy} 包裹上界{wrap_max}\n密文共{msg_len}项 密文 {cipher_text}\n{q1}'

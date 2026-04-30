@@ -1,0 +1,104 @@
+# =================================================================
+# 自定义操作符：引用外部Python文件中的通用加解密、明文生成、规则描述与唯一性验证及文本片段生成函数
+# =================================================================
+custom_operator:
+  encrypt_general: cipher_9_2.py
+  decrypt_general: cipher_9_2.py
+  gen_plaintext: cipher_9_2.py
+  gen_rule_desc: cipher_9_2.py
+  validate_uniqueness: cipher_9_2.py
+  template_name_zh: cipher_9_2.py
+  alt_switch_text: cipher_9_2.py
+  perm_state_text: cipher_9_2.py
+
+# =================================================================
+# 变量定义：题面参数与随机明文、规则模板与可选组内置换、文本片段与复杂度约束
+# =================================================================
+variables:
+  rule_template:
+    # 随机选择加密模板：ARITH_GROUP、ALT_DIRECTION、STAIRCASE_IN_GROUP
+    formula: "['ARITH_GROUP', 'ALT_DIRECTION', 'STAIRCASE_IN_GROUP'][randint(0, 2)]"
+  rotation_direction:
+    # 随机旋转方向
+    formula: "'LEFT' if randint(0, 1) == 0 else 'RIGHT'"
+  period:
+    # 分组周期，越大通常越难
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+  increment:
+    # 位移步进，越大通常越难
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+  base_shift:
+    # 基础位移，叠加到位移计算中，增加复杂度
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 1
+  direction_change_every:
+    # 每隔多少组切换一次方向，仅在 ALT_DIRECTION 模板中起作用
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  use_perm:
+    # 是否启用组内置换层：为保证复杂度，若模板为 ARITH_GROUP 则强制启用，否则随机
+    formula: "True if rule_template == 'ARITH_GROUP' else [True, False][randint(0, 1)]"
+    diff_factor: 1
+  perm_mode:
+    # 组内置换模式
+    formula: "['REVERSE', 'ZIGZAG', 'SHIFT_K'][randint(0, 2)]"
+  perm_span:
+    # 组内置换的步数参数 对 REVERSE 与 ZIGZAG 可忽略 对 SHIFT_K 为循环右移步数
+    # 确保不为 period 的倍数：选取 1..period-1
+    formula: "1 if period <= 1 else randint(1, period - 1)"
+    diff_factor: 1
+  plaintext_len:
+    # 明文长度，越长通常越难
+    type: int
+    domain: "[7, 14]"
+    diff_factor: 1
+  plaintext:
+    # 生成全大写明文
+    formula: gen_plaintext(plaintext_len)
+  rule_desc:
+    # 依据模板与参数生成规则说明文本（无英文引号，明确最后一组也同样处理）
+    formula: gen_rule_desc(rule_template, rotation_direction, period, increment, base_shift, direction_change_every, plaintext_len, use_perm, perm_mode, perm_span)
+  template_name_text:
+    # 模板中文名片段（无英文引号）
+    formula: template_name_zh(rule_template)
+  alt_switch_line:
+    # 方向切换提示片段：仅在 ALT_DIRECTION 下非空（无英文引号）
+    formula: alt_switch_text(rule_template, direction_change_every)
+  perm_state_line:
+    # 组内置换启用状态与细节片段（无英文引号）
+    formula: perm_state_text(use_perm, perm_mode, perm_span)
+  ciphertext:
+    # 由算法加密得到密文，确保题目可解
+    formula: encrypt_general(rule_template, rotation_direction, period, increment, plaintext, base_shift, direction_change_every, use_perm, perm_mode, perm_span)
+  unique_ok:
+    # 唯一性验证：在当前参数下应为 True
+    formula: validate_uniqueness(rule_template, rotation_direction, period, increment, plaintext, base_shift, direction_change_every, use_perm, perm_mode, perm_span)
+  complex_ok:
+    # 复杂度约束：至少包含交替方向或阶梯位移或启用组内置换
+    formula: "(rule_template in ['ALT_DIRECTION', 'STAIRCASE_IN_GROUP']) or use_perm"
+
+# =================================================================
+# 求解模式：直接计算，不启用Z3
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 查询：输出明文并进行一致性、唯一性与格式断言
+# =================================================================
+queries:
+  q1:
+    desc: '请输出原始明文答案格式为仅包含大写字母的字符串例如 ABCDEF'
+    ans_formula: 'decrypt_general(rule_template, rotation_direction, period, increment, ciphertext, base_shift, direction_change_every, use_perm, perm_mode, perm_span)'
+    ans_text: _ans
+    ans_assertion: 'decrypt_general(rule_template, rotation_direction, period, increment, ciphertext, base_shift, direction_change_every, use_perm, perm_mode, perm_span) == plaintext and unique_ok == True and len(_ans) == plaintext_len and _ans.isalpha() and _ans.upper() == _ans and complex_ok == True'
+
+# =================================================================
+# 问题描述：完整算法与参数说明，明确最后一组处理规则，避免与当前模板无关的提示
+# =================================================================
+desc: '某通信系统采用两阶段加密第一阶段为位置相关的旋转仅在大写字母环上作用并按分组处理第二阶段为可选的组内置换规则如下{rule_desc}本题所用模板为{template_name_text}周期为{period}步进为{increment}基础位移为{base_shift}旋转方向为{rotation_direction}{alt_switch_line}{perm_state_line}明文长度为{plaintext_len}现给出密文{ciphertext}请依据上述规则计算并输出原始明文{q1}'

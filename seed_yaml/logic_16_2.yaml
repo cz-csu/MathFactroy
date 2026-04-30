@@ -1,0 +1,127 @@
+# =================================================================
+# 自定义操作符：引入外部python函数（文件名与问题名一致，函数名匹配）
+# =================================================================
+custom_operator:
+  classify_argument: logic_16_2.py
+  validate_unique: logic_16_2.py
+  symbolize_pair: logic_16_2.py
+  gen_sample_num: logic_16_2.py
+  gen_strata_sizes: logic_16_2.py
+  gen_strata_sample_sizes: logic_16_2.py
+  choose_set_letter: logic_16_2.py
+  choose_pred_letter: logic_16_2.py
+  format_strata_list: logic_16_2.py
+  format_sample_list: logic_16_2.py
+  gen_rules: logic_16_2.py
+  format_rules_text: logic_16_2.py
+  compute_ratios: logic_16_2.py
+  compute_ratios_text: logic_16_2.py
+  gen_audit_flag: logic_16_2.py
+  format_audit_text: logic_16_2.py
+  format_audit_sentence: logic_16_2.py
+  gen_counterexample_flag: logic_16_2.py
+  format_counterexample_text: logic_16_2.py
+  format_counterexample_sentence: logic_16_2.py
+  biased_bool: logic_16_2.py
+  validate_symbolization_format: logic_16_2.py
+  validate_ratios_text: logic_16_2.py
+
+# =================================================================
+# 变量定义（严格避免前向引用，按依赖顺序排列）
+# =================================================================
+variables:
+  # 基础规模参数
+  total_customers:
+    type: int
+    domain: '[300, 1200]'
+    diff_factor: 1
+  strata_num:
+    type: int
+    domain: '[3, 8]'
+    diff_factor: 1
+  coverage_flag:
+    formula: biased_bool(0.7)
+    diff_factor: 1
+  sample_num:
+    formula: gen_sample_num(total_customers, coverage_flag)
+    diff_factor: 1
+  strata_sizes:
+    formula: gen_strata_sizes(total_customers, strata_num)
+  strata_sample_sizes:
+    formula: gen_strata_sample_sizes(sample_num, strata_num, coverage_flag, strata_sizes)
+
+  # 阈值与审核
+  prop_threshold:
+    type: int
+    domain: '[30, 80]'
+    diff_factor: 1
+  rep_threshold:
+    type: int
+    domain: '[50, 70]'
+    diff_factor: 1
+  audit_pass:
+    formula: gen_audit_flag(strata_sample_sizes, strata_sizes, coverage_flag)
+
+  # 符号字母（供题面与规则文本使用）
+  S_symbol:
+    formula: choose_set_letter()
+  P_symbol:
+    formula: choose_pred_letter(S_symbol)
+
+  # 反例标志需在规则生成前给出，避免显见线索（提前以避免前向引用）
+  counterexample_flag:
+    formula: gen_counterexample_flag(strata_sample_sizes, strata_sizes, sample_num, total_customers, coverage_flag)
+
+  # 规则集合：仅使用已激活规则，确保需要多步推理
+  active_rules:
+    formula: gen_rules(coverage_flag, strata_num, strata_sizes, strata_sample_sizes, prop_threshold, rep_threshold, audit_pass, counterexample_flag)
+
+  # 仅当 R6 激活时在题面呈现审核状态句子
+  audit_sentence:
+    formula: format_audit_sentence(active_rules, audit_pass)
+
+  # 仅当 R4 激活时在题面呈现反例句子
+  counterexample_sentence:
+    formula: format_counterexample_sentence(active_rules, counterexample_flag, P_symbol)
+
+  # 规则文本与规模文本
+  rules_text:
+    formula: format_rules_text(active_rules, prop_threshold, rep_threshold, P_symbol)
+  strata_sizes_text:
+    formula: format_strata_list(strata_sizes)
+  strata_sample_text:
+    formula: format_sample_list(strata_sample_sizes)
+
+  # 样本标识（用于 q2 的参数传递一致性）
+  sample_ids:
+    formula: generate_letters(sample_num)
+
+# =================================================================
+# 直接计算模式：无需Z3求解，所有答案由自定义操作符计算
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 提问与答案生成：三个任务，答案格式明确，包含唯一性校验与格式一致性校验
+# =================================================================
+queries:
+  q1:
+    desc: '任务一判断该论证是A还是B其中A表示在已激活规则与条件满足时可以推出对总体的全称结论B表示在当前已激活规则与条件下不能推出该全称结论答案格式输出单个大写字母示例A'
+    ans_formula: 'classify_argument(sample_num, total_customers, strata_num, strata_sizes, strata_sample_sizes, coverage_flag, active_rules, prop_threshold, rep_threshold, audit_pass, counterexample_flag)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_unique(active_rules, sample_num, total_customers, strata_num, strata_sizes, strata_sample_sizes, coverage_flag, prop_threshold, rep_threshold, audit_pass, counterexample_flag)'
+  q2:
+    desc: '任务二给出符号化按premise symbolisation与conclusion symbolisation的顺序输出答案格式输出双重方括号包裹的两部分以分号分隔的固定格式字符串示例[[S为总体，A为从S分层抽样得到的样本，且对所有a∈A有P(a);对所有x∈S有P(x)]]'
+    ans_formula: 'symbolize_pair(sample_ids, S_symbol, P_symbol)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_symbolization_format(_ans, S_symbol, P_symbol)'
+  q3:
+    desc: '任务三输出各层抽样比例列表格式为Python列表元素为小数保留两位示例[0.40, 0.20, 0.30]'
+    ans_formula: 'compute_ratios_text(strata_sample_sizes, strata_sizes)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_ratios_text(strata_sample_sizes, strata_sizes, _ans)'
+
+# =================================================================
+# 描述模板（题面与答案格式说明，避免英文引号；规则在题面中清晰列出）
+# =================================================================
+desc: '场景金融风控给定总体{S_symbol}规模为{total_customers}采用分层抽样将总体划分为{strata_num}层各层规模为{strata_sizes_text}实际抽取的各层样本规模为{strata_sample_text}设样本A为所有被抽取的客户集合并且样本A中的每位客户都具有性质{P_symbol}{audit_sentence}{counterexample_sentence}仅以下列出的规则为已激活规则其余未列出的规则均不可用于推理{rules_text}\n请完成三个任务首先完成{q1}\n然后完成{q2}\n最后完成{q3}\n提交格式请将三个答案按顺序用====连接为单行输出示例A====[[S为总体，A为从S分层抽样得到的样本，且对所有a∈A有P(a);对所有x∈S有P(x)]]====[0.40, 0.20, 0.30]\n答案格式说明一q1输出A或B示例A二q2输出[[前提文本;结论文本]]示例[[S为总体，A为从S分层抽样得到的样本，且对所有a∈A有P(a);对所有x∈S有P(x)]]三q3输出各层抽样比例的Python列表示例[0.40, 0.20, 0.30]'

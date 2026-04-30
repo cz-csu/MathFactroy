@@ -1,0 +1,76 @@
+# =========================
+# 自定义运算符：引用外部 Python 文件 operation_4_2.py
+# =========================
+custom_operator:
+  gen_rule: operation_4_2.py
+  gen_link_rule: operation_4_2.py
+  gen_structure: operation_4_2.py
+  gen_bias_policy: operation_4_2.py
+  gen_bias_value: operation_4_2.py
+  gen_operands: operation_4_2.py
+  build_expr: operation_4_2.py
+  compute_value: operation_4_2.py
+  validate_nontrivial_general: operation_4_2.py
+  ensure_unique_answer: operation_4_2.py
+  rule_to_text: operation_4_2.py
+  format_answer: operation_4_2.py
+
+# =========================
+# 变量定义：随机化规则、结构、偏置、裁剪与表达式
+# =========================
+variables:
+  pairs_num:
+    type: int
+    domain: '[2, 6]'
+    diff_factor: 1
+  min_val:
+    type: int
+    domain: '[-60, -10]'
+  max_val:
+    type: int
+    domain: '[10, 80]'
+  rule:
+    formula: 'gen_rule()'
+  link_rule:
+    formula: 'gen_link_rule(rule)'
+  structure:
+    formula: 'gen_structure()'
+  bias_policy:
+    formula: 'gen_bias_policy()'
+  bias_value:
+    formula: 'gen_bias_value()'
+  use_clip:
+    type: bool
+    domain: '[True, False]'
+  clip_lo:
+    type: int
+    domain: '[-100, -30]'
+  clip_hi:
+    type: int
+    domain: '[30, 120]'
+  operands:
+    formula: 'gen_operands(pairs_num, min_val, max_val, rule, link_rule, structure, bias_policy, bias_value, use_clip, clip_lo, clip_hi)'
+  expr:
+    formula: 'build_expr(operands, structure)'
+  rule_text:
+    formula: 'rule_to_text(rule, link_rule, structure, bias_policy, bias_value, use_clip, clip_lo, clip_hi)'
+
+# =========================
+# 计算模式：直接计算，不使用 SMT
+# =========================
+calc_solution: false
+
+# =========================
+# 问答：开放题，答案以双方括号包裹；带非平凡性与唯一解校验
+# =========================
+queries:
+  q1:
+    desc: '请根据题面给出的自定义运算规则与表达式计算其值答案格式为[[整数]]例如 [[12]]'
+    ans_formula: 'compute_value(operands, rule, link_rule, structure, bias_policy, bias_value, use_clip, clip_lo, clip_hi)'
+    ans_text: 'format_answer(_ans)'
+    ans_assertion: 'validate_nontrivial_general(operands, rule, link_rule, structure, bias_policy, bias_value) and ensure_unique_answer(operands, rule, link_rule, structure, bias_policy, bias_value, use_clip, clip_lo, clip_hi)'
+
+# =========================
+# 描述：题面文本（单行，含规则、结构与表达式；答案格式说明由问题文本提供）
+# =========================
+desc: '某系统定义了一个自定义运算符号#其具体规则如下：{rule_text} 现给出表达式 {expr} {q1}'

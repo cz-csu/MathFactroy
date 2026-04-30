@@ -1,0 +1,264 @@
+# ===============================================================
+# 自定义操作符
+# ===============================================================
+custom_operator:
+  vis_count: puzzle_25_1.py
+  format_grid: puzzle_25_1.py
+  format_sides: puzzle_25_1.py
+  build_left_clues: puzzle_25_1.py
+  build_right_clues: puzzle_25_1.py
+  build_up_clues: puzzle_25_1.py
+  build_down_clues: puzzle_25_1.py
+  row_sum_values: puzzle_25_1.py
+  col_sum_values: puzzle_25_1.py
+  build_cages: puzzle_25_1.py
+  cage_sum_values: puzzle_25_1.py
+  cages_to_text: puzzle_25_1.py
+  build_ineq_left: puzzle_25_1.py
+  build_ineq_right: puzzle_25_1.py
+  build_ineq_flags: puzzle_25_1.py
+  ineq_pairs_to_text: puzzle_25_1.py
+  count_main_even: puzzle_25_1.py
+  count_anti_even: puzzle_25_1.py
+  edge_diff_value: puzzle_25_1.py
+  corner_sum_value: puzzle_25_1.py
+
+# ===============================================================
+# 变量定义
+# ===============================================================
+variables:
+  grid_size:
+    type: int
+    domain: '[4, 6]'
+    diff_factor: 1
+  rows:
+    formula: 'list(range(1, grid_size + 1))'
+  cols:
+    formula: 'list(range(1, grid_size + 1))'
+  rows_rev:
+    formula: 'list(range(grid_size, 0, -1))'
+  cols_rev:
+    formula: 'list(range(grid_size, 0, -1))'
+  row_ids:
+    formula: "['R' + str(i) for i in rows]"
+  col_ids:
+    formula: "['C' + str(i) for i in cols]"
+
+  # 归一化规则模式
+  norm_mode_code:
+    type: int
+    domain: '[0, 5]'
+  norm_row_idx:
+    type: int
+    domain: '[1, grid_size]'
+  norm_col_idx:
+    type: int
+    domain: '[1, grid_size]'
+  norm_first_row:
+    formula: 'norm_mode_code in [1, 3]'
+  norm_first_col:
+    formula: 'norm_mode_code in [2, 3]'
+  norm_random_row:
+    formula: 'norm_mode_code == 4'
+  norm_random_col:
+    formula: 'norm_mode_code == 5'
+  norm_text:
+    formula: "('无额外的行列单调规则' if norm_mode_code == 0 else ('第一行从左到右严格递增且第一列从上到下严格递增' if norm_mode_code == 3 else ('第一行从左到右严格递增' if norm_mode_code == 1 else ('第一列从上到下严格递增' if norm_mode_code == 2 else ('第 ' + str(norm_row_idx) + ' 行从左到右严格递增' if norm_mode_code == 4 else '第 ' + str(norm_col_idx) + ' 列从上到下严格递增')))))"
+
+  # 侧提示开关
+  include_row_sum:
+    type: bool
+    domain: '[True, False]'
+  include_col_sum:
+    type: bool
+    domain: '[True, False]'
+  give_up:
+    type: bool
+    domain: '[True, False]'
+  give_down:
+    type: bool
+    domain: '[True, False]'
+  give_left:
+    type: bool
+    domain: '[True, False]'
+  give_right:
+    type: bool
+    domain: '[True, False]'
+
+  # 锚点与复合线索规模
+  anchor_row_idx:
+    type: int
+    domain: '[1, grid_size]'
+  anchor_col_idx:
+    type: int
+    domain: '[1, grid_size]'
+  include_anchor:
+    type: bool
+    domain: '[True, False]'
+  cage_num:
+    type: int
+    domain: '[grid_size - 2, grid_size]'
+  ineq_num:
+    type: int
+    domain: '[grid_size - 2, grid_size + 1]'
+  diag_code:
+    type: int
+    domain: '[0, 2]'
+  include_edge_diff:
+    type: bool
+    domain: '[True, False]'
+  include_corner_sum:
+    type: bool
+    domain: '[True, False]'
+
+# ===============================================================
+# 符号定义：单元高度
+# ===============================================================
+symbols:
+  cells:
+    source:
+    - row_ids
+    - col_ids
+    type: int
+    desc: '阵列单元 {_row_ids}{_col_ids} 的高度'
+
+# ===============================================================
+# 初始约束
+# ===============================================================
+conditions:
+  domain_range:
+    formula: 'And([And(cells[(row_ids[r - 1], col_ids[c - 1])] >= 1, cells[(row_ids[r - 1], col_ids[c - 1])] <= grid_size) for r in rows for c in cols])'
+    desc: '所有单元高度均在一到 {grid_size} 之间'
+  row_distinct:
+    formula: 'And([Distinct([cells[(row_ids[r - 1], col_ids[c - 1])] for c in cols]) for r in rows])'
+    desc: '每一行的高度两两不相同'
+  col_distinct:
+    formula: 'And([Distinct([cells[(row_ids[r - 1], col_ids[c - 1])] for r in rows]) for c in cols])'
+    desc: '每一列的高度两两不相同'
+
+  norm_first_row_increasing:
+    formula: 'And([cells[(row_ids[0], col_ids[i])] < cells[(row_ids[0], col_ids[i + 1])] for i in range(grid_size - 1)]) if norm_first_row else And([True])'
+    desc: '第一行从左到右严格递增的规则若启用则生效'
+  norm_first_col_increasing:
+    formula: 'And([cells[(row_ids[i], col_ids[0])] < cells[(row_ids[i + 1], col_ids[0])] for i in range(grid_size - 1)]) if norm_first_col else And([True])'
+    desc: '第一列从上到下严格递增的规则若启用则生效'
+  norm_random_row_increasing:
+    formula: 'And([cells[(row_ids[norm_row_idx - 1], col_ids[i])] < cells[(row_ids[norm_row_idx - 1], col_ids[i + 1])] for i in range(grid_size - 1)]) if norm_random_row else And([True])'
+    desc: '第 {norm_row_idx} 行从左到右严格递增的规则若启用则生效'
+  norm_random_col_increasing:
+    formula: 'And([cells[(row_ids[i], col_ids[norm_col_idx - 1])] < cells[(row_ids[i + 1], col_ids[norm_col_idx - 1])] for i in range(grid_size - 1)]) if norm_random_col else And([True])'
+    desc: '第 {norm_col_idx} 列从上到下严格递增的规则若启用则生效'
+
+# ===============================================================
+# 二次生成与固化线索
+# ===============================================================
+post_generation:
+  post_gen_vars:
+    left_clues: build_left_clues(_sol, cells, row_ids, col_ids)
+    right_clues: build_right_clues(_sol, cells, row_ids, col_ids)
+    up_clues: build_up_clues(_sol, cells, row_ids, col_ids)
+    down_clues: build_down_clues(_sol, cells, row_ids, col_ids)
+    left_clues_str: " ' '.join([str(x) for x in left_clues])"
+    right_clues_str: " ' '.join([str(x) for x in right_clues])"
+    up_clues_str: " ' '.join([str(x) for x in up_clues])"
+    down_clues_str: " ' '.join([str(x) for x in down_clues])"
+
+    anchor_v: 'get_value(_sol, cells[(row_ids[anchor_row_idx - 1], col_ids[anchor_col_idx - 1])])'
+    row_sums: 'row_sum_values(_sol, cells, row_ids, col_ids)'
+    col_sums: 'col_sum_values(_sol, cells, row_ids, col_ids)'
+    row_sum_v: 'row_sums[norm_row_idx - 1]'
+    col_sum_v: 'col_sums[norm_col_idx - 1]'
+    sum_hint_text: "( '' if (not include_row_sum and not include_col_sum) else (( '此外第 ' + str(norm_row_idx) + ' 行的高度和为 ' + str(row_sum_v)) if include_row_sum else '') + (( ' 并且第 ' + str(norm_col_idx) + ' 列的高度和为 ' + str(col_sum_v)) if include_col_sum else '') )"
+
+    # 侧提示文本（使用统一格式化函数避免前导分隔符）
+    sides_text: 'format_sides(give_up, up_clues_str, give_down, down_clues_str, give_left, left_clues_str, give_right, right_clues_str)'
+
+    # 锚点与复合线索文本
+    anchor_text: "('还给定锚点位置为第 ' + str(anchor_row_idx) + ' 行第 ' + str(anchor_col_idx) + ' 列该单元高度等于 ' + str(anchor_v) if include_anchor else '未给出锚点')"
+
+    cages: build_cages(row_ids, col_ids, cage_num)
+    cage_sums: cage_sum_values(_sol, cells, cages)
+    cage_text_str: cages_to_text(cages, cage_sums)
+
+    ineq_left: build_ineq_left(_sol, cells, row_ids, col_ids, ineq_num)
+    ineq_right: build_ineq_right(_sol, cells, row_ids, col_ids, ineq_num)
+    ineq_flags: build_ineq_flags(_sol, cells, row_ids, col_ids, ineq_num)
+    ineq_text_str: ineq_pairs_to_text(ineq_left, ineq_right, ineq_flags)
+
+    main_even_count: count_main_even(_sol, cells, row_ids, col_ids)
+    anti_even_count: count_anti_even(_sol, cells, row_ids, col_ids)
+    diag_text: "('未启用对角偶数计数规则' if diag_code == 0 else ('主对角线上的偶数个数为 ' + str(main_even_count) if diag_code == 1 else '副对角线上的偶数个数为 ' + str(anti_even_count)))"
+
+    edge_diff_v: edge_diff_value(_sol, cells, row_ids, col_ids)
+    edge_diff_text: "'第一行的高度和减去最后一列的高度和的差为 ' + str(edge_diff_v)"
+    corner_sum_v: corner_sum_value(_sol, cells, row_ids, col_ids)
+    corner_text: "'四个角单元的高度和为 ' + str(corner_sum_v)"
+    edge_desc_text: "('边界和差规则为 ' + edge_diff_text if include_edge_diff else '未启用边界和差规则')"
+    corner_desc_text: "('四角和规则为 ' + corner_text if include_corner_sum else '未启用四角和规则')"
+
+  post_gen_conditions:
+    row_left_visibility:
+      formula: 'And([vis_count([cells[(row_ids[r - 1], col_ids[c - 1])] for c in cols]) == left_clues[r - 1] for r in rows]) if give_left else And([True])'
+      desc: '每行从左侧看到的塔数若给出提示则与题面一致'
+    row_right_visibility:
+      formula: 'And([vis_count([cells[(row_ids[r - 1], col_ids[c - 1])] for c in cols_rev]) == right_clues[r - 1] for r in rows]) if give_right else And([True])'
+      desc: '每行从右侧看到的塔数若给出提示则与题面一致'
+    col_top_visibility:
+      formula: 'And([vis_count([cells[(row_ids[r - 1], col_ids[c - 1])] for r in rows]) == up_clues[c - 1] for c in cols]) if give_up else And([True])'
+      desc: '每列从上方看到的塔数若给出提示则与题面一致'
+    col_bottom_visibility:
+      formula: 'And([vis_count([cells[(row_ids[r - 1], col_ids[c - 1])] for r in rows_rev]) == down_clues[c - 1] for c in cols]) if give_down else And([True])'
+      desc: '每列从下方看到的塔数若给出提示则与题面一致'
+
+    anchor_cond:
+      formula: 'cells[(row_ids[anchor_row_idx - 1], col_ids[anchor_col_idx - 1])] == anchor_v if include_anchor else And([True])'
+      desc: '给定锚点位置的单元高度若给出提示则与题面一致'
+
+    row_sum_cond:
+      formula: 'Sum([cells[(row_ids[norm_row_idx - 1], col_ids[c - 1])] for c in cols]) == row_sum_v if include_row_sum else And([True])'
+      desc: '第 {norm_row_idx} 行的高度和若给出提示则与题面一致'
+    col_sum_cond:
+      formula: 'Sum([cells[(row_ids[r - 1], col_ids[norm_col_idx - 1])] for r in rows]) == col_sum_v if include_col_sum else And([True])'
+      desc: '第 {norm_col_idx} 列的高度和若给出提示则与题面一致'
+
+    cages_sum_cond:
+      formula: 'And([Sum([cells[(cages[i][j][0], cages[i][j][1])] for j in range(len(cages[i]))]) == cage_sums[i] for i in range(len(cages))])'
+      desc: '每个给定连通区域的高度和与题面提示一致'
+
+    ineq_cond:
+      formula: 'And([cells[(ineq_left[i][0], ineq_left[i][1])] > cells[(ineq_right[i][0], ineq_right[i][1])] if ineq_flags[i] == 1 else cells[(ineq_left[i][0], ineq_left[i][1])] < cells[(ineq_right[i][0], ineq_right[i][1])] for i in range(len(ineq_flags))])'
+      desc: '所有给定相邻不等式约束成立'
+
+    diag_even_main_cond:
+      formula: 'Sum([If((cells[(row_ids[i], col_ids[i])] % 2) == 0, 1, 0) for i in range(grid_size)]) == main_even_count if diag_code == 1 else And([True])'
+      desc: '主对角线偶数计数规则若启用则与题面一致'
+    diag_even_anti_cond:
+      formula: 'Sum([If((cells[(row_ids[i], col_ids[grid_size - 1 - i])] % 2) == 0, 1, 0) for i in range(grid_size)]) == anti_even_count if diag_code == 2 else And([True])'
+      desc: '副对角线偶数计数规则若启用则与题面一致'
+
+    edge_diff_cond:
+      formula: 'Sum([cells[(row_ids[0], col_ids[c - 1])] for c in cols]) - Sum([cells[(row_ids[r - 1], col_ids[grid_size - 1])] for r in rows]) == edge_diff_v if include_edge_diff else And([True])'
+      desc: '第一行高度和与最后一列高度和之差若给出提示则与题面一致'
+    corner_sum_cond:
+      formula: 'cells[(row_ids[0], col_ids[0])] + cells[(row_ids[0], col_ids[grid_size - 1])] + cells[(row_ids[grid_size - 1], col_ids[0])] + cells[(row_ids[grid_size - 1], col_ids[grid_size - 1])] == corner_sum_v if include_corner_sum else And([True])'
+      desc: '四个角单元的高度和若给出提示则与题面一致'
+
+# ===============================================================
+# 结果唯一性限制
+# ===============================================================
+max_solution: 1
+
+# ===============================================================
+# 问题与答案
+# ===============================================================
+queries:
+  q1:
+    desc: '请输出最终的阵列结果数组从左到右从上到下元素用空格分隔行用逗号分隔整体用双方括号包裹示例如 [[1 2 3 4, 4 3 2 1, 2 1 4 3, 3 4 1 2]]'
+    ans_formula: 'format_grid(_solutions, cells, row_ids, col_ids)'
+    ans_text: 'format_grid(_solutions, cells, row_ids, col_ids)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ===============================================================
+# 描述
+# ===============================================================
+desc: '这是一个高阶天际塔谜题阵列大小为 {grid_size} 乘 {grid_size} 题目环境如下所有单元高度在一到 {grid_size} 之间每一行与每一列的高度两两不相同此外 {norm_text} 为避免歧义本题采用坐标记号 RrCc 表示第 r 行第 c 列提示顺序约定为 上方与下方按列一到 {grid_size} 的顺序 左侧与右侧按行一到 {grid_size} 的顺序 天际塔可视规则为从某一侧观察一行或一列能看到的塔数量等于从该侧起始向内依次遇到的高度严格超过之前最大高度的塔的计数本题给出的可视提示仅包括以下已给侧 {sides_text} {anchor_text} {sum_hint_text} 进一步的复合线索包含以下内容 连通区域定义为共享边相邻的单元集合其和数提示如下 {cage_text_str} 相邻不等式约束定义为两个相邻单元之间的大于或小于关系具体如下 {ineq_text_str} 对角偶数计数规则为 {diag_text} {edge_desc_text} {corner_desc_text} 请在满足所有约束后按要求输出阵列结果数组格式为双方括号包裹各行之间用逗号分隔每行内部用空格分隔示例如 [[1 2 3 4, 4 3 2 1, 2 1 4 3, 3 4 1 2]] {q1}'

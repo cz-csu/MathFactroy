@@ -1,0 +1,66 @@
+# 高阶形式谬误识别题：直接计算模式，使用外部Python辅助函数（增强版）
+custom_operator:
+  generate_final_scenario: logic_25_1.py
+  generate_scenario: logic_25_1.py
+  classify_fallacy: logic_25_1.py
+  validate_unique: logic_25_1.py
+  pick_fallacy_code: logic_25_1.py
+  pick_theme: logic_25_1.py
+  get_option_desc: logic_25_1.py
+  format_example_answer: logic_25_1.py
+  pick_instruction_style: logic_25_1.py
+  format_ans: logic_25_1.py
+  validate_unique_formatted: logic_25_1.py
+  pick_uniqueness_line: logic_25_1.py
+
+# 题目参数变量配置，含难度评估因子
+variables:
+  option_total:
+    type: int
+    domain: "[10, 10]"
+    diff_factor: 1
+  complexity_level:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+  clause_count:
+    type: int
+    domain: "[6, 9]"
+    diff_factor: 1
+  style_mix:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 1
+  distractor_density:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+  theme:
+    formula: pick_theme()
+  target_fallacy:
+    formula: pick_fallacy_code()
+  # 通过复合生成器强化唯一性与多层次逻辑
+  scenario:
+    formula: generate_final_scenario(target_fallacy, theme, complexity_level, clause_count, style_mix, distractor_density)
+  option_desc:
+    formula: get_option_desc(option_total)
+  instruction_line:
+    formula: pick_instruction_style(theme)
+  uniqueness_line:
+    formula: pick_uniqueness_line()
+  example_ans:
+    formula: format_example_answer()
+
+# 直接计算模式，无需SMT求解
+calc_solution: false
+
+# 问题与答案配置
+queries:
+  q1:
+    desc: '{instruction_line}\n{uniqueness_line}\n{scenario}\n{option_desc}\nProvide exactly one code using the required format Answer must be in the form [[X]] where X is one of A B C D E F G H I J for example {example_ans} Return only the code no explanation'
+    ans_formula: 'format_ans(classify_fallacy(scenario))'
+    ans_text: _ans
+    ans_assertion: 'validate_unique_formatted(scenario, _ans)'
+
+# 整体描述
+desc: 'Formal fallacy identification task\n{q1}\n'

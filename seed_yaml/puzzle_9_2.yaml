@@ -1,0 +1,231 @@
+# =========================
+# 自定义操作符：位置、质数、权重、模数、系数与配对、递增链
+# =========================
+custom_operator:
+  generate_primes: puzzle_9_2.py
+  pick_distinct_weights: puzzle_9_2.py
+  pick_modulus_pair: puzzle_9_2.py
+  pick_k_positions: puzzle_9_2.py
+  pick_small_coeffs: puzzle_9_2.py
+  pick_two_coeffs: puzzle_9_2.py
+  pick_two_coeffs_strict: puzzle_9_2.py
+  pick_two_disjoint_pairs: puzzle_9_2.py
+  choose_increasing_pair: puzzle_9_2.py
+  choose_extreme_positions: puzzle_9_2.py
+  choose_increasing_triple: puzzle_9_2.py
+  choose_modulus_for_value: puzzle_9_2.py
+
+# =========================
+# 变量：范围与随机线索参数
+# =========================
+variables:
+  positions:
+    formula: "['a', 'b', 'c', 'd', 'e', 'f']"
+  min_digit:
+    type: int
+    domain: "[0, 2]"
+  max_digit:
+    type: int
+    domain: "[7, 9]"
+    diff_factor: 1
+  primes:
+    formula: "generate_primes(max_digit, min_digit)"
+  odd_cnt:
+    type: int
+    domain: "[1, 2]"
+  parity_cnt:
+    type: int
+    domain: "[0, 1]"
+  gt_cnt:
+    type: int
+    domain: "[1, 1]"
+  weights:
+    formula: "pick_distinct_weights()"
+  w1:
+    formula: "weights[0]"
+  w2:
+    formula: "weights[1]"
+  w3:
+    formula: "weights[2]"
+  prime_pos:
+    formula: "pick_k_positions(positions, 1)[0]"
+  expr_pos:
+    formula: "pick_k_positions(positions, 4)"
+  adj_pos:
+    formula: "pick_k_positions(positions, 2)"
+  w_positions:
+    formula: "pick_k_positions(positions, 3)"
+  affine_pos:
+    formula: "pick_k_positions(positions, 2)"
+  affine_coeffs:
+    formula: "pick_two_coeffs()"
+  alpha:
+    formula: "affine_coeffs[0]"
+  beta:
+    formula: "affine_coeffs[1]"
+  pair_pos:
+    formula: "pick_two_disjoint_pairs(positions)"
+  pair_p1:
+    formula: "pair_pos[0]"
+  pair_p2:
+    formula: "pair_pos[1]"
+  pair_p3:
+    formula: "pair_pos[2]"
+  pair_p4:
+    formula: "pair_pos[3]"
+  bal_positions:
+    formula: "pick_k_positions(positions, 3)"
+  parity_positions:
+    formula: "pick_k_positions(positions, 4)"
+  lin2_pos:
+    formula: "pick_k_positions(positions, 2)"
+  lin2_coeffs:
+    formula: "pick_two_coeffs_strict()"
+  u:
+    formula: "lin2_coeffs[0]"
+  v:
+    formula: "lin2_coeffs[1]"
+
+# =========================
+# 符号：每个位置对应一个整数符号
+# =========================
+symbols:
+  nums:
+    source:
+    - positions
+    type: int
+    desc: '{_positions} 的取值'
+
+# =========================
+# 一阶段约束：基础规则，确保存在初解
+# =========================
+conditions:
+  in_range:
+    formula: 'And([And(nums[p] >= min_digit, nums[p] <= max_digit) for p in positions])'
+    desc: '所有数字位于给定范围'
+  all_distinct:
+    formula: 'gen_event_count_condition([nums[p] for p in positions], "distinct")'
+    desc: '六个数字互不相同'
+  prime_rule:
+    formula: 'Or([nums[prime_pos] == p for p in primes])'
+    desc: '位置 {prime_pos} 上的数字为质数；'
+  expr_den_nonzero:
+    formula: 'nums[expr_pos[3]] != 0'
+    desc: '位置 {expr_pos[3]} 作为除数且不为零'
+  odd_rules:
+    domain: "[odd_cnt, odd_cnt]"
+    source:
+    - positions
+    formula: 'nums[_sym[0]] % 2 == 1'
+    desc: '位置 {_sym[0]} 上的数字为奇数；'
+  parity_pair_rules:
+    domain: "[parity_cnt, parity_cnt]"
+    source:
+    - positions
+    amount:
+    - '2'
+    duplicate:
+    - false
+    formula: 'nums[_sym[0][0]] % 2 != nums[_sym[0][1]] % 2'
+    desc: '位置 {_sym[0][0]} 与位置 {_sym[0][1]} 中一个为奇数一个为偶数；'
+  gt_rules:
+    domain: "[gt_cnt, gt_cnt]"
+    source:
+    - positions
+    amount:
+    - '2'
+    duplicate:
+    - false
+    formula: 'nums[_sym[0][0]] > nums[_sym[0][1]]'
+    desc: '位置 {_sym[0][0]} 上的数字大于位置 {_sym[0][1]} 上的数字；'
+
+# =========================
+# 二阶段：从初解抽取线索并加为新约束以确保唯一解（避免显见模线索）
+# =========================
+post_generation:
+  post_gen_vars:
+    sum_s: 'sum([get_value(_sol, nums[p]) for p in positions])'
+    df: 'get_value(_sol, nums[adj_pos[0]]) - get_value(_sol, nums[adj_pos[1]])'
+    div_q: '((get_value(_sol, nums[expr_pos[0]]) + get_value(_sol, nums[expr_pos[1]]) * get_value(_sol, nums[expr_pos[2]])) // get_value(_sol, nums[expr_pos[3]]))'
+    div_r: '((get_value(_sol, nums[expr_pos[0]]) + get_value(_sol, nums[expr_pos[1]]) * get_value(_sol, nums[expr_pos[2]])) % get_value(_sol, nums[expr_pos[3]]))'
+    mod_pos: 'pick_k_positions(positions, 2)'
+    mod_p1: 'mod_pos[0]'
+    mod_p2: 'mod_pos[1]'
+    m1: 'choose_modulus_for_value(get_value(_sol, nums[mod_p1]), min_digit, max_digit)'
+    m2: 'choose_modulus_for_value(get_value(_sol, nums[mod_p2]), min_digit, max_digit)'
+    r1: 'get_value(_sol, nums[mod_p1]) % m1'
+    r2: 'get_value(_sol, nums[mod_p2]) % m2'
+    w_value: 'w1 * get_value(_sol, nums[w_positions[0]]) + w2 * get_value(_sol, nums[w_positions[1]]) + w3 * get_value(_sol, nums[w_positions[2]])'
+    sum_pair_value: 'get_value(_sol, nums[pair_p1]) + get_value(_sol, nums[pair_p2])'
+    diff_pair_value: 'get_value(_sol, nums[pair_p3]) - get_value(_sol, nums[pair_p4])'
+    balance_value: 'get_value(_sol, nums[bal_positions[0]]) + get_value(_sol, nums[bal_positions[1]]) - get_value(_sol, nums[bal_positions[2]])'
+    odd_total: 'sum([get_value(_sol, nums[p]) % 2 for p in parity_positions])'
+    affine_rhs: 'alpha * get_value(_sol, nums[affine_pos[0]]) + beta * get_value(_sol, nums[affine_pos[1]])'
+    linear2_value: 'u * get_value(_sol, nums[lin2_pos[0]]) + v * get_value(_sol, nums[lin2_pos[1]])'
+    inc_triple: 'choose_increasing_triple(positions, [get_value(_sol, nums[p]) for p in positions])'
+    inc_t1: 'inc_triple[0]'
+    inc_t2: 'inc_triple[1]'
+    inc_t3: 'inc_triple[2]'
+  post_gen_conditions:
+    div_eq:
+      formula: 'nums[expr_pos[0]] + nums[expr_pos[1]] * nums[expr_pos[2]] == div_q * nums[expr_pos[3]] + div_r'
+      desc: '表达式与商余一致性线索'
+    rem_bound:
+      formula: 'nums[expr_pos[3]] > div_r'
+      desc: '余数小于除数线索'
+    sum_cond:
+      formula: 'Sum([nums[p] for p in positions]) == sum_s'
+      desc: '六数之和线索'
+    diff_cond:
+      formula: 'nums[adj_pos[0]] - nums[adj_pos[1]] == df'
+      desc: '差值线索'
+    mod_cond_1:
+      formula: 'nums[mod_p1] % m1 == r1'
+      desc: '位置 {mod_p1} 的数字对 {m1} 取模余数为 {r1}'
+    mod_cond_2:
+      formula: 'nums[mod_p2] % m2 == r2'
+      desc: '位置 {mod_p2} 的数字对 {m2} 取模余数为 {r2}'
+    weighted_sum_cond:
+      formula: 'w1 * nums[w_positions[0]] + w2 * nums[w_positions[1]] + w3 * nums[w_positions[2]] == w_value'
+      desc: '关于位置 {w_positions[0]} {w_positions[1]} {w_positions[2]} 的加权和等式线索'
+    affine_cond:
+      formula: 'alpha * nums[affine_pos[0]] + beta * nums[affine_pos[1]] == affine_rhs'
+      desc: '位置 {affine_pos[0]} 与 {affine_pos[1]} 的仿射等式线索'
+    pair_sum_cond:
+      formula: 'nums[pair_p1] + nums[pair_p2] == sum_pair_value'
+      desc: '位置 {pair_p1} 与 {pair_p2} 的数字之和为 {sum_pair_value}'
+    pair_diff_cond:
+      formula: 'nums[pair_p3] - nums[pair_p4] == diff_pair_value'
+      desc: '位置 {pair_p3} 与 {pair_p4} 的数字之差为 {diff_pair_value}'
+    balance3_cond:
+      formula: 'nums[bal_positions[0]] + nums[bal_positions[1]] - nums[bal_positions[2]] == balance_value'
+      desc: '位置 {bal_positions[0]} 与 {bal_positions[1]} 的数字之和减去 {bal_positions[2]} 的数字等于 {balance_value}'
+    odd_count_cond:
+      formula: 'Sum([If(nums[p] % 2 == 1, 1, 0) for p in parity_positions]) == odd_total'
+      desc: '指定集合中的奇数个数线索'
+    linear2_cond:
+      formula: 'u * nums[lin2_pos[0]] + v * nums[lin2_pos[1]] == linear2_value'
+      desc: '位置 {lin2_pos[0]} 与 {lin2_pos[1]} 的二元线性和线索'
+    chain_inc3_cond:
+      formula: 'And(nums[inc_t1] < nums[inc_t2], nums[inc_t2] < nums[inc_t3])'
+      desc: '存在严格递增关系 位置 {inc_t1} 小于 {inc_t2} 小于 {inc_t3}'
+
+# =========================
+# 求解限制：上限以保障时间
+# =========================
+max_solution: 2000
+
+# =========================
+# 提问：输出满足条件的六元组
+# =========================
+queries:
+  q1:
+    desc: '请给出满足所有条件的一组数字 a b c d e f\n答案格式 请用列表 [a,b,c,d,e,f] 输出 示例 [2,3,4,5,6,7]'
+    ans_formula: '(_solutions and [get_value(_solutions[0], nums[positions[0]]), get_value(_solutions[0], nums[positions[1]]), get_value(_solutions[0], nums[positions[2]]), get_value(_solutions[0], nums[positions[3]]), get_value(_solutions[0], nums[positions[4]]), get_value(_solutions[0], nums[positions[5]])]) or []'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =========================
+# 题面描述（所有线索均对玩家可见且可用）
+# =========================
+desc: '数字填充使等式成立\n共有六个位置 a b c d e f 需填入整数 范围为 [{min_digit}, {max_digit}] 且彼此互不相同\n请根据以下线索求出 a b c d e f：\n1 基础线索：{prime_rule}{odd_rules}{parity_pair_rules}{gt_rules}\n2 表达式与商余线索：定义表达式 A 为 {expr_pos[0]} + {expr_pos[1]} * {expr_pos[2]} 以 {expr_pos[3]} 为除数建立商余关系 且位置 {expr_pos[3]} 的数字不为 0 已知将 A 除以 {expr_pos[3]} 的商为 {div_q} 余数为 {div_r} 且余数小于除数\n3 汇总线索：六数之和等于 {sum_s} 位置 {adj_pos[0]} 与位置 {adj_pos[1]} 的差等于 {df}\n4 模与加权线索：位置 {mod_p1} 的数字对 {m1} 取模余数为 {r1} 位置 {mod_p2} 的数字对 {m2} 取模余数为 {r2} 并且 {w1} * {w_positions[0]} + {w2} * {w_positions[1]} + {w3} * {w_positions[2]} 的加权和等于 {w_value}\n5 线性与平衡线索：{alpha} * {affine_pos[0]} + {beta} * {affine_pos[1]} 等于 {affine_rhs} 位置 {pair_p1} 与 {pair_p2} 的数字之和为 {sum_pair_value} 位置 {pair_p3} 与 {pair_p4} 的数字之差为 {diff_pair_value} 位置 {bal_positions[0]} 与 {bal_positions[1]} 的数字之和减去 {bal_positions[2]} 的数字等于 {balance_value} {u} * {lin2_pos[0]} + {v} * {lin2_pos[1]} 等于 {linear2_value}\n6 结构线索：在集合 {parity_positions[0]} {parity_positions[1]} {parity_positions[2]} {parity_positions[3]} 中奇数个数等于 {odd_total} 严格递增关系为 位置 {inc_t1} 小于 {inc_t2} 小于 {inc_t3}\n{q1}'

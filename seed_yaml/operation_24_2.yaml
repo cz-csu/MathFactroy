@@ -1,0 +1,163 @@
+# 以格点取较大值或较小值构造的参数区间交集推理题（升级版：多元约束与唯一解）
+# ---------------------------------------------------------------
+# 全局规则：按位取最大值或按位取最小值
+# 生成同型矩阵 A 与 B 以及目标矩阵 T 满足 T 为按位规则结果 A@B
+# 在部分格点引入未知参数并给出各自的取值范围
+# 新增参数间的和/差约束与总体奇偶性约束，提升推理层次并确保唯一解
+# ---------------------------------------------------------------
+
+# 自定义操作符：实例生成、模运算包装与答案格式化（文件与函数名需一致）
+custom_operator:
+  gen_max_grid_instance: operation_24_2.py
+  mod2: operation_24_2.py
+  format_ranges: operation_24_2.py
+
+# 变量：控制规模与生成随机实例，含难度因子
+variables:
+  rows_base:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  cols_base:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+
+  # 统一生成一份实例 供后续各变量引用
+  scenario:
+    formula: "gen_max_grid_instance(rows_base, cols_base)"
+
+  # 解开的实例要素（按需拆包）
+  rows:
+    formula: "scenario['rows']"
+  cols:
+    formula: "scenario['cols']"
+  u_num:
+    formula: "scenario['u_num']"
+
+  # 全局规则信息
+  op_is_max:
+    formula: "scenario['op_is_max']"
+  rule_word:
+    formula: "scenario['rule_word']"
+
+  # 参数名与映射（用于符号与约束）
+  param_names:
+    formula: "scenario['param_names']"
+  lo_map:
+    formula: "scenario['lo_map']"
+  hi_map:
+    formula: "scenario['hi_map']"
+  other_const_map:
+    formula: "scenario['other_const_map']"
+  t_map:
+    formula: "scenario['t_map']"
+  pos_text_map:
+    formula: "scenario['pos_text_map']"
+
+  # 固定单元格三元组（A 常数，B 常数，T 值）
+  fix_a:
+    formula: "scenario['fix_a']"
+  fix_b:
+    formula: "scenario['fix_b']"
+  fix_t:
+    formula: "scenario['fix_t']"
+  fix_count:
+    formula: "scenario['fix_count']"
+
+  # 新增：参数对的和/差与奇偶性约束所需数据与文本
+  pair_sum_list:
+    formula: "scenario['pair_sum_list']"
+  pair_sum_targets:
+    formula: "scenario['pair_sum_targets']"
+  pair_sum_count:
+    formula: "scenario['pair_sum_count']"
+
+  pair_diff_list:
+    formula: "scenario['pair_diff_list']"
+  pair_diff_targets:
+    formula: "scenario['pair_diff_targets']"
+  pair_diff_count:
+    formula: "scenario['pair_diff_count']"
+
+  parity_target:
+    formula: "scenario['parity_target']"
+  parity_word:
+    formula: "scenario['parity_word']"
+
+  # 展示文本
+  A_text:
+    formula: "scenario['A_text']"
+  B_text:
+    formula: "scenario['B_text']"
+  T_text:
+    formula: "scenario['T_text']"
+  bounds_text:
+    formula: "scenario['bounds_text']"
+  pair_sum_text:
+    formula: "scenario['pair_sum_text']"
+  pair_diff_text:
+    formula: "scenario['pair_diff_text']"
+  pos_list_text:
+    formula: "scenario['pos_list_text']"
+
+  # 为满足 desc 规范，避免英文引号，预先构造参数名展示文本
+  param_names_text:
+    formula: "', '.join(param_names)"
+
+# 符号：未知参数字典 params[name] 为 Int 符号
+symbols:
+  params:
+    source:
+    - param_names
+    type: int
+    desc: '{_param_names} 的取值'
+
+# 约束：参数边界与按位规则一致性 + 多元约束（和/差/奇偶性）
+conditions:
+  # 参数边界（一次性覆盖全部参数）
+  bounds_constraint_all:
+    formula: "And([And(params[nm] >= lo_map[nm], params[nm] <= hi_map[nm]) for nm in param_names])"
+    desc: '全部未知参数均在给定的边界范围内'
+
+  # 未知所在格点的规则约束（一次性覆盖全部参数）
+  cell_rule_all:
+    formula: "(And([If(other_const_map[nm] >= params[nm], other_const_map[nm], params[nm]) == t_map[nm] for nm in param_names])) if op_is_max else (And([If(other_const_map[nm] <= params[nm], other_const_map[nm], params[nm]) == t_map[nm] for nm in param_names]))"
+    desc: '每个未知参数所在位置的按位{rule_word}与 T 保持一致'
+
+  # 固定单元格一致性约束（不含未知参数）
+  fixed_cells_rule_all:
+    formula: "And([If(fix_a[i] >= fix_b[i], fix_a[i], fix_b[i]) == fix_t[i] for i in range(fix_count)]) if op_is_max else And([If(fix_a[i] <= fix_b[i], fix_a[i], fix_b[i]) == fix_t[i] for i in range(fix_count)])"
+    desc: '所有固定单元格的{rule_word}与 T 保持一致'
+
+  # 参数对的和约束（成组约束，一次性加入）
+  sum_pairs_constraint:
+    formula: "And([params[pair_sum_list[i][0]] + params[pair_sum_list[i][1]] == pair_sum_targets[i] for i in range(pair_sum_count)])"
+    desc: '附加线索：{pair_sum_text}'
+
+  # 参数对的差约束（成组约束，一次性加入）
+  diff_pairs_constraint:
+    formula: "And([params[pair_diff_list[i][0]] - params[pair_diff_list[i][1]] == pair_diff_targets[i] for i in range(pair_diff_count)])"
+    desc: '附加线索：{pair_diff_text}'
+
+  # 总体奇偶性约束（通过自定义操作符 mod2 实现）
+  parity_constraint:
+    formula: "mod2(Sum([params[nm] for nm in param_names]), 2) == parity_target"
+    desc: '全部未知参数之和为{parity_word}'
+
+# 默认进行求解
+calc_solution: true
+
+# 限制搜索开销
+max_solution: 6000
+
+# 问题与答案：返回参数区间交集的标准字符串（键按字母序）
+queries:
+  q1:
+    desc: '给出全部未知参数在所有可行解中的取值区间交集 请按参数名字母序输出为单个字符串 字典风格 键为参数名 值为两元素列表 示例 {{p: [2, 5], q: [7, 7]}} 若仅有唯一可行解则每个参数区间应为单点区间 注意示例仅用于说明格式 实际区间需由题目条件推导'
+    ans_formula: format_ranges(_solutions, params, param_names, get_value)
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# 题面描述（含答案格式说明与示例，示例花括号已转义）
+desc: '设 A 与 B 为同型矩阵 约定对每个对应位置按位取{rule_word}得到 A@B 按位指对每个位置分别比较取{rule_word} 以下矩阵按行给出 行内元素以空格分隔 各行以分号隔开 已知本题矩阵规模为 {rows} 乘 {cols} A 的各行自左向右元素为 {A_text} B 的各行自左向右元素为 {B_text} 组合矩阵 A@B 等于 T 其中 T 的各行自左向右元素为 {T_text} 未知参数为 {param_names_text} 未知参数位置为 {pos_list_text} 各参数的取值范围为 {bounds_text} 此外附加线索如下：参数对的和约束为 {pair_sum_text} 参数对的差约束为 {pair_diff_text} 并且全部未知参数之和为{parity_word} 请基于上述条件推导所有可行解 并给出每个参数在全部可行解中的取值区间交集 将答案写为单个字符串 字典风格 键按参数名字母序排列 每个键对应两元素列表 示例 {{p: [2, 5], q: [7, 7]}} 若仅有唯一可行解则各区间为单点 {q1}'

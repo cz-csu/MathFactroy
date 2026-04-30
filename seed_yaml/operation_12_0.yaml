@@ -1,0 +1,85 @@
+# -------------------------------
+# 自定义运算造题框架：正向生成，直接计算模式（calc_solution: false）
+# -------------------------------
+custom_operator:
+  apply_op: operation_12_0.py
+  solve_x_b1: operation_12_0.py
+  validate_unique: operation_12_0.py
+  make_target: operation_12_0.py
+  square_m: operation_12_0.py
+  make_target_b2: operation_12_0.py
+  solve_y_b2: operation_12_0.py
+  validate_unique_b2: operation_12_0.py
+  chain_sum: operation_12_0.py
+  xy_product: operation_12_0.py
+  ensure_irreducible_sqrt: operation_12_0.py
+  assert_format: operation_12_0.py
+
+# -------------------------------
+# 变量：控制题目规模与规则参数
+# -------------------------------
+variables:
+  a:
+    type: int
+    domain: "[2, 12]"
+    diff_factor: 1
+  b:
+    type: int
+    domain: "[2, 7]"
+  m:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+  c:
+    formula: 'square_m(m)'
+  k1:
+    type: int
+    domain: "[2, 60]"
+    diff_factor: 1
+  target:
+    formula: 'make_target(k1, m)'
+  k2:
+    type: int
+    domain: "[2, 60]"
+    diff_factor: 1
+  target2:
+    formula: 'make_target_b2(k2, m)'
+
+# -------------------------------
+# 直接计算模式
+# -------------------------------
+calc_solution: false
+
+# -------------------------------
+# 问答题
+# -------------------------------
+queries:
+  # 第一问：输出由幂加根号构成的表达式，根号不化简且根号部分不为整数
+  q1:
+    desc: '第一问 按自定义百分号运算 定义为 a%b 等于 a 的 b 次幂 与 sqrt(c*a*b) 的和 其中 a 为 {a} b 为 {b} c 为 {c} 且 m 为 {m} 为避免产生整数的根号项 本题保证 c*a*b 不是完全平方数 请将根号严格写成 sqrt(数字) 的格式 且答案不得包含空格 示例 [[216+sqrt(72)]] 最终仅输出由幂加根号构成的表达式 不要化简根号 且答案必须用双中括号包裹'
+    ans_formula: 'apply_op(a, b, c)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'assert_format(a, b, c)'
+  # 第二问：已知 X%1 的值 求正整数 X
+  q2:
+    desc: '第二问 使用同一 c 与同一 m 已知 X 为正整数 且根据同一运算 X%1 等于 X 与 sqrt(c*X) 的和 已知该和的值为 {target} 其中 c 为 {c} m 为 {m} 题目保证存在且唯一的正整数解 请仅输出数字 并用双中括号包裹 示例 [[64]]'
+    ans_formula: 'solve_x_b1(target, c)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'validate_unique(target, c)'
+  # 第三问：b 等于 2 的特例下 求正整数 Y
+  q3:
+    desc: '第三问 令 b 等于 2 的特例 使用同一 c 与同一 m 已知 Y 为正整数 且根据同一运算 Y%2 等于 Y 的平方 与 sqrt(c*2*Y) 的和 已知该和的值为 {target2} 其中 c 为 {c} m 为 {m} 题目保证存在且唯一的正整数解 请仅输出数字 并用双中括号包裹 示例 [[50]]'
+    ans_formula: 'solve_y_b2(target2, c)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'validate_unique_b2(target2, c)'
+  # 第四问：组合检验 计算 X 与 Y 的乘积
+  q4:
+    desc: '第四问 计算 X 与 Y 的乘积 其中 X 与 Y 分别为第二问与第三问的正整数解 答案不得包含空格 仅输出数字 并用双中括号包裹 示例 [[12800]]'
+    ans_formula: 'xy_product(target, target2, c)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'validate_unique(target, c) and validate_unique_b2(target2, c)'
+
+# -------------------------------
+# 题面描述
+# -------------------------------
+desc: '你将使用一个自定义运算 百分号 定义如下 对任意正整数 a 和正整数 b 以及平方数系数 c 等于 m 的平方 有 a%b 等于 a 的 b 次幂 与 sqrt(c*a*b) 的和 作答时必须遵守统一格式 要求所有答案用双中括号包裹 不得包含空格 且根号必须写成 sqrt(数字) 的规范形式 示例 [[216+sqrt(72)]] 与 [[64]] 题中所有给定数值均为整数 且各问统一使用同一 c 与同一 m 为保证可解并与题目一致 c 总为平方数 且 m 为 c 的平方根 为正整数 同时为避免产生整数的根号项 第一问保证 c*a*b 不是完全平方数 本题一共四问 一 根据上述定义 计算 {a}%{b} 并取 c 为 {c} m 为 {m} 二 根据同一运算 已知 X 为正整数 且 X%1 等于 X 与 sqrt(c*X) 的和 该和的数值为 {target} 并使用同一 c 与同一 m 求 X 三 在 b 等于 2 的特例下 根据同一运算 已知 Y 为正整数 且 Y%2 等于 Y 的平方 与 sqrt(c*2*Y) 的和 该和的数值为 {target2} 并使用同一 c 与同一 m 求 Y 四 计算 X 与 Y 的乘积 本题保证每一问的正整数解存在且唯一 注意 不要化简根号 且严格遵循格式 {q1}\n{q2}\n{q3}\n{q4}'

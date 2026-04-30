@@ -1,0 +1,50 @@
+# 自定义运算符：引入外部python函数
+custom_operator:
+  compute_result: cipher_11_2.py
+  caesar_encrypt: cipher_11_2.py
+  generate_upper_string: cipher_11_2.py
+  choose_wrap_pair: cipher_11_2.py
+  generate_ops: cipher_11_2.py
+  render_ops_desc: cipher_11_2.py
+  verify_uniqueness: cipher_11_2.py
+
+# 变量定义：全量参数化与随机化
+variables:
+  # 明文长度
+  plen:
+    type: int
+    domain: "[8, 20]"
+  # 恺撒移位量（难度因子）
+  shiftk:
+    type: int
+    domain: "[1, 25]"
+    diff_factor: 1
+  # 包裹符号对 例如 [[ ]] 或 << >> 或 (( ))
+  wrap_pair:
+    formula: choose_wrap_pair()
+  # 随机大写明文
+  plaintext:
+    formula: generate_upper_string(plen)
+  # 根据明文与移位量得到密文
+  ciphertext:
+    formula: caesar_encrypt(plaintext, shiftk)
+  # 随机生成强化版操作规范
+  ops_spec:
+    formula: generate_ops(plen)
+  # 按操作规范渲染步骤说明文本
+  ops_desc:
+    formula: render_ops_desc(ops_spec, shiftk)
+
+# 直接计算模式：无需Z3求解
+calc_solution: false
+
+# 查询与答案
+queries:
+  q1:
+    desc: '请按题面规则依次进行操作并给出最终字符串 输出格式为左包裹符号加结果加右包裹符号 例如{wrap_pair[0]}AB{wrap_pair[1]}'
+    ans_formula: compute_result(ciphertext, shiftk, ops_spec, wrap_pair[0], wrap_pair[1])
+    ans_text: str(_ans)
+    ans_assertion: 'verify_uniqueness(ciphertext, shiftk, ops_spec, wrap_pair)'
+
+# 问题叙述（包含规则解释与答案格式示例）
+desc: '已截获一段加密通信 其密文为 {ciphertext} 已知采用恺撒移位加密移位量为 {shiftk} 请严格按照以下步骤对密文进行处理 每一步均作用在上一步的结果上 说明如下 位置从1开始计数 字母变换仅对大写英文字母A到Z生效 非字母字符保持不变 分组操作中不足一组的尾组也参与该操作 步长收集重排中先收集从给定偏移开始每隔给定步长的字符并按收集顺序置于前面再将其余字符按原相对顺序接在后面 具体步骤如下\n{ops_desc}\n最后用指定包裹符号将最终结果整体包裹一次 左包裹符号为 {wrap_pair[0]} 右包裹符号为 {wrap_pair[1]}\n答案格式严格为一个字符串 例如{wrap_pair[0]}AB{wrap_pair[1]} 请注意大小写与符号完全一致\n{q1}'

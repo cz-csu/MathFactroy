@@ -1,0 +1,187 @@
+# -----------------------------
+# 自定义操作符：外部Python文件
+# -----------------------------
+custom_operator:
+  gen_tents_instance: puzzle_20_3.py
+
+# -----------------------------
+# 变量：实例化场景与辅助结构
+# -----------------------------
+variables:
+  grid_size:
+    type: int
+    domain: "[6, 9]"
+    diff_factor: 1
+  inst:
+    formula: "gen_tents_instance(grid_size)"
+  grid_rows:
+    formula: "inst['grid']"
+  row_clues:
+    formula: "inst['row_clues']"
+  col_clues:
+    formula: "inst['col_clues']"
+
+  # 区域与可选约束参数
+  a_quota_rows:
+    formula: "inst.get('a_quota_rows', [])"
+  b_quota_cols:
+    formula: "inst.get('b_quota_cols', [])"
+  use_a_total:
+    formula: "inst.get('use_a_total', False)"
+  a_total_value:
+    formula: "inst.get('a_total', 0)"
+  use_b_total:
+    formula: "inst.get('use_b_total', False)"
+  b_total_value:
+    formula: "inst.get('b_total', 0)"
+  use_border_eq:
+    formula: "inst.get('use_border_eq', False)"
+  border_tent_eq:
+    formula: "inst.get('border_tent_eq', 0)"
+
+  # 新增多元约束参数
+  use_checker_total:
+    formula: "inst.get('use_checker_total', False)"
+  checker_cells:
+    formula: "inst.get('checker_cells', [])"
+  checker_total_value:
+    formula: "inst.get('checker_total', 0)"
+  use_diag_total:
+    formula: "inst.get('use_diag_total', False)"
+  diag_cells:
+    formula: "inst.get('diag_cells', [])"
+  diag_total_value:
+    formula: "inst.get('diag_total', 0)"
+  use_center_total:
+    formula: "inst.get('use_center_total', False)"
+  center_cells:
+    formula: "inst.get('center_cells', [])"
+  center_total_value:
+    formula: "inst.get('center_total', 0)"
+  use_forbidden_extra:
+    formula: "inst.get('use_forbidden_extra', False)"
+  forbidden_extra_cells:
+    formula: "inst.get('forbidden_extra_cells', [])"
+
+  # 基础格与邻域
+  cells:
+    formula: "[(r, c) for r in range(grid_size) for c in range(grid_size)]"
+  T_cells:
+    formula: "[(r, c) for r in range(grid_size) for c in range(grid_size) if grid_rows[r][c] == 'T']"
+  M_cells:
+    formula: "[(r, c) for r in range(grid_size) for c in range(grid_size) if grid_rows[r][c] == 'M']"
+  A_cells:
+    formula: "[(r, c) for r in range(grid_size) for c in range(grid_size) if grid_rows[r][c] == 'A']"
+  B_cells:
+    formula: "[(r, c) for r in range(grid_size) for c in range(grid_size) if grid_rows[r][c] == 'B']"
+  cell_names:
+    formula: "[f'R{r}C{c}' for r in range(grid_size) for c in range(grid_size)]"
+  cell_key_map:
+    formula: "{(r, c): f'R{r}C{c}' for r in range(grid_size) for c in range(grid_size)}"
+  neighbor4_coords_map:
+    formula: "{(r, c): [(rr, cc) for rr, cc in [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)] if 0 <= rr < grid_size and 0 <= cc < grid_size] for (r, c) in cells}"
+  neighbor8_coords_map:
+    formula: "{(r, c): [(rr, cc) for rr in [r - 1, r, r + 1] for cc in [c - 1, c, c + 1] if not (rr == r and cc == c) and 0 <= rr < grid_size and 0 <= cc < grid_size] for (r, c) in cells}"
+  neighbor4_keys_map:
+    formula: "{(r, c): [cell_key_map[(rr, cc)] for (rr, cc) in neighbor4_coords_map[(r, c)]] for (r, c) in cells}"
+  neighbor8plus_keys_map:
+    formula: "{(r, c): [cell_key_map[(rr, cc)] for (rr, cc) in neighbor8_coords_map[(r, c)] + [(r, c)]] for (r, c) in cells}"
+  allowed_tent_cells:
+    formula: "[(r, c) for (r, c) in cells if grid_rows[r][c] != 'T' and grid_rows[r][c] != 'M' and sum(1 for (rr, cc) in neighbor4_coords_map[(r, c)] if grid_rows[rr][cc] == 'T') == 1]"
+  not_allowed_tent_cells:
+    formula: "[(r, c) for (r, c) in cells if (r, c) not in allowed_tent_cells]"
+  border_cells:
+    formula: "[(r, c) for (r, c) in cells if r == 0 or c == 0 or r == grid_size - 1 or c == grid_size - 1]"
+
+  # 文本
+  grid_lines:
+    formula: "'\\n'.join([' '.join(row) for row in grid_rows])"
+  extra_rules_text:
+    formula: "'\\n'.join(inst.get('rules_texts', []))"
+  base_rules_text:
+    formula: "'索引说明 行列与坐标均从0开始 左上角为0逗0\\n1 不能把帐篷放在树或悬崖上\\n2 每一棵树必须恰好有一个正交相邻的帐篷\\n3 每个帐篷必须正交相邻且仅相邻一棵树\\n4 任意两个帐篷不能在八邻域内相邻\\n5 每一行的帐篷数量等于行线索 每一列的帐篷数量等于列线索'"
+  rules_text:
+    formula: "base_rules_text + ('\\n' + extra_rules_text if extra_rules_text != '' else '')"
+
+# -----------------------------
+# 符号：每个格子是否放置帐篷
+# -----------------------------
+symbols:
+  tents:
+    source:
+    - cell_names
+    type: bool
+
+# -----------------------------
+# 条件：核心与可选规则
+# -----------------------------
+conditions:
+  no_tent_on_T_or_M:
+    formula: And([Not(tents[cell_key_map[(r, c)]]) for (r, c) in T_cells + M_cells])
+    desc: '不能把帐篷放在树或悬崖上'
+  tree_exactly_one_adjacent_tent:
+    formula: And([Sum([If(tents[k], 1, 0) for k in neighbor4_keys_map[(r, c)]]) == 1 for (r, c) in T_cells])
+    desc: '每一棵树必须恰好有一个正交相邻的帐篷'
+  tents_only_on_allowed_cells:
+    formula: And([Not(tents[cell_key_map[(r, c)]]) for (r, c) in not_allowed_tent_cells])
+    desc: '每个帐篷必须放在且只能放在正交相邻恰好一棵树的位置'
+  tents_not_touching:
+    formula: And([Implies(tents[cell_key_map[(r, c)]], Sum([If(tents[k], 1, 0) for k in neighbor8plus_keys_map[(r, c)]]) == 1) for (r, c) in cells])
+    desc: '任意两个帐篷之间不可正交或对角相邻'
+  row_counts:
+    formula: And([Sum([If(tents[cell_key_map[(r, c)]], 1, 0) for c in range(grid_size)]) == row_clues[r] for r in range(grid_size)])
+    desc: '每一行的帐篷数量等于给定的行线索'
+  column_counts:
+    formula: And([Sum([If(tents[cell_key_map[(r, c)]], 1, 0) for r in range(grid_size)]) == col_clues[c] for c in range(grid_size)])
+    desc: '每一列的帐篷数量等于给定的列线索'
+
+  region_A_quota_rows:
+    formula: And([Sum([If(tents[cell_key_map[(rr, c)]], 1, 0) for c in range(grid_size) if (rr, c) in A_cells]) >= 1 for rr in a_quota_rows])
+    desc: '在若干给定行中至少有一个帐篷位于区域A 索引从0开始'
+  region_B_quota_cols:
+    formula: And([Sum([If(tents[cell_key_map[(r, cc)]], 1, 0) for r in range(grid_size) if (r, cc) in B_cells]) >= 1 for cc in b_quota_cols])
+    desc: '在若干给定列中至少有一个帐篷位于区域B 索引从0开始'
+  region_A_total:
+    formula: And([Sum([If(tents[cell_key_map[(r, c)]], 1, 0) for (r, c) in A_cells]) == a_total_value] if use_a_total else [])
+    desc: '区域A中的帐篷总数等于给定值'
+  region_B_total:
+    formula: And([Sum([If(tents[cell_key_map[(r, c)]], 1, 0) for (r, c) in B_cells]) == b_total_value] if use_b_total else [])
+    desc: '区域B中的帐篷总数等于给定值'
+  border_tent_count_equal:
+    formula: And([Sum([If(tents[cell_key_map[(r, c)]], 1, 0) for (r, c) in border_cells]) == border_tent_eq] if use_border_eq else [])
+    desc: '网格边框上的帐篷数量等于给定值'
+
+  # 新增多元约束
+  checker_total_equal:
+    formula: And([Sum([If(tents[cell_key_map[(r, c)]], 1, 0) for (r, c) in checker_cells]) == checker_total_value] if use_checker_total else [])
+    desc: '选定的棋盘颜色格中的帐篷总数等于给定值'
+  diag_total_equal:
+    formula: And([Sum([If(tents[cell_key_map[(r, c)]], 1, 0) for (r, c) in diag_cells]) == diag_total_value] if use_diag_total else [])
+    desc: '选定的对角线上帐篷的总数等于给定值'
+  center_total_equal:
+    formula: And([Sum([If(tents[cell_key_map[(r, c)]], 1, 0) for (r, c) in center_cells]) == center_total_value] if use_center_total else [])
+    desc: '中心区域内的帐篷总数等于给定值'
+  extra_forbidden_cells:
+    formula: And([Not(tents[cell_key_map[(r, c)]]) for (r, c) in forbidden_extra_cells] if use_forbidden_extra else [])
+    desc: '若干指定坐标禁止放置帐篷'
+
+# -----------------------------
+# 求解模式
+# -----------------------------
+calc_solution: true
+max_solution: 6000
+
+# -----------------------------
+# 问题与答案：输出所有帐篷坐标
+# -----------------------------
+queries:
+  q1:
+    desc: '请以严格的Python列表格式按行优先顺序给出所有帐篷坐标 示例 [(0,1),(1,5),(2,3)] 注意必须使用小括号表示坐标并用逗号分隔列表元素'
+    ans_formula: '[(r, c) for (r, c) in cells if get_value(_solutions[0], tents[cell_key_map[(r, c)]])]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# -----------------------------
+# 题面描述
+# -----------------------------
+desc: '你需要在一个正方形网格上安置帐篷 网格大小为 {grid_size} 乘 {grid_size} 网格中T表示树 M表示悬崖 A与B表示不同的区域 所有非树非悬崖格都已标注为A或B 网格如下\\n{grid_lines}\\n请根据以下规则推理出所有帐篷的位置 规则列表如下\\n{rules_text}\\n行线索为 {row_clues} 列线索为 {col_clues} 请按严格的Python列表格式输出答案 按行优先从上到下从左到右排列 示例 [(0,1),(1,5),(2,3)] 请输出完整列表 {q1}'

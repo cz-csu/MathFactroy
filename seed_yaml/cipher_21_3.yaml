@@ -1,0 +1,94 @@
+# =========================
+# 自定义操作符：引入外部Python文件中的函数
+# =========================
+custom_operator:
+  gen_cipher_instance: cipher_21_3.py
+  decrypt_and_validate: cipher_21_3.py
+  solve_key_and_plain: cipher_21_3.py
+  render_rules_text: cipher_21_3.py
+  group_bits: cipher_21_3.py
+  keys_to_text: cipher_21_3.py
+  perm_to_text: cipher_21_3.py
+  pipelines_label_text_op: cipher_21_3.py
+  rotations_label_text_op: cipher_21_3.py
+  alphabet_desc_op: cipher_21_3.py
+  bit_length: cipher_21_3.py
+
+# =========================
+# 变量定义
+# =========================
+variables:
+  # 基本参数
+  block_size:
+    type: int
+    domain: "[8, 8]"
+    diff_factor: -1
+  key_num:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  plaintext_len:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+
+  # 生成完整实例并保证公布选项空间内唯一解
+  instance:
+    formula: "gen_cipher_instance(key_num, plaintext_len, block_size)"
+
+  # 提取实例字段
+  ct_bits:
+    formula: "instance['ct_bits']"
+  keys:
+    formula: "instance['keys']"
+  P:
+    formula: "instance['P']"
+  allowed_pipelines:
+    formula: "instance['allowed_pipelines']"
+  rotations:
+    formula: "instance['rotations']"
+  alphabet_code:
+    formula: "instance['alphabet_code']"
+  rules:
+    formula: "instance['rules']"
+
+  # 渲染辅助
+  ct_len:
+    formula: "bit_length(ct_bits)"
+    diff_factor: 1
+  ct_bits_grouped:
+    formula: "group_bits(ct_bits)"
+  keys_text:
+    formula: "keys_to_text(keys)"
+  p_text:
+    formula: "perm_to_text(P)"
+  pipelines_label_text:
+    formula: "pipelines_label_text_op(allowed_pipelines)"
+  rotations_label_text:
+    formula: "rotations_label_text_op(rotations)"
+  alphabet_desc:
+    formula: "alphabet_desc_op(alphabet_code)"
+  rules_text:
+    formula: "render_rules_text(rules)"
+  byte_count:
+    formula: "plaintext_len"
+
+# =========================
+# 本题为直接计算类：不使用符号与约束求解
+# =========================
+calc_solution: false
+
+# =========================
+# 提问：输出判定使用的密钥以及解密明文
+# =========================
+queries:
+  q1:
+    desc: '请判断使用的密钥并给出解密明文'
+    ans_formula: 'solve_key_and_plain(ct_bits, keys, P, allowed_pipelines, rotations, alphabet_code, rules)'
+    ans_text: "_ans"
+    ans_assertion: 'True'
+
+# =========================
+# 整体题面描述（单行、无英文引号）
+# =========================
+desc: '已知密文共 {ct_len} 位 即 {byte_count} 个字节 密文比特串为 {ct_bits_grouped} 每个密钥为 {block_size} 位二进制串 候选密钥集合为 {keys_text} 置换表 P 为 ({p_text}) 位序约定为每个字节从高位到低位编号为7到0 P的第i位表示输出第i位取自输入的第P[i]位 索引从0开始 且每个字节独立处理 本题的加密流水线方案在整条消息内固定 并从集合 {pipelines_label_text} 中选取其一 方案1表示先按P对每个字节逐位置换再与密钥按位异或最后对每个字节循环左移 指定位数 方案2表示先与密钥按位异或再按P逐位置换最后循环左移 循环左移的步长在整条消息内固定 并从集合 {rotations_label_text} 中选取其一 明文字符集类型为 {alphabet_desc} 为了帮助推理 给出如下符合性的规则提示 {rules_text} 请结合以上信息判断使用了哪一个密钥并给出解密明文 回答时请严格使用固定格式 输出为 使用的密钥为 Kx 解密明文为 XXXXX 示例 使用的密钥为 K1 解密明文为 ABCDEF {q1}'

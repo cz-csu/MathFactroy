@@ -1,0 +1,102 @@
+# ------------------------------------------------------------
+# 自定义运算符：全部函数来自 cipher_6_2.py
+# ------------------------------------------------------------
+custom_operator:
+  encrypt_with_rules: cipher_6_2.py
+  keystream_with_rules: cipher_6_2.py
+  plaintext_len: cipher_6_2.py
+  gen_length: cipher_6_2.py
+  random_alphabet_subset: cipher_6_2.py
+  gen_plaintext_from_alphabet: cipher_6_2.py
+  ciphertext_is_valid: cipher_6_2.py
+  gen_rules_config: cipher_6_2.py
+  explain_rules_text: cipher_6_2.py
+  ks_to_str: cipher_6_2.py
+  keystream_length_ok: cipher_6_2.py
+  cipher_consistency_ok: cipher_6_2.py
+  unique_solution_ok: cipher_6_2.py
+  keystream_sum: cipher_6_2.py
+  ks_checksum_to_str: cipher_6_2.py
+  ks_sum_consistent: cipher_6_2.py
+
+# ------------------------------------------------------------
+# 变量定义：随机化明文与规则配置，含难度因子
+# ------------------------------------------------------------
+variables:
+  # 明文长度下界，越大难度越高
+  min_len:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+  # 明文长度上界
+  max_len:
+    type: int
+    domain: "[15, 26]"
+    diff_factor: 1
+  # 实际明文长度，在闭区间内随机
+  length:
+    formula: gen_length(min_len, max_len)
+    diff_factor: 1
+  # 用于构造明文的字母子集大小
+  subset_size:
+    type: int
+    domain: "[6, 26]"
+    diff_factor: 1
+  # 随机字母子集
+  alphabet:
+    formula: random_alphabet_subset(subset_size)
+  # 按字母子集生成明文（仅含大写字母）
+  plaintext:
+    formula: gen_plaintext_from_alphabet(alphabet, length)
+  # 明文长度，作为校验与难度因子
+  text_len:
+    formula: plaintext_len(plaintext)
+    diff_factor: 1
+  # 规则数量下界与上界，控制变体规则的丰富度
+  rule_min:
+    type: int
+    domain: "[3, 5]"
+    diff_factor: 1
+  rule_max:
+    type: int
+    domain: "[5, 8]"
+    diff_factor: 1
+  # 随机生成的规则配置字典（扩展版）
+  rules:
+    formula: gen_rules_config(rule_min, rule_max)
+  # 规则中文说明，用于题面描述
+  rules_text:
+    formula: explain_rules_text(rules)
+
+# ------------------------------------------------------------
+# 无符号与条件，直接计算答案
+# ------------------------------------------------------------
+calc_solution: false
+
+# ------------------------------------------------------------
+# 查询（开放题）
+# ------------------------------------------------------------
+queries:
+  # 问题一：输出密文，格式为仅含大写字母的连续字符串
+  q1:
+    desc: '请输出密文，答案格式为仅含大写字母的连续字符串，例如样例ABCDEF'
+    ans_formula: encrypt_with_rules(plaintext, rules)
+    ans_text: encrypt_with_rules(plaintext, rules)
+    ans_assertion: 'ciphertext_is_valid(encrypt_with_rules(plaintext, rules), text_len) and cipher_consistency_ok(plaintext, rules) and keystream_length_ok(text_len, rules) and unique_solution_ok(plaintext, rules)'
+  # 问题二：输出键流数列，格式为标准列表
+  q2:
+    desc: '请输出本题对应的键流数列，答案格式为标准列表，例如样例[3, 25, 7]'
+    ans_formula: ks_to_str(keystream_with_rules(text_len, rules))
+    ans_text: ks_to_str(keystream_with_rules(text_len, rules))
+    ans_assertion: 'keystream_length_ok(text_len, rules) and ks_sum_consistent(plaintext, rules) and cipher_consistency_ok(plaintext, rules) and unique_solution_ok(plaintext, rules)'
+  # 问题三：输出键流校验和，便于快速一致性核验
+  q3:
+    desc: '请输出键流数列各项之和的十进制整数，答案格式为整数，例如样例42'
+    ans_formula: ks_checksum_to_str(keystream_sum(keystream_with_rules(text_len, rules)))
+    ans_text: ks_checksum_to_str(keystream_sum(keystream_with_rules(text_len, rules)))
+    ans_assertion: 'keystream_length_ok(text_len, rules) and ks_sum_consistent(plaintext, rules) and cipher_consistency_ok(plaintext, rules) and unique_solution_ok(plaintext, rules)'
+
+# ------------------------------------------------------------
+# 问题描述（题目环境与规则，不包含内部生成逻辑）
+# ------------------------------------------------------------
+desc: '采用 Solitaire 键流生成算法并加入可变体规则。初始牌堆为 1 到 52 加两张 Joker，其中 Joker 记为 53 与 54。每次加密对明文逐字进行如下步骤：一，令 53 号 Joker 下移一位；二，令 54 号 Joker 下移若干位（具体取值见规则说明）；三，以两张 Joker 的位置为边界做三段切牌；四，若启用相关规则则先按顶牌值执行一次计数切牌；五，按底牌的数值进行计数切牌，底牌不变，Joker 计数按规则说明；六，从顶牌值计数得到一张输出卡，若该卡为 Joker 则跳过并重新开始；若启用某些规则则可能跳过素数输出或在输出前额外执行一次计数切牌；若启用动态规则则可能根据上一轮键流值改变 Joker 计数值；七，若启用输出后奇数顶牌计数切牌则在确定输出卡为奇数时执行一次；八，若启用周期性顶牌计数切牌则按规则说明的轮次触发。输出卡面到键流值的映射规则为将数值 1 到 52 按模 26 后加 1 映射为 1 到 26，例如 27 映射为 1，52 映射为 26。素数判定采用标准数学定义，1 非素数，2 为素数；当同时启用跳过素数输出与素数触发翻倍时，以跳过素数输出优先，仅在未启用跳过素数输出时才会触发翻倍。加密规则为将字母 A 到 Z 映射为 1 到 26，再用键流做循环加法并映射回字母。当前实例采用的具体变体规则为：{rules_text}。给定明文{plaintext}（已清理为仅含大写英文字母的连续字符串），请按上述规则计算密文与键流数列以及键流校验和。答案格式说明：一，密文为仅含大写字母的连续字符串，例如样例ABCDEF；二，键流数列为标准列表，例如样例[3, 25, 7]；三，键流校验和为十进制整数，例如样例42。\n{q1}\n{q2}\n{q3}'

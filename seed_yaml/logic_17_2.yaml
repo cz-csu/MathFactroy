@@ -1,0 +1,72 @@
+# ================================================================
+# 自定义操作符：引用外部Python文件中的函数
+# ================================================================
+custom_operator:
+  gen_names: logic_17_2.py
+  gen_solution: logic_17_2.py
+  gen_clues: logic_17_2.py
+  format_clue_texts: logic_17_2.py
+  render_clue_block: logic_17_2.py
+  solve_from_clues: logic_17_2.py
+  check_solution: logic_17_2.py
+  range_span: logic_17_2.py
+  format_answer: logic_17_2.py
+
+# ================================================================
+# 变量定义：参数随机化、线索生成与难度评估
+# ================================================================
+variables:
+  # 未知元数量（固定为3）
+  num_unknowns:
+    type: int
+    domain: "[3, 3]"
+    diff_factor: 0
+  # 区间下界
+  min_v:
+    type: int
+    domain: "[-20, -5]"
+    diff_factor: -1
+  # 区间上界，确保跨度至少12
+  max_v:
+    type: int
+    domain: "[min_v + 12, min_v + 30]"
+    diff_factor: 1
+  # 未知元名称列表
+  names:
+    formula: gen_names(num_unknowns)
+  # 唯一整数解，作为逆向生成的起点（内部随机，保证线性部分可唯一确定）
+  solution:
+    formula: gen_solution(num_unknowns, min_v, max_v, True)
+  # 随机线索组合：三条线性无关线索（含复杂系数防止显见） + 1至3条辅助约束
+  clues:
+    formula: gen_clues(solution, names)
+  # 线索文本列表（带序号）
+  clue_texts:
+    formula: format_clue_texts(clues, names)
+  # 线索文本块（分号拼接）
+  clue_block:
+    formula: render_clue_block(clue_texts)
+  # 难度评估：区间跨度
+  span:
+    formula: range_span(min_v, max_v)
+    diff_factor: 1
+
+# ================================================================
+# 计算模式：直接计算，不使用Z3求解
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# 问题：开放题型，答案由自定义函数给出并断言一致性
+# ================================================================
+queries:
+  q1:
+    desc: '请作答'
+    ans_formula: 'solve_from_clues(clues)'
+    ans_text: 'format_answer(_ans)'
+    ans_assertion: 'check_solution(_ans, min_v, max_v, clues)'
+
+# ================================================================
+# 描述：情景叙述与线索呈现（文本不含英文引号与花括号）
+# ================================================================
+desc: '设{names[0]} {names[1]} {names[2]}为整数 且均位于区间[{min_v},{max_v}]内 以下所有线索均为真 给出以下线索 {clue_block} 请计算并按{names[0]} {names[1]} {names[2]}顺序填写 答案格式为[[a,b,c]] 示例[[1,2,3]] {q1}'

@@ -1,0 +1,70 @@
+# =========================
+# 自定义操作符：引用 cipher_21_1.py 中的函数
+# =========================
+custom_operator:
+  encrypt_rounds_mixed_hex: cipher_21_1.py
+  encrypt_rounds_hex: cipher_21_1.py
+  encrypt_rounds: cipher_21_1.py
+  do_round: cipher_21_1.py
+  gen_bitstr: cipher_21_1.py
+  gen_perm: cipher_21_1.py
+  gen_plaintext_ascii: cipher_21_1.py
+  gen_round_keys: cipher_21_1.py
+  gen_round_perms: cipher_21_1.py
+  gen_example_hex: cipher_21_1.py
+  gen_example_tag: cipher_21_1.py
+  gen_rounds_desc: cipher_21_1.py
+  compute_tag: cipher_21_1.py
+  verify_unique_answer: cipher_21_1.py
+  verify_hex_upper_len: cipher_21_1.py
+  format_ct_tag: cipher_21_1.py
+  verify_ct_tag_format: cipher_21_1.py
+
+# =========================
+# 变量定义：参数泛化与难度因子
+# =========================
+variables:
+  byte_bits:
+    type: int
+    domain: '[8, 8]'
+    diff_factor: 1
+  text_len:
+    type: int
+    domain: '[6, 12]'
+    diff_factor: 1
+  round_num:
+    type: int
+    domain: '[2, 4]'
+    diff_factor: 1
+  plaintext:
+    formula: gen_plaintext_ascii(text_len)
+  keys_list:
+    formula: gen_round_keys(round_num, byte_bits)
+  perms_list:
+    formula: gen_round_perms(round_num, byte_bits)
+  rounds_desc:
+    formula: gen_rounds_desc(keys_list, perms_list)
+  exemplar_hex:
+    formula: gen_example_hex(text_len)
+  exemplar_tag:
+    formula: gen_example_tag()
+
+# =========================
+# 求解模式：直接计算（无需SMT）
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案（统一为一个固定格式字符串）
+# =========================
+queries:
+  q_main:
+    desc: '请输出答案为固定格式字符串，格式为 C: 密文-T: 标签，其中 密文 为长度为 {text_len * 2} 的仅含0123456789ABCDEF的大写16进制字符串，标签 为长度为 2 的仅含0123456789ABCDEF的大写16进制字符串。例如 C: {exemplar_hex}-T: {exemplar_tag}。'
+    ans_formula: format_ct_tag(plaintext, keys_list, perms_list, byte_bits)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_ct_tag_format(_ans, text_len) and verify_unique_answer(plaintext, keys_list, perms_list, byte_bits)'
+
+# =========================
+# 描述模板：题面与规则（单行，必要信息完整）
+# =========================
+desc: '多轮字节级比特置换与混合加密问题。已知字节比特数为 {byte_bits}，明文为 {plaintext}（长度 {text_len}）。加密共 {round_num} 轮，参数与规则如下：{rounds_desc}。置换表的含义为新比特第 j 位取原比特第 p[j] 位，j 与 p[j] 的索引从 0 到 7，0 表示最高位。每轮对明文中的每个字符独立执行以下六步：一，将字符的编码表示为 {byte_bits} 位二进制（高位在前）；二，与该轮密钥比特按位异或；三，按该轮置换表对位进行重排；四，进行位旋转，左旋 r 位，其中 r 为该轮密钥中 1 的个数对 3 取模后加 1；五，与混合掩码按位异或，混合掩码由将该轮密钥比特按该轮置换表重排得到；六，若为奇数轮则进行半字节交换，偶数轮不进行半字节交换。奇偶轮计数以第一轮为奇数轮。标签计算规则为：先得到最终密文，将其每个字节的数值求和，再将明文各字节的数值依次按位异或，二者相加后对 256 取模，结果以两位大写 16 进制表示。请按固定格式字符串输出答案，格式为 C: 密文-T: 标签，其中 密文 与 标签 的格式要求如上。示例答案为 C: {exemplar_hex}-T: {exemplar_tag}。{q_main}'

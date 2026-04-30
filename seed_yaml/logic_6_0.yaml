@@ -1,0 +1,54 @@
+# 逻辑排课类谜题（高级版）：逆向生成，随机化规则与句式，唯一解检验，直接计算模式
+# 自定义运算符全部在 logic_6_0.py 中定义并被引用
+
+custom_operator:
+  pick_names: logic_6_0.py
+  pick_subjects: logic_6_0.py
+  get_days: logic_6_0.py
+  build_puzzle: logic_6_0.py
+  answer_from_puzzle: logic_6_0.py
+  example_answer: logic_6_0.py
+
+# 变量定义与随机化
+variables:
+  person_num:
+    type: int
+    domain: "[4, 4]"
+    diff_factor: 1
+  task_complexity:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  names:
+    formula: pick_names(person_num)
+  subjects:
+    formula: pick_subjects(person_num)
+  days:
+    formula: get_days()
+  days_text:
+    formula: "' '.join(days)"
+  puzzle:
+    formula: build_puzzle(names, days, subjects, task_complexity)
+  names_text:
+    formula: "', '.join(names)"
+  subjects_text:
+    formula: "', '.join(subjects)"
+  # 线索文本编号并用换行连接
+  clues_text:
+    formula: '"\\n".join([str(i + 1) + ") " + puzzle["clues"][i] for i in range(len(puzzle["clues"]))])'
+  ans_example:
+    formula: example_answer()
+
+# 直接计算模式
+calc_solution: false
+
+# 问题与答案
+queries:
+  q1:
+    desc: '输出四段答案 每段用中括号包裹 段与段之间用四个等号连接'
+    ans_formula: answer_from_puzzle(puzzle)
+    ans_text: str(_ans)
+    ans_assertion: 'True'
+
+# 题面描述与答题格式说明
+desc: '有四位不同的人名与四门不同的学科在四天中安排课程 四天分别为 {days_text} 每个人对应唯一学科且唯一日期 每天只安排一人 线索涉及相对早晚 相隔若干天 是否相邻 是否在某天等关系 请根据线索推理出完整安排\n人名列表 {names_text}\n学科列表 {subjects_text}\n线索如下 每条线索互不矛盾 请综合推理\n{clues_text}\n相隔k天表示两天之间相差k个日子的意思 例如 Mon 与 Wed 相隔2天 非相邻表示两天之间至少间隔一天 不是最早指不在 Mon 不是最晚指不在 Thu\n答案请严格按格式输出 共四段 以====连接\n第一段 用中括号给出按 Mon Tue Wed Thu 顺序排列的人名列表 示例 [A,B,C,D]\n第二段 用中括号给出若干括号对 每对为 学科,对应日期 各对用逗号隔开 并按学科名称字母序从小到大排列 示例 [(S1,Mon),(S2,Tue),(S3,Wed),(S4,Thu)]\n第三段 用中括号给出第一天与最后一天的人名 示例 [A,D]\n第四段 用中括号给出校验数值 该值等于将全部学科按字母序从小到大编号从1开始乘以其对应日期的编号从1开始并求和 示例 [10]\n请按上述格式作答 例如 {ans_example}\n{q1}'

@@ -1,0 +1,198 @@
+# =================================================================
+# 海底电缆敷设·单向航道进阶版（可变 n乘n）
+# 两阶段生成：先解后加约束以保证唯一解且高效
+# =================================================================
+custom_operator:
+  # 所有函数均定义在 puzzle_13_1.py 中
+  build_neighbors_per_cell: puzzle_13_1.py
+  build_rows: puzzle_13_1.py
+  build_cols: puzzle_13_1.py
+  build_rows_str: puzzle_13_1.py
+  build_cols_str: puzzle_13_1.py
+  compute_givens_bounds: puzzle_13_1.py
+  compute_arrow_bounds: puzzle_13_1.py
+  pick_anchor_r: puzzle_13_1.py
+  pick_anchor_c: puzzle_13_1.py
+  pick_first_step: puzzle_13_1.py
+  select_givens_and_clues: puzzle_13_1.py
+  build_dir_constraints: puzzle_13_1.py
+  build_dir_forbid_constraints: puzzle_13_1.py
+  make_grid_text: puzzle_13_1.py
+  build_sum_desc: puzzle_13_1.py
+  choose_query_cell: puzzle_13_1.py
+  build_mod3_marks: puzzle_13_1.py
+  build_mod3_desc: puzzle_13_1.py
+  build_nbr_sum_clues: puzzle_13_1.py
+  build_nbr_sum_desc: puzzle_13_1.py
+  build_delta_pairs: puzzle_13_1.py
+  build_delta_desc: puzzle_13_1.py
+
+# =================================================================
+# 变量定义（参数化）
+# =================================================================
+variables:
+  # 棋盘尺寸（收敛到 5..7 提升稳定性）
+  n:
+    type: int
+    domain: "[5, 7]"
+    diff_factor: 1
+  # 总步数
+  seq_len:
+    formula: "n * n"
+    diff_factor: 1
+  # 行列索引与行列名
+  rows:
+    formula: "build_rows(n)"
+  cols:
+    formula: "build_cols(n)"
+  rows_str:
+    formula: "build_rows_str(n)"
+  cols_str:
+    formula: "build_cols_str(n)"
+  # 每格邻居列表（行优先打平）
+  neighbors_per_cell:
+    formula: "build_neighbors_per_cell(n)"
+  # 给定数字数量上下界
+  min_givens:
+    formula: "compute_givens_bounds(seq_len)[0]"
+  max_givens:
+    formula: "compute_givens_bounds(seq_len)[1]"
+  # 实际给定数字数量（随机）
+  givens_count:
+    type: int
+    domain: "[min_givens, max_givens]"
+    diff_factor: 1
+  # 方向提示数量上下界
+  min_arrows:
+    formula: "compute_arrow_bounds(seq_len)[0]"
+  max_arrows:
+    formula: "compute_arrow_bounds(seq_len)[1]"
+  # 实际方向提示数量（随机，包含正向与反向的总数）
+  arrow_count:
+    type: int
+    domain: "[min_arrows, max_arrows]"
+    diff_factor: 1
+  # 随机起点坐标
+  anchor_r:
+    formula: "pick_anchor_r(n)"
+  anchor_c:
+    formula: "pick_anchor_c(n)"
+
+# =================================================================
+# 符号：每个格子一个整型符号，表示该格上的数字（键使用字符串行列名）
+# =================================================================
+symbols:
+  num:
+    source:
+    - rows_str
+    - cols_str
+    type: int
+    desc: "{_rows_str},{_cols_str}格的数字"
+
+# =================================================================
+# 基础约束条件（第一阶段：生成任意合法路径解）
+# =================================================================
+conditions:
+  # 值域约束：每个格子取值在 1..seq_len
+  value_range:
+    formula: And([And(num[(rows_str[r], cols_str[c])] >= 1, num[(rows_str[r], cols_str[c])] <= seq_len) for r in rows for c in cols])
+    desc: '所有格子的数字在1到n乘n之间'
+  # 全异约束：所有格子取值互不相同
+  all_distinct:
+    formula: Distinct([num[(rows_str[r], cols_str[c])] for r in rows for c in cols])
+    desc: '所有格子的数字互不相同'
+  # 相邻步进约束：若某格为 m小于seq_len，则其后继 m加1 必须在四邻之一
+  consecutive_adj:
+    formula: And([Implies(num[(rows_str[r], cols_str[c])] < seq_len, Or([num[(rows_str[nr], cols_str[nc])] == num[(rows_str[r], cols_str[c])] + 1 for (nr, nc) in neighbors_per_cell[r * n + c]])) for r in rows for c in cols])
+    desc: '每个非终止数字的后继数字必须位于其上下左右相邻格'
+  # 对称性消解锚定：固定起点为1到随机位置（此约束在题面中以给定数字1呈现）
+  fix_start:
+    formula: And(num[(rows_str[anchor_r], cols_str[anchor_c])] == 1)
+    desc: '起点1固定在给定的随机位置'
+
+# =================================================================
+# 先解后约束：从第一阶段解中抽取提示并加入约束（第二阶段）
+# =================================================================
+post_generation:
+  post_gen_vars:
+    # 将解矩阵提取出来
+    sol_mat: "[[get_value(_sol, num[(rows_str[r], cols_str[c])]) for c in cols] for r in rows]"
+    # 一次性生成混合提示：给定数字、正向箭头、反向箭头、奇偶标记、行列求和、题面矩阵
+    picks: "select_givens_and_clues(sol_mat, givens_count, arrow_count)"
+    givens: "picks[0]"
+    arrows_pos: "picks[1]"
+    arrows_neg: "picks[2]"
+    parity_marks: "picks[3]"
+    sum_clues: "picks[4]"
+    grid_init: "picks[5]"
+    # 将箭头集合转约束边
+    dir_edges_pos: "build_dir_constraints(arrows_pos, n)"
+    dir_edges_neg: "build_dir_forbid_constraints(arrows_neg, n)"
+    # 题面矩阵文本与行列求和提示文本
+    grid_text: "make_grid_text(grid_init)"
+    sum_desc: "build_sum_desc(sum_clues)"
+    # 新增提示：模三余数、邻居求和、数差
+    mod3_marks: "build_mod3_marks(sol_mat, givens, arrows_pos, arrows_neg)"
+    mod3_desc: "build_mod3_desc(mod3_marks)"
+    nbr_sum_clues: "build_nbr_sum_clues(sol_mat, neighbors_per_cell)"
+    nbr_sum_desc: "build_nbr_sum_desc(nbr_sum_clues)"
+    delta_pairs: "build_delta_pairs(sol_mat, n)"
+    delta_desc: "build_delta_desc(delta_pairs)"
+    # 选择一个非给定位置作为提问目标
+    ask_pos: "choose_query_cell(givens, arrows_pos, n)"
+    ask_r: "ask_pos[0]"
+    ask_c: "ask_pos[1]"
+  post_gen_conditions:
+    # 正向箭头约束：若某格为 m小于seq_len，则后继必须沿指定方向到达
+    one_way_dir:
+      formula: And([Implies(num[(rows_str[r], cols_str[c])] < seq_len, num[(rows_str[nr], cols_str[nc])] == num[(rows_str[r], cols_str[c])] + 1) for (r, c, nr, nc) in dir_edges_pos])
+      desc: '带有大写方向字母的格子必须沿该方向前进到后继数字'
+    # 反向箭头约束：若某格为 m小于seq_len，则后继不得沿指定方向前进
+    block_dir:
+      formula: And([Implies(num[(rows_str[r], cols_str[c])] < seq_len, Not(num[(rows_str[nr], cols_str[nc])] == num[(rows_str[r], cols_str[c])] + 1)) for (r, c, nr, nc) in dir_edges_neg])
+      desc: '带有小写方向字母的格子其后继不得沿该方向前进'
+    # 给定数字约束：固定已知数字
+    given_numbers:
+      formula: And([num[(rows_str[r], cols_str[c])] == v for (r, c, v) in givens])
+      desc: '题面给定的数字必须固定在对应格子'
+    # 奇偶约束
+    parity_requirements:
+      formula: And([((num[(rows_str[r], cols_str[c])] % 2) == 0) if p == 'E' else ((num[(rows_str[r], cols_str[c])] % 2) == 1) for (r, c, p) in parity_marks])
+      desc: '带有E标记的格子要求放置偶数带有O标记的格子要求放置奇数'
+    # 行列求和约束
+    sum_hints:
+      formula: And([Sum([num[(rows_str[idx], cols_str[c])] for c in cols]) == v for (tag, idx, v) in sum_clues if tag == 'row'] + [Sum([num[(rows_str[r], cols_str[idx])] for r in rows]) == v for (tag, idx, v) in sum_clues if tag == 'col'])
+      desc: '部分行或列的数字之和必须等于给定值'
+    # 模三余数约束
+    mod3_requirements:
+      formula: And([((num[(rows_str[r], cols_str[c])] % 3) == rem) for (r, c, rem) in mod3_marks])
+      desc: '带有模三余数提示的格子其数字对三取模的余数必须符合提示'
+    # 邻居求和约束
+    neighbor_sum_requirements:
+      formula: And([Sum([num[(rows_str[nr], cols_str[nc])] for (nr, nc) in neighbors_per_cell[r * n + c]]) == s for (r, c, s) in nbr_sum_clues])
+      desc: '带有邻居求和提示的格子其上下左右相邻格子的数字之和必须等于给定值'
+    # 数差约束
+    delta_requirements:
+      formula: And([Or(num[(rows_str[r1], cols_str[c1])] - num[(rows_str[r2], cols_str[c2])] == d, num[(rows_str[r2], cols_str[c2])] - num[(rows_str[r1], cols_str[c1])] == d) for (r1, c1, r2, c2, d) in delta_pairs])
+      desc: '带有数差提示的两格其数字差的绝对值必须等于给定值'
+
+# =================================================================
+# 求解设定
+# =================================================================
+calc_solution: true
+max_solution: 1000
+
+# =================================================================
+# 查询：询问一个随机非给定位置的数字
+# =================================================================
+queries:
+  q1:
+    desc: '问位于第{ask_r}行第{ask_c}列的格子中的数字是多少'
+    ans_formula: get_value(_solutions[0], num[(rows_str[ask_r], cols_str[ask_c])])
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 题面描述（包含答案格式说明）
+# =================================================================
+desc: '本题棋盘大小为{n}乘{n}在{n}乘{n}的方格中填入从1到{seq_len}的所有数字使得相邻数字在棋盘上必须是上下左右相邻的格子行列编号从0开始起点1固定在第{anchor_r}行第{anchor_c}列大写U D L R分别表示上下左右必须沿该方向前进小写u d l r分别表示上下左右不得沿该方向前进若某格标有E或O则分别要求该格上的数字为偶数或奇数另有部分行或列的数字之和提示如下{sum_desc}还有模三余数提示如下{mod3_desc}并有邻居求和提示如下{nbr_sum_desc}以及数差提示如下{delta_desc}题面提示矩阵以分号分隔行以逗号分隔列X表示无额外提示矩阵为{grid_text}{q1}答案格式为整数例如7'

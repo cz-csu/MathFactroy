@@ -1,0 +1,47 @@
+# 基于自定义算子的直接计算与随机化场景生成
+custom_operator:
+  gen_vowel_puzzle: puzzle_6_2.py
+  compute_min_steps: puzzle_6_2.py
+  is_unique_puzzle: puzzle_6_2.py
+
+# 变量定义与随机化控制
+variables:
+  # 单词长度，难度因子负相关，越短越易
+  word_len:
+    type: int
+    domain: "[4, 7]"
+    diff_factor: -1
+
+  # 通过自定义函数一次性生成一个场景字典
+  scenario:
+    formula: "gen_vowel_puzzle(word_len)"
+
+  # 从场景中拆出各要素，便于渲染
+  start_word:
+    formula: "scenario['start_word']"
+  end_word:
+    formula: "scenario['end_word']"
+  vowel_set:
+    formula: "scenario['vowel_set']"
+  forbidden_letters:
+    formula: "scenario['forbidden_letters']"
+  locked_positions:
+    formula: "scenario['locked_positions']"
+  rule_desc:
+    formula: "scenario['rule_desc']"
+  answer_example:
+    formula: "scenario['answer_example']"
+
+# 不使用求解器，直接计算答案
+calc_solution: false
+
+# 提问与答案
+queries:
+  q1:
+    desc: '最少步数是多少请按答案格式返回一个整数'
+    ans_formula: 'compute_min_steps(scenario)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'is_unique_puzzle(scenario)'
+
+# 题面描述（确保与规则及计算逻辑一致）
+desc: '字母替换步进谜题\n已知起始单词 {start_word} 与目标单词 {end_word} 长度为 {word_len} 每一步只能将一个位置的字母替换为另一个大写英文字母 具体规则如下\n{rule_desc}\n答案格式为一个整数例如 {answer_example}\n{q1}'

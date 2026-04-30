@@ -1,0 +1,92 @@
+# -----------------------------
+# 自定义算子：引用 puzzle_18_1.py 中的函数
+# -----------------------------
+custom_operator:
+  assign_random_dirs: puzzle_18_1.py
+  gen_num_count: puzzle_18_1.py
+  generate_board: puzzle_18_1.py
+  extract_numbers: puzzle_18_1.py
+  count_numbers: puzzle_18_1.py
+  format_board: puzzle_18_1.py
+  dirs_to_text: puzzle_18_1.py
+  dir_codes_text: puzzle_18_1.py
+  gen_rule_config: puzzle_18_1.py
+  render_rule_text: puzzle_18_1.py
+  compute_answer: puzzle_18_1.py
+  compute_coords: puzzle_18_1.py
+  validate_puzzle: puzzle_18_1.py
+  validate_uniqueness: puzzle_18_1.py
+  coords_list_text: puzzle_18_1.py
+  gen_valid_dirs: puzzle_18_1.py
+  coords_dirs_text: puzzle_18_1.py
+
+# -----------------------------
+# 变量定义：随机化输入
+# -----------------------------
+variables:
+  rows:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+  cols:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+  min_num:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 0
+  span:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 0
+  max_num:
+    formula: "min_num + span"
+  num_count:
+    formula: gen_num_count(rows, cols)
+    diff_factor: 1
+  board:
+    formula: generate_board(rows, cols, num_count, min_num, max_num)
+  rule_config:
+    formula: gen_rule_config(min_num, max_num, rows, cols)
+  rule_text:
+    formula: render_rule_text(rule_config)
+  arrow_dirs:
+    formula: gen_valid_dirs(board, rule_config)
+  num_cells:
+    formula: extract_numbers(board)
+  board_text:
+    formula: format_board(board)
+  dir_text:
+    formula: dirs_to_text(arrow_dirs)
+  dir_codes_str:
+    formula: dir_codes_text(arrow_dirs)
+  num_coords_str:
+    formula: coords_list_text(board)
+  coord_dir_pairs_text:
+    formula: coords_dirs_text(board, arrow_dirs)
+
+# -----------------------------
+# 直接计算模式：答案通过自定义函数计算
+# -----------------------------
+calc_solution: false
+
+# -----------------------------
+# 查询：两个小问，答案格式明确
+# -----------------------------
+queries:
+  q1:
+    desc: '请根据如下规则计算所有箭头经过的不同空白格数量 网格为环面越界会从对侧进入 网格大小为 {rows} 行 {cols} 列 每个数字格配有一个箭头 从该数字格出发沿指定方向前进 阅读顺序定义为按行从上到下每行从左到右仅遍历数字格 数字格总数为 {num_count} 数字格坐标阅读顺序依次为 {num_coords_str} 为避免歧义 坐标与方向的一一对应配对为 {coord_dir_pairs_text} 方向序列长度与坐标数量一致并且与上述坐标顺序一一对应 规则如下 {rule_text} 行进过程中只统计经过的不同空白格 不统计起点与阻挡的数字格 被视为空白包括棋盘中显示为 X 的格子以及依规则不视为阻挡的数字格 这些格均计入统计 棋盘如下\n{board_text}\n数字格的箭头方向对应的中文为 {dir_text}\n对应的方向代码序列为 {dir_codes_str}\n答案格式 仅输出一个非负整数 示例 12'
+    ans_formula: 'compute_answer(board, arrow_dirs, rule_config)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_puzzle(board, arrow_dirs, rule_config) and validate_uniqueness(board, arrow_dirs, rule_config) and compute_answer(board, arrow_dirs, rule_config) == len(compute_coords(board, arrow_dirs, rule_config))'
+  q2:
+    desc: '请输出所有被经过的不同空白格坐标列表 被视为空白包括棋盘中显示为 X 的格子以及依规则不视为阻挡的数字格 输出为去重后的唯一集合并按行升序再按列升序排列 行与列编号从 0 开始 答案格式 [[r,c],...] 示例 [[0,3],[1,5]]'
+    ans_formula: 'compute_coords(board, arrow_dirs, rule_config)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_puzzle(board, arrow_dirs, rule_config) and validate_uniqueness(board, arrow_dirs, rule_config) and compute_answer(board, arrow_dirs, rule_config) == len(compute_coords(board, arrow_dirs, rule_config))'
+
+# -----------------------------
+# 问题描述模板
+# -----------------------------
+desc: '标题 环面网格行进游戏 规则 网格为环面 箭头从一侧越界会从对侧进入 网格大小为 {rows} 行 {cols} 列 每个数字格有一个箭头 按所示方向沿直线行进 阅读顺序为按行从上到下每行从左到右仅遍历数字格 数字格总数为 {num_count} 数字格坐标阅读顺序依次为 {num_coords_str} 为避免歧义 坐标与方向的一一对应配对为 {coord_dir_pairs_text} 规则如下 {rule_text} 行进过程中只统计经过的不同空白格 不统计起点与阻挡的数字格 被视为空白包括棋盘中显示为 X 的格子以及依规则不视为阻挡的数字格 这些格均计入统计 棋盘如下\n{board_text}\n数字格的箭头方向对应的中文为 {dir_text}\n对应的方向代码序列为 {dir_codes_str}\n答案格式 小问一 仅输出一个非负整数 示例 12 小问二 输出按行升序再按列升序的去重坐标列表 示例 [[0,3],[1,5]]\n{q1}\n{q2}'

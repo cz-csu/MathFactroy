@@ -1,0 +1,222 @@
+# ============================
+# 自定义函数：由 puzzle_13_0.py 提供
+# ============================
+custom_operator:
+  gen_snake_hamiltonian: puzzle_13_0.py
+  select_givens: puzzle_13_0.py
+  render_partial_grid: puzzle_13_0.py
+  format_grid_bracketed: puzzle_13_0.py
+  get_h_pairs: puzzle_13_0.py
+  get_v_pairs: puzzle_13_0.py
+  get_turn_indices: puzzle_13_0.py
+  choose_axis_hints: puzzle_13_0.py
+  choose_turn_hints: puzzle_13_0.py
+  get_mid_hint: puzzle_13_0.py
+  rand_bool: puzzle_13_0.py
+  get_row_gap_pairs: puzzle_13_0.py
+  get_col_gap_pairs: puzzle_13_0.py
+  choose_nonlocal_hints: puzzle_13_0.py
+  get_edge_nums: puzzle_13_0.py
+  choose_edge_hints: puzzle_13_0.py
+  choose_parity_hints: puzzle_13_0.py
+  render_rule_lines: puzzle_13_0.py
+
+# ============================
+# 变量定义（随机参数与派生量）
+# ============================
+variables:
+  # 棋盘边长
+  n:
+    type: int
+    domain: "[5, 9]"
+    diff_factor: 1
+  # 蛇形基础方向：首行从左到右(0)或从右到左(1)
+  base_dir:
+    type: int
+    domain: "[0, 1]"
+  # 旋转次数（0/1/2/3 -> 0/90/180/270度）
+  rotation:
+    type: int
+    domain: "[0, 3]"
+  # 是否进行水平翻转
+  flip_code:
+    type: int
+    domain: "[0, 1]"
+  # 给定线索密度（百分比）下调范围以避免显见线索
+  ratio_percent:
+    type: int
+    domain: "[15, 24]"
+  # 选择给定数的策略编码
+  policy_code:
+    type: int
+    domain: "[0, 2]"
+  # 内部规则提示强弱等级
+  hint_level:
+    type: int
+    domain: "[0, 2]"
+  # 中点提示类别：0 给出行，1 给出列
+  mid_hint_mode:
+    type: int
+    domain: "[0, 1]"
+  # 端点角提示是否启用（降低概率）
+  corner1_enabled:
+    formula: rand_bool(0.6)
+  cornerN_enabled:
+    formula: rand_bool(0.5)
+  # 数字全集
+  nums:
+    formula: "list(range(1, n * n + 1))"
+  # 目标答案网格（完整路径）
+  grid_ans:
+    formula: gen_snake_hamiltonian(n, base_dir, rotation, flip_code)
+  # 抽取的给定线索（num,r,c，0-based行列）
+  givens:
+    formula: select_givens(grid_ans, n, ratio_percent, policy_code)
+  # 线索数量（难度负相关）
+  clue_num:
+    formula: "len(givens)"
+    diff_factor: -1
+  # 将部分已知数字渲染为文本（X 表示空格）
+  givens_text:
+    formula: render_partial_grid(n, givens)
+  # 方向候选集合
+  h_pairs:
+    formula: get_h_pairs(grid_ans)
+  v_pairs:
+    formula: get_v_pairs(grid_ans)
+  turn_candidates:
+    formula: get_turn_indices(grid_ans)
+  # 选取的方向与转折提示
+  axis_hints_pack:
+    formula: choose_axis_hints(h_pairs, v_pairs, n, hint_level)
+  h_list:
+    formula: axis_hints_pack[0]
+  v_list:
+    formula: axis_hints_pack[1]
+  t_list:
+    formula: choose_turn_hints(turn_candidates, n, hint_level)
+  # 中点提示
+  mid_hint_pack:
+    formula: get_mid_hint(grid_ans, mid_hint_mode)
+  is_mid_row:
+    formula: "mid_hint_pack[0]"
+  mid_idx:
+    formula: "mid_hint_pack[1]"
+  # 非局部同一行同一列成对
+  row_gap_pairs:
+    formula: get_row_gap_pairs(grid_ans)
+  col_gap_pairs:
+    formula: get_col_gap_pairs(grid_ans)
+  nonlocal_pack:
+    formula: choose_nonlocal_hints(row_gap_pairs, col_gap_pairs, n, hint_level)
+  row2_list:
+    formula: nonlocal_pack[0]
+  col2_list:
+    formula: nonlocal_pack[1]
+  # 边界提示
+  edge_candidates:
+    formula: get_edge_nums(grid_ans)
+  edge_list:
+    formula: choose_edge_hints(edge_candidates, n, hint_level)
+  # 棋盘色提示
+  parity_pack:
+    formula: choose_parity_hints(grid_ans, n, hint_level)
+  parity_set:
+    formula: parity_pack[0]
+  parity_value:
+    formula: parity_pack[1]
+  # 满足棋盘色的所有坐标集合 用于替代取模表达
+  parity_cells:
+    formula: "[(r, c) for r in range(n) for c in range(n) if ((r + c) % 2) == parity_value]"
+  # 规则文本
+  rule_text:
+    formula: render_rule_lines(h_list, v_list, t_list, corner1_enabled, cornerN_enabled, is_mid_row, mid_idx, n, row2_list, col2_list, parity_set, parity_value, edge_list)
+
+# ============================
+# 符号：每个数的坐标（0-based）
+# ============================
+symbols:
+  num_pos:
+    source:
+    - nums
+    attr:
+    - r
+    - c
+    type:
+    - int
+    - int
+
+# ============================
+# 约束条件（边界、唯一位置、连续相邻、匹配给定线索、轴向、非局部、棋盘色、边界）
+# ============================
+conditions:
+  in_range:
+    formula: And([And(num_pos[num].get('r') >= 0, num_pos[num].get('r') < n, num_pos[num].get('c') >= 0, num_pos[num].get('c') < n) for num in nums])
+    desc: '所有数字坐标均在棋盘范围内'
+  unique_positions:
+    formula: And([Or(num_pos[i].get('r') != num_pos[j].get('r'), num_pos[i].get('c') != num_pos[j].get('c')) for i in nums for j in nums if i < j])
+    desc: '所有数字占据不同格子'
+  consecutive_adjacency:
+    formula: And([Or(And(num_pos[k].get('r') == num_pos[k + 1].get('r'), Or(num_pos[k].get('c') == num_pos[k + 1].get('c') + 1, num_pos[k].get('c') == num_pos[k + 1].get('c') - 1)), And(num_pos[k].get('c') == num_pos[k + 1].get('c'), Or(num_pos[k].get('r') == num_pos[k + 1].get('r') + 1, num_pos[k].get('r') == num_pos[k + 1].get('r') - 1))) for k in range(1, n * n)])
+    desc: '连续数字必须共享一条边不可对角'
+  given_cells:
+    formula: And([And(num_pos[num].get('r') == r, num_pos[num].get('c') == c) for (num, r, c) in givens])
+    desc: '所有已知线索位置与数值一致'
+  horizontal_hints:
+    formula: And([And(num_pos[k].get('r') == num_pos[k + 1].get('r'), Or(num_pos[k].get('c') == num_pos[k + 1].get('c') + 1, num_pos[k].get('c') == num_pos[k + 1].get('c') - 1)) for k in h_list])
+    desc: '若干连续对需要在同一行相邻'
+  vertical_hints:
+    formula: And([And(num_pos[k].get('c') == num_pos[k + 1].get('c'), Or(num_pos[k].get('r') == num_pos[k + 1].get('r') + 1, num_pos[k].get('r') == num_pos[k + 1].get('r') - 1)) for k in v_list])
+    desc: '若干连续对需要在同一列相邻'
+  turn_hints:
+    formula: And([Xor(num_pos[t - 1].get('r') == num_pos[t].get('r'), num_pos[t].get('r') == num_pos[t + 1].get('r')) for t in t_list])
+    desc: '在指定数字处路径发生转向'
+  corner_hint_1:
+    formula: Or(Not(corner1_enabled), Or(And(num_pos[1].get('r') == 0, num_pos[1].get('c') == 0), And(num_pos[1].get('r') == 0, num_pos[1].get('c') == n - 1), And(num_pos[1].get('r') == n - 1, num_pos[1].get('c') == 0), And(num_pos[1].get('r') == n - 1, num_pos[1].get('c') == n - 1)))
+    desc: '若启用则数字1在角上'
+  corner_hint_N:
+    formula: Or(Not(cornerN_enabled), Or(And(num_pos[n * n].get('r') == 0, num_pos[n * n].get('c') == 0), And(num_pos[n * n].get('r') == 0, num_pos[n * n].get('c') == n - 1), And(num_pos[n * n].get('r') == n - 1, num_pos[n * n].get('c') == 0), And(num_pos[n * n].get('r') == n - 1, num_pos[n * n].get('c') == n - 1)))
+    desc: '若启用则数字n*n在角上'
+  middle_hint:
+    formula: If(is_mid_row, num_pos[(n * n + 1) // 2].get('r') == mid_idx, num_pos[(n * n + 1) // 2].get('c') == mid_idx)
+    desc: '中点数字的位置给出行或列'
+  nonlocal_row_hints:
+    formula: And([num_pos[a].get('r') == num_pos[b].get('r') for (a, b) in row2_list])
+    desc: '若干非连续成对数字位于同一行'
+  nonlocal_col_hints:
+    formula: And([num_pos[a].get('c') == num_pos[b].get('c') for (a, b) in col2_list])
+    desc: '若干非连续成对数字位于同一列'
+  parity_hints:
+    formula: And([Or([And(num_pos[num].get('r') == rc[0], num_pos[num].get('c') == rc[1]) for rc in parity_cells]) for num in parity_set])
+    desc: '若干数字位于指定棋盘颜色的格子黑格为行加列为偶数白格为奇数'
+  edge_hint:
+    formula: And([Or(num_pos[num].get('r') == 0, num_pos[num].get('c') == 0, num_pos[num].get('r') == n - 1, num_pos[num].get('c') == n - 1) for num in edge_list])
+    desc: '若干数字位于棋盘边界格'
+
+# ============================
+# 基于一次求解后的后处理：回收网格用于答案输出
+# ============================
+post_generation:
+  post_gen_vars:
+    pos_map: "{(get_value(_sol, num_pos[num].get('r')), get_value(_sol, num_pos[num].get('c'))): num for num in nums}"
+    grid: "[[pos_map[(r, c)] for c in range(n)] for r in range(n)]"
+
+# ============================
+# 查询与答案（保持唯一解）
+# ============================
+queries:
+  q1:
+    desc: '请按题面格式输出答案'
+    ans_formula: format_grid_bracketed(grid)
+    ans_text: "_ans"
+    ans_assertion: 'len(_solutions) == 1'
+
+# ============================
+# 求解上限以提升效率
+# ============================
+max_solution: 3000
+
+# ============================
+# 题面描述
+# ============================
+desc: '在一个{n}x{n}方格上需要将1到{n*n}各出现一次且连续数字必须共享一条边不可对角 另外给出若干可变规则以增加约束如下\n{rule_text}\n下面给出一个部分填充的网格X表示空格\n{givens_text}\n请根据规则完成整个网格 并按答案格式输出 答案格式为双方括号包裹行间用逗号分隔行内用空格分隔 示例[[1 2,3 4]] {q1}'

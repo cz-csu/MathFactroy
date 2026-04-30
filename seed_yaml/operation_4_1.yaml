@@ -1,0 +1,62 @@
+# ===============================
+# 自定义运算与直接计算题配置
+# ===============================
+custom_operator:
+  # 所有函数从 operation_4_1.py 引入；函数名与文件名一致
+  generate_scenario: operation_4_1.py
+  make_target_sum_general: operation_4_1.py
+  solve_x_general: operation_4_1.py
+  verify_unique_general: operation_4_1.py
+  render_desc: operation_4_1.py
+  render_expr_text: operation_4_1.py
+
+# ===============================
+# 变量定义（参数随机化与难度因子）
+# ===============================
+variables:
+  # 运算项数量，控制为 2 或 3，项数越多难度越高
+  term_count:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  # 标准答案（逆向生成中先随机标准解 X_true）
+  X_true:
+    type: int
+    domain: "[-80, 80]"
+    diff_factor: 1
+  # 由 X_true 参与预筛选的随机场景（含校正门限 T、终值修正、映射参数与每次运算规则；内含非退化修正与唯一性预筛选）
+  scenario:
+    formula: generate_scenario(term_count, X_true)
+    diff_factor: 0
+  # 由场景与标准解计算题面最终值（含终值修正）
+  target_sum:
+    formula: make_target_sum_general(scenario, X_true)
+    diff_factor: 0
+  # 规则说明文本（不含引号与花括号）
+  desc_text:
+    formula: render_desc(scenario)
+    diff_factor: 0
+  # 表达式文本（不含引号与花括号）
+  expr_text:
+    formula: render_expr_text(scenario, target_sum)
+    diff_factor: 0
+
+# ===============================
+# 采用直接计算模式（无需SMT）
+# ===============================
+calc_solution: false
+
+# ===============================
+# 问题与答案（开放题）
+# ===============================
+queries:
+  q1:
+    desc: '请给出未知整数 X 的值 X 为整数 请按格式 [[整数]] 作答 示例 [[3]] 或 [[-3]]'
+    ans_formula: 'solve_x_general(scenario, target_sum)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'verify_unique_general(scenario, target_sum, _ans)'
+
+# ===============================
+# 问题描述（不暴露生成与验证细节）
+# ===============================
+desc: '如下给出条件运算与修正规则 {desc_text} 现给出表达式与最终值 {expr_text} 求未知整数 X 请按要求作答 {q1}'

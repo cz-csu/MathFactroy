@@ -1,0 +1,90 @@
+# 扩展版：多约束模板随机生成，直接计算模式，唯一解校验（高阶复杂度）
+# 1. 自定义算子注册
+custom_operator:
+  build_mask: operation_13_2.py
+  build_constraints: operation_13_2.py
+  format_constraints: operation_13_2.py
+  solve_x_string_with_constraints: operation_13_2.py
+  has_unique_solution_with_constraints: operation_13_2.py
+  # 兼容保留的掩码与无掩码版本（未直接调用）
+  solve_x_for_xor_sum_with_mask: operation_13_2.py
+  solve_x_string_with_mask: operation_13_2.py
+  has_unique_solution_with_mask: operation_13_2.py
+  solve_x_for_xor_sum: operation_13_2.py
+  solve_x_string: operation_13_2.py
+  has_unique_solution: operation_13_2.py
+
+# 2. 变量生成与逆向构造保证至少存在解
+variables:
+  # 位宽 越大搜索空间越大 难度越高
+  w:
+    type: int
+    domain: "[6, 10]"
+    diff_factor: 1
+
+  # 搜索空间与上界
+  search_limit:
+    formula: "2 ** w"
+  max_val:
+    formula: "search_limit - 1"
+
+  # 基本参数与目标解X_true
+  a:
+    type: int
+    domain: "[0, max_val]"
+  b:
+    type: int
+    domain: "[0, max_val]"
+  x_true:
+    type: int
+    domain: "[0, max_val]"
+
+  # 倍系数k 可提高多样性与难度
+  k_coeff:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+
+  # 由X_true逆向构造右端与c d 使主方程对X_true成立
+  rhs:
+    formula: "(a ^ x_true) + k_coeff * (x_true ^ b)"
+  c:
+    type: int
+    domain: "[0, max_val]"
+  d:
+    formula: "c ^ rhs"
+
+  # 基础掩码约束
+  mask_bits:
+    type: int
+    domain: "[1, 4]"
+  mask:
+    formula: "build_mask(w, mask_bits)"
+  t_mask:
+    formula: "x_true & mask"
+
+  # 额外约束数量 随机选取并实例化
+  extra_cond_num:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 1
+
+  # 约束结构与中文文本（传入 a b 以支持锚值约束）
+  constraints:
+    formula: "build_constraints(w, search_limit, x_true, mask, t_mask, extra_cond_num, a, b)"
+  constraints_text:
+    formula: "format_constraints(constraints)"
+
+# 3. 直接计算模式
+calc_solution: false
+
+# 4. 查询与唯一性校验
+queries:
+  q1:
+    desc: '设⊕表示按位异或 ×表示整数乘法 位掩码是一个仅在若干比特位为1的非负整数 X 与掩码 M 的按位与会仅保留这些位\n在范围 0≤X<{search_limit} 内求满足下列全部条件的X 并按 [[X]] 的格式作答 示例 若X等于7 则填 [[7]]\n主方程 ({a}⊕X) + {k_coeff}×(X⊕{b}) = ({c}⊕{d})\n其他条件如下 每条均需满足\n{chr(10).join(constraints_text)}'
+    ans_formula: 'solve_x_string_with_constraints(a, b, c, d, search_limit, k_coeff, constraints)'
+    ans_text: '_ans'
+    ans_assertion: 'has_unique_solution_with_constraints(a, b, c, d, search_limit, k_coeff, constraints)'
+
+# 5. 题干描述
+desc: '参数求解 在非负整数域内已知 a b c d 与若干约束 求未知数X 满足如下条件\n一 主方程 ({a}⊕X) + {k_coeff}×(X⊕{b}) = ({c}⊕{d})\n二 其他约束如下\n{chr(10).join(constraints_text)}\n术语说明 ⊕表示按位异或 ×表示整数乘法 位掩码是一个仅在若干比特位为1的整数 按二进制从低位起计第 p 位指 p为0时表示最低位 右移 s 位指将所有比特向低位移动s次 并舍弃溢出部分\n答案格式要求 请按 [[X]] 的格式给出答案 示例 若X等于7 则填 [[7]] 最终答案如下\n{q1}'

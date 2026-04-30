@@ -1,0 +1,165 @@
+# ================================
+# 自定义操作符：引用外部Python函数
+# ================================
+custom_operator:
+  compute_grille_cipher: cipher_18_2.py
+  compute_grille_cipher_block_k: cipher_18_2.py
+  compute_grille_cipher_blocks: cipher_18_2.py
+  generate_grille_holes: cipher_18_2.py
+  gen_plaintext: cipher_18_2.py
+  str_len: cipher_18_2.py
+  get_blocks_num: cipher_18_2.py
+  rand_even_between: cipher_18_2.py
+  rand_choice: cipher_18_2.py
+  alphabet_id_to_desc: cipher_18_2.py
+  reorder_holes: cipher_18_2.py
+  present_holes: cipher_18_2.py
+  rotation_to_desc: cipher_18_2.py
+  rotation_rule_desc: cipher_18_2.py
+  read_order_to_desc: cipher_18_2.py
+  pass_order_to_desc: cipher_18_2.py
+  hole_order_to_desc: cipher_18_2.py
+  coord_base_to_desc: cipher_18_2.py
+  compute_read_key: cipher_18_2.py
+  read_scheme_to_desc: cipher_18_2.py
+  phase_rule_to_desc: cipher_18_2.py
+  compute_grille_cipher_adv: cipher_18_2.py
+  compute_grille_cipher_block_k_adv: cipher_18_2.py
+  block_read_order_seq: cipher_18_2.py
+  validate_grille: cipher_18_2.py
+  unique_read_phase: cipher_18_2.py
+  validate_read_order_seq: cipher_18_2.py
+  read_key_to_desc: cipher_18_2.py
+  phase_key_to_desc: cipher_18_2.py
+
+# ================================
+# 变量定义：参数与规则
+# ================================
+variables:
+  # 栅栏尺寸：4或6
+  block_size:
+    formula: "rand_choice([4, 6])"
+    diff_factor: 1
+
+  alphabet_id:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 0
+  alphabet_desc:
+    formula: "alphabet_id_to_desc(alphabet_id)"
+
+  # 明文长度区间
+  min_len:
+    formula: "block_size * block_size"
+    diff_factor: 1
+  max_len:
+    formula: "block_size * block_size * rand_choice([1, 2, 3]) + rand_choice([0, block_size])"
+    diff_factor: 1
+
+  rotation:
+    formula: "rand_choice(['ccw', 'cw'])"
+  rotation_desc:
+    formula: "rotation_to_desc(rotation)"
+  rotation_rule_desc:
+    formula: "rotation_rule_desc(rotation, block_size)"
+
+  read_order:
+    formula: "rand_choice(['column-major', 'row-major'])"
+  read_order_desc:
+    formula: "read_order_to_desc(read_order)"
+
+  pad_char:
+    formula: "rand_choice(['X', 'Z', 'Q', '0', '_'])"
+
+  plaintext:
+    formula: "gen_plaintext(min_len, max_len, alphabet_id)"
+  plaintext_len:
+    formula: "str_len(plaintext)"
+    diff_factor: 1
+
+  holes_base0:
+    formula: "generate_grille_holes(block_size, rotation)"
+  hole_order:
+    formula: "rand_choice(['row-major', 'column-major', 'spiral'])"
+  hole_order_desc:
+    formula: "hole_order_to_desc(hole_order)"
+  holes0:
+    formula: "reorder_holes(holes_base0, block_size, hole_order)"
+
+  # 坐标基统一为0，保证题面与计算一致
+  coord_base:
+    type: int
+    domain: "[0, 0]"
+  coord_base_desc:
+    formula: "coord_base_to_desc(coord_base)"
+  holes_show:
+    formula: "present_holes(holes0, coord_base)"
+
+  start_phase:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 0
+  pass_order:
+    formula: "rand_choice(['forward', 'reverse'])"
+  pass_order_desc:
+    formula: "pass_order_to_desc(pass_order)"
+
+  read_scheme:
+    formula: "rand_choice(['fixed', 'alt', 'keyed'])"
+  read_scheme_desc:
+    formula: "read_scheme_to_desc(read_scheme, read_order)"
+  read_key:
+    formula: "compute_read_key(plaintext_len, block_size)"
+  read_key_desc:
+    formula: "read_key_to_desc(read_scheme, read_key)"
+
+  phase_rule:
+    formula: "rand_choice(['fixed', 'offset', 'keyed'])"
+  phase_rule_desc:
+    formula: "phase_rule_to_desc(phase_rule)"
+  phase_key:
+    formula: "rand_choice([0, 1, 2, 3])"
+  phase_key_desc:
+    formula: "phase_key_to_desc(phase_rule, phase_key)"
+
+  blocks_num:
+    formula: "get_blocks_num(plaintext_len, block_size)"
+  query_block_k:
+    type: int
+    domain: "[1, blocks_num]"
+    diff_factor: 0
+
+# ================================
+# 直接计算模式：无需符号求解
+# ================================
+calc_solution: false
+
+# ================================
+# 问题与答案
+# ================================
+queries:
+  # 整串密文
+  q1:
+    desc: '在n乘n旋转栅栏加密中采用如下规则 栅栏大小为{block_size} 旋转方向为{rotation_desc} {rotation_rule_desc} 坐标基为{coord_base}表示{coord_base_desc} 孔列表按照{hole_order_desc}排列 初始孔坐标为{holes_show} 上述孔集合在四个相位将覆盖整个矩阵且无重叠 相位含义为在孔坐标基础上按相位次数进行旋转后放置字符 四相位以起始步数{start_phase}和步序{pass_order_desc}循环覆盖整个矩阵 每一相位按孔列表顺序依次放置字符 明文分块 每块大小为{block_size}乘{block_size} 不足部分用{pad_char}补齐 每块放置完成后按该块的读出方式读出 基准读出方式为{read_order_desc} 分块读出方案为{read_scheme_desc} {read_key_desc} 分块相位规则为{phase_rule_desc} 若为递增偏移则第b块起始相位为start_phase加减b取模四 方向由步序决定 若为键控偏移则第b块起始相位为start_phase加phase_key乘以b取模四 {phase_key_desc} 读出按行表示先行后列 按列表示先列后行 请输出整串密文 答案格式为双中括号包裹 示例[[ABCD]]'
+    ans_formula: 'compute_grille_cipher_adv(plaintext, holes0, block_size, pad_char, rotation, read_order, start_phase, pass_order, read_scheme, read_key, phase_rule, phase_key)'
+    ans_text: '"[[" + _ans + "]]"'
+    ans_assertion: 'validate_grille(holes0, block_size, rotation) and unique_read_phase(read_scheme, phase_rule) and (str_len(_ans) == get_blocks_num(plaintext_len, block_size) * block_size * block_size)'
+
+  # 第k块密文
+  q2:
+    desc: '在相同规则下 总块数为{blocks_num} 给定索引k为{query_block_k} 请输出第k块的密文 答案格式为单中括号包裹 示例[ABCD]'
+    ans_formula: 'compute_grille_cipher_block_k_adv(plaintext, holes0, block_size, pad_char, rotation, read_order, start_phase, pass_order, read_scheme, read_key, phase_rule, phase_key, query_block_k)'
+    ans_text: '"[" + _ans + "]"'
+    ans_assertion: 'validate_grille(holes0, block_size, rotation) and unique_read_phase(read_scheme, phase_rule) and (str_len(_ans) == block_size * block_size)'
+
+  # 每块读出方式序列
+  q3:
+    desc: '根据上述规则 共有{blocks_num}块 请推导每块的读出方式并用列表输出 R表示按行读出 C表示按列读出 答案格式为无引号的括号列表 输出为形如[C, R]的文本 长度必须为{blocks_num}'
+    ans_formula: 'block_read_order_seq(blocks_num, read_order, read_scheme, read_key)'
+    ans_text: '"[" + ", ".join(_ans) + "]"'
+    ans_assertion: 'validate_read_order_seq(_ans, blocks_num)'
+
+# ================================
+# 整体描述：题目文本与答案格式提示
+# ================================
+desc: '任务类型为加密 使用n乘n旋转栅栏 n为{block_size} 字符集为{alphabet_desc} 明文为{plaintext} 旋转方向为{rotation_desc} {rotation_rule_desc} 坐标基为{coord_base}表示{coord_base_desc} 孔列表按{hole_order_desc} 初始孔为{holes_show} 上述孔集合在四个相位将覆盖整个矩阵且无重叠 相位含义为在孔坐标基础上按相位次数进行旋转后放置字符 四个相位以起始步数{start_phase}和步序{pass_order_desc}依次覆盖整个矩阵 明文按每块大小{block_size}乘{block_size}分块 不足部分用{pad_char}补齐 读出基准方式为{read_order_desc} 分块读出方案为{read_scheme_desc} {read_key_desc} 分块相位规则为{phase_rule_desc} 若为递增偏移 第b块起始相位为start_phase加减b取模四 方向由步序决定 若为键控偏移 第b块起始相位为start_phase加phase_key乘以b取模四 {phase_key_desc} 读出按行表示先行后列 按列表示先列后行 请按说明分别回答三个问题 其中q1答案格式为[[整串密文]] q2答案格式为[第k块密文] q3答案格式为形如[C, R, C]的无引号括号列表\n{q1}\n{q2}\n{q3}'

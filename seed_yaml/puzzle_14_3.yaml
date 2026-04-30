@@ -1,0 +1,81 @@
+# 自定义运算符：所有函数在 puzzle_14_3.py 中定义并被引用
+custom_operator:
+  generate_corridor_instance: puzzle_14_3.py
+  corridor_length: puzzle_14_3.py
+  border_wall_count: puzzle_14_3.py
+  rand_float: puzzle_14_3.py
+  choose_clue_budget: puzzle_14_3.py
+  choose_clue_mode: puzzle_14_3.py
+  render_matrix_text: puzzle_14_3.py
+  estimate_difficulty: puzzle_14_3.py
+
+# 变量：参数化尺寸、密度、模式与实例
+variables:
+  # 网格尺寸
+  rows:
+    type: int
+    domain: "[5, 9]"
+    diff_factor: 1
+  cols:
+    type: int
+    domain: "[5, 9]"
+    diff_factor: 1
+
+  # 线索密度提示值
+  density_hint:
+    type: float
+    domain: "[0.24, 0.36]"
+    diff_factor: -1
+
+  # 随机种子提示值
+  seed_hint:
+    type: int
+    domain: "[1, 1000000000]"
+    diff_factor: 0
+
+  # 线索规则模式（带种子）
+  clue_mode:
+    formula: "choose_clue_mode(rows, cols, density_hint, seed_hint)"
+    diff_factor: 0
+
+  # 目标线索预算（带种子）
+  target_clues:
+    formula: "choose_clue_budget(rows, cols, density_hint, seed_hint)"
+    diff_factor: -1
+
+  # 生成唯一解实例（内部包含可能的fixed线索）
+  instance:
+    formula: "generate_corridor_instance(rows, cols, target_clues, seed_hint, True, density_hint, 6000, clue_mode)"
+
+  # 解析实例为题面所需元素
+  clues:
+    formula: "instance['clues']"
+  given_matrix:
+    formula: "instance['given_matrix']"
+  matrix_text:
+    formula: "render_matrix_text(given_matrix)"
+  rule_text:
+    formula: "instance['rule_text']"
+  clue_legend:
+    formula: "instance['clue_legend']"
+  difficulty_rank:
+    formula: "estimate_difficulty(rows, cols, clues)"
+
+# 直接计算模式：由Python函数完成答案计算
+calc_solution: false
+
+# 问题设置：两个小问，答案均为整数，给出格式与示例
+queries:
+  q1:
+    desc: '小问一 环的总长度是多少 环的总长度指墙格的总数 答案格式 整数 示例 14'
+    ans_formula: 'corridor_length(rows, cols, clues)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'corridor_length(rows, cols, clues) > 0'
+  q2:
+    desc: '小问二 边界上的墙格数量是多少 边界指最外一圈的格子 答案格式 整数 示例 8'
+    ans_formula: 'border_wall_count(rows, cols, clues)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'border_wall_count(rows, cols, clues) >= 0 and border_wall_count(rows, cols, clues) <= 2*(rows + cols) - 4'
+
+# 题目描述：明确规则、线索含义与矩阵展示，并附两小问与答案格式
+desc: '地牢走廊 在{rows}x{cols}的网格中 {rule_text}\n线索类型说明 {clue_legend}\n未给出线索的格子记为X ■表示该格必为墙 □表示该格必为空\n下表给出部分格子的线索\n{matrix_text}\n请直接给出数值答案 两小问的答案均需为整数格式 示例见各小问描述\n{q1}\n{q2}'

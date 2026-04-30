@@ -1,0 +1,182 @@
+# -----------------------------
+# 自定义操作符：引用统一的 puzzle_9_0.py
+# -----------------------------
+custom_operator:
+  pick_target_expr_q1: puzzle_9_0.py
+  solve_expr_q1: puzzle_9_0.py
+  pick_target_expr_q2: puzzle_9_0.py
+  solve_expr_q2: puzzle_9_0.py
+  pick_target_expr_q3: puzzle_9_0.py
+  solve_expr_q3: puzzle_9_0.py
+  template_text_q1: puzzle_9_0.py
+  template_text_q2: puzzle_9_0.py
+  template_text_q3: puzzle_9_0.py
+  example_q1: puzzle_9_0.py
+  example_q2: puzzle_9_0.py
+  example_q3: puzzle_9_0.py
+  # 兼容旧版（可不在本YAML使用）
+  pick_target_add_mul_sub: puzzle_9_0.py
+  solve_add_mul_sub_canon: puzzle_9_0.py
+  pick_target_div_add_div_sub_sub: puzzle_9_0.py
+  solve_div_add_div_sub_sub_canon: puzzle_9_0.py
+  # 断言函数
+  assert_solution_exists_q1: puzzle_9_0.py
+  assert_solution_exists_q2: puzzle_9_0.py
+  assert_solution_exists_q3: puzzle_9_0.py
+
+# -----------------------------
+# 随机变量与规则控制
+# -----------------------------
+variables:
+  # 数字池
+  digits_base:
+    formula: 'list(range(0, 10))'
+  digits_len:
+    type: int
+    domain: '[7, 10]'
+    diff_factor: 1
+  digits:
+    formula: 'random.sample(digits_base, digits_len)'
+
+  # Q1 模板与规则
+  expr1_template:
+    formula: "random.choice(['a+b*c-d', 'a*b+c-d', 'a*b-c+d'])"
+  allow_repeat1:
+    type: bool
+    domain: '[True, False]'
+  inc1:
+    type: bool
+    domain: '[True, False]'
+  ad_parity_same1:
+    type: bool
+    domain: '[True, False]'
+  prod_cap1_enabled:
+    type: bool
+    domain: '[True, False]'
+  prod_cap1:
+    type: int
+    domain: '[8, 60]'
+  expr1_text:
+    formula: 'template_text_q1(expr1_template)'
+  rule_repeat_text1:
+    formula: "'允许重复使用' if allow_repeat1 else '不允许重复使用'"
+  rule_inc_text1:
+    formula: "'严格递增' if inc1 else '无递增约束'"
+  rule_parity_text1:
+    formula: "'a与d奇偶性相同' if ad_parity_same1 else 'a与d奇偶性不同'"
+  rule_prod_cap_text1:
+    formula: "'乘法部分的结果不超过 '+str(prod_cap1) if prod_cap1_enabled else '乘法部分结果不限制'"
+  rule_tiebreak_text1:
+    formula: "'若存在多组满足条件的解 则按字典序选择最小的一组 即先比较a再b再c再d'"
+  example1:
+    formula: 'example_q1(expr1_template)'
+  target1:
+    formula: 'pick_target_expr_q1(digits, expr1_template, allow_repeat1, inc1, ad_parity_same1, prod_cap1_enabled, prod_cap1)'
+
+  # Q2 模板与规则
+  expr2_template:
+    formula: "random.choice(['a/b+c/d-e-f', 'a/b-c/d+e-f', 'a/b+c/d-e/f'])"
+  allow_repeat2:
+    type: bool
+    domain: '[True, False]'
+  e_less_f2:
+    type: bool
+    domain: '[True, False]'
+  simplify_frac2:
+    type: bool
+    domain: '[True, False]'
+  frac_order_asc2:
+    type: bool
+    domain: '[True, False]'
+  expr2_text:
+    formula: 'template_text_q2(expr2_template)'
+  rule_repeat_text2:
+    formula: "'允许重复使用' if allow_repeat2 else '不允许重复使用'"
+  rule_ef_order_text2:
+    formula: "'要求e小于f' if e_less_f2 else 'e与f无大小约束'"
+  rule_simplify_text2:
+    formula: "'所有出现的分数需为最简' if simplify_frac2 else '分数无需为最简'"
+  rule_frac_order_text2:
+    formula: "'要求第一分数不大于第二分数' if frac_order_asc2 else '两分数大小顺序不限'"
+  rule_tiebreak_text2:
+    formula: "'若存在多组满足条件的解 则按字典序选择最小的一组 即先比较a再b再c再d再e再f'"
+  example2:
+    formula: 'example_q2(expr2_template)'
+  target2:
+    formula: 'pick_target_expr_q2(digits, expr2_template, allow_repeat2, e_less_f2, simplify_frac2, frac_order_asc2)'
+
+  # Q3 模板与规则（采用字典序最小规范输出）
+  expr3_template:
+    formula: "random.choice(['a*(b+c)-d*e+f', '(a+b)*c-d-e+f', 'a*b+c*d-e-f'])"
+  allow_repeat3:
+    formula: 'random.random() < 0.15'
+  strict_order3:
+    formula: 'random.random() < 0.8'
+  prime_ab3:
+    formula: 'random.random() < 0.7'
+  coprime_de3:
+    formula: 'random.random() < 0.7'
+  parity_cf_same3:
+    formula: 'random.random() < 0.5'
+  prod_cap3_enabled:
+    formula: 'random.random() < 0.5'
+  prod_cap3:
+    type: int
+    domain: '[10, 60]'
+  sum_cap3_enabled:
+    formula: 'random.random() < 0.35'
+  sum_cap3:
+    type: int
+    domain: '[22, 54]'
+  expr3_text:
+    formula: 'template_text_q3(expr3_template)'
+  rule_repeat_text3:
+    formula: "'允许重复使用' if allow_repeat3 else '不允许重复使用'"
+  rule_order_text3:
+    formula: "'要求b小于c小于d小于e' if strict_order3 else '不要求b c d e有序'"
+  rule_prime_text3:
+    formula: "'要求a与b之和为质数 质数指大于1且仅能被1和其自身整除的整数' if prime_ab3 else 'a与b之和无质数约束'"
+  rule_coprime_text3:
+    formula: "'要求d与e互质 即最大公因数为1' if coprime_de3 else 'd与e无互质约束'"
+  rule_parity_text3:
+    formula: "'要求c与f奇偶性相同' if parity_cf_same3 else '要求c与f奇偶性不同'"
+  rule_prod_cap_text3:
+    formula: "'所有乘法项的结果均不超过 '+str(prod_cap3) if prod_cap3_enabled else '乘法项结果不限制'"
+  rule_sum_cap_text3:
+    formula: "'六个数的总和不超过 '+str(sum_cap3) if sum_cap3_enabled else '总和不限制'"
+  rule_tiebreak_text3:
+    formula: "'若存在多组满足条件的解 则按字典序选择最小的一组 即先比较a再b再c再d再e再f'"
+  example3:
+    formula: 'example_q3(expr3_template)'
+  target3:
+    formula: 'pick_target_expr_q3(digits, expr3_template, allow_repeat3, strict_order3, prime_ab3, coprime_de3, parity_cf_same3, prod_cap3_enabled, prod_cap3, sum_cap3_enabled, sum_cap3)'
+
+# -----------------------------
+# 直接计算模式（无需SMT）
+# -----------------------------
+calc_solution: false
+
+# -----------------------------
+# 查询与答案
+# -----------------------------
+queries:
+  q1:
+    desc: '题1 在可选数字集合中选取四个数字依次代入 a b c d 计算 {expr1_text} 本题规则为 {rule_repeat_text1} {rule_inc_text1} {rule_parity_text1} {rule_prod_cap_text1} {rule_tiebreak_text1} 目标值为 {target1} 答案格式为双方括号括起的等式 示例 {example1}'
+    ans_formula: 'solve_expr_q1(digits, target1, expr1_template, allow_repeat1, inc1, ad_parity_same1, prod_cap1_enabled, prod_cap1)'
+    ans_text: _ans
+    ans_assertion: 'assert_solution_exists_q1(digits, target1, expr1_template, allow_repeat1, inc1, ad_parity_same1, prod_cap1_enabled, prod_cap1)'
+  q2:
+    desc: '题2 在可选数字集合中选取六个数字依次代入 a b c d e f 计算 {expr2_text} 本题规则为 {rule_repeat_text2} {rule_ef_order_text2} {rule_simplify_text2} {rule_frac_order_text2} {rule_tiebreak_text2} 目标值为 {target2} 答案格式为双方括号括起的等式 示例 {example2}'
+    ans_formula: 'solve_expr_q2(digits, target2, expr2_template, allow_repeat2, e_less_f2, simplify_frac2, frac_order_asc2)'
+    ans_text: _ans
+    ans_assertion: 'assert_solution_exists_q2(digits, target2, expr2_template, allow_repeat2, e_less_f2, simplify_frac2, frac_order_asc2)'
+  q3:
+    desc: '题3 在可选数字集合中选取六个数字依次代入 a b c d e f 计算 {expr3_text} 本题规则为 {rule_repeat_text3} {rule_order_text3} {rule_prime_text3} {rule_coprime_text3} {rule_parity_text3} {rule_prod_cap_text3} {rule_sum_cap_text3} {rule_tiebreak_text3} 目标值为 {target3} 答案格式为双方括号括起的等式 示例 {example3}'
+    ans_formula: 'solve_expr_q3(digits, target3, expr3_template, allow_repeat3, strict_order3, prime_ab3, coprime_de3, parity_cf_same3, prod_cap3_enabled, prod_cap3, sum_cap3_enabled, sum_cap3)'
+    ans_text: _ans
+    ans_assertion: 'assert_solution_exists_q3(digits, target3, expr3_template, allow_repeat3, strict_order3, prime_ab3, coprime_de3, parity_cf_same3, prod_cap3_enabled, prod_cap3, sum_cap3_enabled, sum_cap3)'
+
+# -----------------------------
+# 整体描述
+# -----------------------------
+desc: '本题共有三问 可选数字集合为 {digits} 每问仅需给出一个满足条件的解 并严格按格式 [[表达式=目标值]] 输出 不要包含多余空白或解释 按正常运算优先级计算\n{q1}\n{q2}\n{q3}'

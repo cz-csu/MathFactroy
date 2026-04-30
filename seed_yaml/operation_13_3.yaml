@@ -1,0 +1,125 @@
+# ------------------------------------------------------------
+# 直线与圆的参数求解与多步计算（切线或割线），含仿射映射与线性泛函
+# ------------------------------------------------------------
+# - 通过 custom_operator 随机生成切线或割线模式的可解实例
+# - Z3 求解实数参数解；主问输出按升序的解对，唯一根则重复一次
+# - 后续计算均在存在两根时基于较小的参数值进行，确保答案唯一
+# - 实数统一输出格式：四舍五入到小数点后4位，若结果恰为整数则以整数形式输出，-0 记作 0
+# ------------------------------------------------------------
+
+# 引入自定义操作符（所有函数均在 operation_13_3.py 中定义）
+custom_operator:
+  generate_instance: operation_13_3.py
+  sort_and_pad: operation_13_3.py
+  sort_and_pad_solutions: operation_13_3.py
+  compute_discriminant: operation_13_3.py
+  compute_root_sum_product: operation_13_3.py
+  classify_case: operation_13_3.py
+  compute_u_from_models: operation_13_3.py
+  compute_point_from_models: operation_13_3.py
+  compute_energy_value: operation_13_3.py
+
+# ------------------------------------------------------------
+# 变量：从实例容器生成，覆盖切线与割线两种模式
+# ------------------------------------------------------------
+variables:
+  instance:
+    formula: generate_instance()
+  a1:
+    formula: instance['a1']
+  a2:
+    formula: instance['a2']
+  d1:
+    formula: instance['d1']
+  d2:
+    formula: instance['d2']
+  r:
+    formula: instance['r']
+    diff_factor: 1
+  c1:
+    formula: instance['c1']
+  c2:
+    formula: instance['c2']
+  param_name:
+    formula: instance['param']
+  m:
+    formula: instance['m']
+  b:
+    formula: instance['b']
+  w1:
+    formula: instance['w1']
+  w2:
+    formula: instance['w2']
+  token:
+    formula: '[instance["param"]]'
+
+# ------------------------------------------------------------
+# 符号：一个实数参数，键为随机参数名 token[0]
+# ------------------------------------------------------------
+symbols:
+  t:
+    source:
+    - token
+    type: real
+    desc: '线的参数'
+
+# ------------------------------------------------------------
+# 条件：|(a + t d) - c| = r 且方向向量非零
+# ------------------------------------------------------------
+conditions:
+  on_circle:
+    formula: (((a1 + d1 * t[token[0]]) - c1) * ((a1 + d1 * t[token[0]]) - c1)) + (((a2 + d2 * t[token[0]]) - c2) * ((a2 + d2 * t[token[0]]) - c2)) == (r * r)
+    desc: '点 a 加上参数倍方向 d 与圆心 c 的距离平方等于半径平方'
+  d_nonzero:
+    formula: Or(d1 != 0, d2 != 0)
+    desc: '方向向量不为零向量'
+
+# ------------------------------------------------------------
+# 结果边界：允许最多两解，兼容切线与割线
+# ------------------------------------------------------------
+max_solution: 2
+
+# ------------------------------------------------------------
+# 问题与答案：格式统一，后续计算基于较小参数值
+# ------------------------------------------------------------
+queries:
+  q1:
+    desc: '主问：按升序提供所有实数解并以 [[x1,x2]] 的格式输出；参数名为 {param_name}，但答案仅需给出数值；若只有一个解则重复一次。所有实数按统一规则输出：四舍五入到小数点后4位，若结果恰为整数则以整数形式输出，-0 记作 0。示例：若解为 -1 与 3 则答案 [[-1,3]]；若唯一解为 0 则答案 [[0,0]]'
+    ans_formula: 'sort_and_pad_solutions(_solutions, t[token[0]], get_value)'
+    ans_text: 'str(_ans)'
+    ans_assertion: '(len(_solutions) >= 1) and (len(_solutions) <= 2)'
+
+  q2:
+    desc: '辅问一：给出该方程的判别式 Δ 的数值，输出整数。示例：42'
+    ans_formula: 'compute_discriminant(a1, a2, d1, d2, r, c1, c2)'
+    ans_text: 'str(_ans)'
+
+  q3:
+    desc: '辅问二：给出两个根的和与积，以 [sum,product] 的格式输出；若只有一个根，其和与积仍按二次方程系数关系计算。所有实数按统一规则输出。示例：[2.0,-3.5]'
+    ans_formula: 'compute_root_sum_product(a1, a2, d1, d2, r, c1, c2)'
+    ans_text: 'str(_ans)'
+
+  q4:
+    desc: '辅问三：判断该直线与圆的关系，输出固定字符串 tangent 或 secant。示例：tangent'
+    ans_formula: 'classify_case(_solutions, t[token[0]], get_value)'
+    ans_text: '_ans'
+
+  q5:
+    desc: '辅问四：计算仿射变换参数 u = m {param_name} + b 的数值，输出实数；若存在两个实根，则取较小的参数值计算 u。所有实数按统一规则输出。其中 m = {m}，b = {b}。示例：3.5'
+    ans_formula: 'compute_u_from_models(_solutions, t[token[0]], get_value, m, b)'
+    ans_text: 'str(_ans)'
+
+  q6:
+    desc: '辅问五：给出交点坐标，以 [x,y] 的格式输出；若存在两个实根，则取较小的参数值对应的交点。所有实数按统一规则输出。示例：[1.0,-2.0]'
+    ans_formula: 'compute_point_from_models(_solutions, t[token[0]], get_value, a1, a2, d1, d2)'
+    ans_text: 'str(_ans)'
+
+  q7:
+    desc: '辅问六：计算权值线性组合值 E = w1 x + w2 y 的数值，输出实数；若存在两个实根，则取较小的参数值对应的交点求解。所有实数按统一规则输出。其中 w1 = {w1}，w2 = {w2}。示例：7'
+    ans_formula: 'compute_energy_value(_solutions, t[token[0]], get_value, a1, a2, d1, d2, w1, w2)'
+    ans_text: 'str(_ans)'
+
+# ------------------------------------------------------------
+# 题面描述：明确答案格式、数值保留位数与两解时的选取规则
+# ------------------------------------------------------------
+desc: '在平面上给定起点向量 a 的分量为 {a1} 与 {a2}，方向向量 d 的分量为 {d1} 与 {d2}，圆心 c 的分量为 {c1} 与 {c2}，圆的半径为 {r}。记线的参数为 {param_name}，求所有满足向量 a 加上参数倍方向 d 与圆心 c 的欧氏距离等于 {r} 的实数参数值。并定义仿射变换 u = m {param_name} + b，其中 m = {m}，b = {b}；设交点坐标为 [x,y]；再令权值线性组合 E = w1 x + w2 y，其中 w1 = {w1}，w2 = {w2}。请严格按照答案格式作答：所有涉及实数的答案一律四舍五入到小数点后4位，若结果恰为整数则以整数形式输出，-0 记作 0；主问以 [[x1,x2]] 输出，若只有一个解则重复一次；若存在两个解，后续小问均基于较小的参数值对应的交点计算。示例：[[0,0]]；42；[2.0,-3.5]；tangent；3.5；[1.0,-2.0]；7\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}'

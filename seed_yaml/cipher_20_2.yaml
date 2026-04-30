@@ -1,0 +1,134 @@
+# ------------------------------
+# 多轮分块列置换加密生成规范（改进版）
+# ------------------------------
+# 自定义操作符：所有在yaml中调用的函数，均在 cipher_20_2.py 中真实定义
+custom_operator:
+  # 基础与通用运算
+  decrypt_transpose: cipher_20_2.py
+  encrypt_transpose: cipher_20_2.py
+  decrypt_transpose_general: cipher_20_2.py
+  encrypt_transpose_general: cipher_20_2.py
+  count_rows: cipher_20_2.py
+  format_answer: cipher_20_2.py
+  gen_perm: cipher_20_2.py
+  gen_plaintext_from_alphabet: cipher_20_2.py
+  get_alphabet: cipher_20_2.py
+  gen_pad_char: cipher_20_2.py
+  display_perm: cipher_20_2.py
+  sanity_check: cipher_20_2.py
+  sanity_check_general: cipher_20_2.py
+  rand_int: cipher_20_2.py
+  strlen: cipher_20_2.py
+  # 扩展与多轮分块
+  encrypt_blocks_general: cipher_20_2.py
+  decrypt_blocks_general: cipher_20_2.py
+  gen_perm_chain: cipher_20_2.py
+  gen_fill_modes: cipher_20_2.py
+  gen_read_modes: cipher_20_2.py
+  gen_perm_sem_list: cipher_20_2.py
+  encrypt_multi_round: cipher_20_2.py
+  decrypt_multi_round: cipher_20_2.py
+  sanity_check_multi: cipher_20_2.py
+  verify_uniqueness_general: cipher_20_2.py
+  # 随机规则与文案
+  pick_fill_mode: cipher_20_2.py
+  pick_read_mode: cipher_20_2.py
+  pick_perm_sem: cipher_20_2.py
+  pick_rounds: cipher_20_2.py
+  render_rules: cipher_20_2.py
+  render_rules_multi: cipher_20_2.py
+  display_perm_list_text: cipher_20_2.py
+
+# 变量定义：列数、明文长度、字符集、置换链、随机规则、分块参数、文本等
+variables:
+  # 列数范围
+  min_col:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+  max_col:
+    type: int
+    domain: "[min_col + 3, min_col + 6]"
+    diff_factor: 1
+  col_num:
+    formula: 'rand_int(min_col, max_col)'
+    diff_factor: 1
+
+  # 明文长度范围
+  min_len:
+    type: int
+    domain: "[22, 30]"
+    diff_factor: 1
+  max_len:
+    type: int
+    domain: "[min_len + 12, min_len + 24]"
+    diff_factor: 1
+  plain_len:
+    formula: 'rand_int(min_len, max_len)'
+    diff_factor: 1
+
+  # 字母表与是否包含数字
+  use_digits:
+    type: bool
+    domain: "[True, False]"
+  alphabet:
+    formula: 'get_alphabet(use_digits)'
+
+  # 轮数固定为2以保证多步推演深度
+  rounds:
+    formula: '2'
+    diff_factor: 1
+  # 分块行数
+  block_rows:
+    formula: 'rand_int(2, 4)'
+    diff_factor: 1
+
+  # 置换链与显示基
+  perm_chain:
+    formula: 'gen_perm_chain(col_num, rounds)'
+  perm_base:
+    type: int
+    domain: "[0, 1]"
+  perm_text:
+    formula: 'display_perm_list_text(perm_chain, perm_base)'
+
+  # 每轮随机化规则
+  fill_modes:
+    formula: 'gen_fill_modes(rounds)'
+  read_modes:
+    formula: 'gen_read_modes(rounds)'
+  perm_sem_list:
+    formula: 'gen_perm_sem_list(rounds)'
+  rule_text:
+    formula: 'render_rules_multi(fill_modes, read_modes, perm_sem_list, perm_base, block_rows)'
+
+  # 明文与填充符
+  plain_src:
+    formula: 'gen_plaintext_from_alphabet(plain_len, alphabet)'
+  pad_char:
+    formula: 'gen_pad_char(alphabet)'
+
+  # 加密得到密文，计算行数，解密核验与唯一性说明
+  cipher_text:
+    formula: 'encrypt_multi_round(plain_src, perm_chain, col_num, pad_char, fill_modes, read_modes, perm_sem_list, block_rows)'
+  row_count:
+    formula: 'count_rows(strlen(cipher_text), col_num)'
+  plaintext:
+    formula: 'decrypt_multi_round(cipher_text, perm_chain, col_num, pad_char, fill_modes, read_modes, perm_sem_list, block_rows)'
+  sanity:
+    formula: 'sanity_check_multi(plain_src, perm_chain, col_num, pad_char, fill_modes, read_modes, perm_sem_list, block_rows)'
+
+# 本题为直接计算类问题
+calc_solution: false
+
+# 问题与答案
+queries:
+  q1:
+    # 题目文本：清晰解释多轮分块、索引起点、答案格式与示例，强调去除填充符
+    desc: '某档案采用按块多轮列置换加密保存。列数为 {col_num}。置换索引以 {perm_base} 为起点表示，具体序列为 {perm_text}。本题采用按 {block_rows} 行为一块的分块处理。每一轮均先按规则说明中的填入次序填满所在块并用填充符补齐整行整列，再按对应的列置换语义执行列置换，最后按规则说明中的读出次序读出该轮结果。规则说明：{rule_text}。现给定密文 {cipher_text}，请按上述规则逆序逐块解密得到原始明文，并计算该密文按 {col_num} 列分行后的行数。注意：解密完成后请去除所有填充符 {pad_char} 再输出明文。请按固定格式作答：[[解密明文]]====[[行数]]，例如 [[ABCDEF]]====[[3]]'
+    ans_formula: 'format_answer(plaintext, row_count)'
+    ans_text: _ans
+    ans_assertion: 'sanity and decrypt_multi_round(cipher_text, perm_chain, col_num, pad_char, fill_modes, read_modes, perm_sem_list, block_rows) == plaintext and encrypt_multi_round(plaintext, perm_chain, col_num, pad_char, fill_modes, read_modes, perm_sem_list, block_rows) == cipher_text and count_rows(strlen(cipher_text), col_num) == row_count and verify_uniqueness_general(cipher_text, perm_chain, col_num, pad_char, fill_modes, read_modes, perm_sem_list, block_rows, alphabet)'
+
+# 描述文本
+desc: '分块多轮列置换加密题。已知列数 {col_num}，置换索引以 {perm_base} 为起点表示，多轮序列为 {perm_text}，分块行数为 {block_rows}，填充符为 {pad_char}。规则说明：{rule_text}。给定密文 {cipher_text}，请按该规则恢复原始明文（解密后去除所有填充符）并给出按 {col_num} 列分行后的行数。答案格式为 [[解密明文]]====[[行数]]，例如 [[ABCDEF]]====[[3]]。'

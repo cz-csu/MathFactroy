@@ -1,0 +1,98 @@
+# 纯计算类题目：函数 C(a, b) 与整数组合的多步筛选求解（强化版，唯一性校验与格式明确）
+# 注意：custom_operator 引用的函数均在 operation_19_3.py 中定义
+
+custom_operator:
+  compute_C: operation_19_3.py
+  find_integer_pairs_for_target: operation_19_3.py
+  sample_target_T: operation_19_3.py
+  pick_unique_filter_for_T: operation_19_3.py
+  apply_filter_for_T: operation_19_3.py
+  render_filter_desc: operation_19_3.py
+  choose_target_with_unique_filter: operation_19_3.py
+  verify_unique_solution: operation_19_3.py
+  get_pack_T: operation_19_3.py
+  get_pack_info: operation_19_3.py
+  get_pack_desc: operation_19_3.py
+
+# -----------------------------
+# 变量定义
+# -----------------------------
+variables:
+  a1:
+    type: int
+    domain: "[-15, -1]"
+    diff_factor: 0
+  b1:
+    type: int
+    domain: "[2, 18]"
+    diff_factor: 0
+
+  # 目标值采样控制与最少解数（至少两个解以保证第三问可筛选）
+  min_abs:
+    type: int
+    domain: "[1, 6]"
+    diff_factor: 1
+  max_abs:
+    type: int
+    domain: "[10, 22]"
+    diff_factor: 1
+  ensure_pairs_min:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+
+  # 联合采样 T 与唯一筛选规则，返回打包字典
+  tf_pack:
+    formula: choose_target_with_unique_filter(min_abs, max_abs, ensure_pairs_min)
+    diff_factor: 1
+
+  # 从打包字典中提取 T、规则与描述
+  target_t:
+    formula: get_pack_T(tf_pack)
+    diff_factor: 1
+  unique_filter_info:
+    formula: get_pack_info(tf_pack)
+    diff_factor: 1
+  filter_desc:
+    formula: get_pack_desc(tf_pack)
+    diff_factor: 0
+
+  # 性能友好的唯一性预检标志
+  unique_ok:
+    formula: verify_unique_solution(target_t, unique_filter_info)
+    diff_factor: 0
+
+# -----------------------------
+# 直接计算模式
+# -----------------------------
+calc_solution: false
+
+# -----------------------------
+# 题目与答案（共三问）
+# -----------------------------
+queries:
+  # 第一问：直接计算 C(a1, b1)
+  q1:
+    desc: '第一问 计算 C({a1}, {b1}) 的值 答案以整数形式输出 示例 81'
+    ans_formula: compute_C(a1, b1)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+
+  # 第二问：枚举所有解并按字典序升序输出
+  q2:
+    desc: '第二问 找出所有整数有序对 a b 满足 a 小于 b 且 C(a, b) 等于 {target_t} 答案以按字典序升序排列的 Python 列表形式输出 先比较 a 再比较 b 每个元素形如 (a, b) 示例 [(-1, 2), (1, 2)]'
+    ans_formula: find_integer_pairs_for_target(target_t)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_ans) >= 2'
+
+  # 第三问：在第二问的解集合中根据附加规则筛选唯一有序对
+  q3:
+    desc: '第三问 在所有满足 C(a, b) 等于 {target_t} 的有序对中 依次应用以下附加规则选出唯一有序对 规则为 {filter_desc} 答案以列表形式输出 示例 [(-1, 2)]'
+    ans_formula: apply_filter_for_T(target_t, unique_filter_info)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_ans) == 1 and unique_ok'
+
+# -----------------------------
+# 整体题面描述模板（包含答题格式说明）
+# -----------------------------
+desc: '定义函数 C(a, b) 等于 b 的四次方减去 a 的四次方 其中 a 与 b 为整数且 a 小于 b 本题包含三问 并要求在第三问按给出的规则选出唯一有序对 请严格按照答案格式作答 第一问输出一个整数 示例 81 第二问输出按字典序升序排列的有序对列表 要求是 Python 列表 先比较 a 再比较 b 每个元素为元组形如 (a, b) 示例 [(-1, 2), (1, 2)] 第三问输出列表 示例 [(-1, 2)] {q1}\n{q2}\n{q3}'

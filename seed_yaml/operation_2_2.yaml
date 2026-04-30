@@ -1,0 +1,110 @@
+# ============================
+# 自定义操作符：引用外部Python文件中的函数
+# ============================
+custom_operator:
+  generate_unique_target: operation_2_2.py
+  find_min_pairs: operation_2_2.py
+  is_unique: operation_2_2.py
+  format_pairs: operation_2_2.py
+  pick_coeffs: operation_2_2.py
+  pick_sign_policy: operation_2_2.py
+  pick_parity_policy: operation_2_2.py
+  pick_mod_pair: operation_2_2.py
+  build_rule_text: operation_2_2.py
+  get_unique_solution_uv: operation_2_2.py
+  format_uv_triplet: operation_2_2.py
+  pick_positivity_policy: operation_2_2.py
+  format_binom: operation_2_2.py
+  format_linear_km: operation_2_2.py
+  format_uv_def: operation_2_2.py
+
+# ============================
+# 变量定义：参数化生成配置
+# ============================
+variables:
+  min_abs:
+    type: int
+    domain: '[2, 10]'
+    diff_factor: 1
+  max_abs:
+    type: int
+    domain: '[min_abs + 6, min_abs + 25]'
+    diff_factor: 1
+  coeff_pair:
+    formula: 'pick_coeffs()'
+  k_coeff:
+    formula: 'coeff_pair[0]'
+  m_coeff:
+    formula: 'coeff_pair[1]'
+  binom_k_text:
+    formula: 'format_binom(k_coeff)'
+  binom_m_text:
+    formula: 'format_binom(m_coeff)'
+  uv_def_text:
+    formula: 'format_uv_def(k_coeff, m_coeff)'
+  wA:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  wB:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  require_coprime:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 0
+  forbid_equal_abs:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 0
+  sign_policy:
+    formula: 'pick_sign_policy()'
+  parity_policy:
+    formula: 'pick_parity_policy()'
+  use_mod_rule:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 0
+  mod_pair:
+    formula: 'pick_mod_pair()'
+  mod_base:
+    formula: 'mod_pair[0]'
+  mod_residue:
+    formula: 'mod_pair[1]'
+  positivity_policy:
+    formula: 'pick_positivity_policy(sign_policy, use_mod_rule)'
+  allow_negative_target:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 0
+  target_value:
+    formula: 'generate_unique_target(min_abs, max_abs, allow_negative_target, k_coeff, m_coeff, wA, wB, require_coprime, forbid_equal_abs, sign_policy, parity_policy, use_mod_rule, mod_base, mod_residue, positivity_policy)'
+  rule_text:
+    formula: 'build_rule_text(k_coeff, m_coeff, wA, wB, require_coprime, forbid_equal_abs, sign_policy, parity_policy, use_mod_rule, mod_base, mod_residue, positivity_policy)'
+
+# ============================
+# 本题为直接计算类题目，无需符号求解
+# ============================
+calc_solution: false
+
+# ============================
+# 问题与答案
+# ============================
+queries:
+  q1:
+    desc: '请输出达到最小加权和的整数对 A, B 答案必须严格使用 Python 列表字面量形式 [(A, B)] 输出例如 [(2, -3)]'
+    ans_formula: 'find_min_pairs(target_value, k_coeff, m_coeff, wA, wB, require_coprime, forbid_equal_abs, sign_policy, parity_policy, use_mod_rule, mod_base, mod_residue, positivity_policy)'
+    ans_text: format_pairs(_ans)
+    ans_assertion: 'is_unique(_ans)'
+
+  q2:
+    desc: '在最优解中令 {uv_def_text} 其中 w 为 {wA}×|A| + {wB}×|B| 请按列表形式输出 [(u, v, w)] 例如 [(5, 12, 7)]'
+    ans_formula: 'get_unique_solution_uv(target_value, k_coeff, m_coeff, wA, wB, require_coprime, forbid_equal_abs, sign_policy, parity_policy, use_mod_rule, mod_base, mod_residue, positivity_policy)'
+    ans_text: format_uv_triplet(_ans)
+    ans_assertion: 'is_unique(find_min_pairs(target_value, k_coeff, m_coeff, wA, wB, require_coprime, forbid_equal_abs, sign_policy, parity_policy, use_mod_rule, mod_base, mod_residue, positivity_policy))'
+
+# ============================
+# 总体描述：题目文本，避免暴露生成逻辑
+# ============================
+desc: '在密码编码中定义运算 A○B 为 {binom_k_text} × {binom_m_text} 满足以下约束 {rule_text} 现给出目标值 {target_value} 求整数对 A, B 使得 {binom_k_text} × {binom_m_text} = {target_value} 并在所有可行解中使 {wA}×|A| + {wB}×|B| 最小 答案请以列表形式输出例如 [(2, -3)] {q1}\n{q2}'

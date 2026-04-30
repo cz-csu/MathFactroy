@@ -1,0 +1,110 @@
+# ---------------------------------------------------------------
+# 交通信号逻辑网络推理题：三层可变规模逻辑门网络，含唯一解验证，直接计算模式
+# ---------------------------------------------------------------
+
+# 自定义操作符：全部函数定义在同名 Python 文件 logic_5_3.py
+custom_operator:
+  generate_logic_case: logic_5_3.py
+  render_network_text: logic_5_3.py
+  render_format_text: logic_5_3.py
+  evaluate_inputs_raw: logic_5_3.py
+  evaluate_inputs_after_neg: logic_5_3.py
+  evaluate_layer_signs: logic_5_3.py
+  evaluate_final_sign: logic_5_3.py
+  build_example_sequence: logic_5_3.py
+  build_single_example: logic_5_3.py
+
+# -----------------------------
+# 变量定义：随机案例与派生文本变量
+# -----------------------------
+variables:
+  # 一次性生成完整随机用例（含唯一解验证与至少一个二层多输入门）
+  case:
+    formula: 'generate_logic_case()'
+
+  # 输入路数用于题面与小问描述的具体化
+  n_inputs:
+    formula: "case['n_inputs']"
+    diff_factor: 1
+
+  # 第一层与第二层门的个数，便于在题面和小问中明确答案长度
+  g1_count:
+    formula: "len(case['layers'][0]['gates'])"
+    diff_factor: 0
+  g2_count:
+    formula: "len(case['layers'][1]['gates'])"
+    diff_factor: 0
+
+  # 用自然语言渲染的网络结构与线索（包含门语义说明与全部显性约束）
+  scenario:
+    formula: 'render_network_text(case)'
+
+  # 示例序列（长度与当前题一致）
+  sample_raw:
+    formula: 'build_example_sequence(n_inputs, True)'
+  sample_after:
+    formula: 'build_example_sequence(n_inputs, False)'
+  sample_l1:
+    formula: 'build_example_sequence(g1_count, True)'
+  sample_l2:
+    formula: 'build_example_sequence(g2_count, True)'
+  sample_final:
+    formula: 'build_single_example(True)'
+
+  # 统一作答格式说明（与示例，包含本题门数量的长度提示与符号约束）
+  format_text:
+    formula: 'render_format_text(n_inputs, g1_count, g2_count, sample_raw, sample_after, sample_l1, sample_l2, sample_final)'
+
+  # 难度评估因子：由生成逻辑计算出的 1..5 难度分
+  complexity:
+    formula: "case['complexity']"
+    diff_factor: 1
+
+# -----------------------------
+# 直接计算模式（不使用Z3）
+# -----------------------------
+calc_solution: false
+
+# -----------------------------
+# 题目与答案：分步输出，统一可比较格式
+# -----------------------------
+queries:
+  # 第一问：原始输入符号序列
+  q_inputs_raw:
+    desc: '步骤一 写出原始输入的符号序列 按 I1 至 I{n_inputs} 顺序 共 {n_inputs} 个符号 使用双方括号列表 逗号分隔 不得包含空格 示例 [[{sample_raw}]]'
+    ans_formula: 'evaluate_inputs_raw(case)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'True'
+
+  # 第二问：取反后的输入符号序列
+  q_inputs_after_neg:
+    desc: '步骤二 写出取反后的输入符号序列 共 {n_inputs} 个符号 使用双方括号列表 逗号分隔 不得包含空格 示例 [[{sample_after}]]'
+    ans_formula: 'evaluate_inputs_after_neg(case)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'True'
+
+  # 第三问：第一层各门输出
+  q_l1:
+    desc: '步骤三 写出第一层所有门的输出 按门序从左到右 共 {g1_count} 个符号 使用双方括号列表 逗号分隔 不得包含空格 示例 [[{sample_l1}]]'
+    ans_formula: 'evaluate_layer_signs(case, 0)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'True'
+
+  # 第四问：第二层各门输出
+  q_l2:
+    desc: '步骤四 写出第二层所有门的输出 按门序从左到右 共 {g2_count} 个符号 使用双方括号列表 逗号分隔 不得包含空格 示例 [[{sample_l2}]]'
+    ans_formula: 'evaluate_layer_signs(case, 1)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'True'
+
+  # 第五问：最终输出
+  q_final:
+    desc: '步骤五 写出第三层的最终输出 使用双方括号包裹的单符号 示例 [[{sample_final}]]'
+    ans_formula: 'evaluate_final_sign(case)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'True'
+
+# -----------------------------
+# 题面描述（最终展示给玩家）
+# -----------------------------
+desc: '{scenario}\n{format_text}\n{q_inputs_raw}\n{q_inputs_after_neg}\n{q_l1}\n{q_l2}\n{q_final}'

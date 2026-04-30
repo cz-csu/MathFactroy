@@ -1,0 +1,158 @@
+# 逻辑谬误分类生成框架（中文化改良版）
+# - 直接计算模式：答案由自定义函数计算，不使用符号求解
+# - 唯一性与一致性验证：validate_uniqueness + answer_consistent 双重校验
+# - 随机维度：主题、风格、谓词、上下文、噪声、支持链、谬误模式、选项洗牌
+custom_operator:
+  pick_one: logic_25_2.py
+  get_supported_patterns: logic_25_2.py
+  make_options_list: logic_25_2.py
+  build_predicate_pair: logic_25_2.py
+  build_style_pack: logic_25_2.py
+  build_style_pack_for: logic_25_2.py
+  build_premises_and_conclusion: logic_25_2.py
+  build_term_notes: logic_25_2.py
+  build_aux_context: logic_25_2.py
+  render_premises_text: logic_25_2.py
+  compose_options_text: logic_25_2.py
+  shuffle_options_and_get_answer: logic_25_2.py
+  classify_fallacy: logic_25_2.py
+  validate_uniqueness: logic_25_2.py
+  attach_option_definitions: logic_25_2.py
+  build_support_chain: logic_25_2.py
+  enforce_letter_format: logic_25_2.py
+  format_answer: logic_25_2.py
+  format_block: logic_25_2.py
+
+# 变量区：随机主题、风格包、谓词、辅助环境、谬误模式、选项洗牌与答案字母
+variables:
+  # 选项字母
+  options_letters:
+    formula: "['A','B','C','D','E','F','G','H','I','J']"
+    diff_factor: 0
+
+  # 支持的谬误模式集合
+  patterns_pool:
+    formula: "get_supported_patterns()"
+    diff_factor: 1
+
+  # 随机选择一种谬误模式
+  pattern:
+    formula: "pick_one(patterns_pool)"
+    diff_factor: 1
+
+  # 随机主题域
+  theme:
+    formula: "pick_one(['urban policy','public health','ecology','education','finance','software engineering','supply chain','astronomy','sports management','agriculture','energy grid','transport logistics','marine biology','meteorology','manufacturing quality','election polling','network security','pharmaceutical trials','marketing analytics','robotics','library systems','waste management'])"
+    diff_factor: 1
+
+  # 风格包：根据模式选择方向安全的条件句式
+  style_pack:
+    formula: "build_style_pack_for(pattern)"
+    diff_factor: 0
+
+  # 生成谓词对 P 与 Q
+  pred_pair:
+    formula: "build_predicate_pair(theme)"
+    diff_factor: 0
+
+  # 提取 P 与 Q 文本
+  P_text:
+    formula: "pred_pair[0]"
+    diff_factor: 0
+  Q_text:
+    formula: "pred_pair[1]"
+    diff_factor: 0
+
+  # 新增 记号约定行
+  pq_notation:
+    formula: "'记号约定 P 表示 ' + P_text + ' Q 表示 ' + Q_text"
+    diff_factor: 0
+
+  # 辅助环境文本：与主题关联的隐式因素说明（中文化）
+  context_text:
+    formula: "build_aux_context(theme, P_text, Q_text)"
+    diff_factor: 0
+
+  # 组合多步前提与结论（含噪声、支持链与风格）
+  premises_conclusion:
+    formula: "build_premises_and_conclusion(pattern, P_text, Q_text, style_pack)"
+    diff_factor: 0
+
+  # 展示用前提文本（带序号）
+  premises_text:
+    formula: "render_premises_text(premises_conclusion['premises'])"
+    diff_factor: 0
+
+  # 展示用结论文本
+  conclusion_text:
+    formula: "premises_conclusion['conclusion']"
+    diff_factor: 0
+
+  # 若涉及必要与充分等术语，给出简短说明
+  notes_text:
+    formula: "build_term_notes(pattern)"
+    diff_factor: 0
+
+  # 背景说明块：若无内容则不显示该段
+  notes_block:
+    formula: "format_block('背景说明', notes_text)"
+    diff_factor: 0
+
+  # 固定的选项名称列表（含5个目标 + 5个干扰，中文化）
+  base_options_list:
+    formula: "make_options_list()"
+    diff_factor: 0
+
+  # 打乱选项并得到答案字母
+  options_and_answer:
+    formula: "shuffle_options_and_get_answer(pattern, base_options_list)"
+    diff_factor: 0
+
+  # 打乱后的选项列表（名称）
+  options_list:
+    formula: "options_and_answer['options']"
+    diff_factor: 0
+
+  # 增强的选项列表（名称 + 简短定义，中文化）
+  options_list_augmented:
+    formula: "attach_option_definitions(options_list)"
+    diff_factor: 0
+
+  # 正确答案字母（原始）
+  correct_letter:
+    formula: "options_and_answer['answer_letter']"
+    diff_factor: 0
+
+  # 正确答案字母（规范化）
+  answer_letter_checked:
+    formula: "enforce_letter_format(correct_letter)"
+    diff_factor: 0
+
+  # 选项拼接文本（带定义）
+  options_text:
+    formula: "compose_options_text(options_letters, options_list_augmented)"
+    diff_factor: 0
+
+  # 唯一性验证结果：仅当唯一匹配且为目标模式时为 True
+  unique_ok:
+    formula: "validate_uniqueness(pattern, P_text, Q_text, style_pack, premises_conclusion, options_list)"
+    diff_factor: 0
+
+  # 答案一致性验证：基于打乱后的选项再次定位正确字母
+  answer_consistent:
+    formula: "classify_fallacy(pattern, options_list) == correct_letter"
+    diff_factor: 0
+
+# 直接计算模式：不使用符号求解
+calc_solution: false
+
+# 小问：输出标准答案字母，格式严格为[[X]]（X在A到J中）
+queries:
+  q1:
+    desc: '请按[[A]]这种格式输入答案 仅输入一个大写字母A到J 示例[[C]]'
+    ans_formula: "format_answer(answer_letter_checked)"
+    ans_text: _ans
+    ans_assertion: 'unique_ok and answer_consistent'
+
+# 题干描述：包含术语说明与多条前提，明确P/Q记号并给出选项
+desc: '在{theme}场景下 请阅读以下推理并判断所犯的形式谬误类型 答案格式为[[A]] 示例[[C]] 若涉及必要与充分关系会给出简短说明\n{notes_block}\n{pq_notation}\n环境信息 {context_text}\n前提 {premises_text}\n结论 {conclusion_text}\n选项 {options_text}\n{q1}'

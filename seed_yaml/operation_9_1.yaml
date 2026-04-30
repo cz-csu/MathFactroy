@@ -1,0 +1,83 @@
+custom_operator:
+  # 规则选择与格式化
+  choose_rule: operation_9_1.py
+  format_chain: operation_9_1.py
+  chain_length: operation_9_1.py
+  # 计算
+  compute_chain: operation_9_1.py
+  compute_right_chain: operation_9_1.py
+  abs_diff_lr: operation_9_1.py
+  combined_answer: operation_9_1.py
+  # 生成与校验
+  generate_chain: operation_9_1.py
+  is_valid_answer_ex: operation_9_1.py
+  is_valid_right_value: operation_9_1.py
+  is_valid_abs_diff: operation_9_1.py
+  is_valid_combined_answer: operation_9_1.py
+
+# -----------------------------
+# 变量定义（控制规模与表达式）
+# -----------------------------
+variables:
+  chain_min_len:
+    type: int
+    domain: '[3, 3]'
+  chain_max_len:
+    type: int
+    domain: '[4, 4]'
+  base_min:
+    type: int
+    domain: '[2, 2]'
+  base_max:
+    type: int
+    domain: '[5, 6]'
+  max_digits:
+    type: int
+    domain: '[4, 9]'
+    diff_factor: 1
+  enforce_left_diff:
+    type: bool
+    domain: '[True, True]'
+  enforce_strict_order:
+    type: bool
+    domain: '[False, False]'
+  enforce_right_feasible:
+    type: bool
+    domain: '[True, True]'
+  op_info:
+    formula: 'choose_rule(max_digits, enforce_strict_order, enforce_right_feasible)'
+  op_char:
+    formula: 'op_info[0]'
+  rule_text:
+    formula: 'op_info[1]'
+  rule_explain:
+    formula: 'op_info[2]'
+  op_kind:
+    formula: 'op_info[3]'
+  chain:
+    formula: 'generate_chain(chain_min_len, chain_max_len, base_min, base_max, max_digits, enforce_left_diff, op_kind, enforce_strict_order, enforce_right_feasible)'
+  chain_len:
+    formula: 'chain_length(chain)'
+    diff_factor: 1
+  expr_str:
+    formula: 'format_chain(chain, op_char)'
+
+# -----------------------------
+# 直接计算模式
+# -----------------------------
+calc_solution: false
+
+# -----------------------------
+# 单一合并问法（明确答案格式）
+# -----------------------------
+queries:
+  q_all:
+    desc: '请依次写出按左结合计算的结果 按右结合计算的结果 以及两者差的绝对值 输出格式为 整数====整数====整数 示例 512====88====12'
+    ans_formula: 'combined_answer(chain, max_digits, op_kind)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'is_valid_combined_answer(chain, max_digits, enforce_left_diff, op_kind, base_min, base_max, _ans)'
+
+# -----------------------------
+# 题面描述（包含结合方向的明确定义与格式示例）
+# -----------------------------
+desc: '在自定义运算中 约定 a{op_char}b 表示 {rule_text} 其中{rule_explain} 左结合指从左到右依次计算 例如 x1{op_char}x2{op_char}x3 表示 (x1{op_char}x2){op_char}x3 右结合指从右到左依次计算 表示 x1{op_char}(x2{op_char}x3)。现计算下列表达式：{expr_str}。请将左结合结果 右结合结果 和它们差的绝对值按顺序用 ==== 连接填写 输出格式为 整数====整数====整数 示例 512====88====12。\n{q_all}\n'

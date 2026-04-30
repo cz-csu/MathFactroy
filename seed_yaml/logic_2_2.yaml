@@ -1,0 +1,128 @@
+# ===============================
+# 自定义操作符：外部Python文件中的函数（文件名必须为 logic_2_2.py）
+# ===============================
+custom_operator:
+  gen_seed: logic_2_2.py
+  desc_variant: logic_2_2.py
+  gen_events_text: logic_2_2.py
+  gen_implication_expr: logic_2_2.py
+  remove_implications_q1: logic_2_2.py
+  gen_equiv_left: logic_2_2.py
+  gen_equiv_right: logic_2_2.py
+  check_equiv_q2: logic_2_2.py
+  gen_simplify_pair_first: logic_2_2.py
+  gen_simplify_pair_second: logic_2_2.py
+  simplify_q3: logic_2_2.py
+  gen_q4_pairs: logic_2_2.py
+  validity_q4: logic_2_2.py
+  gen_analyst_texts: logic_2_2.py
+  gen_analyst_forms: logic_2_2.py
+  ensure_unique_q6: logic_2_2.py
+  conclude_q6: logic_2_2.py
+  ensure_global_uniqueness: logic_2_2.py
+  compute_hardness: logic_2_2.py
+  format_expr_list: logic_2_2.py
+  format_token_list: logic_2_2.py
+  format_q6_list: logic_2_2.py
+
+# ===============================
+# 变量：随机参数与题面多样化控制（至少一个包含diff_factor）
+# ===============================
+variables:
+  complexity_level:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  scenario_seed:
+    formula: gen_seed()
+  scenario_intro:
+    formula: desc_variant(complexity_level)
+  events_text:
+    formula: gen_events_text(scenario_seed)
+
+  # q1 随机蕴含表达式（难度驱动，非退化重采样）
+  q1_expr:
+    formula: gen_implication_expr(complexity_level, scenario_seed)
+
+  # q2 两侧表达式（多模板）
+  q2_left:
+    formula: gen_equiv_left(complexity_level, scenario_seed)
+  q2_right:
+    formula: gen_equiv_right(complexity_level, scenario_seed)
+
+  # q3 两小问表达式（多原型族，协同重采样保证非退化且不完全相同）
+  q3_e1:
+    formula: gen_simplify_pair_first(complexity_level, scenario_seed)
+  q3_e2:
+    formula: gen_simplify_pair_second(complexity_level, scenario_seed)
+
+  # q4 两组等价对（强制一真一伪混合）
+  q4_pairs:
+    formula: gen_q4_pairs(complexity_level, scenario_seed)
+
+  # q5 分析师自然语言与规范化式子（文本从已生成的forms派生，确保一致；forms重采样保证唯一性）
+  analyst_forms:
+    formula: gen_analyst_forms(complexity_level, scenario_seed)
+  analyst_texts:
+    formula: gen_analyst_texts(complexity_level, scenario_seed, analyst_forms)
+
+  # q6 唯一性校验标志（内部验证用，不在题面泄露）
+  q6_unique:
+    formula: ensure_unique_q6(analyst_forms)
+
+  # 全局唯一性验证与难度估计
+  global_unique:
+    formula: ensure_global_uniqueness(q1_expr, q2_left, q2_right, q3_e1, q3_e2, q4_pairs, analyst_forms)
+  hardness_score:
+    formula: compute_hardness(q1_expr, q2_left, q2_right, q3_e1, q3_e2, q4_pairs, analyst_forms)
+    diff_factor: 1
+
+# ===============================
+# 直接计算模式：不使用Z3求解器
+# ===============================
+calc_solution: false
+
+# ===============================
+# 查询：六个子问题的答案通过自定义函数直接计算（统一格式化，无引号）
+# ===============================
+queries:
+  q1:
+    desc: '子问题1 将下式去除所有蕴含符号并化为仅含 |,&,! 的括号明确式 答案格式为单个式子字符串 示例 (a&!b)|!c 下式为 {q1_expr}'
+    ans_formula: remove_implications_q1(q1_expr)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'global_unique == True and q6_unique == True'
+
+  q2:
+    desc: '子问题2 在所有布尔赋值下判断两式是否等价 用字母作答 A 等价 B 不等价 答案格式为单个大写字母 示例 B 两式为 {q2_left} 与 {q2_right}'
+    ans_formula: check_equiv_q2(q2_left, q2_right)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'global_unique == True and q6_unique == True'
+
+  q3:
+    desc: '子问题3 将两式化为仅含 |,&,! 的严格析取范式 DNF 并给出列表 顺序按题面给出 答案格式为两个式子组成的Python列表 示例 [(a&!a), (a|!a)] 两式为 {q3_e1} 与 {q3_e2}'
+    ans_formula: format_expr_list(simplify_q3(q3_e1, q3_e2))
+    ans_text: 'str(_ans)'
+    ans_assertion: 'global_unique == True and q6_unique == True'
+
+  q4:
+    desc: '子问题4 等价有效性检验 对每一对式子判断是否为恒等等价 即对所有布尔赋值成立 A 是 B 否 答案格式为两个字母组成的列表 示例 [A, B] 两对为 [{q4_pairs[0][0]} ::=:: {q4_pairs[0][1]}] 与 [{q4_pairs[1][0]} ::=:: {q4_pairs[1][1]}]'
+    ans_formula: format_token_list(validity_q4(q4_pairs))
+    ans_text: 'str(_ans)'
+    ans_assertion: 'global_unique == True and q6_unique == True'
+
+  q5:
+    desc: '子问题5 将三位分析师的自然语言陈述规范化为基本命题形式 统一用 |,&,! 表达 并按分析师编号顺序输出 答案格式为三个式子组成的列表 示例 [a&!b, !a&b, !b&!c] 陈述为 {analyst_texts[0]} {analyst_texts[1]} {analyst_texts[2]}'
+    ans_formula: format_expr_list(analyst_forms)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'global_unique == True and q6_unique == True'
+
+  q6:
+    desc: '子问题6 在恰有一个为真约束下定义正确性类别并确定哪一个传感器的上报为真以及谁完全正确部分正确完全错误 类别规则 两个原子同时为真为 entirely 正确 仅一个为真为 partial 正确 两者皆假为 incorrect 答案格式为四项列表 依次是 传感器字母 完全正确索引 部分正确索引 完全错误索引 索引按分析师编号位置给出 示例 [B, entirely correct: 2, partially correct: 3, entirely incorrect: 1]'
+    ans_formula: format_q6_list(conclude_q6(analyst_forms))
+    ans_text: 'str(_ans)'
+    ans_assertion: 'global_unique == True and q6_unique == True'
+
+# ===============================
+# 题面描述：多样化前置引导 + 事件语义 + 术语映射 + 六个子问题
+# ===============================
+desc: '{scenario_intro} {events_text} 记号与运算约定 变量仅用a b c 一元取反! 二元与& 二元或| 蕴含> 括号() 规范化指严格析取范式 DNF 所有输出均需用这些符号组成并遵守各小问给出的答案格式与示例 若不按格式作答将判为错误\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n'

@@ -1,0 +1,145 @@
+# =================================================================
+# 自定义操作函数：全部在 logic_19_2.py 中定义并可被直接计算模式调用
+# =================================================================
+custom_operator:
+  u_proportion_percent: logic_19_2.py
+  u_symbolization: logic_19_2.py
+  u_partition_percent: logic_19_2.py
+  u_partition_mixed_percent: logic_19_2.py
+  u_partition_mixed_count: logic_19_2.py
+  p_estimate_percent: logic_19_2.py
+  pc_summary: logic_19_2.py
+  partition_sizes: logic_19_2.py
+  format_validator_percent: logic_19_2.py
+  format_validator_symbol: logic_19_2.py
+  format_validator_pc: logic_19_2.py
+  format_validator_score: logic_19_2.py
+  format_validator_int: logic_19_2.py
+  rand_label: logic_19_2.py
+  rand_population_symbol: logic_19_2.py
+  rand_success_k: logic_19_2.py
+  rand_sample_n_for_group: logic_19_2.py
+  join_int_list: logic_19_2.py
+  compose_explain_text: logic_19_2.py
+  composite_score: logic_19_2.py
+  min_success_for_accept: logic_19_2.py
+  uniqueness_guard_params: logic_19_2.py
+
+# =================================================================
+# 变量定义：参数化题面，增强可变性与覆盖面
+# =================================================================
+variables:
+  sample_n:
+    type: int
+    domain: "[9, 30]"
+    diff_factor: 1
+  class_size:
+    type: int
+    domain: "[sample_n + 10, sample_n + 30]"
+    diff_factor: 1
+  hs_class_size:
+    type: int
+    domain: "[40, 80]"
+    diff_factor: 1
+  attribute_label_U:
+    formula: "rand_label()"
+  attribute_label_P:
+    formula: "rand_label()"
+  population_symbol:
+    formula: "rand_population_symbol()"
+  group_num:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  group_sizes:
+    formula: "partition_sizes(hs_class_size, group_num)"
+  group_sizes_text:
+    formula: "join_int_list(group_sizes)"
+  partial_sample_n:
+    formula: "rand_sample_n_for_group(group_sizes[-1])"
+  partial_success_k:
+    formula: "rand_success_k(partial_sample_n)"
+  sample_n_P:
+    type: int
+    domain: "[12, 30]"
+    diff_factor: 1
+  success_k:
+    formula: "rand_success_k(sample_n_P)"
+  threshold_percent:
+    type: int
+    domain: "[55, 70]"
+    diff_factor: 1
+  weight_u_percent:
+    type: int
+    domain: "[55, 75]"
+    diff_factor: 1
+  weight_p_percent:
+    formula: "100 - weight_u_percent"
+  band_low:
+    type: int
+    domain: "[60, 75]"
+    diff_factor: 1
+  band_high_offset:
+    type: int
+    domain: "[15, 25]"
+    diff_factor: 1
+  band_high:
+    formula: "band_low + band_high_offset"
+  explain_text:
+    formula: "compose_explain_text()"
+
+# =================================================================
+# 求解模式：直接计算，无Z3变量
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 提问与答案：严格格式校验与唯一性断言
+# =================================================================
+queries:
+  q1:
+    desc: '在一个班级中随机选取了 {sample_n} 名学生进行核查并发现他们全部具备属性 {attribute_label_U} 根据U泛化规则估计该班 {class_size} 名学生中具备该属性的比例是多少 请用 [[number%]] 格式作答 例如 [[100%]]'
+    ans_formula: 'u_proportion_percent(sample_n, class_size)'
+    ans_text: _ans
+    ans_assertion: 'format_validator_percent(_ans) and uniqueness_guard_params(sample_n, class_size, hs_class_size, group_sizes, sample_n_P, success_k, threshold_percent, weight_u_percent, band_low, band_high, partial_sample_n, partial_success_k, group_num)'
+
+  q2:
+    desc: '某毕业班共有 {hs_class_size} 名学生经全覆盖核查发现每位学生都具备属性 {attribute_label_U} 用 {population_symbol} 表示该毕业班所有学生 请根据U泛化规则给出全体的符号化表示 要求使用 [[IfU({attribute_label_U},{hs_class_size}),then∀x∈{population_symbol},{attribute_label_U}(x)]] 的格式 例如 [[IfU(A,50),then∀x∈P,A(x)]]'
+    ans_formula: 'u_symbolization(attribute_label_U, population_symbol, hs_class_size)'
+    ans_text: _ans
+    ans_assertion: 'format_validator_symbol(_ans, attribute_label_U, population_symbol, hs_class_size) and uniqueness_guard_params(sample_n, class_size, hs_class_size, group_sizes, sample_n_P, success_k, threshold_percent, weight_u_percent, band_low, band_high, partial_sample_n, partial_success_k, group_num)'
+
+  q3:
+    desc: '某毕业班按 {group_num} 个分组进行了核查各组人数依次为 {group_sizes_text} 共计 {hs_class_size} 人 其中前 {group_num - 1} 个分组已全覆盖核查且每位学生都具备属性 {attribute_label_U} 最后一组仅抽样 {partial_sample_n} 人其中 {partial_success_k} 人具备该属性 计算步骤约定如下 一 首先将最后一组具备属性的人数估计为 将 最后一组人数 乘以 抽样成功比例 的结果按四舍五入取整 二 将该估计值与前面全覆盖组的人数相加得到全班具备该属性的人数估计 三 用该估计人数除以全班总人数并按四舍五入转换为整数百分比 请统一按 [[number%]] 的格式作答 例如 [[83%]]'
+    ans_formula: 'u_partition_mixed_percent(group_sizes, partial_sample_n, partial_success_k, hs_class_size)'
+    ans_text: _ans
+    ans_assertion: 'format_validator_percent(_ans) and uniqueness_guard_params(sample_n, class_size, hs_class_size, group_sizes, sample_n_P, success_k, threshold_percent, weight_u_percent, band_low, band_high, partial_sample_n, partial_success_k, group_num)'
+
+  q4:
+    desc: '在一次抽样调查中针对属性 {attribute_label_P} 共抽取样本 {sample_n_P} 人其中有 {success_k} 人具备该属性 请先根据P泛化规则计算总体比例的估计值按四舍五入到整数百分比输出 然后以阈值 {threshold_percent}% 为判断界限若估计比例不低于该阈值则按C类推输出 likely 否则输出 unlikely 最终请用 [[{{P:number%,C:likely或unlikely}}]] 的格式作答 例如 [[{{P:78%,C:likely}}]]'
+    ans_formula: 'pc_summary(success_k, sample_n_P, threshold_percent)'
+    ans_text: _ans
+    ans_assertion: 'format_validator_pc(_ans) and uniqueness_guard_params(sample_n, class_size, hs_class_size, group_sizes, sample_n_P, success_k, threshold_percent, weight_u_percent, band_low, band_high, partial_sample_n, partial_success_k, group_num)'
+
+  q5:
+    desc: '综合评分将U与P两类信息按权重融合其中U的强度记为100 P为前一问得到的整数百分比 给定权重 U:{weight_u_percent}% P:{weight_p_percent}% 综合评分按 S 等于 四舍五入到整数 的线性合成计算 具体为 S 等于 weightU乘以100 加 weightP乘以P 然后除以100 再四舍五入到整数 分段阈值为 低阈 {band_low}% 高阈 {band_high}% 分类规则为 S 不小于高阈判定为 accept 介于低阈与高阈判定为 review 低于低阈判定为 reject 请用 [[{{S:number%,C:accept或review或reject}}]] 的格式作答 例如 [[{{S:88%,C:accept}}]]'
+    ans_formula: 'composite_score(success_k, sample_n_P, weight_u_percent, band_low, band_high)'
+    ans_text: _ans
+    ans_assertion: 'format_validator_score(_ans) and uniqueness_guard_params(sample_n, class_size, hs_class_size, group_sizes, sample_n_P, success_k, threshold_percent, weight_u_percent, band_low, band_high, partial_sample_n, partial_success_k, group_num)'
+
+  q6:
+    desc: '在综合评分规则下为达到 accept 结论所需的最少成功人数是多少 已知样本量为 {sample_n_P} 权重 U:{weight_u_percent}% P:{weight_p_percent}% 高阈为 {band_high}% 请输出一个整数并用 [[number]] 的格式作答 例如 [[17]]'
+    ans_formula: 'min_success_for_accept(sample_n_P, weight_u_percent, band_high)'
+    ans_text: _ans
+    ans_assertion: 'format_validator_int(_ans) and uniqueness_guard_params(sample_n, class_size, hs_class_size, group_sizes, sample_n_P, success_k, threshold_percent, weight_u_percent, band_low, band_high, partial_sample_n, partial_success_k, group_num)'
+
+  q7:
+    desc: '延续分组混合估计情境 请计算具备属性 {attribute_label_U} 的人数估计值 即按步骤 将前 {group_num - 1} 个分组的总人数与最后一组估计具备属性的人数相加 其中最后一组估计值等于 最后一组人数 乘以 抽样成功比例 并按四舍五入取整 请用 [[number]] 的格式作答 例如 [[35]]'
+    ans_formula: 'u_partition_mixed_count(group_sizes, partial_sample_n, partial_success_k)'
+    ans_text: _ans
+    ans_assertion: 'format_validator_int(_ans) and uniqueness_guard_params(sample_n, class_size, hs_class_size, group_sizes, sample_n_P, success_k, threshold_percent, weight_u_percent, band_low, band_high, partial_sample_n, partial_success_k, group_num)'
+
+# =================================================================
+# 整体描述
+# =================================================================
+desc: '你是一位智能助手需要依据统计逻辑中的U泛化 P泛化与C类推以及综合评分进行多步推理并以固定格式给出答案 题目环境说明 {explain_text} 全部小问均要求严格按照指定格式作答 且示例仅用于说明格式 不代表实际答案\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}\n'

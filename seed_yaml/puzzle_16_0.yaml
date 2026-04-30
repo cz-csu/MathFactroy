@@ -1,0 +1,158 @@
+# =================================================================
+# Custom operators: generation, constraints, and formatting
+# =================================================================
+custom_operator:
+  kenken_sum: puzzle_16_0.py
+  kenken_mul: puzzle_16_0.py
+  kenken_sub: puzzle_16_0.py
+  kenken_div: puzzle_16_0.py
+  distinct_list: puzzle_16_0.py
+  make_cells: puzzle_16_0.py
+  make_rows: puzzle_16_0.py
+  make_cols: puzzle_16_0.py
+  gen_latin_grid: puzzle_16_0.py
+  gen_cages: puzzle_16_0.py
+  compute_ops_targets: puzzle_16_0.py
+  choose_allowed_ops: puzzle_16_0.py
+  compute_ops_targets2: puzzle_16_0.py
+  gen_variant_rules: puzzle_16_0.py
+  gen_inequalities: puzzle_16_0.py
+  compute_diag_sum: puzzle_16_0.py
+  build_cage_constraints: puzzle_16_0.py
+  build_extra_constraints: puzzle_16_0.py
+  format_cages_desc: puzzle_16_0.py
+  format_extras_desc: puzzle_16_0.py
+  format_all_extras_desc: puzzle_16_0.py
+  format_grid_answer: puzzle_16_0.py
+  gen_line_sums: puzzle_16_0.py
+  build_line_sums_constraints: puzzle_16_0.py
+  format_line_sums_desc: puzzle_16_0.py
+  gen_parity_hints: puzzle_16_0.py
+  build_parity_constraints: puzzle_16_0.py
+  format_parity_desc: puzzle_16_0.py
+  make_answer_format_example: puzzle_16_0.py
+  prefix_if_nonempty: puzzle_16_0.py
+
+# =================================================================
+# Variables: grid size, switches, coordinates, solution, cages, ops/targets, extras, and description
+# =================================================================
+variables:
+  # Grid size (controls difficulty positively)
+  N:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+
+  # Optional cage-internal distinctness toggle
+  use_cage_distinct:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+
+  # Coordinates derived from N
+  cells:
+    formula: make_cells(N)
+  rows:
+    formula: make_rows(N)
+  cols:
+    formula: make_cols(N)
+
+  # Hidden Latin-square solution (normalized to reduced form)
+  latin_grid:
+    formula: gen_latin_grid(N)
+
+  # Contiguous cage partition over the grid with fewer singletons
+  cages:
+    formula: gen_cages(N)
+
+  # Allowed operations and ops/targets consistent with latin_grid
+  allowed_ops:
+    formula: choose_allowed_ops(N)
+  ops_targets:
+    formula: compute_ops_targets2(cages, latin_grid, allowed_ops)
+  cage_ops:
+    formula: 'ops_targets["ops"]'
+  cage_targets:
+    formula: 'ops_targets["targets"]'
+
+  # 变体规则与额外线索（全部基于归一化后的 latin_grid 计算）
+  variants:
+    formula: gen_variant_rules(N)
+  inequalities:
+    formula: gen_inequalities(N, latin_grid)
+  diag_sum:
+    formula: compute_diag_sum(latin_grid)
+  line_sums:
+    formula: gen_line_sums(N, latin_grid, rows, cols)
+  parity_hints:
+    formula: gen_parity_hints(N, latin_grid)
+
+  # Human-readable descriptions
+  cages_desc:
+    formula: format_cages_desc(cages, cage_ops, cage_targets)
+  extras_desc:
+    formula: format_all_extras_desc(variants, inequalities, N, diag_sum, line_sums, parity_hints)
+  cage_distinct_desc:
+    formula: "('区域内数字不重复' if use_cage_distinct else '')"
+
+  # 动态答案格式示例与条件渲染块
+  answer_example:
+    formula: make_answer_format_example(N)
+  extras_block:
+    formula: prefix_if_nonempty(extras_desc, '附加规则如下：\\n')
+  cage_distinct_block:
+    formula: prefix_if_nonempty(cage_distinct_desc, '')
+
+# =================================================================
+# Symbols: each cell value as an Int symbol keyed by 'r_c'
+# =================================================================
+symbols:
+  grid:
+    source:
+    - cells
+    type: int
+    desc: '{_cells} 的值'
+
+# =================================================================
+# Conditions: domain, row/column distinctness, and randomized extra rules + all cage constraints
+# =================================================================
+conditions:
+  # Domain bounds 1..N
+  domain_bounds:
+    formula: And([And(grid[c] >= 1, grid[c] <= N) for c in cells])
+    desc: '每格取值范围为1到{N}'
+
+  # Row distinctness
+  rows_distinct:
+    formula: And([Distinct([grid[c] for c in r]) for r in rows])
+    desc: '每一行数字不重复'
+
+  # Column distinctness
+  cols_distinct:
+    formula: And([Distinct([grid[c] for c in cl]) for cl in cols])
+    desc: '每一列数字不重复'
+
+  # Randomized extra structural rules
+  structural_rules:
+    formula: build_extra_constraints(grid, rows, cols, N, variants, diag_sum, inequalities, line_sums, parity_hints)
+    desc: '以下附加规则均需满足：\\n{extras_desc}'
+
+  # All cage arithmetic constraints, optionally with cage internal distinctness
+  all_cages:
+    formula: build_cage_constraints(grid, cages, cage_ops, cage_targets, use_cage_distinct)
+    desc: '所有区域的运算约束均需满足'
+
+# =================================================================
+# Queries: request the full grid in a strict format, ensure unique solution
+# =================================================================
+queries:
+  q1:
+    desc: '请在满足题干所列规则的前提下，给出完整的{N}乘{N}网格答案。相邻指上下或左右相邻；坐标以(行,列)表示。答案格式为双中括号包裹的各行序列，每行用空格分隔，各行之间用逗号连接。例如{answer_example}仅用于说明格式不对应本题答案。'
+    ans_formula: format_grid_answer(_solutions[0], grid, rows)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# Description: puzzle statement (no generation logic disclosed)
+# =================================================================
+desc: '本题为KenKen风格逻辑填数问题，网格大小为{N}乘{N}。规则如下：每格取值范围为1到{N}，每一行与每一列数字均不重复；同时每个区域满足其对应的运算与目标值。区域运算含义如下：加法和为若干格数字之和，乘积为若干格乘积，差为两格的差绝对值，除法结果为两格整除的商，数值为单格定值。题目包含若干附加规则作为线索，具体见下方列示内容。坐标以(行,列)表示，相邻指上下或左右两个格。\\n所有区域约束如下：\\n{cages_desc}\\n{cage_distinct_block}\\n{extras_block}\\n{q1}\\n'

@@ -1,0 +1,92 @@
+# ================================================================
+# Custom operators: reference external python helpers
+# ================================================================
+custom_operator:
+  get_paradox_letter: logic_20_0.py
+  pick_city: logic_20_0.py
+  pick_intervention: logic_20_0.py
+  gen_premises: logic_20_0.py
+  pick_premises_items: logic_20_0.py
+  build_premises_full_text: logic_20_0.py
+  count_true: logic_20_0.py
+  compute_expected_down: logic_20_0.py
+  decide_observed_up: logic_20_0.py
+  pick_cause: logic_20_0.py
+  pick_horizon: logic_20_0.py
+  build_observed_text: logic_20_0.py
+  build_evidence_text: logic_20_0.py
+  is_unique_classification: logic_20_0.py
+
+# ================================================================
+# Variables: randomized scenario parameters and textual synthesis
+# ================================================================
+variables:
+  # Number of corridors with the intervention applied
+  corridors_num:
+    type: int
+    domain: "[2, 8]"
+    diff_factor: 1
+
+  # City and intervention randomly selected via helpers
+  city:
+    formula: pick_city()
+  intervention:
+    formula: pick_intervention()
+
+  # Generate a variable-length premises boolean list with non-tie majority
+  premises_flags:
+    formula: gen_premises()
+
+  # Pick premise items matching the flags length and build full text with status
+  premises_items:
+    formula: pick_premises_items(premises_flags, intervention)
+  premises_full_text:
+    formula: build_premises_full_text(premises_items, premises_flags)
+  confirmed_count:
+    formula: count_true(premises_flags)
+
+  # Compute expected direction by majority rule
+  expected_down:
+    formula: compute_expected_down(premises_flags)
+
+  # Cause category governing match vs contradiction
+  cause:
+    formula: pick_cause()
+  induced_demand:
+    formula: "cause == 'induced'"
+  network_rebound:
+    formula: "cause == 'network'"
+
+  # Observed emissions direction derived from expected_down and cause
+  emissions_observed_up:
+    formula: decide_observed_up(expected_down, cause)
+
+  # Observation time horizon
+  horizon:
+    formula: pick_horizon()
+
+  # Human-readable observation and evidence text
+  observed_text:
+    formula: build_observed_text(emissions_observed_up, cause, horizon)
+  evidence_text:
+    formula: build_evidence_text(cause, horizon)
+
+# ================================================================
+# Solve mode: direct computation without SMT
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# Query: open-ended classification, strict formatted answer
+# ================================================================
+queries:
+  q1:
+    desc: 'Which classification fits best'
+    ans_formula: get_paradox_letter(induced_demand, network_rebound, premises_flags, emissions_observed_up)
+    ans_text: '_ans'
+    ans_assertion: 'is_unique_classification(premises_flags, emissions_observed_up, induced_demand, network_rebound, _ans)'
+
+# ================================================================
+# Description: final text shown to the player
+# ================================================================
+desc: 'In {city}, {intervention} was implemented along {corridors_num} corridors. Each listed premise, if confirmed, tends to lower emissions. If more premises are confirmed than not confirmed, the expected direction is down; otherwise, the expected direction is up. Premise status list: {premises_full_text}. After rollout, monitored emissions {observed_text}. Additional measurements indicate that {evidence_text}. Classify the outcome according to these definitions. A Consistent outcome means observation aligns with the expected direction. B Demand feedback paradox means rising travel demand overwhelms expected benefits. C Network reconfiguration paradox means longer paths or rerouting offset expected benefits. Answer format is a fixed token like [[A]], [[B]] or [[C]]; for example, write [[A]]. {q1}'

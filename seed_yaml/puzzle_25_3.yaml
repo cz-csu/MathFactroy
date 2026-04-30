@@ -1,0 +1,218 @@
+# =================================================================
+# Skyscrapers + 温度计 + 部分天际线 + 相邻不等式 + 骑士步 + 局部峰值 + 夹心和
+# 逆向生成参数化框架（优化密度与描述清晰度）
+# =================================================================
+
+# 自定义操作符：在变量、后置生成中调用
+custom_operator:
+  skyscraper_clues: puzzle_25_3.py
+  gen_thermo_paths: puzzle_25_3.py
+  gen_thermo_edges: puzzle_25_3.py
+  gen_thermo_paths_pg: puzzle_25_3.py
+  select_givens: puzzle_25_3.py
+  select_givens_from_grid: puzzle_25_3.py
+  label_paths: puzzle_25_3.py
+  format_thermo_text: puzzle_25_3.py
+  make_givens_pairs: puzzle_25_3.py
+  inc_line_text: puzzle_25_3.py
+  select_reveal_masks: puzzle_25_3.py
+  format_clues_text: puzzle_25_3.py
+  choose_ineq_edges: puzzle_25_3.py
+  ineq_pairs_text: puzzle_25_3.py
+  gen_knight_pairs: puzzle_25_3.py
+  choose_local_max_cells: puzzle_25_3.py
+  peak_neighbor_pairs: puzzle_25_3.py
+  format_peak_text: puzzle_25_3.py
+  select_sandwich_masks: puzzle_25_3.py
+  compute_sandwich_sums: puzzle_25_3.py
+  format_sandwich_text: puzzle_25_3.py
+  format_givens_text: puzzle_25_3.py
+
+# =================================================================
+# 变量定义：全面参数化，避免硬编码
+# =================================================================
+variables:
+  # 网格尺寸
+  n:
+    type: int
+    domain: "[5, 7]"
+    diff_factor: 1
+  # 行列标签
+  rows:
+    formula: "[f'R{i+1}' for i in range(n)]"
+  cols:
+    formula: "[f'C{i+1}' for i in range(n)]"
+  # 温度计数量与最小长度
+  t_num:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  t_min_len:
+    type: int
+    domain: "[2, n - 1]"
+  # 公开给定的数量
+  givens_num:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: -1
+  # 相邻不等式条数上限
+  ineq_num:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+  # 骑士步位置对列表
+  knight_pairs:
+    formula: gen_knight_pairs(n)
+  # 局部峰值数量
+  peak_num:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+  # 夹心和提示数量（行与列）
+  sand_r_num:
+    type: int
+    domain: "[1, 2]"
+  sand_c_num:
+    type: int
+    domain: "[1, 2]"
+  # 答案格式示例：同尺寸的循环移位拉丁示例
+  example_grid:
+    formula: "[[((i + j) % n) + 1 for j in range(n)] for i in range(n)]"
+
+# =================================================================
+# 符号：每个单元格一个整型高度
+# =================================================================
+symbols:
+  grid_s:
+    source:
+    - rows
+    - cols
+    type: int
+    desc: '{_rows}{_cols}的高度'
+
+# =================================================================
+# 基础约束条件（第一阶段用于求解一个可行解）
+# =================================================================
+conditions:
+  # 单元取值域
+  cell_domain:
+    formula: And([And(grid_s[(rows[i], cols[j])] >= 1, grid_s[(rows[i], cols[j])] <= n) for i in range(n) for j in range(n)])
+    desc: '所有单元高度在1到{n}之间'
+  # 每行互异
+  row_all_diff:
+    formula: And([Distinct([grid_s[(rows[i], cols[j])] for j in range(n)]) for i in range(n)])
+    desc: '每行数字互不相同'
+  # 每列互异
+  col_all_diff:
+    formula: And([Distinct([grid_s[(rows[i], cols[j])] for i in range(n)]) for j in range(n)])
+    desc: '每列数字互不相同'
+  # 骑士步约束：任何马步位置对数字不相同
+  anti_knight:
+    formula: And([grid_s[(rows[r1], cols[c1])] != grid_s[(rows[r2], cols[c2])] for (r1, c1, r2, c2) in knight_pairs])
+    desc: '相距一个马步的两个单元不得相同'
+
+# =================================================================
+# 先解后固化：由第一阶段的一个解计算线索并加入最终约束，同时固定公开给定
+# =================================================================
+post_generation:
+  post_gen_vars:
+    # 选取的解对应的完整网格
+    sol_grid: "[[get_value(_sol, grid_s[(rows[i], cols[j])]) for j in range(n)] for i in range(n)]"
+    # 基于解生成与之相容的温度计路径与边（严格递增且长度不少于t_min_len）
+    thermo_paths_pg: "gen_thermo_paths_pg(n, sol_grid, t_num, t_min_len)"
+    thermo_edges_pg: "gen_thermo_edges(thermo_paths_pg)"
+    # 温度计路径文本描述
+    thermo_desc: "format_thermo_text(thermo_paths_pg)"
+    # 四向线索与公开位置
+    clues_pack: "skyscraper_clues(sol_grid)"
+    top_clues: "clues_pack[0]"
+    bottom_clues: "clues_pack[1]"
+    left_clues: "clues_pack[2]"
+    right_clues: "clues_pack[3]"
+    masks: "select_reveal_masks(n, top_clues, bottom_clues, left_clues, right_clues)"
+    mask_top: "masks[0]"
+    mask_bottom: "masks[1]"
+    mask_left: "masks[2]"
+    mask_right: "masks[3]"
+    # 公开给定的三元组列表 (r, c, v)，加入锚点R1C1
+    givens_pos: "select_givens_from_grid(n, givens_num, sol_grid)"
+    givens_pos_aug: "[(0, 0)] + [p for p in givens_pos if p != (0, 0)]"
+    giv_pairs: "make_givens_pairs(sol_grid, givens_pos_aug)"
+    # 相邻不等式列表（避开温度计边）
+    ineq_pairs: "choose_ineq_edges(sol_grid, thermo_edges_pg, ineq_num)"
+    # 局部峰值位置与邻居比较对
+    peak_cells: "choose_local_max_cells(sol_grid, peak_num)"
+    peak_pairs: "peak_neighbor_pairs(peak_cells, n)"
+    # 夹心和行列掩码与数值
+    sand_masks: "select_sandwich_masks(n, sand_r_num, sand_c_num)"
+    sand_row_mask: "sand_masks[0]"
+    sand_col_mask: "sand_masks[1]"
+    sand_sums: "compute_sandwich_sums(sol_grid, sand_row_mask, sand_col_mask)"
+    sand_row_sums: "sand_sums[0]"
+    sand_col_sums: "sand_sums[1]"
+    # 文本化的线索描述
+    clue_text: "format_clues_text(mask_top, top_clues, mask_bottom, bottom_clues, mask_left, left_clues, mask_right, right_clues)"
+    ineq_text: "ineq_pairs_text(ineq_pairs)"
+    peak_text: "format_peak_text(peak_cells)"
+    sand_text: "format_sandwich_text(sand_row_mask, sand_col_mask, sand_row_sums, sand_col_sums)"
+    giv_text: "format_givens_text(giv_pairs)"
+  post_gen_conditions:
+    # 行左视野提示一致（仅对公开位置生效）
+    left_view_rows:
+      formula: And([Implies(mask_left[i] == 1, 1 + Sum([If(And([grid_s[(rows[i], cols[j])] > grid_s[(rows[i], cols[k])] for k in range(j)]), 1, 0) for j in range(1, n)]) == left_clues[i]) for i in range(n)])
+      desc: '公开的行左侧视野提示一致'
+    # 行右视野提示一致（仅对公开位置生效）
+    right_view_rows:
+      formula: And([Implies(mask_right[i] == 1, 1 + Sum([If(And([grid_s[(rows[i], cols[j])] > grid_s[(rows[i], cols[k])] for k in range(j + 1, n)]), 1, 0) for j in range(0, n - 1)]) == right_clues[i]) for i in range(n)])
+      desc: '公开的行右侧视野提示一致'
+    # 列上视野提示一致（仅对公开位置生效）
+    top_view_cols:
+      formula: And([Implies(mask_top[j] == 1, 1 + Sum([If(And([grid_s[(rows[i], cols[j])] > grid_s[(rows[k], cols[j])] for k in range(i)]), 1, 0) for i in range(1, n)]) == top_clues[j]) for j in range(n)])
+      desc: '公开的列上侧视野提示一致'
+    # 列下视野提示一致（仅对公开位置生效）
+    bottom_view_cols:
+      formula: And([Implies(mask_bottom[j] == 1, 1 + Sum([If(And([grid_s[(rows[i], cols[j])] > grid_s[(rows[k], cols[j])] for k in range(i + 1, n)]), 1, 0) for i in range(0, n - 1)]) == bottom_clues[j]) for j in range(n)])
+      desc: '公开的列下侧视野提示一致'
+    # 公开给定的单元固定（含锚点R1C1）
+    fix_givens:
+      formula: And([grid_s[(rows[p[0]], cols[p[1]])] == p[2] for p in giv_pairs])
+      desc: '公开给定单元固定'
+    # 额外相邻不等式约束
+    extra_inequalities:
+      formula: And([(grid_s[(rows[e[0]], cols[e[1]])] < grid_s[(rows[e[2]], cols[e[3]])]) if e[4] == 1 else (grid_s[(rows[e[0]], cols[e[1]])] > grid_s[(rows[e[2]], cols[e[3]])]) for e in ineq_pairs])
+      desc: '相邻不等式线索一致'
+    # 局部峰值约束：标注的单元严格大于其上下左右邻居
+    peak_local_max:
+      formula: And([grid_s[(rows[a], cols[b])] > grid_s[(rows[c], cols[d])] for (a, b, c, d) in peak_pairs])
+      desc: '标注的单元为局部峰值'
+    # 夹心和行约束（无空列表）：掩码为1的行满足夹心和等式
+    sandwich_rows:
+      formula: And([Implies(sand_row_mask[i] == 1, Sum([If(Or(And(Sum([If(grid_s[(rows[i], cols[k])] == 1, 1, 0) for k in range(j)]) >= 1, Sum([If(grid_s[(rows[i], cols[k])] == n, 1, 0) for k in range(j + 1, n)]) >= 1), And(Sum([If(grid_s[(rows[i], cols[k])] == n, 1, 0) for k in range(j)]) >= 1, Sum([If(grid_s[(rows[i], cols[k])] == 1, 1, 0) for k in range(j + 1, n)]) >= 1)), grid_s[(rows[i], cols[j])], 0) for j in range(n)]) == sand_row_sums[i]) for i in range(n)])
+      desc: '行的夹心和提示满足定义'
+    # 夹心和列约束（无空列表）：掩码为1的列满足夹心和等式
+    sandwich_cols:
+      formula: And([Implies(sand_col_mask[j] == 1, Sum([If(Or(And(Sum([If(grid_s[(rows[k], cols[j])] == 1, 1, 0) for k in range(i)]) >= 1, Sum([If(grid_s[(rows[k], cols[j])] == n, 1, 0) for k in range(i + 1, n)]) >= 1), And(Sum([If(grid_s[(rows[k], cols[j])] == n, 1, 0) for k in range(i)]) >= 1, Sum([If(grid_s[(rows[k], cols[j])] == 1, 1, 0) for k in range(i + 1, n)]) >= 1)), grid_s[(rows[i], cols[j])], 0) for i in range(n)]) == sand_col_sums[j]) for j in range(n)])
+      desc: '列的夹心和提示满足定义'
+    # 温度计递增约束：与基于解生成的路径一致
+    thermometers_increasing_pg:
+      formula: And([grid_s[(rows[e[0][0]], cols[e[0][1]])] < grid_s[(rows[e[1][0]], cols[e[1][1]])] for e in thermo_edges_pg])
+      desc: '所有温度计路径从球头到球尾严格递增'
+
+# =================================================================
+# 计算设置：移除枚举截断以保证唯一性断言有效
+# =================================================================
+
+# =================================================================
+# 问题与答案
+# =================================================================
+queries:
+  q1:
+    desc: '请输出满足所有约束的高度矩阵，答案格式为Python嵌套列表，尺寸为{n}×{n}，每个元素为1到{n}的整数，示例 {example_grid}'
+    ans_formula: '[[get_value(_solutions[0], grid_s[(rows[i], cols[j])]) for j in range(n)] for i in range(n)]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 题面描述
+# =================================================================
+desc: '山城步道坡度控制谜题：在一个{n}×{n}的网格中，每行与每列均填入1到{n}且不重复；坐标记法为R行C列，例如R1C1表示第1行第1列；设置若干温度计路径如下：{thermo_desc}，不同温度计路径允许共享或交叉单元，温度计路径用箭头表示方向，其中每条路径的首格为球头末格为球尾，并沿箭头方向严格递增；部分天际线提示已公开如下：{clue_text}；另有若干相邻不等式线索：{ineq_text}；同时添加骑士步约束，即相距一个马步的两个单元不得相同；{peak_text}；发布夹心和提示：夹心和定义为某行或某列中数字1与{n}之间所有数字的和，若1与{n}相邻则夹心和为0，其中公开位置的数值为：{sand_text}；并公开给定单元如下：{giv_text}。请在满足以上约束条件下求出整张高度矩阵。答题格式为{n}×{n}的Python嵌套列表，示例 {example_grid}\n{q1}'

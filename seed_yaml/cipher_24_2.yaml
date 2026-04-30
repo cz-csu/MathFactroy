@@ -1,0 +1,144 @@
+# =========================
+# 自定义操作符：全部在 cipher_24_2.py 中定义
+# =========================
+custom_operator:
+  gen_plaintext: cipher_24_2.py
+  gen_permutation: cipher_24_2.py
+  encode_geo_cipher_general: cipher_24_2.py
+  decode_geo_cipher_general: cipher_24_2.py
+  verify_geo_cipher_general: cipher_24_2.py
+  perm_to_str: cipher_24_2.py
+  gen_rule_type: cipher_24_2.py
+  gen_rule_desc: cipher_24_2.py
+  gen_use_flag: cipher_24_2.py
+  format_salt_desc: cipher_24_2.py
+  format_mirror_desc: cipher_24_2.py
+
+# =========================
+# 变量定义：随机参数与派生文本
+# =========================
+variables:
+  # 明文字母数，影响难度（越长越难）
+  word_len:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+
+  # 倍乘系数 k（越大越难）
+  k_factor:
+    type: int
+    domain: "[7, 18]"
+    diff_factor: 1
+
+  # 基础偏移量 d（越大越难）
+  d_offset:
+    type: int
+    domain: "[1, 8]"
+    diff_factor: 1
+
+  # 步长 o（越大越难）
+  o_step:
+    type: int
+    domain: "[1, 6]"
+    diff_factor: 1
+
+  # 奇偶附加偏移（仅 parity 模板使用，可为 0）
+  parity_even:
+    type: int
+    domain: "[0, 6]"
+    diff_factor: 0
+  parity_odd:
+    type: int
+    domain: "[0, 6]"
+    diff_factor: 0
+
+  # 块大小（仅 block_reverse 模板使用）
+  block_size:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 0
+
+  # 规则类型（由函数随机生成）
+  rule_type:
+    formula: gen_rule_type()
+
+  # 置乱密钥（1..n 的随机排列）
+  perm_list:
+    formula: gen_permutation(word_len)
+  # 展示字符串（例如 3-1-2-4）
+  perm_str:
+    formula: perm_to_str(perm_list)
+
+  # 递推盐值叠加开关与参数
+  use_lcg_salt:
+    formula: gen_use_flag(0.6)
+  lcg_m:
+    type: int
+    domain: "[7, 15]"
+    diff_factor: 0
+  lcg_a:
+    type: int
+    domain: "[2, lcg_m - 1]"
+    diff_factor: 0
+  lcg_c:
+    type: int
+    domain: "[1, lcg_m - 1]"
+    diff_factor: 0
+  lcg_seed:
+    type: int
+    domain: "[0, lcg_m - 1]"
+    diff_factor: 0
+  noise_gain:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+
+  # 镜面对位交换开关与参数
+  use_mirror_swap:
+    formula: gen_use_flag(0.5)
+  swap_mask_mod:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 0
+  swap_offset:
+    type: int
+    domain: "[0, swap_mask_mod - 1]"
+    diff_factor: 0
+
+  # 随机明文（纯大写字母）
+  plaintext:
+    formula: gen_plaintext(word_len)
+
+  # 规则描述文本（分步编号 与编码顺序严格一致）
+  rule_desc:
+    formula: gen_rule_desc(rule_type, k_factor, d_offset, o_step, parity_even, parity_odd, block_size, perm_list, use_lcg_salt, lcg_a, lcg_c, lcg_m, lcg_seed, noise_gain, use_mirror_swap, swap_mask_mod, swap_offset)
+
+  # 附加组件描述行（明确启用状态与参数）
+  salt_desc:
+    formula: format_salt_desc(use_lcg_salt, lcg_a, lcg_c, lcg_m, lcg_seed, noise_gain)
+  mirror_desc:
+    formula: format_mirror_desc(use_mirror_swap, swap_mask_mod, swap_offset)
+
+  # 密文（逗号分隔整数序列）
+  ciphertext_str:
+    formula: encode_geo_cipher_general(plaintext, rule_type, k_factor, d_offset, o_step, perm_list, parity_even, parity_odd, block_size, use_lcg_salt, lcg_a, lcg_c, lcg_m, lcg_seed, noise_gain, use_mirror_swap, swap_mask_mod, swap_offset)
+
+# =========================
+# 直接计算模式：不使用符号求解
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案：严格一致性校验保证唯一性
+# =========================
+queries:
+  q1:
+    desc: '按下述编码规则解密密文并输出原始明文 答案格式为仅包含A到Z的大写英文字符的字符串例如 ABCD'
+    ans_formula: decode_geo_cipher_general(ciphertext_str, rule_type, k_factor, d_offset, o_step, perm_list, parity_even, parity_odd, block_size, use_lcg_salt, lcg_a, lcg_c, lcg_m, lcg_seed, noise_gain, use_mirror_swap, swap_mask_mod, swap_offset)
+    ans_text: str(_ans)
+    ans_assertion: 'verify_geo_cipher_general(ciphertext_str, rule_type, k_factor, d_offset, o_step, perm_list, parity_even, parity_odd, block_size, use_lcg_salt, lcg_a, lcg_c, lcg_m, lcg_seed, noise_gain, use_mirror_swap, swap_mask_mod, swap_offset, _ans) == True'
+
+# =========================
+# 描述文本：完整规则与参数呈现（不暴露内部生成逻辑）
+# =========================
+desc: '现有一段密文 请根据以下规则解密并输出原始明文 明文长度等于密文段数 密文为以逗号分隔的整数序列 答案格式为仅包含A到Z的大写英文字符的字符串例如 ABCD\n规则说明 {rule_desc}\n参数摘要 明文长度 {word_len} 系数 {k_factor} 基础偏移量 {d_offset} 步长 {o_step} 置乱密钥 {perm_str}\n附加组件 {salt_desc} {mirror_desc}\n密文 {ciphertext_str}\n请依据上述规则进行解密并给出原始明文\n{q1}'

@@ -1,0 +1,129 @@
+# =========================
+# 自定义操作符：引用外部 Python 文件 cipher_4_1.py 中的函数
+# =========================
+custom_operator:
+  encrypt_deepsea: cipher_4_1.py
+  get_plaintext: cipher_4_1.py
+  plaintext_len: cipher_4_1.py
+  pick_matrix_mode: cipher_4_1.py
+  matrix_desc: cipher_4_1.py
+  pick_fill_dir: cipher_4_1.py
+  read_desc: cipher_4_1.py
+  pick_read_dir: cipher_4_1.py
+  pick_mapping_mode: cipher_4_1.py
+  pick_digit_width: cipher_4_1.py
+  pick_block_size: cipher_4_1.py
+  pick_pad_enable: cipher_4_1.py
+  pick_pad_digit: cipher_4_1.py
+  pick_pad_side: cipher_4_1.py
+  pick_transform_mode: cipher_4_1.py
+  pick_rotate_k: cipher_4_1.py
+  fill_desc: cipher_4_1.py
+  fill_rule_long: cipher_4_1.py
+  read_rule_long: cipher_4_1.py
+  read_skip_note: cipher_4_1.py
+  map_desc: cipher_4_1.py
+  pad_desc: cipher_4_1.py
+  transform_desc: cipher_4_1.py
+  pick_block_permute_mode: cipher_4_1.py
+  permute_desc: cipher_4_1.py
+  verify_unique_answer: cipher_4_1.py
+  transform_edge_note: cipher_4_1.py
+  permute_edge_note: cipher_4_1.py
+  dims_value: cipher_4_1.py
+  encrypt_until_permute: cipher_4_1.py
+
+# =========================
+# 变量定义：明文与所有可变规则
+# =========================
+variables:
+  plaintext:
+    formula: get_plaintext()
+  plain_len:
+    formula: plaintext_len(plaintext)
+    diff_factor: 1
+
+  matrix_mode:
+    formula: pick_matrix_mode()
+
+  fill_dir:
+    formula: pick_fill_dir()
+  read_dir:
+    formula: pick_read_dir()
+
+  mapping_mode:
+    formula: pick_mapping_mode()
+  digit_width:
+    formula: pick_digit_width(mapping_mode)
+
+  block_size:
+    formula: pick_block_size(plain_len)
+  pad_enable:
+    formula: pick_pad_enable()
+  pad_digit:
+    formula: pick_pad_digit(pad_enable)
+  pad_side:
+    formula: pick_pad_side()
+
+  transform_mode:
+    formula: pick_transform_mode()
+  rotate_k:
+    formula: pick_rotate_k(block_size, transform_mode)
+
+  permute_mode:
+    formula: pick_block_permute_mode()
+
+  matrix_desc_text:
+    formula: matrix_desc(matrix_mode)
+  fill_desc_text:
+    formula: fill_desc(fill_dir)
+  read_desc_text:
+    formula: read_desc(read_dir)
+  fill_rule_long_text:
+    formula: fill_rule_long(fill_dir)
+  read_rule_long_text:
+    formula: read_rule_long(read_dir)
+  read_skip_note_text:
+    formula: read_skip_note()
+  map_desc_text:
+    formula: map_desc(mapping_mode)
+  pad_desc_text:
+    formula: pad_desc(pad_enable, pad_digit, pad_side)
+  transform_desc_text:
+    formula: transform_desc(transform_mode, rotate_k)
+  permute_desc_text:
+    formula: permute_desc(permute_mode)
+  transform_note_text:
+    formula: transform_edge_note()
+  permute_note_text:
+    formula: permute_edge_note()
+
+# =========================
+# 直接计算模式：不进行 Z3 求解
+# =========================
+calc_solution: false
+
+# =========================
+# 题目查询：开放题，返回密文与中间结果
+# =========================
+queries:
+  q1:
+    desc: '按题面规则完成加密后输出最终密文'
+    ans_formula: encrypt_deepsea(plaintext, matrix_mode, fill_dir, read_dir, mapping_mode, block_size, pad_enable, pad_digit, pad_side, digit_width, transform_mode, rotate_k, permute_mode)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_unique_answer(_ans, plaintext, matrix_mode, fill_dir, read_dir, mapping_mode, block_size, pad_enable, pad_digit, pad_side, digit_width, transform_mode, rotate_k, permute_mode)'
+  q2:
+    desc: '给出过滤非字母后构造网格的行列尺寸 返回格式为[行, 列]'
+    ans_formula: dims_value(plaintext, matrix_mode)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q3:
+    desc: '给出块序重排之前的数字串 仍使用[[数字串]]的形式'
+    ans_formula: encrypt_until_permute(plaintext, matrix_mode, fill_dir, read_dir, mapping_mode, block_size, pad_enable, pad_digit, pad_side, digit_width, transform_mode, rotate_k)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+
+# =========================
+# 题面描述：明确全部可变规则与输出要求（补充细则以消除歧义）
+# =========================
+desc: '深海科考日志加密规则如下\n第一步 仅保留输入字符串中的大写英文字母A到Z 其他字符忽略 然后将这些字母填入{matrix_desc_text}\n第二步 采用{fill_desc_text}方式完成填充 具体规则为{fill_rule_long_text} 并采用{read_desc_text}方式读取得到字母序列 具体规则为{read_rule_long_text} {read_skip_note_text}\n第三步 使用{map_desc_text}将每个字母转为{digit_width}位数字并按顺序拼接成数字串\n第四步 将数字串按每{block_size}位分块 {pad_desc_text}\n第五步 对每块执行{transform_desc_text} {transform_note_text}\n第六步 对所有块按{permute_desc_text}重排后拼接得到最终密文 {permute_note_text}\n输入为 {plaintext}\n请回答三个问题并严格按指定格式作答\n问题一 最终密文 格式为[[数字串]] 示例[[010203]] {q1}\n问题二 网格尺寸 过滤后字母构成的网格行列尺寸 返回为列表[行, 列] 示例[3, 4] {q2}\n问题三 重排前的数字串 在执行块序重排前的数字串 格式为[[数字串]] 示例[[010203]] {q3}'

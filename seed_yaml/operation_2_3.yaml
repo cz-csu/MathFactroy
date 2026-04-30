@@ -1,0 +1,193 @@
+# =========================================================
+# 题目：自定义线性运算与方程求解（复合线索版，唯一解验证）
+# =========================================================
+
+# --------------------------
+# 自定义操作符：外部Python文件
+# --------------------------
+custom_operator:
+  generate_linear_obs: operation_2_3.py
+  format_rules_desc: operation_2_3.py
+  format_op_text: operation_2_3.py
+
+# --------------------------
+# 变量定义（随机化多样性与难度因子）
+# --------------------------
+variables:
+  obs_num:
+    type: int
+    domain: '[3, 5]'
+    diff_factor: -1
+  coef_bound:
+    type: int
+    domain: '[2, 7]'
+    diff_factor: 1
+  ab_bound:
+    type: int
+    domain: '[5, 12]'
+    diff_factor: 1
+  xy_bound:
+    type: int
+    domain: '[3, 15]'
+    diff_factor: 1
+
+  # 生成观测与线索包（包含等式、符号、排序、和值与比较线索）
+  obs:
+    formula: 'generate_linear_obs(obs_num, coef_bound, ab_bound, xy_bound)'
+
+  # 解包
+  As:
+    formula: 'obs["As"]'
+  Bs:
+    formula: 'obs["Bs"]'
+  Rs:
+    formula: 'obs["Rs"]'
+  alpha:
+    formula: 'obs["alpha"]'
+  beta:
+    formula: 'obs["beta"]'
+
+  eq_indices:
+    formula: 'obs["eq_indices"]'
+  ineq_idx:
+    formula: 'obs["ineq_idx"]'
+  ineq_sgn:
+    formula: 'obs["ineq_sgn"]'
+  cmp_flag:
+    formula: 'obs["cmp_flag"]'
+
+  sum_indices:
+    formula: 'obs["sum_indices"]'
+  sum_value:
+    formula: 'obs["sum_value"]'
+  ord_left:
+    formula: 'obs["ord_left"]'
+  ord_right:
+    formula: 'obs["ord_right"]'
+  ord_sgn:
+    formula: 'obs["ord_sgn"]'
+
+  eq_count:
+    formula: 'len(eq_indices)'
+  ineq_count:
+    formula: 'len(ineq_idx)'
+  ord_count:
+    formula: 'len(ord_left)'
+  sum_count:
+    formula: 'len(sum_indices)'
+
+  params:
+    formula: "['x','y']"
+
+  obs_ids:
+    formula: 'list(range(obs_num))'
+
+  ask_idx:
+    formula: 'obs["ask_idx"]'
+
+  # 运算定义文本格式化，避免出现 2A + -3B 等不自然写法
+  op_text:
+    formula: 'format_op_text(alpha, beta)'
+
+  # 线索汇总文本
+  rules_desc:
+    formula: 'format_rules_desc(As, Bs, Rs, alpha, beta, eq_indices, ineq_idx, ineq_sgn, cmp_flag, sum_indices, sum_value, ord_left, ord_right, ord_sgn)'
+
+# --------------------------
+# 符号定义（未知量与辅助变量）
+# --------------------------
+symbols:
+  xy:
+    source:
+    - params
+    type: int
+    desc: '{_params} 为正整数'
+  br_s:
+    source:
+    - obs_ids
+    type: int
+    desc: '第 {_obs_ids + 1} 条观测的括号部分值'
+
+# --------------------------
+# 约束条件（动态生成等式、不等式、排序与和值线索，线性安全）
+# --------------------------
+conditions:
+  pos_x:
+    formula: 'xy[params[0]] > 0'
+    desc: 'x 为正整数'
+  pos_y:
+    formula: 'xy[params[1]] > 0'
+    desc: 'y 为正整数'
+
+  # 比较线索与未知量绑定
+  cmp_xy_strict:
+    formula: 'Or(And(cmp_flag == 1, xy[params[0]] < xy[params[1]]), And(cmp_flag == 2, xy[params[0]] > xy[params[1]]))'
+    desc: 'x 与 y 的大小关系线索与未知量一致'
+
+  # 全局定义：所有观测的括号部分均为 xA + yB
+  br_def_all:
+    formula: 'And([br_s[i] == xy[params[0]] * As[i] + xy[params[1]] * Bs[i] for i in range(obs_num)])'
+    desc: '所有观测的括号部分与 x 和 y 的线性关系成立'
+
+  # 动态等式一致性约束：对每个 eq_indices[k] 生成一条等式
+  eqs:
+    source:
+    - eq_indices
+    domain: '[eq_count, eq_count]'
+    formula: 'br_s[_sym[0]] * (alpha * As[_sym[0]] + beta * Bs[_sym[0]]) == Rs[_sym[0]]'
+    desc: '由第 {_sym[0] + 1} 条的观测等式成立'
+
+  # 动态不等式约束：括号部分符号线索（直接作用于 br_s），可能为空
+  ineqs:
+    source:
+    - ineq_idx
+    - ineq_sgn
+    domain: '[ineq_count, ineq_count]'
+    formula: 'Or(And(_sym[1] == 1, br_s[_sym[0]] > 0), And(_sym[1] == -1, br_s[_sym[0]] < 0))'
+    desc: '第 {_sym[0] + 1} 条括号部分符号与线索一致'
+
+  # 排序线索：括号部分大小关系（跨任意观测），可能为空
+  order_hint:
+    source:
+    - ord_left
+    - ord_right
+    - ord_sgn
+    domain: '[ord_count, ord_count]'
+    formula: 'Or(And(_sym[2] == 1, br_s[_sym[0]] < br_s[_sym[1]]), And(_sym[2] == -1, br_s[_sym[0]] > br_s[_sym[1]]))'
+    desc: '括号部分大小关系线索需满足'
+
+  # 和值线索：若干条括号部分之和等于给定值（始终提供）
+  sum_hint:
+    formula: 'Sum([br_s[sum_indices[i]] for i in range(sum_count)]) == sum_value'
+    desc: '给定的括号部分和值线索成立'
+
+# --------------------------
+# 唯一解验证与求解设置
+# --------------------------
+calc_solution: true
+max_solution: 2000
+
+# --------------------------
+# 查询（答案输出，唯一性验证）
+# --------------------------
+queries:
+  q1:
+    desc: '求 x 的值'
+    ans_formula: 'get_value(_solutions[0], xy[params[0]])'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '求 y 的值'
+    ans_formula: 'get_value(_solutions[0], xy[params[1]])'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+  q3:
+    desc: '求第 {ask_idx + 1} 条观测的括号部分值'
+    ans_formula: 'get_value(_solutions[0], br_s[ask_idx])'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# --------------------------
+# 描述（题面渲染）
+# --------------------------
+desc: '定义新运算 A○B = {op_text}，其中 x 和 y 为未知正整数。括号部分指的是 xA + yB。现提供以下信息：{rules_desc}。请根据这些信息求出 x 和 y，并回答指定括号部分的数值。\n答案格式说明：每问输出一个整数，例如 7。\n{q1}\n{q2}\n{q3}'

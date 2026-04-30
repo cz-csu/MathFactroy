@@ -1,0 +1,181 @@
+# =========================
+# 自定义操作符：引入外部Python函数
+# =========================
+custom_operator:
+  vigenere_encrypt: cipher_8_3.py
+  vigenere_encrypt_adv: cipher_8_3.py
+  double_vigenere_encrypt: cipher_8_3.py
+  caesar_shift: cipher_8_3.py
+  key_caesar_shift: cipher_8_3.py
+  rail_fence_transform: cipher_8_3.py
+  block_transform: cipher_8_3.py
+  gen_upper_text_adv: cipher_8_3.py
+  gen_upper_key: cipher_8_3.py
+  choose_caesar_pos: cipher_8_3.py
+  choose_block_op: cipher_8_3.py
+  choose_key_select: cipher_8_3.py
+  gen_cipher_profile: cipher_8_3.py
+  apply_profile: cipher_8_3.py
+  apply_profile_until: cipher_8_3.py
+  choose_intermediate_k: cipher_8_3.py
+  render_rules_text: cipher_8_3.py
+  validate_profile: cipher_8_3.py
+  answer_valid_charset: cipher_8_3.py
+
+# =========================
+# 变量定义：范围与随机参数，完全参数化
+# =========================
+variables:
+  # 明文长度下界
+  p_min:
+    type: int
+    domain: "[10, 16]"
+    diff_factor: 1
+  # 明文长度上界，依赖下界
+  p_max:
+    type: int
+    domain: "[p_min + 4, p_min + 10]"
+    diff_factor: 1
+
+  # 密钥1长度范围
+  k1_min:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  k1_max:
+    type: int
+    domain: "[k1_min + 1, k1_min + 4]"
+    diff_factor: 1
+
+  # 密钥2长度范围
+  k2_min:
+    type: int
+    domain: "[4, 8]"
+    diff_factor: 1
+  k2_max:
+    type: int
+    domain: "[k2_min + 1, k2_min + 4]"
+    diff_factor: 1
+
+  # 非字母候选池
+  non_letters_pool:
+    formula: "['-', '_', '!', '0', '1', '2', '3', '4', '5']"
+
+  # 在明文中插入一个非字母字符的概率百分比
+  insert_prob_pct:
+    type: int
+    domain: "[15, 45]"
+    diff_factor: 1
+
+  # 生成明文与两把密钥
+  plaintext:
+    formula: "gen_upper_text_adv(p_min, p_max, non_letters_pool, insert_prob_pct)"
+    diff_factor: 1
+  key1:
+    formula: "gen_upper_key(k1_min, k1_max)"
+    diff_factor: 1
+  key2:
+    formula: "gen_upper_key(k2_min, k2_max)"
+    diff_factor: 1
+
+  # 维吉尼亚层数 1或2
+  vigenere_layers:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+
+  # 是否加入普通凯撒移位
+  include_caesar:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+  # 凯撒移位位数
+  caesar_shift_v:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 1
+  # 凯撒移位的位置 pre在所有维吉尼亚前 post在所有维吉尼亚后
+  caesar_pos:
+    formula: "choose_caesar_pos()"
+
+  # 是否加入整体反转
+  include_reverse:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+
+  # 是否加入按密钥移位
+  include_key_caesar:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+  # 按密钥移位所用的密钥选择 '1'或'2'
+  key_caesar_key_select:
+    formula: "choose_key_select()"
+  # 按密钥移位的位置 pre或post
+  key_caesar_pos:
+    formula: "choose_caesar_pos()"
+
+  # 是否加入块操作
+  include_block:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+  # 块大小
+  block_size:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  # 块操作类型 reverse或rotate
+  block_op:
+    formula: "choose_block_op()"
+
+  # 是否加入栅栏置换
+  include_rail_fence:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+  # 栅栏轨道数
+  rails:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+
+  # 生成加密步骤配置profile 并渲染中文规则文本
+  profile:
+    formula: "gen_cipher_profile(vigenere_layers, include_caesar, caesar_shift_v, caesar_pos, include_reverse, include_key_caesar, key_caesar_key_select, key_caesar_pos, include_block, block_size, block_op, include_rail_fence, rails, key1, key2)"
+  rules_text:
+    formula: "render_rules_text(profile)"
+
+  # 允许的非字母字符文本（避免在desc中出现英文引号）
+  allowed_non_letters_text:
+    formula: "''.join(non_letters_pool)"
+
+  # 中间检查的步索引k（取2到倒数第1步之间）
+  inter_k:
+    formula: "choose_intermediate_k(profile)"
+
+# =========================
+# 计算模式：直接计算，无需SMT
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案：两个问题，分别为中间结果与最终密文
+# =========================
+queries:
+  q1:
+    desc: '问题一 请输出执行到第 {inter_k} 步后的中间结果 答案格式 仅输出由大写英文字母和以下非字母字符组成的字符串 允许的非字母字符为 {allowed_non_letters_text} 不添加空格或括号 示例 ABCDEF'
+    ans_formula: 'apply_profile_until(plaintext, profile, inter_k)'
+    ans_text: _ans
+    ans_assertion: 'answer_valid_charset(_ans, non_letters_pool) and apply_profile_until(plaintext, profile, inter_k) == _ans'
+  q2:
+    desc: '问题二 请给出最终密文 答案格式 仅输出由大写英文字母和以下非字母字符组成的字符串 允许的非字母字符为 {allowed_non_letters_text} 不添加空格或括号 示例 ABCDEF'
+    ans_formula: 'apply_profile(plaintext, profile)'
+    ans_text: _ans
+    ans_assertion: 'validate_profile(profile) and answer_valid_charset(_ans, non_letters_pool) and apply_profile(plaintext, profile) == _ans'
+
+# =========================
+# 描述文本：任务与规则说明，包含两道问题与答案格式
+# =========================
+desc: '场景 无人机编队通信采用多步加密 任务 按照下列步骤依次处理明文以得到密文 明文为 {plaintext} 若步骤中涉及密钥 则使用给定密钥 密钥1为 {key1} 密钥2为 {key2} 具体步骤 {rules_text} 说明 按密钥移位的定义为 每个位置的移位量等于密钥对应字母的序号A为0到Z为25 配合推进模式 若推进模式为仅字母 则遇到非字母时密钥指针不前进 若推进模式为全部 则每处理一个字符位置都推进 栅栏置换的定义为 将待处理序列按指定轨道数依次写入 再按行读出 若推进模式为仅字母 则仅重排字母 非字母留在原位 若推进模式为全部 则所有字符参与重排 请作答 两道问题互相独立但均基于同一规则与数据 首先 {q1} 然后 {q2}'

@@ -1,0 +1,113 @@
+# -------------------------------------------------------------
+# Parameterized modal dynamic logic pipeline puzzle (forward generation, expanded+budget+blocks)
+# - Randomizes actions, states, rules, pipeline, goal schema, notation style
+# - Adds blocking states, action costs, start states, and budget constraint
+# - Requires multi-step reasoning over requires/blocks/ensures and budget
+# - Ensures a unique minimal subsequence under constraints (filtered by ans_assertion)
+# - Revised to avoid trivial single-step cases; debugged for feasibility under budget
+# -------------------------------------------------------------
+
+# 1) Custom operators: external Python functions (must exist in logic_15_2.py)
+custom_operator:
+  gen_actions_pool: logic_15_2.py
+  gen_states_pool: logic_15_2.py
+  gen_condition_name: logic_15_2.py
+  gen_goal_schema: logic_15_2.py
+  gen_rules: logic_15_2.py
+  gen_pipeline_seq: logic_15_2.py
+  choose_notation_style: logic_15_2.py
+  compute_minimal_expression: logic_15_2.py
+  check_unique_solution: logic_15_2.py
+  format_actions_text: logic_15_2.py
+  format_rules_text: logic_15_2.py
+  format_goal_text: logic_15_2.py
+  format_notation_text: logic_15_2.py
+  example_format: logic_15_2.py
+  choose_start_states: logic_15_2.py
+  choose_budget: logic_15_2.py
+  format_start_text: logic_15_2.py
+  format_budget_text: logic_15_2.py
+
+# 2) Variables: randomized environment (define in dependency-safe order)
+variables:
+  # Core sizes controlling diversity and difficulty
+  pipeline_len:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: 1
+  action_pool_size:
+    type: int
+    domain: '[7, 10]'
+    diff_factor: 1
+  state_pool_size:
+    type: int
+    domain: '[7, 10]'
+    diff_factor: 1
+  goal_size:
+    type: int
+    domain: '[2, 4]'
+    diff_factor: 1
+  complexity_level:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+
+  # Randomized pools
+  actions_pool:
+    formula: gen_actions_pool(action_pool_size)
+  states_pool:
+    formula: gen_states_pool(state_pool_size)
+
+  # Goal schema and target condition（仅产生all或threshold且k≥2）
+  goal_schema:
+    formula: gen_goal_schema(states_pool, goal_size)
+  condition_name:
+    formula: gen_condition_name()
+
+  # Action rules（确保产生目标状态的动作至少有一个前置需求）
+  rules:
+    formula: gen_rules(actions_pool, states_pool, goal_schema['states'], complexity_level)
+
+  # Executable pipeline（包含目标状态的生产者且满足依赖顺序）
+  pipeline_seq:
+    formula: gen_pipeline_seq(actions_pool, pipeline_len, rules, goal_schema['states'])
+
+  # Start states and budget（初始状态不含任何目标状态；预算促进唯一最短解）
+  start_states:
+    formula: choose_start_states(states_pool, rules, goal_schema)
+  budget:
+    formula: choose_budget(pipeline_seq, rules, goal_schema, start_states)
+
+  # Notation style
+  notation_style:
+    formula: choose_notation_style()
+
+  # Text fragments for description
+  actions_text:
+    formula: format_actions_text(pipeline_seq, notation_style)
+  rules_text:
+    formula: format_rules_text(pipeline_seq, rules)
+  goal_text:
+    formula: format_goal_text(condition_name, goal_schema)
+  notation_text:
+    formula: format_notation_text(notation_style, condition_name)
+  example_text:
+    formula: example_format(notation_style)
+  start_text:
+    formula: format_start_text(start_states)
+  budget_text:
+    formula: format_budget_text(budget)
+
+# 3) Direct calculation mode (no SMT symbols/conditions)
+calc_solution: false
+
+# 4) Query: compute canonical minimal expression and assert uniqueness under budget
+queries:
+  q1:
+    desc: '请输出满足目标条件且不超过预算的最短子序列对应的表达式，必须使用指定的括号风格与连接符。{notation_text}示例：{example_text}。答案格式必须严格一致。'
+    ans_formula: 'compute_minimal_expression(pipeline_seq, rules, goal_schema, condition_name, notation_style, start_states, budget)'
+    ans_text: '_ans'
+    ans_assertion: 'check_unique_solution(pipeline_seq, rules, goal_schema, start_states, budget)'
+
+# 5) Overall puzzle description rendered to the player
+desc: '下面给出一个访问控制管线。管线动作顺序为：{actions_text}。\n规则说明：\n- 选择范围：你只能从上述管线中的动作中选择，且至少选择一个动作，所选动作需保持原相对顺序构成子序列。\n- 执行规则：当且仅当一个动作的全部前置需求均在当前状态集中成立，且当前状态集中不含其阻断状态时，该动作本次执行并将其产生的效果加入状态集；否则该动作本次视为跳过。动作不会移除已达成状态。若该动作被选择，即使本次跳过也计算成本。\n- 成本预算限制：{budget_text}成本按所选动作累计，无论该动作本次是否被跳过执行。\n- 初始状态：{start_text}\n管线内各动作的具体约束如下：\n{rules_text}\n目标条件说明：{goal_text}\n{notation_text}\n请给出使该条件成立且不超过预算的最短充分子序列的表达式。\n{q1}'

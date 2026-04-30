@@ -1,0 +1,75 @@
+# 自定义运算函数，均在 operation_25_1.py 中定义并可被调用
+custom_operator:
+  rand_matrix: operation_25_1.py
+  pack_result: operation_25_1.py
+  format_answer: operation_25_1.py
+  instance_ok: operation_25_1.py
+  dominance_rule_text: operation_25_1.py
+  rand_perm: operation_25_1.py
+  rand_signs: operation_25_1.py
+  transform_rule_text: operation_25_1.py
+  gen_instance: operation_25_1.py
+
+# 变量区：通过相关采样一次性生成可通过质量门禁的实例，再逐项拆出到独立变量
+variables:
+  # 规模参数，提供难度评估因子
+  n:
+    type: int
+    domain: "[2, 6]"
+    diff_factor: 1
+
+  # 元素取值范围
+  a_low:
+    type: int
+    domain: "[-7, 0]"
+  a_high:
+    type: int
+    domain: "[0, 9]"
+  b_low:
+    type: int
+    domain: "[-7, 0]"
+  b_high:
+    type: int
+    domain: "[0, 9]"
+
+  # 相关采样的实例包，内部联合生成 A、B、scale、perm、signs、dom_axis、dom_strict 并保证 instance_ok
+  inst:
+    formula: "gen_instance(n, a_low, a_high, b_low, b_high)"
+
+  # 从实例包拆出各字段
+  A:
+    formula: "inst['A']"
+  B:
+    formula: "inst['B']"
+  scale_a:
+    formula: "inst['scale_a']"
+  scale_b:
+    formula: "inst['scale_b']"
+  perm:
+    formula: "inst['perm']"
+  signs:
+    formula: "inst['signs']"
+  dom_axis:
+    formula: "inst['dom_axis']"
+  dom_strict:
+    formula: "inst['dom_strict']"
+
+  # 规则与变换说明文本（已包含下标从0计数提示）
+  rule_text:
+    formula: "dominance_rule_text(dom_axis, dom_strict)"
+  transform_text:
+    formula: "transform_rule_text(dom_axis, dom_strict, perm, signs)"
+
+# 本题为纯计算类，无需Z3求解
+calc_solution: false
+
+# 问答区：一次性给出矩阵C、变换矩阵T、两者迹与对角占优判定，答案返回固定判卷格式
+queries:
+  q1:
+    desc: '请先计算C与T 然后按所给规则判定T是否对角占优 其中C定义为 scale_a乘A加scale_b乘B T的构造为 先按置换向量perm对C同时进行行与列重排得到C_perm 再用符号向量signs令第i行与第i列同时乘以signs[i] 得到T 占优判定轴与严格性另见规则文本 注意perm下标从0计数 作答需按固定格式输出 不含空格 用竖线分隔 形式为 C|T|traceC|traceT|dominant 其中C与T均用二维列表表示 traceC与traceT为整数 dominant为1表示是0表示否 示例 [[1,0],[0,1]]|[[1,0],[0,1]]|2|2|1'
+    ans_formula: 'pack_result(A, B, scale_a, scale_b, dom_axis, dom_strict, perm, signs)'
+    ans_text: 'format_answer(_ans)'
+    ans_assertion: 'instance_ok(A, B, scale_a, scale_b, dom_axis, dom_strict, perm, signs)'
+
+# 题面描述：单行文本 不含英文引号 明确变换规则 占优定义与答案格式 并给出示例
+desc: '给定n阶方阵A与B以及整数系数scale_a与scale_b 其中n为{n} 定义C为scale_a乘A加scale_b乘B 接着按如下步骤构造T 先按置换向量perm对C同时进行行与列重排 再按符号向量signs对第i行与第i列同时乘以signs[i] 明确说明 perm下标从0计数 最终在T上依据如下占优规则给出dominant取值 {rule_text} 其中变换与判定细节如下 {transform_text} 本题已给出 A为{A} B为{B} 系数分别为{scale_a}与{scale_b} 置换向量perm为{perm} 符号向量signs为{signs} 为便于判卷 统一答案格式为 C|T|traceC|traceT|dominant 不含空格 示例 [[1,0],[0,1]]|[[1,0],[0,1]]|2|2|1 {q1}'

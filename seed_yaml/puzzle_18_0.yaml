@@ -1,0 +1,53 @@
+# 使用外部自定义函数，文件名必须为 puzzle_18_0.py
+custom_operator:
+  # 随机生成规则包（全向允许、策略偏强、配额模式与最小配额）
+  make_rule_pack: puzzle_18_0.py
+  # 将规则包转为可读规则说明（支持至少配额与恰好配额）
+  rule_text_from_pack: puzzle_18_0.py
+  # 生成满足唯一解与配额的实例矩阵（在恰好配额模式下回写精确配额）
+  generate_instance: puzzle_18_0.py
+  # 计算最终箭头填充答案
+  compute_answer: puzzle_18_0.py
+  # 将答案包装为[[...]]格式
+  format_double_brackets: puzzle_18_0.py
+  # 将矩阵转为题面字符串，避免在yaml中使用内置函数
+  rows_to_str: puzzle_18_0.py
+
+# 定义变量（直接计算模式）
+variables:
+  # 网格大小，值越大难度越高
+  n:
+    type: int
+    domain: "[5, 8]"
+    diff_factor: 1
+  # 每段的最大长度，越大分段变化越多、难度越高
+  max_seg_len:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  # 随机规则包：固定允许方向为四向；策略偏强；配额模式随机；相邻限制固定为可相邻但不能重叠或交叉
+  rule_pack:
+    formula: "make_rule_pack()"
+  # 原始矩阵行数据：X为空白格，数字为数字方格；生成失败时返回None，框架将重试
+  matrix_rows:
+    formula: "generate_instance(n, max_seg_len, rule_pack)"
+  # 将矩阵转为题面展示用字符串（行内空格分隔，行之间逗号分隔）
+  matrix_str:
+    formula: "rows_to_str(matrix_rows)"
+  # 规则说明文本（基于规则包，补充箭头符号约定、相邻定义、越界禁止、单方向选择与方向配额说明）
+  rule_text:
+    formula: "rule_text_from_pack(rule_pack)"
+
+# 不进行Z3求解，所有计算通过自定义函数完成
+calc_solution: false
+
+# 查询：输出最终答案
+queries:
+  q1:
+    desc: '请根据以下规则将所有X替换为箭头并输出最终矩阵 基本规则 数字方格会向允许方向之一沿直线发射连续箭头 箭头覆盖的空白方格数量需与该数字相等 不计起点数字格 箭头路径不得穿过任何数字方格 箭头不得越出网格边界 箭头不能重叠或交叉 不同箭头覆盖的格子可以相邻但不能重叠或交叉 每个空白方格必须被恰好一条箭头覆盖 每个数字方格必须且仅能选择一个允许方向 X表示可覆盖的空白格 规则补充 {rule_text} 答案格式说明 最终矩阵按行输出 行内元素用空格分隔 行与行之间用逗号分隔 不带额外空格 外层使用双方括号包裹 数字方格保留数字原样输出 示例 [[1 →,→ →]]'
+    ans_formula: 'format_double_brackets(compute_answer(matrix_rows, rule_pack))'
+    ans_text: '_ans'
+    ans_assertion: '_ans.startswith(''[['') and _ans.endswith('']]'')'
+
+# 题面描述
+desc: '这是一个在{n}乘{n}网格上的可变规则箭头填充谜题 基本规则 数字方格会向允许方向之一沿直线发射连续箭头 箭头覆盖的空白方格数量需与数字相等 不计起点数字格 箭头路径不得穿过任何数字方格 箭头不得越出网格边界 箭头不能重叠或交叉 不同箭头覆盖的格子可以相邻但不能重叠或交叉 每个空白方格必须被恰好一条箭头覆盖 每个数字方格必须且仅能选择一个允许方向 X表示可覆盖的空白格 规则补充 {rule_text} 给定网格为 元素之间用空格分隔 行之间用逗号分隔 {matrix_str} 现在请回答如下问题 {q1}'

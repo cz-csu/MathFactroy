@@ -1,0 +1,113 @@
+# ------------------------------
+# 自定义函数引用
+# ------------------------------
+custom_operator:
+  gen_score_pair: operation_7_3.py
+  gen_rules_pack: operation_7_3.py
+  compute_total_score_with_rules: operation_7_3.py
+  min_delta_for_threshold_with_rules: operation_7_3.py
+  choose_threshold_with_rules: operation_7_3.py
+  build_levels_text: operation_7_3.py
+  build_rules_text: operation_7_3.py
+  verify_unique_instance: operation_7_3.py
+  # 兼容保留
+  compute_total_score: operation_7_3.py
+  min_delta_for_threshold: operation_7_3.py
+  choose_threshold: operation_7_3.py
+  # 新增公开查询函数
+  count_increasing_steps: operation_7_3.py
+  count_triplet_windows: operation_7_3.py
+
+# ------------------------------
+# 变量区：全量参数随机化与规则包生成
+# ------------------------------
+variables:
+  # 关卡数量 L
+  level_num:
+    type: int
+    domain: '[3, 8]'
+    diff_factor: 1
+  # 初始基础分 S0
+  S0:
+    type: int
+    domain: '[10, 60]'
+    diff_factor: 1
+  # 评分权重
+  alpha:
+    type: int
+    domain: '[1, 3]'
+  beta:
+    type: int
+    domain: '[1, 4]'
+  # Gi 与 Di 的取值范围
+  g_min:
+    type: int
+    domain: '[5, 12]'
+  g_max:
+    type: int
+    domain: '[16, 24]'
+  d_min:
+    type: int
+    domain: '[1, 6]'
+  d_max:
+    type: int
+    domain: '[8, 15]'
+  # 生成每关分数组对 (G_list, D_list)
+  score_pair:
+    formula: 'gen_score_pair(level_num, g_min, g_max, d_min, d_max)'
+  G_list:
+    formula: 'score_pair[0]'
+  D_list:
+    formula: 'score_pair[1]'
+  # 随机生成规则包
+  rules_pack:
+    formula: 'gen_rules_pack(level_num, G_list, D_list, alpha, beta, d_min, d_max)'
+  # 基础总分 S_L 经规则修正后的数值
+  base_S:
+    formula: 'compute_total_score_with_rules(S0, G_list, D_list, alpha, beta, rules_pack)'
+  # 阈值 threshold 保证 q2 可解并尽量避免显见线索
+  threshold:
+    formula: 'choose_threshold_with_rules(base_S, beta, rules_pack, D_list)'
+  # 唯一性验证
+  unique_ok:
+    formula: 'verify_unique_instance(S0, G_list, D_list, alpha, beta, rules_pack, threshold)'
+  # 数据与规则说明文本
+  levels_text:
+    formula: 'build_levels_text(G_list, D_list)'
+  rules_text:
+    formula: 'build_rules_text(rules_pack, beta, D_list)'
+
+# ------------------------------
+# 解算模式（直接计算）
+# ------------------------------
+calc_solution: false
+
+# ------------------------------
+# 问题与答案
+# ------------------------------
+queries:
+  q1:
+    desc: '问题一 计算通过全部 {level_num} 关后的累计总分 SL 该总分需按题面规则模块进行计算 答案格式 整数 示例 42'
+    ans_formula: 'compute_total_score_with_rules(S0, G_list, D_list, alpha, beta, rules_pack)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q2:
+    desc: '问题二 仅允许提升最后一关的道具分 即将最后一关的 D 值增加非负整数 Δ 其他数据与规则不变 求使最终总分不小于 {threshold} 的最小 Δ 若设置了封顶则 Δ 的上限为 封顶值减去当前最后一关的 D 值 若未设置最后一关额外计入规则则 gamma 等于 0 每提升 1 单位 Δ 的有效增益等于 beta 加上 gamma 答案格式 整数 示例 3'
+    ans_formula: 'min_delta_for_threshold_with_rules(S0, G_list, D_list, alpha, beta, rules_pack, threshold)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'unique_ok'
+  q3:
+    desc: '问题三 计算 Gi 的严格递增步数量 定义为当 i 从 2 到 L 若 Gi 大于 Gi减一 则记为一次递增步 统计总次数 答案格式 整数 示例 2'
+    ans_formula: 'count_increasing_steps(G_list)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+  q4:
+    desc: '问题四 计算 Gi 的长度为 3 的严格递增窗口数量 定义为连续的三项 Gi Gi加一 Gi加二 三者依次严格递增则计数加一 统计总个数 答案格式 整数 示例 1'
+    ans_formula: 'count_triplet_windows(G_list)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'True'
+
+# ------------------------------
+# 题干描述
+# ------------------------------
+desc: '积分系统说明 玩家初始基础分为 {S0} 每通关第 i 关获得关卡分 Gi 和道具分 Di 若设置了道具分封顶则定义该关道具分有效值为 Di 与封顶值两者中的较小者 否则道具分有效值等于 Di 记为 Di_eff 定义该关综合得分 Ci 等于 alpha 乘以 Gi 加上 beta 乘以 Di_eff 其中 alpha 等于 {alpha} beta 等于 {beta} 总分等于所有关卡的 Ci 之和再加上规则模块中明确写出的奖励或扣分 本题共有 {level_num} 关 各关数据如下 {levels_text} 本题规则模块如下 {rules_text} 每个问题的答案格式严格为整数 不附加单位或解释 示例 42\n{q1}\n{q2}\n{q3}\n{q4}'

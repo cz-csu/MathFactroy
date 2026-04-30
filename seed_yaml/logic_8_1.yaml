@@ -1,0 +1,123 @@
+# ===============================
+# Custom operators (Python functions)
+# ===============================
+custom_operator:
+  build_subject_pool: logic_8_1.py
+  build_predicate_pool: logic_8_1.py
+  build_term_pool: logic_8_1.py
+  pick_sp: logic_8_1.py
+  pick_smp: logic_8_1.py
+  choose_form: logic_8_1.py
+  choose_form_for: logic_8_1.py
+  choose_valid_mood: logic_8_1.py
+  choose_pattern: logic_8_1.py
+  build_sentence: logic_8_1.py
+  build_syllogism: logic_8_1.py
+  get_field: logic_8_1.py
+  random_option_map: logic_8_1.py
+  format_options_text: logic_8_1.py
+  compute_spcq_answer: logic_8_1.py
+  compute_form_answer: logic_8_1.py
+  compute_forms_triplet_str: logic_8_1.py
+  compute_mood_code_answer: logic_8_1.py
+  mood_code_consistency: logic_8_1.py
+  validate_unique_options: logic_8_1.py
+  validate_opt_map: logic_8_1.py
+  validate_sentence_coverage: logic_8_1.py
+  validate_syllogism_pack: logic_8_1.py
+  validate_options_text: logic_8_1.py
+  difficulty_score: logic_8_1.py
+  difficulty_score_syllogism: logic_8_1.py
+
+# ===============================
+# Variables: build a randomized valid syllogism
+# ===============================
+variables:
+  # 多样名词项池
+  term_pool:
+    formula: 'build_term_pool()'
+  # 选取 S M P
+  SMP:
+    formula: 'pick_smp(term_pool)'
+    diff_factor: 1
+  subject:
+    formula: 'SMP[0]'
+  middle:
+    formula: 'SMP[1]'
+  predicate:
+    formula: 'SMP[2]'
+
+  # 合法范式与图式
+  mood:
+    formula: 'choose_valid_mood()'
+
+  # 生成两前提与结论 打包
+  syll:
+    formula: 'build_syllogism(subject, middle, predicate, mood)'
+
+  # 提取可读文本
+  premise1:
+    formula: 'get_field(syll, "premise1_text")'
+  premise2:
+    formula: 'get_field(syll, "premise2_text")'
+  conclusion:
+    formula: 'get_field(syll, "conclusion_text")'
+
+  # 结论四要素
+  concl_parts:
+    formula: 'get_field(syll, "concl_parts")'
+  c_qword:
+    formula: 'get_field(concl_parts, "qword")'
+  c_subject:
+    formula: 'get_field(concl_parts, "subject")'
+  c_copula:
+    formula: 'get_field(concl_parts, "copula")'
+  c_predicate:
+    formula: 'get_field(concl_parts, "predicate")'
+
+  # 任务一选项映射与文本
+  opt_map:
+    formula: 'random_option_map()'
+  options_text:
+    formula: 'format_options_text(opt_map, c_qword, c_subject, c_copula, c_predicate)'
+
+  # 难度评分
+  difficulty_level:
+    formula: 'difficulty_score_syllogism(mood, [get_field(syll, "premise1_pattern"), get_field(syll, "premise2_pattern"), get_field(syll, "conclusion_pattern")])'
+    diff_factor: 1
+
+  # 任务二范式三元组
+  forms_triplet_str:
+    formula: 'compute_forms_triplet_str(mood)'
+
+# ===============================
+# Direct calculation mode
+# ===============================
+calc_solution: false
+
+# ===============================
+# Queries
+# ===============================
+queries:
+  q1:
+    desc: '任务一 结论句的S P C Q识别\n阅读两条前提并推出唯一结论 结论句采用标准直陈式顺序为Q S C P 不使用Among前置结构 请在给出的四个选项中分别找到结论的S P C Q对应的字母 并按固定顺序输出\n答案格式为固定字符串 [[S];[P];[C];[Q]] 示例 [[B];[D];[C];[A]]\n注意 输出必须与示例格式完全一致 不得包含多余空格或其他字符\n前提一：{premise1}\n前提二：{premise2}\n结论四要素选项：{options_text}'
+    ans_formula: 'compute_spcq_answer(opt_map)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_unique_options(c_qword, c_subject, c_copula, c_predicate) and validate_opt_map(opt_map) and validate_options_text(options_text, opt_map, c_qword, c_subject, c_copula, c_predicate) and validate_sentence_coverage(c_qword, c_subject, c_copula, c_predicate, conclusion) and validate_syllogism_pack(syll)'
+
+  q2:
+    desc: '任务二 三句范式字母\n请依次给出前提一 前提二 结论的范式字母 用连字符连接 示例 A-A-A\n注意 大小写必须与示例一致 不得包含多余空格或其他字符'
+    ans_formula: 'forms_triplet_str'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+
+  q3:
+    desc: '任务三 三段论范式代码\n请给出本题的范式代码 形式为三字母加连字符加图式编号 示例 AAA-1\n注意 大小写与连字符位置必须与示例一致 不得包含多余空格或其他字符'
+    ans_formula: 'compute_mood_code_answer(mood)'
+    ans_text: '_ans'
+    ans_assertion: 'mood_code_consistency(mood) and validate_syllogism_pack(syll)'
+
+# ===============================
+# Overall description
+# ===============================
+desc: '多步推理任务 两前提三段论的结论与范式识别\n设有三个名词项 S M P 分别代表结论的主项 中项 谓项 量词Q例如all every no none of the some at least one 系词C为are或are not\n将给出两条前提句和由此推出的唯一结论 请完成三项任务\n任务一 识别结论句的S P C Q 对应的选项字母 输出格式 [[S];[P];[C];[Q]] 示例 [[B];[D];[C];[A]] 结论句采用标准直陈式顺序为Q S C P 不使用Among前置结构\n任务二 依次写出前提一 前提二 结论的范式字母 用连字符连接 示例 A-A-A\n任务三 写出三段论的范式代码 例如 AAA-1\n前提一：{premise1}\n前提二：{premise2}\n为便于完成任务一 结论四要素的选项如下：{options_text}\n请严格按格式作答 不得包含多余空格或其他字符 任何格式偏差均判为错误'

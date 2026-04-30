@@ -1,0 +1,110 @@
+# ----------------------------
+# 自定义函数映射到外部Python文件
+# ----------------------------
+custom_operator:
+  randint_pair_distinct: operation_18_0.py
+  randint_k_distinct: operation_18_0.py
+  randint_inclusive: operation_18_0.py
+  gen_triple_nondivisible: operation_18_0.py
+  build_desc_A: operation_18_0.py
+  build_desc_B: operation_18_0.py
+  build_desc_C: operation_18_0.py
+  build_desc_map: operation_18_0.py
+  compute_answer_text2: operation_18_0.py
+  answer_format_ok2: operation_18_0.py
+
+# ----------------------------
+# 变量定义：题目参数与描述片段
+# ----------------------------
+variables:
+  # 上界与核心模板选择
+  upper_bound:
+    type: int
+    domain: "[80, 260]"
+    diff_factor: -1
+  a_template:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 1
+  b_pattern:
+    type: int
+    domain: "[0, 4]"
+    diff_factor: 1
+
+  # A模板所需的除数参数，三者互异且两两不整除
+  d_triple:
+    formula: gen_triple_nondivisible(2, 13)
+  d1:
+    formula: d_triple[0]
+  d2:
+    formula: d_triple[1]
+  d3:
+    formula: d_triple[2]
+
+  # A模板所需的同余参数
+  m_mod:
+    formula: randint_inclusive(3, 10)
+  r_mod:
+    formula: randint_inclusive(0, m_mod - 1)
+
+  # B模式所需的倍数参数
+  b_k:
+    formula: randint_inclusive(3, 10)
+
+  # C集合的多模板参数
+  c_pattern:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 1
+  pop_base:
+    formula: randint_inclusive(2, 6)
+  digit_sum_mod:
+    formula: randint_inclusive(3, 9)
+  digit_sum_r:
+    formula: randint_inclusive(0, digit_sum_mod - 1)
+  c_k:
+    formula: randint_inclusive(3, 10)
+
+  # 映射规则参数
+  map_mode:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  map_a:
+    formula: randint_inclusive(2, 5)
+  map_b:
+    formula: randint_inclusive(1, 12)
+  map_c:
+    formula: randint_inclusive(0, 9)
+
+  # 文本描述片段
+  a_desc:
+    formula: build_desc_A(a_template, d1, d2, d3, m_mod, r_mod)
+  b_desc:
+    formula: build_desc_B(b_pattern, b_k)
+  c_desc:
+    formula: build_desc_C(c_pattern, pop_base, digit_sum_mod, digit_sum_r, c_k, m_mod, r_mod)
+  map_desc:
+    formula: build_desc_map(map_mode, map_a, map_b, map_c, upper_bound)
+
+# ----------------------------
+# 直接计算模式：无需符号求解
+# ----------------------------
+calc_solution: false
+
+# ----------------------------
+# 问答：生成最终答案
+# ----------------------------
+queries:
+  q1:
+    # 问句精简，仍包含固定格式与示例
+    desc: '请根据题干给出的规则得到最终集合 并按 [[{{元素}}]] 的固定格式输出 例如 [[{{2, 3, 5}}]] 若结果为空集则写 [[{{}}]] 元素按从小到大排列并用逗号分隔'
+    ans_formula: compute_answer_text2(upper_bound, d1, d2, d3, a_template, m_mod, r_mod, b_pattern, b_k, c_pattern, pop_base, digit_sum_mod, digit_sum_r, c_k, map_mode, map_a, map_b, map_c)
+    ans_text: _ans
+    # 仍然进行严格格式校验与唯一性校验，并加入结果规模下限与上限约束
+    ans_assertion: 'answer_format_ok2(_ans, upper_bound, d1, d2, d3, a_template, m_mod, r_mod, b_pattern, b_k, c_pattern, pop_base, digit_sum_mod, digit_sum_r, c_k, map_mode, map_a, map_b, map_c)'
+
+# ----------------------------
+# 题面描述：整合为最终可读文本
+# ----------------------------
+desc: '集合运算规则为 A￡B 等于 A∪B 减去 A∩B。设上界为 {upper_bound}。集合 A 为不超过 {upper_bound} 的正整数中{a_desc}的数；集合 B 为不超过 {upper_bound} 的正整数中{b_desc}的数。先求对称差 A￡B；再构造集合 C 为不超过 {upper_bound} 的正整数中{c_desc} 并从 A￡B 中剔除；随后按映射说明 {map_desc}。答案须按固定格式输出 [[{{元素}}]] 示例 [[{{2, 3, 5}}]] 若为空集写 [[{{}}]]。\n{q1}'

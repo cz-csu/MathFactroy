@@ -1,0 +1,154 @@
+# =================================================================
+# Custom operators: external Python helpers with rule-aware logic
+# =================================================================
+custom_operator:
+  generate_word_ladder_instance: puzzle_6_0.py
+  min_word_ladder_steps: puzzle_6_0.py
+  canonical_shortest_path: puzzle_6_0.py
+  count_neighbors: puzzle_6_0.py
+  count_shortest_paths: puzzle_6_0.py
+  choose_pivot_word: puzzle_6_0.py
+  join_sorted: puzzle_6_0.py
+  format_rule_extras: puzzle_6_0.py
+  list_join_commas: puzzle_6_0.py
+
+# =================================================================
+# Variables: ranges, randomized instance, rule config, and derived metrics
+# =================================================================
+variables:
+  # 词长度（越长越难）
+  word_len:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+
+  # 词表规模范围（越大越复杂）
+  min_words:
+    type: int
+    domain: "[12, 25]"
+    diff_factor: 1
+  max_words:
+    type: int
+    domain: "[min_words + 5, min_words + 40]"
+    diff_factor: 1
+
+  # 目标最短步数范围（步数越多越难）
+  min_steps:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  max_steps:
+    type: int
+    domain: "[min_steps + 1, min_steps + 5]"
+    diff_factor: 1
+
+  # 随机生成实例与规则描述
+  instance:
+    formula: generate_word_ladder_instance(min_words, max_words, min_steps, max_steps, word_len)
+    diff_factor: 0
+
+  # 从实例中解包关键要素
+  start_word:
+    formula: "instance['start']"
+    diff_factor: 0
+  end_word:
+    formula: "instance['end']"
+    diff_factor: 0
+  word_list:
+    formula: "instance['words']"
+    diff_factor: 1
+  rule_config:
+    formula: "instance['rule']"
+    diff_factor: 1
+  rule_type:
+    formula: "instance['rule'].get('type', 'standard')"
+    diff_factor: 0
+  allowed_positions:
+    formula: "instance['rule'].get('allowed_positions', [])"
+    diff_factor: 0
+  banned_words:
+    formula: "instance['rule'].get('banned_words', [])"
+    diff_factor: 0
+  checkpoints:
+    formula: "instance['rule'].get('checkpoints', [])"
+    diff_factor: 0
+  allowed_letters:
+    formula: "instance['rule'].get('allowed_letters', [])"
+    diff_factor: 0
+  banned_letters:
+    formula: "instance['rule'].get('banned_letters', [])"
+    diff_factor: 0
+  rule_desc:
+    formula: "instance['rule_desc']"
+    diff_factor: 0
+
+  # 友好展示字符串
+  word_list_str:
+    formula: join_sorted(word_list)
+    diff_factor: 0
+  rule_extras_desc:
+    formula: format_rule_extras(allowed_positions, banned_words, allowed_letters, banned_letters)
+    diff_factor: 0
+
+  # 规则感知的计算指标
+  path_length:
+    formula: min_word_ladder_steps(start_word, end_word, word_list, rule_config)
+    diff_factor: 1
+  canonical_path_list:
+    formula: canonical_shortest_path(start_word, end_word, word_list, rule_config)
+    diff_factor: 0
+  # 取消空格的规范路径字符串，使用自定义算子
+  canonical_path_str:
+    formula: list_join_commas(canonical_path_list)
+    diff_factor: 0
+  shortest_path_count:
+    formula: count_shortest_paths(start_word, end_word, word_list, rule_config)
+    diff_factor: 1
+  pivot_word:
+    formula: choose_pivot_word(start_word, end_word, word_list, rule_config)
+    diff_factor: 0
+  pivot_neighbor_count:
+    formula: count_neighbors(pivot_word, start_word, end_word, word_list, rule_config)
+    diff_factor: 1
+
+# =================================================================
+# Direct calculation mode: no SMT symbols or conditions
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# Queries: 四问均采用双层中括号答案格式
+# =================================================================
+queries:
+  # Q1: 最少步数
+  q1:
+    desc: '遵循本题规则集 {rule_desc} 将 {start_word} 变为 {end_word} 求所需的最少步数 所有答案必须用双层中括号输出例如 [[3]]'
+    ans_formula: min_word_ladder_steps(start_word, end_word, word_list, rule_config)
+    ans_text: "[[_ans]]"
+    ans_assertion: 'min_word_ladder_steps(start_word, end_word, word_list, rule_config) == path_length'
+
+  # Q2: 一个满足最少步数的规范路径（不含空格）
+  q2:
+    desc: '请给出一个满足最少步数且按字典序最小的路径示例 使用不含空格的逗号拼接 并用双层中括号格式输出例如 [[AAA,AAB,ABB,BBB]] 路径须满足相邻词仅一处字母不同且每个词均来自词表 并遵守全部规则'
+    ans_formula: canonical_path_str
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'len(canonical_shortest_path(start_word, end_word, word_list, rule_config)) == path_length + 1'
+
+  # Q3: 枢纽词的合法邻居数量
+  q3:
+    desc: '以词 {pivot_word} 为中心统计在当前规则下与其仅一处字母不同且可作为合法一步的词的数量 采用双层中括号输出例如 [[4]]'
+    ans_formula: count_neighbors(pivot_word, start_word, end_word, word_list, rule_config)
+    ans_text: "[[_ans]]"
+    ans_assertion: 'count_neighbors(pivot_word, start_word, end_word, word_list, rule_config) == pivot_neighbor_count'
+
+  # Q4: 最短路径条数
+  q4:
+    desc: '在当前规则下从 {start_word} 到 {end_word} 的最短路径条数是多少 采用双层中括号输出例如 [[1]]'
+    ans_formula: count_shortest_paths(start_word, end_word, word_list, rule_config)
+    ans_text: "[[_ans]]"
+    ans_assertion: 'count_shortest_paths(start_word, end_word, word_list, rule_config) == shortest_path_count'
+
+# =================================================================
+# Overall description: 明确词长、规则说明、词表与统一答案格式
+# =================================================================
+desc: '给定起始词 {start_word} 与目标词 {end_word} 所有词均为 {word_len} 位大写字母 每步操作只能改动一个字母且每个中间词都必须来自词表 为了增强推理本题引入如下规则 {rule_desc} 注意若词表中出现被禁止字母或被禁止词这些词只能作为起点或终点不能用于中间步骤 词表按字典序为 {word_list_str} {rule_extras_desc} 所有小问的答案均需用双层中括号格式输出例如 [[3]] 或 [[AAA,AAB,ABB,BBB]] 请按要求依次作答\n{q1}\n{q2}\n{q3}\n{q4}'

@@ -1,0 +1,223 @@
+# =========================
+# 自定义操作符：外部Python函数
+# =========================
+custom_operator:
+  compute_cover_map: puzzle_18_2.py
+  format_dir_list: puzzle_18_2.py
+  gen_layout: puzzle_18_2.py
+  get_direction_vectors: puzzle_18_2.py
+  choose_dir_mode: puzzle_18_2.py
+  choose_block_policy: puzzle_18_2.py
+  build_policy_text: puzzle_18_2.py
+  format_grid_annotated: puzzle_18_2.py
+  gen_advanced_clues: puzzle_18_2.py
+  collect_parity_values: puzzle_18_2.py
+  compute_aggregators: puzzle_18_2.py
+  format_indexing: puzzle_18_2.py
+
+# =========================
+# 变量定义
+# =========================
+variables:
+  # 棋盘尺寸
+  n:
+    type: int
+    domain: "[6, 9]"
+    diff_factor: 1
+
+  # 石墙数量
+  wall_count:
+    type: int
+    domain: "[n, 2 * n]"
+    diff_factor: 0
+
+  # 数字格数量
+  num_count:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+
+  # 方向模式：orth 正交四向 diag 四对角 eight 八方向
+  dir_mode:
+    formula: "choose_dir_mode(n)"
+
+  # 方向向量与legend文本
+  dir_info:
+    formula: "get_direction_vectors(dir_mode)"
+  dir_vectors:
+    formula: "dir_info['vectors']"
+  dir_legend:
+    formula: "dir_info['legend']"
+  dir_count:
+    formula: "len(dir_vectors)"
+
+  # 阻挡规则：是否将其他数字格视为阻挡
+  block_on_numbers:
+    formula: "choose_block_policy()"
+  block_desc:
+    formula: "build_policy_text(block_on_numbers)"
+
+  # 生成整体布局：墙、数字格位置与对应数字、唯一方向与比较关系（改为允许部分含糊）
+  layout:
+    formula: "gen_layout(n, wall_count, num_count, dir_vectors, block_on_numbers)"
+
+  # 从布局中拆出各字段
+  walls:
+    formula: "layout['walls']"
+  nums_pos:
+    formula: "layout['nums_pos']"
+  nums_val:
+    formula: "layout['nums_val']"
+  solution_dirs:
+    formula: "layout['solution_dirs']"
+  ops_code:
+    formula: "layout['ops_code']"
+
+  # 作为符号键的数字格列表（行优先排序）
+  num_cells:
+    formula: "nums_pos"
+
+  # 渲染网格文本（数字格带有后缀标注）
+  grid_text:
+    formula: "'\\n'.join(format_grid_annotated(n, walls, nums_pos, nums_val, ops_code))"
+
+  # 数字格编号映射文本（行优先，坐标1基）
+  indexing_text:
+    formula: "format_indexing(n, nums_pos)"
+
+  # 预计算每个数字格各方向的可见路径（直到阻挡为止，不含阻挡格与自身）
+  cover_map:
+    formula: "compute_cover_map(n, walls, nums_pos, dir_vectors, block_on_numbers)"
+
+  # 预计算可见格数量（各方向cover_map长度）
+  vis_counts:
+    formula: "[[len(per_dir[d]) for d in range(len(dir_vectors))] for per_dir in cover_map]"
+
+  # 高阶线索生成与文本（增强版）
+  adv:
+    formula: "gen_advanced_clues(n, nums_pos, dir_vectors, cover_map, vis_counts, solution_dirs)"
+  pair_rel_i:
+    formula: "adv['rel_i']"
+  pair_rel_j:
+    formula: "adv['rel_j']"
+  pair_kind_codes:
+    formula: "adv['rel_kind_codes']"
+  pair_delta:
+    formula: "adv['rel_delta']"
+  parity_idx:
+    formula: "adv['parity_idx']"
+  parity_is_odd:
+    formula: "adv['parity_is_odd']"
+  set_hint_idx:
+    formula: "adv['set_hint_idx']"
+  set_hint_sets:
+    formula: "adv['set_hint_sets']"
+  clues_text:
+    formula: "adv['clues_text']"
+
+  # 为条件中 range 使用的长度预计算，避免在公式中调用 len
+  pair_rel_len:
+    formula: "len(adv['rel_i'])"
+  parity_len:
+    formula: "len(adv['parity_idx'])"
+  set_hint_len:
+    formula: "len(adv['set_hint_idx'])"
+
+  # 奇偶候选值集合（每格的所有奇数可见值与偶数可见值）
+  parity_vals:
+    formula: "collect_parity_values(vis_counts)"
+  odd_vals:
+    formula: "parity_vals['odd_vals']"
+  even_vals:
+    formula: "parity_vals['even_vals']"
+
+  # 线性聚合线索参数（用于收紧解空间并写入题面）
+  agg:
+    formula: "compute_aggregators(dir_vectors, solution_dirs, vis_counts)"
+  total_dir_sum:
+    formula: "agg['total_dir_sum']"
+  group_codes:
+    formula: "agg['group_codes']"
+  group_count:
+    formula: "agg['group_count']"
+  group_name_text:
+    formula: "agg['group_name_text']"
+  total_vis_sum:
+    formula: "agg['total_vis_sum']"
+  agg_text:
+    formula: "'\\n'.join(agg['agg_text_lines'])"
+  clues_text_all:
+    formula: "clues_text + '\\n' + agg_text"
+
+# =========================
+# 符号定义
+# =========================
+symbols:
+  # 每个数字格的箭头方向，编码从 0 到 dir_count - 1
+  dir_s:
+    source:
+    - num_cells
+    type: int
+    desc: "{_num_cells} 的箭头方向编码遵循 {dir_legend}"
+
+# =========================
+# 约束条件
+# =========================
+conditions:
+  # 方向域约束：每个数字格的方向必须在 0..dir_count-1 之间
+  direction_domain:
+    formula: 'And([And(dir_s[num_cells[i]] >= 0, dir_s[num_cells[i]] <= dir_count - 1) for i in range(num_count)])'
+    desc: '每个数字格的箭头方向编码必须在允许的范围内'
+
+  # 比较关系匹配：
+  # ops_code[i] == 0 等于
+  # ops_code[i] == 1 至少
+  # ops_code[i] == 2 至多
+  visible_count_match:
+    formula: 'And([ (Sum([If(dir_s[num_cells[i]] == d, vis_counts[i][d], 0) for d in range(dir_count)]) == nums_val[i]) if ops_code[i] == 0 else (Sum([If(dir_s[num_cells[i]] == d, vis_counts[i][d], 0) for d in range(dir_count)]) >= nums_val[i]) if ops_code[i] == 1 else (Sum([If(dir_s[num_cells[i]] == d, vis_counts[i][d], 0) for d in range(dir_count)]) <= nums_val[i]) for i in range(num_count)])'
+    desc: '按每个数字格的标注关系 等于 至少 至多 该方向上可见空格数量需满足相应比较'
+
+  # 关系线索约束：方向编码不同 或 相邻 或 可见数差等于指定值
+  pair_relations:
+    formula: 'And([ (dir_s[num_cells[pair_rel_i[k]]] != dir_s[num_cells[pair_rel_j[k]]]) if pair_kind_codes[k] == 0 else (Or(dir_s[num_cells[pair_rel_i[k]]] - dir_s[num_cells[pair_rel_j[k]]] == 1, dir_s[num_cells[pair_rel_j[k]]] - dir_s[num_cells[pair_rel_i[k]]] == 1)) if pair_kind_codes[k] == 1 else (Sum([If(dir_s[num_cells[pair_rel_i[k]]] == d, vis_counts[pair_rel_i[k]][d], 0) for d in range(dir_count)]) - Sum([If(dir_s[num_cells[pair_rel_j[k]]] == d, vis_counts[pair_rel_j[k]][d], 0) for d in range(dir_count)]) == pair_delta[k]) for k in range(pair_rel_len)])'
+    desc: '依据题目给出的多条关系线索 对应的方向编码与可见数差必须满足要求'
+
+  # 奇偶线索约束：某些数字格的可见格数量为奇数或偶数
+  parity_constraints:
+    formula: 'And([ (Or([Sum([If(dir_s[num_cells[parity_idx[k]]] == d, vis_counts[parity_idx[k]][d], 0) for d in range(dir_count)]) == v for v in odd_vals[parity_idx[k]]])) if parity_is_odd[k] else (Or([Sum([If(dir_s[num_cells[parity_idx[k]]] == d, vis_counts[parity_idx[k]][d], 0) for d in range(dir_count)]) == v for v in even_vals[parity_idx[k]]])) for k in range(parity_len)])'
+    desc: '对指定数字格 该方向的可见格数量满足奇偶性线索'
+
+  # 编码集合限制约束：某些数字格的方向编码属于给定集合
+  set_hint_constraints:
+    formula: 'And([Or([dir_s[num_cells[set_hint_idx[k]]] == code for code in set_hint_sets[k]]) for k in range(set_hint_len)])'
+    desc: '对指定数字格 其方向编码只能在给定候选集合内取值'
+
+  # 聚合线索约束一：所有方向编码之和
+  dir_sum_constraint:
+    formula: 'Sum([dir_s[num_cells[i]] for i in range(num_count)]) == total_dir_sum'
+    desc: '所有数字格方向编码之和等于给定值'
+
+  # 聚合线索约束二：属于某个方向组的个数
+  group_count_constraint:
+    formula: 'Sum([If(Or([dir_s[num_cells[i]] == code for code in group_codes]), 1, 0) for i in range(num_count)]) == group_count'
+    desc: '属于特定方向编码集合的个数等于给定值'
+
+  # 聚合线索约束三：可见总数之和
+  total_visible_sum_constraint:
+    formula: 'Sum([Sum([If(dir_s[num_cells[i]] == d, vis_counts[i][d], 0) for d in range(dir_count)]) for i in range(num_count)]) == total_vis_sum'
+    desc: '所有数字格在所选方向上的可见空格总数等于给定值'
+
+# =========================
+# 查询
+# =========================
+queries:
+  q1:
+    desc: '请输出按从上到下从左到右顺序排列的数字格箭头方向编码序列 并用逗号分隔 示例 序列长度为3时可写为 1,0,2'
+    ans_formula: 'format_dir_list([get_value(_solutions[0], dir_s[num_cells[i]]) for i in range(num_count)])'
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =========================
+# 描述
+# =========================
+desc: '洞穴管线岩石 规则 本题为方向数格类逻辑题 每个数字格上标注了一个数字和一个标记 等号表示等于 加号表示至少 减号表示至多 数字格需要在允许的方向集合中选择一个方向 记为一个箭头 该方向上从数字格开始沿直线向前可见的连续空格数量必须满足其标注的关系 当视线遇到阻挡即停止 阻挡由 {block_desc} 组成 若选定方向紧邻一格即为阻挡 则该方向可见格数量为0 可见空格不包括起点本身 棋盘为 {n} 行 {n} 列 行自上而下列自左而右 使用 点 表示空格 # 表示石墙 数字格在棋盘上的标注如下 使用后缀标注说明 例如 5= 表示可见格数等于5 4+ 表示可见格数至少4 3- 表示可见格数至多3\n{grid_text}\n编号约定 本文中的 第k个数字格 均按从上到下从左到右的数字格顺序编号 编号与坐标对应关系如下 坐标为行列1基\n{indexing_text}\n除上述基础规则外 还给出若干复合线索 用于辅助推理 线索类型包括 方向编码不同 方向编码相邻 可见格数量差 可见格数量奇偶性 方向编码候选集合 以及方向编码之和 指定方向组的个数 可见空格总数等聚合线索 具体线索如下\n{clues_text_all}\n方向编码说明 允许的方向共有 {dir_count} 个 其编码与名称对应关系为 {dir_legend} 方向编码的取值范围为 0 到 {dir_count - 1}\n答案格式说明 请按从上到下从左到右的数字格顺序 输出对应的箭头方向编码序列 并用逗号分隔 例如 当序列长度为3时可写为 1,0,2\n{q1}'

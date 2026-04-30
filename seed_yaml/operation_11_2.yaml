@@ -1,0 +1,107 @@
+# ================================================
+# 题目：扩展版 二元运算 ¥ 的综合计算（直接计算类，高阶复合生成）
+# ================================================
+
+# 自定义操作符：引用外部 Python 文件 operation_11_2.py
+custom_operator:
+  op_y: operation_11_2.py
+  total_value_general: operation_11_2.py
+  intermediates_general: operation_11_2.py
+  valid_total_general: operation_11_2.py
+  valid_intermediates_general: operation_11_2.py
+  render_expr_text: operation_11_2.py
+
+# 变量定义（用于参数化与难度评估以及题面渲染）
+variables:
+  # 基础数值参数
+  n:
+    type: int
+    domain: "[1, 8]"
+    diff_factor: 1
+  m:
+    type: int
+    domain: "[1, 8]"
+    diff_factor: 1
+  p:
+    type: int
+    domain: "[1, 6]"
+    diff_factor: 1
+  q:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 1
+
+  # 结构与规则选择参数
+  family:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+  chain_len:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  seed_type:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 0
+
+  # 尾项开关（六个可选项，提升多样性）
+  include_pq:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  include_qp:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  include_1n:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  include_m1:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  include_np:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+  include_2m:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 0
+
+  # 后续调整开关与选择
+  include_post:
+    type: bool
+    domain: "[True, False]"
+    diff_factor: 1
+  post_choice:
+    type: int
+    domain: "[1, 5]"
+    diff_factor: 0
+
+  # 题面表达片段（由自定义操作符渲染；若组合不达标将抛错回退重采样）
+  expr_text:
+    formula: render_expr_text(n, m, p, q, family, chain_len, seed_type, include_pq, include_qp, include_1n, include_m1, include_np, include_2m, include_post, post_choice)
+
+# 本题为直接计算模式，无需符号与约束求解
+calc_solution: false
+
+# 问答配置（两个小问：总值与中间值列表）
+queries:
+  q1:
+    # 问题1：输出总值，答案格式严格为整数
+    desc: '计算 S 的数值；答案格式：输出一个整数，例如 42'
+    ans_formula: total_value_general(n, m, p, q, family, chain_len, seed_type, include_pq, include_qp, include_1n, include_m1, include_np, include_2m, include_post, post_choice)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'valid_total_general(n, m, p, q, family, chain_len, seed_type, include_pq, include_qp, include_1n, include_m1, include_np, include_2m, include_post, post_choice, _ans)'
+  q2:
+    # 问题2：输出关键中间值列表，答案格式严格为整数列表
+    desc: '给出按题干所示关键中间值标签顺序的数值列表；答案格式：输出一个列表，例如 [1, 2, 3]'
+    ans_formula: intermediates_general(n, m, p, q, family, chain_len, seed_type, include_pq, include_qp, include_1n, include_m1, include_np, include_2m, include_post, post_choice)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'valid_intermediates_general(n, m, p, q, family, chain_len, seed_type, include_pq, include_qp, include_1n, include_m1, include_np, include_2m, include_post, post_choice, _ans)'
+
+# 描述模板（使用单引号，避免英文引号；包含答案格式说明与两个小问）
+desc: '{expr_text}\n{q1}\n{q2}'

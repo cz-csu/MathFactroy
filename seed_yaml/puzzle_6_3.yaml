@@ -1,0 +1,71 @@
+# =========================
+# 自定义操作符：外部Python文件中的函数
+# =========================
+custom_operator:
+  generate_puzzle_instance: puzzle_6_3.py
+  compute_min_steps: puzzle_6_3.py
+  validate_instance: puzzle_6_3.py
+
+# =========================
+# 变量定义（随机化与规则抽象）
+# =========================
+variables:
+  # 词长，越大路径空间越大
+  word_len:
+    type: int
+    domain: "[4, 6]"
+    diff_factor: 1
+  # 目标词表规模（控制在可读范围）
+  vocab_target:
+    type: int
+    domain: "[18, 36]"
+    diff_factor: 1
+  # 期望的最短步数范围（用于逆向生成）
+  target_steps_min:
+    type: int
+    domain: "[3, 4]"
+  target_steps_max:
+    type: int
+    domain: "[4, 6]"
+  # 通过自定义函数逆向生成一个满足条件的完整实例（确保至少两类附加约束）
+  instance:
+    formula: "generate_puzzle_instance(word_len, vocab_target, target_steps_min, target_steps_max)"
+  # 从实例中提取具体字段
+  word_list:
+    formula: "instance['word_list']"
+  start_word:
+    formula: "instance['start']"
+  end_word:
+    formula: "instance['end']"
+  rules:
+    formula: "instance['rules']"
+    diff_factor: 1
+  # 文本渲染用的预格式化字符串（保证desc中无引号与花括号）
+  words_text:
+    formula: "instance['words_text']"
+  rules_text:
+    formula: "instance['rules_text']"
+  # 实际词表规模（用于难度评估与题面展示）
+  vocab_size:
+    formula: "len(word_list)"
+    diff_factor: 1
+
+# =========================
+# 求解模式（直接计算）
+# =========================
+calc_solution: false
+
+# =========================
+# 问题与答案（开放题）
+# =========================
+queries:
+  q1:
+    desc: '请直接给出最少步数 输出一个整数 不要附加任何字符 示例 4'
+    ans_formula: 'compute_min_steps(start_word, end_word, word_list, rules)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_instance(start_word, end_word, word_list, rules) and _ans >= target_steps_min and _ans <= target_steps_max'
+
+# =========================
+# 整体描述（题面）
+# =========================
+desc: '给定由大写字母组成的等长词表 共 {vocab_size} 个单词 每个单词长度为 {word_len} 词表按字典序如下 用空格分隔 {words_text} 规则 一步指从当前词通过一次合法变更到下一个词 步数为变更次数 起点不计入步数 {rules_text} 起点与终点均来自词表 起点 {start_word} 终点 {end_word} {q1}'

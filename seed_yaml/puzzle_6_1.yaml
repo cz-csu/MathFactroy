@@ -1,0 +1,88 @@
+custom_operator:
+  # 生成实例与求解函数以及路径格式化函数，务必与puzzle_6_1.py一致
+  generate_word_ladder_instance_v3: puzzle_6_1.py
+  word_ladder_solve_v3: puzzle_6_1.py
+  format_path_no_quotes: puzzle_6_1.py
+
+# --------------------------
+# 变量：随机生成题目实例并拆解为可用字段
+# --------------------------
+variables:
+  ladder_info:
+    formula: generate_word_ladder_instance_v3()
+  start_word:
+    formula: "ladder_info['start']"
+  end_word:
+    formula: "ladder_info['end']"
+  dict_words:
+    formula: "ladder_info['dict']"
+  op_budget:
+    formula: "ladder_info['op_budget']"
+  require_mode:
+    formula: "ladder_info['require_mode']"
+  require_k:
+    formula: "ladder_info['require_k']"
+  v_budget:
+    formula: "ladder_info['v_budget']"
+  v_require_mode:
+    formula: "ladder_info['v_require_mode']"
+  v_require_k:
+    formula: "ladder_info['v_require_k']"
+  anchors:
+    formula: "ladder_info['anchors']"
+  banned:
+    formula: "ladder_info['banned']"
+  intended_steps:
+    formula: "ladder_info['steps']"
+  rule_text:
+    formula: "ladder_info['rule_text']"
+  dict_text:
+    formula: "'、'.join(ladder_info['dict'])"
+  # 求解一次缓存结果 供所有小问复用
+  sol_v3:
+    formula: "word_ladder_solve_v3(start_word, end_word, dict_words, op_budget, require_mode, require_k, v_budget, v_require_mode, v_require_k, anchors, banned, 30)"
+  # 从解中抽取供断言使用的变量
+  minimal_steps:
+    formula: "sol_v3['steps']"
+  shortest_paths_count:
+    formula: "sol_v3['num_shortest_paths']"
+  # 难度度量 与目标步数和锚点数量正相关
+  difficulty_level:
+    type: int
+    domain: "[intended_steps + len(anchors), intended_steps + len(anchors)]"
+    diff_factor: 1
+
+# --------------------------
+# 直接计算答案（不使用Z3）
+# --------------------------
+calc_solution: false
+
+# --------------------------
+# 问题与答案
+# --------------------------
+queries:
+  q1:
+    desc: '从 {start_word} 到 {end_word} 的最少步数是多少请以整数作答例如 6'
+    ans_formula: "sol_v3['steps']"
+    ans_text: 'str(_ans)'
+    ans_assertion: 'shortest_paths_count == 1 and minimal_steps == intended_steps'
+  q2:
+    desc: '请给出一条满足所有规则的最短路径用列表格式例如 [HEAD, HEAL, TEAL] 词之间用逗号加空格分隔全部使用大写字母且不要使用英文引号'
+    ans_formula: "format_path_no_quotes(sol_v3['path'])"
+    ans_text: '_ans'
+    ans_assertion: 'shortest_paths_count == 1'
+  q3:
+    desc: '在最短路径中共使用了多少次插入或删除操作请以整数作答例如 1'
+    ans_formula: "sol_v3['used_edits']"
+    ans_text: 'str(_ans)'
+    ans_assertion: 'shortest_paths_count == 1'
+  q4:
+    desc: '在最短路径中共发生了多少次元音翻转请以整数作答例如 2'
+    ans_formula: "sol_v3['used_vflips']"
+    ans_text: 'str(_ans)'
+    ans_assertion: 'shortest_paths_count == 1'
+
+# --------------------------
+# 题面描述（完整规则与词表）
+# --------------------------
+desc: '单词梯任务 请在给定词表中通过逐步变换把 {start_word} 变为 {end_word}\n允许的操作与约束如下\n{rule_text}\n给定词表如下 仅可使用其中的词 每一步的中间词也必须来自该表 大小写不敏感\n{dict_text}\n答案格式要求\n一 最少步数 直接填入整数 例如 6\n二 一条满足所有规则的最短路径 用列表格式 例如 [HEAD, HEAL, TEAL] 词之间用逗号加空格分隔 所有答案中的单词请使用大写字母 且不使用英文引号\n三 插入或删除操作的总次数 直接填入整数 例如 1\n四 元音翻转的总次数 直接填入整数 例如 2\n若禁用词列表非空 则这些词即使出现在词表中也不得在路径中使用\n{q1}\n{q2}\n{q3}\n{q4}'

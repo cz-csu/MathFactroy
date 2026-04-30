@@ -1,0 +1,101 @@
+# 逻辑推理题：五小问，直接计算模式，增加第5问为唯一解的约束推理，保留唯一性与覆盖校验
+custom_operator:
+  build_symbolization_task: logic_1_0.py
+  build_conditional_symbolization_task: logic_1_0.py
+  build_truth_task: logic_1_0.py
+  build_level_task: logic_1_0.py
+  build_deduction_task: logic_1_0.py
+  guard_all: logic_1_0.py
+
+# 变量区：核心参数与各小问的随机实例数据与标准答案（含条数）
+variables:
+  atom_num:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+
+  # Q1
+  q1_pack:
+    formula: "build_symbolization_task(atom_num)"
+  q1_prompt:
+    formula: "q1_pack['prompt']"
+  q1_answer:
+    formula: "q1_pack['answer']"
+  q1_count:
+    formula: "q1_pack['count']"
+
+  # Q2
+  q2_pack:
+    formula: "build_conditional_symbolization_task(atom_num)"
+  q2_prompt:
+    formula: "q2_pack['prompt']"
+  q2_answer:
+    formula: "q2_pack['answer']"
+  q2_count:
+    formula: "q2_pack['count']"
+
+  # Q3
+  q3_pack:
+    formula: "build_truth_task(atom_num)"
+  q3_prompt:
+    formula: "q3_pack['prompt']"
+  q3_answer:
+    formula: "q3_pack['answer']"
+  q3_count:
+    formula: "q3_pack['count']"
+
+  # Q4
+  q4_pack:
+    formula: "build_level_task(atom_num)"
+  q4_prompt:
+    formula: "q4_pack['prompt']"
+  q4_answer:
+    formula: "q4_pack['answer']"
+  q4_count:
+    formula: "q4_pack['count']"
+
+  # Q5 重构为唯一解的约束推理
+  q5_pack:
+    formula: "build_deduction_task(atom_num)"
+  q5_prompt:
+    formula: "q5_pack['prompt']"
+  q5_answer:
+    formula: "q5_pack['answer']"
+
+  # 唯一性与一致性校验：失败则抛错使本次实例作废
+  guard_ok:
+    formula: "guard_all(q1_pack, q2_pack, q3_pack, q4_pack, q5_pack)"
+
+# 直接计算模式：不使用Z3求解器
+calc_solution: false
+
+# 查询区：严格格式答案，便于等价评估
+queries:
+  q1:
+    desc: '1 将下列{q1_count}条陈述用符号 ~ & || 表示 输出固定格式字符串 [[...];...;[...]] 共 {q1_count} 组 以分号分隔\n{q1_prompt}\n注意 保持括号与顺序一致 不要添加多余空格 变量统一为小写p 示例 [[p1&p2];[p3||p4];[(p1&~p2)||(~p1&p2)]]'
+    ans_formula: 'q1_answer'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q2:
+    desc: '2 将下列{q2_count}条含条件或双条件的陈述用 =::> 与 = 表示 输出固定格式 [[...];...;[...]] 共 {q2_count} 组 以分号分隔\n{q2_prompt}\n注意 保持括号与顺序一致 不要添加多余空格 示例 [[p1=::>p2];[p3=::>~p4];[~p5=p6]]'
+    ans_formula: 'q2_answer'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q3:
+    desc: '3 给出{q3_count}个公式 请分别写出它们的真赋值集合与假赋值集合 输出固定格式 [[T:真集合;F:假集合];...] 变量顺序按出现的p编号从小到大 赋值用✓表示真 x表示假 元素用逗号分隔\n{q3_prompt}\n示例 [[T:✓|x|✓;F:x|x|x];[T:✓|✓;F:x|✓]]'
+    ans_formula: 'q3_answer'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q4:
+    desc: '4 判断{q4_count}个公式的层级 输出 [[A]] 或 [[B]] 或 [[C]] 或 [[D]] 多个公式用分号分隔 如 [[B];[D]] 层级规则 A为原子命题 B为深度1 C为深度2 D为深度至少3 深度按运算树定义 优先级为 ~ 高于 & 高于 || 高于 =::> 高于 =\n{q4_prompt}'
+    ans_formula: 'q4_answer'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  q5:
+    desc: '5 在一个小型约束系统中 涉及若干变量 集合与约束如下 请根据给定的约束推出唯一满足的基本赋值 使用固定格式 [[pX=✓,pY=x,...]] 只输出题目列出的变量 按编号从小到大 其中✓表示真 x表示假\n{q5_prompt}\n示例 [[p2=✓,p3=x,p5=✓]]'
+    ans_formula: 'q5_answer'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+
+# 整体题面描述：包含格式说明与示例 无英文引号 使用\n控制换行
+desc: '在一个关于画作色彩与陈述的逻辑环境中 共有 {atom_num} 个原子命题 记为 p1 至 p{atom_num} 每个小问都要求输出固定格式字符串 便于自动判定\n统一说明\n1 不要使用英文引号 不要插入多余空格\n2 命题变量统一写作 p加编号 如 p1 p2\n3 使用的连接词为 ~ 表示非 & 表示且 || 表示或 =::> 表示蕴含 = 表示当且仅当\n4 括号与优先级 取非优先于且 且优先于或 或优先于蕴含 蕴含优先于当且仅当 为避免歧义 请严格按题目给出的括号和顺序书写\n5 输出示例\n示例符号化 [[p1&p2];[p3||p4];[(p1&~p2)||(~p1&p2)]]\n示例真值集合 [[T:✓|x|✓;F:x|x|x];[T:✓|✓;F:x|✓]]\n示例层级 [[D]]\n示例赋值 [[p2=✓,p3=x,p5=✓]]\n请依次作答以下五问 并使用要求的固定格式\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n'

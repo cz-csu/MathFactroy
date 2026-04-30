@@ -1,0 +1,142 @@
+# =================================================================
+# 自定义加解密高阶变体：双字符对映射 + 方向性补位 + 诱饵数字噪声 + 非数字噪声
+# 直接计算模式，所有逻辑由自定义算子完成
+# =================================================================
+
+# 引入自定义算子：确保在 cipher_12_3.py 中已定义这些函数
+custom_operator:
+  choose_separator: cipher_12_3.py
+  choose_digit_set: cipher_12_3.py
+  choose_decoy_digit: cipher_12_3.py
+  choose_group_dir: cipher_12_3.py
+  choose_noise_mode: cipher_12_3.py
+  dir_phrase: cipher_12_3.py
+  pad_phrase: cipher_12_3.py
+  noise_phrase: cipher_12_3.py
+  gen_pair_digit_map: cipher_12_3.py
+  mapping_to_desc: cipher_12_3.py
+  digit_mapping_desc: cipher_12_3.py
+  canonical_pairs_desc: cipher_12_3.py
+  gen_plaintext: cipher_12_3.py
+  encrypt_generic: cipher_12_3.py
+  decrypt_generic: cipher_12_3.py
+  build_noise_set: cipher_12_3.py
+  add_noise: cipher_12_3.py
+  add_mixed_noise: cipher_12_3.py
+  filter_valid_digits: cipher_12_3.py
+  verify_unique: cipher_12_3.py
+  digits_desc: cipher_12_3.py
+  is_digit_str: cipher_12_3.py
+  is_upper_str: cipher_12_3.py
+  is_composed_of: cipher_12_3.py
+
+# =================================================================
+# 变量区：高参数化随机配置与派生数据
+# =================================================================
+variables:
+  # 明文长度（两问不同），影响难度
+  pl_len1:
+    type: int
+    domain: '[7, 12]'
+    diff_factor: 1
+  pl_len2:
+    type: int
+    domain: '[7, 12]'
+    diff_factor: 1
+
+  # 随机化的方向与噪声模式
+  group_dir:
+    formula: 'choose_group_dir()'
+  noise_mode:
+    formula: 'choose_noise_mode()'
+
+  # 分隔符与数字集合
+  sep_char:
+    formula: 'choose_separator()'
+  digit_set:
+    formula: 'choose_digit_set()'
+  decoy_digit:
+    formula: 'choose_decoy_digit(digit_set)'
+
+  # 双字符对 <-> 数字 双射映射与描述
+  pair_map_pkg:
+    formula: 'gen_pair_digit_map(sep_char, digit_set)'
+  pair_to_digit:
+    formula: "pair_map_pkg['pair_to_digit']"
+  digit_to_pair:
+    formula: "pair_map_pkg['digit_to_pair']"
+  pair_digit_desc:
+    formula: "pair_map_pkg['desc']"
+  digit_pair_desc:
+    formula: 'digit_mapping_desc(digit_to_pair)'
+
+  # 规范顺序与有效数字全集提示
+  canonical_pairs_str:
+    formula: 'canonical_pairs_desc(sep_char)'
+  valid_digits_str:
+    formula: 'digits_desc(pair_to_digit)'
+
+  # 规则文本片段
+  dir_phrase_str:
+    formula: 'dir_phrase(group_dir)'
+  pad_phrase_str:
+    formula: 'pad_phrase(group_dir, sep_char)'
+  noise_phrase_str:
+    formula: 'noise_phrase(noise_mode)'
+
+  # 明文与密文（第二问带噪声）
+  plaintext1:
+    formula: 'gen_plaintext(pl_len1)'
+  plaintext2:
+    formula: 'gen_plaintext(pl_len2)'
+  ciphertext1:
+    formula: 'encrypt_generic(plaintext1, sep_char, pair_to_digit, group_dir)'
+  ciphertext2_clean:
+    formula: 'encrypt_generic(plaintext2, sep_char, pair_to_digit, group_dir)'
+
+  # 噪声相关
+  noise_set:
+    formula: 'build_noise_set(sep_char)'
+  noise_count2:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  digit_noise_count2:
+    type: int
+    domain: '[0, 2]'
+    diff_factor: 1
+  ciphertext2:
+    formula: 'add_mixed_noise(ciphertext2_clean, noise_set, noise_count2, noise_mode, decoy_digit, digit_noise_count2)'
+
+  # 仅保留映射内数字用于唯一性校验与答案比对
+  ciphertext2_digits:
+    formula: 'filter_valid_digits(ciphertext2, digit_to_pair)'
+
+  # 唯一性验证（内部使用，不在题面暴露）
+  unique_ok:
+    formula: 'verify_unique(ciphertext2, sep_char, digit_to_pair, pair_to_digit, group_dir, pl_len2)'
+
+# =================================================================
+# 直接计算模式：自定义算子完成随机化、加解密与扰动注入
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 查询区：分别考查加密与带噪声密文的解密（带唯一性校验与格式校验）
+# =================================================================
+queries:
+  q_encrypt:
+    desc: '根据规则对给定的明文进行加密并用双方括号包裹结果 答案格式严格为 [[数字串]] 示例 [[123]] 不要包含空格和引号'
+    ans_formula: 'encrypt_generic(plaintext1, sep_char, pair_to_digit, group_dir)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_digit_str(_ans) and is_composed_of(_ans, valid_digits_str) and encrypt_generic(plaintext1, sep_char, pair_to_digit, group_dir) == _ans'
+  q_decrypt:
+    desc: '根据规则对给定的密文进行解密并用双方括号包裹结果 答案格式严格为 [[大写字母串]] 示例 [[ABC]] 不要包含空格和引号'
+    ans_formula: 'decrypt_generic(ciphertext2, sep_char, digit_to_pair)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'is_upper_str(_ans) and encrypt_generic(_ans, sep_char, pair_to_digit, group_dir) == ciphertext2_digits and len(_ans) == pl_len2 and unique_ok'
+
+# =================================================================
+# 题面说明：包含全部规则、对照表以及两个任务（使用\n显式换行）
+# =================================================================
+desc: '本题为自定义加解密规则的应用 解题需遵循以下规则\n一 基础设定 明文仅含大写英文字母 字母摩斯码之间用分隔符 {sep_char} 分隔 摩斯码采用国际通用对照表 A→.- B→-... C→-.-. D→-.. E→. F→..-. G→--. H→.... I→.. J→.--- K→-.- L→.-.. M→-- N→-. O→--- P→.--. Q→--.- R→.-. S→... T→- U→..- V→...- W→.-- X→-..- Y→-.-- Z→--..\n二 分组与补位 将整串摩斯码按两两分组 分组方向为 {dir_phrase_str} 且 {pad_phrase_str}\n三 映射规则 每一组双字符通过下表映射为一位数字 正向对照按规范顺序展示 规范顺序为 {canonical_pairs_str} 正向对照为 {pair_digit_desc} 反向对照按数字升序展示 反向对照为 {digit_pair_desc} 有效数字仅限 {valid_digits_str} 其他任何数字均视为噪声\n四 噪声注入 密文可能包含与数字无关的噪声字符 本题噪声模式为 {noise_phrase_str} 此外可能额外注入0至2个不在映射表中的诱饵数字 诱饵数字也视为噪声 必须忽略\n五 解密规则 忽略密文中所有非数字字符及所有不在映射表中的数字 将剩余数字逐个还原为对应的双字符对并拼接 再用分隔符 {sep_char} 切分 得到的空段需忽略 然后按摩斯码表还原为字母 在解密时无需考虑分组方向与补位 因为逆向过程由数字到双字符对再到摩斯段再到字母唯一确定\n答案格式统一为[[字符串]] 示例 [[ABC]] 或 [[123]]\n加密任务 给出明文长度为 {pl_len1} 的字符串 明文为 {plaintext1} 请按规则加密并给出密文\n解密任务 给出一段加入噪声与诱饵数字的密文 密文为 {ciphertext2} 目标明文长度为 {pl_len2} 请按规则解密并给出明文\n{queries}'

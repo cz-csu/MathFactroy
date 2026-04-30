@@ -1,0 +1,133 @@
+# 使用自定义 Python 运算符进行随机实例生成与答案计算（直接计算模式）
+custom_operator:
+  # 基础生成与文本化函数
+  gen_var_names: logic_2_3.py
+  pick_cities: logic_2_3.py
+  gen_person_labels: logic_2_3.py
+  glossary_text: logic_2_3.py
+  # 逻辑表达式生成与处理
+  gen_imp_expr: logic_2_3.py
+  remove_implication: logic_2_3.py
+  gen_assoc_pair: logic_2_3.py
+  gen_assoc_e1: logic_2_3.py
+  gen_assoc_e2: logic_2_3.py
+  equiv_judge: logic_2_3.py
+  gen_simplify_pair: logic_2_3.py
+  simplify_pair_canonical: logic_2_3.py
+  gen_eq_pair_valid: logic_2_3.py
+  gen_eq_pair_invalid: logic_2_3.py
+  validate_eqs: logic_2_3.py
+  # 场景生成与格式化
+  gen_statements_scenario: logic_2_3.py
+  format_mapping_text: logic_2_3.py
+  format_statements_text: logic_2_3.py
+  repr_statements_from_scenario: logic_2_3.py
+  solve_scenario: logic_2_3.py
+  # 线索与唯一性相关
+  compute_extra_clues: logic_2_3.py
+  format_extra_clues_text: logic_2_3.py
+  clue_counts: logic_2_3.py
+
+# 变量：全随机参数构造，避免硬编码，通过指针引用用于题面与答案计算
+variables:
+  # 表达式复杂度控制，作为难度因子
+  expr_depth:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  # 变量名、城市、人员标签与术语说明
+  var_names:
+    formula: gen_var_names(3)
+  city_list:
+    formula: pick_cities(3)
+  persons:
+    formula: gen_person_labels(3)
+  glossary:
+    formula: glossary_text()
+  # 各子题实例化表达式
+  expr_imp:
+    formula: gen_imp_expr(var_names, expr_depth)
+  assoc_pair:
+    formula: gen_assoc_pair(var_names)
+  assoc_e1:
+    formula: "assoc_pair[0]"
+  assoc_e2:
+    formula: "assoc_pair[1]"
+  simp_pair:
+    formula: gen_simplify_pair(var_names, expr_depth)
+  simp_e1:
+    formula: "simp_pair[0]"
+  simp_e2:
+    formula: "simp_pair[1]"
+  eq1_pair:
+    formula: gen_eq_pair_valid(var_names)
+  eq1_lhs:
+    formula: "eq1_pair[0]"
+  eq1_rhs:
+    formula: "eq1_pair[1]"
+  eq2_pair:
+    formula: gen_eq_pair_invalid(var_names)
+  eq2_lhs:
+    formula: "eq2_pair[0]"
+  eq2_rhs:
+    formula: "eq2_pair[1]"
+  # 场景与额外线索（含唯一性验证在生成函数内部）
+  scenario:
+    formula: gen_statements_scenario(var_names, city_list, persons)
+  mapping_text:
+    formula: format_mapping_text(scenario)
+  stmt_texts:
+    formula: format_statements_text(scenario)
+  extra_text:
+    formula: format_extra_clues_text(scenario)
+
+# 不进行 SMT 求解，答案由自定义 Python 完成
+calc_solution: false
+
+# 七个问题（Q2 扩展支持 eq；Q5 文本更明确为起源命题）
+queries:
+  # Q1 去除 > 与 =，仅用 ! & | 括号允许
+  q1:
+    desc: 'Q1 将下式中出现的 > 与 = 全部去除 只使用 ! & | 可使用括号 且答案不得包含空格 按 [[expr]] 输出 示例 [[!p|q]] 表达式 {expr_imp}'
+    ans_formula: 'remove_implication(expr_imp)'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  # Q2 同一对结合性测试表达式的等价性判断
+  q2:
+    desc: 'Q2 下列两式可能包含 > 或 = 判断它们是否等价 等价填 [[A]] 不等价填 [[B]] 示例 [[B]] 两式 {assoc_e1} 与 {assoc_e2}'
+    ans_formula: 'equiv_judge(assoc_e1, assoc_e2, var_names)'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  # Q3 规范析取范式 常量允许
+  q3:
+    desc: 'Q3 将每个表达式化为规范析取范式 只使用 ! & | 可使用括号 常量 0 与 1 允许 按 [[x];[y]] 输出 示例 [[0];[p|!q|r]] 两式 {simp_e1} 与 {simp_e2}'
+    ans_formula: 'simplify_pair_canonical(simp_e1, simp_e2, var_names)'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  # Q4 等式有效性判断 明确有效定义
+  q4:
+    desc: 'Q4 判断每个等式在所有 p q r 取值下是否恒等成立 有效填 [[A]] 无效填 [[B]] 按 [[A];[B]] 输出 示例 [[A];[B]] 等式一 {eq1_lhs} ::=:: {eq1_rhs} 等式二 {eq2_lhs} ::=:: {eq2_rhs}'
+    ans_formula: 'validate_eqs(eq1_lhs, eq1_rhs, eq2_lhs, eq2_rhs, var_names)'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  # Q5 将陈述还原为命题表达式（关于起源城市）
+  q5:
+    desc: 'Q5 令 p q r 表示城市 映射 {mapping_text} 且 p q r 恰有一真 三位与会者分别做出如下两子句陈述 {stmt_texts[0]} {stmt_texts[1]} {stmt_texts[2]} 将每人两子句组合的命题用仅含 ! & | 的表达式表示 按 [[e1];[e2];[e3]] 输出 示例 [[!p&q];[p&!q];[!q&!r]]'
+    ans_formula: 'repr_statements_from_scenario(scenario)'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  # Q6 唯一解下推理城市与三人分类（唯一性为内部验证 不在题面显式提示）
+  q6:
+    desc: 'Q6 在上述规则下 恰有一人两子句全真 一人一子句为真 一人两子句全假 求起源城市与三人分类 按 [[city];[entirelycorrect:X];[partiallycorrect:Y];[entirelyincorrect:Z]] 输出 示例 [[Shanghai];[entirelycorrect:A];[partiallycorrect:C];[entirelyincorrect:B]]'
+    ans_formula: 'solve_scenario(scenario)'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+  # Q7 计算全局线索计数（绑定 Q5 Q6 的约束 不提示唯一性）
+  q7:
+    desc: 'Q7 基于同一场景与上述约束 计算全局线索计数 按 [[first_true];[second_true];[negations_total]] 输出 示例 [[1];[2];[3]]'
+    ans_formula: 'clue_counts(scenario)'
+    ans_text: '_ans'
+    ans_assertion: 'True'
+
+# 题面描述：包含答题格式提示与示例 串联所有小问并给出全局线索
+desc: '你将进行一组命题逻辑任务 表达式类小问答案仅允许使用 ! & | 可使用括号 且不得包含空格 判等类小问使用 [[A]] 或 [[B]] 具体格式各题中均给出示例 运算符提示 {glossary} 提供 p q r 到具体城市的映射 且 p q r 恰有一真 三位与会者的陈述均关于起源城市 全局线索 {extra_text} 请严格按每小问要求的括号与示例格式作答\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}\n'

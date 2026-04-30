@@ -1,0 +1,89 @@
+# ================================
+# Custom operators: helper functions for encoding/decoding with randomizable rules
+# ================================
+custom_operator:
+  pick_separator: cipher_17_2.py
+  randint_inclusive: cipher_17_2.py
+  gen_plaintext: cipher_17_2.py
+  pick_rule_profile: cipher_17_2.py
+  encode_with_rules: cipher_17_2.py
+  cipher_split_columns: cipher_17_2.py
+  build_grid_from_columns: cipher_17_2.py
+  read_rows_by_rules: cipher_17_2.py
+  build_rule_text: cipher_17_2.py
+  verify_unique_decode: cipher_17_2.py
+
+# ================================
+# Variables: core parameters and computed intermediates
+# ================================
+variables:
+  # 列数 难度正相关
+  col_count:
+    type: int
+    domain: "[4, 10]"
+    diff_factor: 1
+  # 行上界用于随机明文长度 难度正相关
+  row_upper:
+    type: int
+    domain: "[2, 8]"
+    diff_factor: 1
+  # 明文长度 至少覆盖每一列 以确保无空列
+  plaintext_len:
+    formula: randint_inclusive(col_count, col_count * row_upper)
+    diff_factor: 1
+  # 分隔符 从安全字符集中随机选择
+  separator:
+    formula: pick_separator()
+    diff_factor: 0
+  # 可变规则画像 控制列读取方向 行读取模式 列置换 列内移位（已避免平凡配置）
+  rules:
+    formula: pick_rule_profile(col_count)
+    diff_factor: 1
+  # 目标明文 随机大写字母串
+  plaintext_target:
+    formula: gen_plaintext(plaintext_len)
+    diff_factor: 0
+  # 使用规则画像对明文进行编码得到密文
+  ciphertext:
+    formula: encode_with_rules(plaintext_target, col_count, separator, rules)
+    diff_factor: 0
+  # 用于解密流程的中间量 切分列 保留空片段
+  columns_decoded:
+    formula: cipher_split_columns(ciphertext, separator)
+    diff_factor: 0
+  # 回填网格 顶部对齐 若编码列读取为自下而上则先逆序每列再回填
+  grid_decoded:
+    formula: build_grid_from_columns(columns_decoded, col_count, rules)
+    diff_factor: 0
+  # 按规则读取得到的明文
+  plaintext_decoded:
+    formula: read_rows_by_rules(grid_decoded, rules)
+    diff_factor: 0
+  # 规则文本 面向玩家的五步法说明 明确列数 分隔符 人类列号一基排列与映射对
+  rule_text:
+    formula: build_rule_text(col_count, separator, rules)
+    diff_factor: 0
+  # 一致性与唯一性验证
+  unique_ok:
+    formula: verify_unique_decode(ciphertext, col_count, separator, rules)
+    diff_factor: 0
+
+# ================================
+# Direct calculation mode
+# ================================
+calc_solution: false
+
+# ================================
+# Queries: open-ended with strict answer format
+# ================================
+queries:
+  q1:
+    desc: '请按照题末规则进行解密 答案格式为双方括号包裹的大写字母串 示例[[HELLOWORLD]] 仅输出此格式 不要添加其他内容 解密规则见题干末尾的五步法'
+    ans_formula: 'plaintext_decoded'
+    ans_text: "'[[' + plaintext_decoded + ']]'"
+    ans_assertion: 'unique_ok and plaintext_decoded == plaintext_target and ciphertext == encode_with_rules(plaintext_decoded, col_count, separator, rules)'
+
+# ================================
+# Description: puzzle statement (player-facing)
+# ================================
+desc: '场景古籍修复 某段文字经过列式加密 你需要按给定规则复原明文 题目信息如下 密文为{ciphertext} {rule_text} 请严格按上述五步执行 并将最终明文按格式输出 仅输出双方括号包裹的大写字母串 示例[[HELLOWORLD]] {q1}'

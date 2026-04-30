@@ -1,0 +1,192 @@
+# =================================================================
+# 自定义操作符：引用外部Python文件中的函数
+# =================================================================
+custom_operator:
+  format_deontic: logic_12_3.py
+  derive_negative_permission: logic_12_3.py
+  derive_negative_permission_checked: logic_12_3.py
+  action_desc_from_category: logic_12_3.py
+  pick_rule_ref: logic_12_3.py
+  choose_categories: logic_12_3.py
+  gen_norm_toggles: logic_12_3.py
+  norm_text_from_toggles: logic_12_3.py
+  gen_contexts: logic_12_3.py
+  status_letter: logic_12_3.py
+  bool_zh: logic_12_3.py
+  pick_actions: logic_12_3.py
+
+# =================================================================
+# 变量区：随机难度、类别、规范方案开关、中文描述与场景事实；至少一个变量含diff_factor
+# =================================================================
+variables:
+  complexity_level:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  categories_map:
+    formula: "choose_categories(complexity_level)"
+  p_category:
+    formula: "categories_map['p_category']"
+  q_category:
+    formula: "categories_map['q_category']"
+  norm_toggles:
+    formula: "gen_norm_toggles(complexity_level)"
+  use_emergency_obligation:
+    formula: "norm_toggles['use_emergency_obligation']"
+  sharing_requires_approval:
+    formula: "norm_toggles['sharing_requires_approval']"
+  reporting_obligation_if_applicable:
+    formula: "norm_toggles['reporting_obligation_if_applicable']"
+  consent_perm_without_obligation:
+    formula: "norm_toggles['consent_perm_without_obligation']"
+  newtech_require_training_always:
+    formula: "norm_toggles['newtech_require_training_always']"
+  obligation_preempts_permission:
+    formula: "norm_toggles['obligation_preempts_permission']"
+  perm_budget_tight:
+    formula: "norm_toggles['perm_budget_tight']"
+  p_symbol:
+    formula: "'p'"
+  q_symbol:
+    formula: "'q'"
+  actions:
+    formula: "[p_symbol, q_symbol]"
+  p_action_desc:
+    formula: "action_desc_from_category(p_category)"
+  q_action_desc:
+    formula: "action_desc_from_category(q_category)"
+  rule_ref:
+    formula: "pick_rule_ref(complexity_level)"
+  norm_text:
+    formula: "norm_text_from_toggles(use_emergency_obligation, sharing_requires_approval, reporting_obligation_if_applicable, consent_perm_without_obligation, newtech_require_training_always, obligation_preempts_permission, perm_budget_tight)"
+  ctx_map:
+    formula: "gen_contexts(p_category, q_category, complexity_level, use_emergency_obligation, sharing_requires_approval, reporting_obligation_if_applicable, consent_perm_without_obligation, newtech_require_training_always, obligation_preempts_permission, perm_budget_tight)"
+  emergency:
+    formula: "ctx_map['emergency']"
+  consent_given:
+    formula: "ctx_map['consent_given']"
+  ethics_approved:
+    formula: "ctx_map['ethics_approved']"
+  anonymized_data:
+    formula: "ctx_map['anonymized_data']"
+  legal_report:
+    formula: "ctx_map['legal_report']"
+  training_completed:
+    formula: "ctx_map['training_completed']"
+
+# =================================================================
+# 符号区：为每个动作建立三状态布尔符号（禁止、允许、义务）
+# =================================================================
+symbols:
+  forb_s:
+    source:
+    - actions
+    type: bool
+  perm_s:
+    source:
+    - actions
+    type: bool
+  oblig_s:
+    source:
+    - actions
+    type: bool
+
+# =================================================================
+# 约束区：抽象规则与优先级，绑定类别与场景，确保唯一解
+# =================================================================
+conditions:
+  exclusivity_each_action:
+    formula: And([Sum([If(forb_s[a], 1, 0), If(perm_s[a], 1, 0), If(oblig_s[a], 1, 0)]) == 1 for a in actions])
+    desc: '每个动作恰有一种规范状态成立'
+  p_rules:
+    formula: |
+      And([
+        Implies(p_category == 0, And(
+          If(use_emergency_obligation, oblig_s[p_symbol] == emergency, oblig_s[p_symbol] == False),
+          If(use_emergency_obligation, perm_s[p_symbol] == And(Not(emergency), Or(consent_given, legal_report)), perm_s[p_symbol] == Or(emergency, And(Not(emergency), Or(consent_given, legal_report)))),
+          If(use_emergency_obligation, forb_s[p_symbol] == And(Not(emergency), Not(Or(consent_given, legal_report))), forb_s[p_symbol] == Not(Or(emergency, And(Not(emergency), Or(consent_given, legal_report)))))
+        )),
+        Implies(p_category == 1, And(
+          oblig_s[p_symbol] == False,
+          If(sharing_requires_approval, perm_s[p_symbol] == And(ethics_approved, anonymized_data), perm_s[p_symbol] == anonymized_data),
+          If(sharing_requires_approval, forb_s[p_symbol] == Not(And(ethics_approved, anonymized_data)), forb_s[p_symbol] == Not(anonymized_data))
+        )),
+        Implies(p_category == 2, And(
+          If(reporting_obligation_if_applicable, oblig_s[p_symbol] == legal_report, oblig_s[p_symbol] == False),
+          If(reporting_obligation_if_applicable, perm_s[p_symbol] == False, perm_s[p_symbol] == legal_report),
+          forb_s[p_symbol] == Not(legal_report)
+        )),
+        Implies(p_category == 3, And(
+          If(consent_perm_without_obligation, oblig_s[p_symbol] == False, oblig_s[p_symbol] == consent_given),
+          If(consent_perm_without_obligation, perm_s[p_symbol] == consent_given, perm_s[p_symbol] == False),
+          forb_s[p_symbol] == Not(consent_given)
+        )),
+        Implies(p_category == 4, And(
+          oblig_s[p_symbol] == False,
+          If(newtech_require_training_always, perm_s[p_symbol] == And(ethics_approved, training_completed), perm_s[p_symbol] == ethics_approved),
+          If(newtech_require_training_always, forb_s[p_symbol] == Not(And(ethics_approved, training_completed)), forb_s[p_symbol] == Not(ethics_approved))
+        ))
+      ])
+    desc: 'p 的规范状态由类别规则与场景事实及规范方案共同决定'
+  q_rules:
+    formula: |
+      And([
+        Implies(q_category == 0, And(
+          If(use_emergency_obligation, oblig_s[q_symbol] == emergency, oblig_s[q_symbol] == False),
+          If(use_emergency_obligation, perm_s[q_symbol] == And(Not(emergency), Or(consent_given, legal_report)), perm_s[q_symbol] == Or(emergency, And(Not(emergency), Or(consent_given, legal_report)))),
+          If(use_emergency_obligation, forb_s[q_symbol] == And(Not(emergency), Not(Or(consent_given, legal_report))), forb_s[q_symbol] == Not(Or(emergency, And(Not(emergency), Or(consent_given, legal_report)))))
+        )),
+        Implies(q_category == 1, And(
+          oblig_s[q_symbol] == False,
+          If(sharing_requires_approval, perm_s[q_symbol] == And(ethics_approved, anonymized_data), perm_s[q_symbol] == anonymized_data),
+          If(sharing_requires_approval, forb_s[q_symbol] == Not(And(ethics_approved, anonymized_data)), forb_s[q_symbol] == Not(anonymized_data))
+        )),
+        Implies(q_category == 2, And(
+          If(reporting_obligation_if_applicable, oblig_s[q_symbol] == legal_report, oblig_s[q_symbol] == False),
+          If(reporting_obligation_if_applicable, perm_s[q_symbol] == False, perm_s[q_symbol] == legal_report),
+          forb_s[q_symbol] == Not(legal_report)
+        )),
+        Implies(q_category == 3, And(
+          If(consent_perm_without_obligation, oblig_s[q_symbol] == False, oblig_s[q_symbol] == consent_given),
+          If(consent_perm_without_obligation, perm_s[q_symbol] == consent_given, perm_s[q_symbol] == False),
+          forb_s[q_symbol] == Not(consent_given)
+        )),
+        Implies(q_category == 4, And(
+          oblig_s[q_symbol] == False,
+          If(newtech_require_training_always, perm_s[q_symbol] == And(ethics_approved, training_completed), perm_s[q_symbol] == ethics_approved),
+          If(newtech_require_training_always, forb_s[q_symbol] == Not(And(ethics_approved, training_completed)), forb_s[q_symbol] == Not(ethics_approved))
+        ))
+      ])
+    desc: 'q 的规范状态由类别规则与场景事实及规范方案共同决定'
+  resource_budget_limit:
+    formula: If(perm_budget_tight, Sum([If(perm_s[a], 1, 0) for a in actions]) <= 1, Sum([If(perm_s[a], 1, 0) for a in actions]) <= 2)
+    desc: '资源限制约束在场景中生效'
+  obligation_preemption:
+    formula: Implies(And(obligation_preempts_permission, emergency), And(Implies(oblig_s[p_symbol], Not(perm_s[q_symbol])), Implies(oblig_s[q_symbol], Not(perm_s[p_symbol]))))
+    desc: '紧急状态下的义务优先约束在场景中生效'
+
+# =================================================================
+# 求解模式：使用Z3计算解，允许全局唯一性断言
+# =================================================================
+calc_solution: true
+max_solution: 6000
+
+# =================================================================
+# 查询区：两问，均给出标准格式与示例；唯一解断言
+# =================================================================
+queries:
+  q1:
+    desc: '{p_action_desc}与{q_action_desc}的规范状态分别是什么？请以[[…]]格式作答，答案示例例如 [[F p]]|[[P q]]。'
+    ans_formula: 'format_deontic(status_letter(get_value(_solutions[0], forb_s[p_symbol]), get_value(_solutions[0], perm_s[p_symbol]), get_value(_solutions[0], oblig_s[p_symbol]), p_symbol), status_letter(get_value(_solutions[0], forb_s[q_symbol]), get_value(_solutions[0], perm_s[q_symbol]), get_value(_solutions[0], oblig_s[q_symbol]), q_symbol))'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '若根据第一问推得{p_action_desc}为禁止，则依据规范方案中的元逻辑规则禁止即不允许，给出相应的否定式许可命题；若无法推出请填写[[无法推出]]。答案示例如 [[¬P p]] 或 [[无法推出]]。'
+    ans_formula: 'derive_negative_permission_checked(get_value(_solutions[0], forb_s[p_symbol]), p_symbol)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# =================================================================
+# 描述区：规则与事实信息完整呈现，不含生成逻辑；换行用\n
+# =================================================================
+desc: '医疗伦理场景：令 p 表示{p_action_desc}，q 表示{q_action_desc}。规范方案说明：{norm_text}。参考{rule_ref}。事实如下：紧急情况为{bool_zh(emergency)}，患方同意为{bool_zh(consent_given)}，伦理批准为{bool_zh(ethics_approved)}，去标识为{bool_zh(anonymized_data)}，法定报告适用为{bool_zh(legal_report)}，培训完成为{bool_zh(training_completed)}。\n答题格式说明：规范字母 O 表示义务，P 表示允许，F 表示禁止；第一问以双方动作的规范状态组合的[[…]]格式作答，示例 [[F p]]|[[P q]]；第二问若可推出则填写[[¬P p]]，否则填写[[无法推出]]。\n{q1}\n{q2}'

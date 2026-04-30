@@ -1,0 +1,127 @@
+# 直接计算型题目配置：双字母表与位置相关位移的仿射加解密与参数恢复（两种任务模式随机）
+# ========================= 自定义操作符（必须与 cipher_5_0.py 函数一致） =========================
+custom_operator:
+  generate_affine_alphabet: cipher_5_0.py
+  generate_affine_alphabet_distinct: cipher_5_0.py
+  pick_coprime_A: cipher_5_0.py
+  pick_B: cipher_5_0.py
+  random_int: cipher_5_0.py
+  generate_plaintext: cipher_5_0.py
+  encrypt_text: cipher_5_0.py
+  decrypt_text: cipher_5_0.py
+  encrypt_text_progressive: cipher_5_0.py
+  decrypt_text_progressive: cipher_5_0.py
+  encrypt_text_dual_progressive: cipher_5_0.py
+  decrypt_text_dual_progressive: cipher_5_0.py
+  encrypt_char_progressive: cipher_5_0.py
+  compute_length: cipher_5_0.py
+  modinv: cipher_5_0.py
+  pick_task_mode: cipher_5_0.py
+  sample_pairs_with_pos_for_params: cipher_5_0.py
+  solve_affine_params_from_pairs_with_pos: cipher_5_0.py
+  verify_unique_params: cipher_5_0.py
+  modulus_of_alphabet: cipher_5_0.py
+  build_tasks_text: cipher_5_0.py
+  is_string_over_alphabet: cipher_5_0.py
+  build_query_descs: cipher_5_0.py
+
+# ========================= 题目变量定义（含任务模式与双字母表） =========================
+variables:
+  # 任务模式：1 为公开 A B 的三任务；2 为由带位置的两对映射恢复 A B 的三任务
+  mode:
+    formula: 'pick_task_mode()'
+    diff_factor: 1
+
+  # 自定义仿射字母表一与字母表二（确保明显不同）
+  affine_alphabet1:
+    formula: 'generate_affine_alphabet()'
+  affine_alphabet2:
+    formula: 'generate_affine_alphabet_distinct(affine_alphabet1)'
+
+  # 参数 A、B 与位置增量 K
+  A:
+    formula: 'pick_coprime_A()'
+  B:
+    formula: 'pick_B()'
+  K:
+    formula: 'random_int(2, 9)'
+    diff_factor: 1
+
+  # 明文一与密文二的生成
+  plaintext_len1:
+    formula: 'random_int(8, 14)'
+    diff_factor: 1
+  plaintext1:
+    formula: 'generate_plaintext(affine_alphabet1, plaintext_len1)'
+
+  plaintext_len2:
+    formula: 'random_int(10, 16)'
+  plaintext2_hidden:
+    formula: 'generate_plaintext(affine_alphabet1, plaintext_len2)'
+  ciphertext2:
+    formula: 'encrypt_text_dual_progressive(plaintext2_hidden, A, B, K, affine_alphabet1, affine_alphabet2)'
+
+  # 用于模式2的两对带位置字符映射（仅在模式2的题面中展示）
+  pair_pack_pos:
+    formula: 'sample_pairs_with_pos_for_params(affine_alphabet1, A, B, K)'
+  pair1_plain:
+    formula: 'pair_pack_pos[0]'
+  pair1_cipher:
+    formula: 'pair_pack_pos[1]'
+  pair1_pos:
+    formula: 'pair_pack_pos[2]'
+  pair2_plain:
+    formula: 'pair_pack_pos[3]'
+  pair2_cipher:
+    formula: 'pair_pack_pos[4]'
+  pair2_pos:
+    formula: 'pair_pack_pos[5]'
+
+  # 缓存参数：模式2下通过两对映射恢复得到A B；模式1下直接等于公开的A B
+  AB_recovered:
+    formula: 'solve_affine_params_from_pairs_with_pos(pair1_plain, pair1_cipher, pair1_pos, pair2_plain, pair2_cipher, pair2_pos, affine_alphabet1, K) if mode == 2 else (A, B)'
+
+  # 题面任务文本（根据模式动态生成，解释双字母表与位置相关位移规则与格式）
+  tasks_text:
+    formula: 'build_tasks_text(mode, affine_alphabet1, affine_alphabet2, A, B, K, plaintext1, ciphertext2, pair1_plain, pair1_cipher, pair1_pos, pair2_plain, pair2_cipher, pair2_pos)'
+
+  # 每个问题的专属说明文本（随模式变化）
+  query_descs:
+    formula: 'build_query_descs(mode, affine_alphabet1, affine_alphabet2, A, B, K, plaintext1, ciphertext2, pair1_plain, pair1_cipher, pair1_pos, pair2_plain, pair2_cipher, pair2_pos)'
+  q1_desc:
+    formula: 'query_descs[0]'
+  q2_desc:
+    formula: 'query_descs[1]'
+  q3_desc:
+    formula: 'query_descs[2]'
+
+# ========================= 直接计算，不使用Z3 =========================
+calc_solution: false
+
+# ========================= 三个开放式问答：内容随模式变化，答案格式统一为双中括号 =========================
+queries:
+  q1:
+    desc: '{q1_desc}'
+    # 模式1：返回密文字符串；模式2：返回元组(A,B)
+    ans_formula: 'encrypt_text_progressive(plaintext1, A, B, K, affine_alphabet1) if mode == 1 else AB_recovered'
+    ans_text: '"[[" + _ans + "]]" if mode == 1 else "[[" + str(_ans[0]) + "," + str(_ans[1]) + "]]"'
+    # 模式1校验：长度一致、字符域合法、逆变换还原明文；模式2校验：能复原两对映射且唯一解
+    ans_assertion: '((compute_length(_ans) == compute_length(plaintext1) and is_string_over_alphabet(_ans, affine_alphabet1) and decrypt_text_progressive(_ans, A, B, K, affine_alphabet1) == plaintext1) if mode == 1 else (encrypt_char_progressive(pair1_plain, pair1_pos, _ans[0], _ans[1], K, affine_alphabet1) == pair1_cipher and encrypt_char_progressive(pair2_plain, pair2_pos, _ans[0], _ans[1], K, affine_alphabet1) == pair2_cipher and verify_unique_params(pair1_plain, pair1_cipher, pair1_pos, pair2_plain, pair2_cipher, pair2_pos, affine_alphabet1, K)))'
+
+  q2:
+    desc: '{q2_desc}'
+    # 使用 AB_recovered 中的参数进行解密（模式1为公开参数，模式2为恢复参数）
+    ans_formula: 'decrypt_text_dual_progressive(ciphertext2, AB_recovered[0], AB_recovered[1], K, affine_alphabet1, affine_alphabet2)'
+    ans_text: '"[[" + _ans + "]]"'
+    # 校验长度、字符域合法以及重新加密是否得到原密文二
+    ans_assertion: 'compute_length(_ans) == compute_length(ciphertext2) and is_string_over_alphabet(_ans, affine_alphabet1) and encrypt_text_dual_progressive(_ans, AB_recovered[0], AB_recovered[1], K, affine_alphabet1, affine_alphabet2) == ciphertext2'
+
+  q3:
+    desc: '{q3_desc}'
+    # 计算 A 的逆元：模式1为公开A，模式2为恢复后的A
+    ans_formula: 'modinv(AB_recovered[0], modulus_of_alphabet(affine_alphabet1))'
+    ans_text: '"[[" + str(_ans) + "]]"'
+    ans_assertion: '(_ans * AB_recovered[0]) % modulus_of_alphabet(affine_alphabet1) == 1 and _ans >= 0 and _ans < modulus_of_alphabet(affine_alphabet1)'
+
+# ========================= 题面描述：包含明确的答案格式与示例 =========================
+desc: '请阅读下述规则与数据 完成本题的三个任务 所有答案均要求使用双中括号格式输出 示例 [[ABC]] 或 [[5,7]]\n{tasks_text}\n{q1}\n{q2}\n{q3}'

@@ -1,0 +1,170 @@
+# =================================================================
+# 自定义操作符：引用外部Python文件逻辑，函数名需与文件中定义一致
+# =================================================================
+custom_operator:
+  build_f_expr: logic_7_3.py
+  build_g_expr: logic_7_3.py
+  build_h_expr: logic_7_3.py
+  semantics_desc: logic_7_3.py
+  format_function_text: logic_7_3.py
+  build_q1_instruction: logic_7_3.py
+  build_q2_instruction: logic_7_3.py
+  build_q3_instruction: logic_7_3.py
+  render_q1: logic_7_3.py
+  render_q2: logic_7_3.py
+  render_q3: logic_7_3.py
+  truth_q1: logic_7_3.py
+  truth_q2: logic_7_3.py
+  truth_q3: logic_7_3.py
+  validate_answer_string: logic_7_3.py
+  validate_answer_boolean_string: logic_7_3.py
+  uniqueness_guard: logic_7_3.py
+
+# =================================================================
+# 变量定义：域、函数模板、关系语义、命题文本
+# =================================================================
+variables:
+  # 难度因子（数值越大量词结构越复杂，解题难度越高）
+  diff_level:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+
+  # 域参数：整数区间 [L, U]，量词的取值域为 E（收敛域规模以提升可解性）
+  L:
+    type: int
+    domain: '[0, 6]'
+  U:
+    type: int
+    domain: '[L + 5 + diff_level, L + 7 + diff_level]'
+  E:
+    formula: 'list(range(L, U + 1))'
+  E_text:
+    formula: "'域E为整数闭区间 从 ' + str(L) + ' 到 ' + str(U) + ' 且所有量词变量仅在E中取值'"
+
+  # f 的系数与模板（c_f 不为 0 以避免与 g 的 x+y 模板同式）
+  a_f:
+    type: int
+    domain: '[1, 9]'
+  b_f:
+    type: int
+    domain: '[1, 9]'
+  c_f:
+    type: int
+    domain: '[1, 4]'
+  f_template_index:
+    type: int
+    domain: '[0, 2]'
+  f_expr:
+    formula: 'build_f_expr(f_template_index, a_f, b_f, c_f)'
+  f_text:
+    formula: "format_function_text('f', f_expr)"
+
+  # g 的系数与模板
+  a_g:
+    type: int
+    domain: '[1, 9]'
+  b_g:
+    type: int
+    domain: '[1, 9]'
+  c_g:
+    type: int
+    domain: '[5, 9]'
+  g_template_index:
+    type: int
+    domain: '[0, 2]'
+  g_expr:
+    formula: 'build_g_expr(g_template_index, a_g, b_g, c_g)'
+  g_text:
+    formula: "format_function_text('g', g_expr)"
+
+  # h 的模板（复合或算术叠加）
+  h_template_index:
+    type: int
+    domain: '[0, 3]'
+  h_expr:
+    formula: 'build_h_expr(h_template_index, f_expr, g_expr)'
+  h_text:
+    formula: "format_function_text('h', h_expr)"
+
+  # F 的语义类型与必要参数
+  mod_M:
+    type: int
+    domain: '[2, 9]'
+  R_type_index:
+    type: int
+    domain: '[0, 5]'  # 剔除易导致显见线索的整除关系类型6
+  F_desc:
+    formula: 'semantics_desc(R_type_index, mod_M)'
+
+  # 命题一：量词与左右参选择（强制混合量词与左右不同）
+  q1_quant_idx:
+    type: int
+    domain: '[2, 3]'
+  q1_u_idx:
+    type: int
+    domain: '[0, 1]'
+  q1_v_idx:
+    formula: '1 - q1_u_idx'
+  q1_instruction:
+    formula: 'build_q1_instruction(q1_quant_idx, q1_u_idx, q1_v_idx)'
+
+  # 命题二：量词与右参选择（量词将严格与右参是否为z对齐）
+  q2_quant_idx:
+    type: int
+    domain: '[0, 3]'
+  q2_right_idx:
+    type: int
+    domain: '[0, 3]'
+  q2_instruction:
+    formula: 'build_q2_instruction(q2_quant_idx, q2_right_idx)'
+
+  # 命题三：量词与左参选择（必含 exists z 且 z 出现在命题体中，且显式使用 h）
+  q3_quant_idx:
+    type: int
+    domain: '[0, 3]'
+  q3_left_idx:
+    type: int
+    domain: '[1, 1]'
+  q3_instruction:
+    formula: 'build_q3_instruction(q3_quant_idx, q3_left_idx)'
+
+  # 形式化表达（用于清晰呈现）
+  q1_text:
+    formula: 'render_q1(f_expr, g_expr, R_type_index, mod_M, q1_quant_idx, q1_u_idx, q1_v_idx)'
+  q2_text:
+    formula: 'render_q2(g_expr, R_type_index, mod_M, q2_quant_idx, q2_right_idx)'
+  q3_text:
+    formula: 'render_q3(f_expr, h_expr, R_type_index, mod_M, q3_quant_idx, q3_left_idx)'
+
+# =================================================================
+# 求解模式：直接计算，不使用Z3
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 三个子问题：判定真值，答案统一为 [[True]] 或 [[False]]
+# =================================================================
+queries:
+  q1:
+    desc: '{q1_instruction} 其形式化表达为 {q1_text} 判断该命题在解释J上是否为真 作答规范 在本小问下方直接输出 [[True]] 或 [[False]] 不要包含多余字符 示例 [[True]]'
+    ans_formula: 'truth_q1(L, U, f_expr, g_expr, h_expr, R_type_index, mod_M, q1_quant_idx, q1_u_idx, q1_v_idx)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_answer_boolean_string(_ans) and uniqueness_guard(f_expr, g_expr, h_expr, R_type_index, mod_M, q1_quant_idx, q1_u_idx, q1_v_idx, q2_quant_idx, q2_right_idx, q3_quant_idx, q3_left_idx, L, U)'
+
+  q2:
+    desc: '{q2_instruction} 其形式化表达为 {q2_text} 判断该命题在解释J上是否为真 作答规范 在本小问下方直接输出 [[True]] 或 [[False]] 不要包含多余字符 示例 [[True]]'
+    ans_formula: 'truth_q2(L, U, f_expr, g_expr, h_expr, R_type_index, mod_M, q2_quant_idx, q2_right_idx)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_answer_boolean_string(_ans) and uniqueness_guard(f_expr, g_expr, h_expr, R_type_index, mod_M, q1_quant_idx, q1_u_idx, q1_v_idx, q2_quant_idx, q2_right_idx, q3_quant_idx, q3_left_idx, L, U)'
+
+  q3:
+    desc: '{q3_instruction} 其形式化表达为 {q3_text} 判断该命题在解释J上是否为真 作答规范 在本小问下方直接输出 [[True]] 或 [[False]] 不要包含多余字符 示例 [[True]]'
+    ans_formula: 'truth_q3(L, U, f_expr, g_expr, h_expr, R_type_index, mod_M, q3_quant_idx, q3_left_idx)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'validate_answer_boolean_string(_ans) and uniqueness_guard(f_expr, g_expr, h_expr, R_type_index, mod_M, q1_quant_idx, q1_u_idx, q1_v_idx, q2_quant_idx, q2_right_idx, q3_quant_idx, q3_left_idx, L, U)'
+
+# =================================================================
+# 题干描述：定义域、函数与关系语义，明确答案格式要求与示例，并展示三条命题
+# =================================================================
+desc: '给定解释J {E_text} f与g的定义如下 {f_text} {g_text} 额外定义 h 如下 {h_text} F的语义如下 {F_desc} 请分别判断命题一二三在解释J上是否为真 并将答案以双中括号包裹的标准格式输出 对于真命题输出 [[True]] 对于假命题输出 [[False]] 每个小问单独作答 在对应小问下方直接输出 示例 [[True]]\n{q1}\n{q2}\n{q3}'

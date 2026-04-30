@@ -1,0 +1,99 @@
+# =========================
+# 自定义算子：引用外部 Python 文件 operation_15_3.py
+# =========================
+custom_operator:
+  build_instance: operation_15_3.py
+  get_field: operation_15_3.py
+  solve_answer: operation_15_3.py
+  verify_unique: operation_15_3.py
+
+# =========================
+# 变量定义：参数化控制与实例构造（含前置變換與偏置規則）
+# =========================
+variables:
+  # 控制 a 與 b 的上界，越大解空間越大，難度可加
+  a_upper:
+    type: int
+    domain: '[6, 12]'
+    diff_factor: 1
+  b_upper:
+    type: int
+    domain: '[6, 12]'
+    diff_factor: 1
+
+  # 控制 g 的系數範圍與採樣點範圍
+  coef_bound:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: 1
+  x_bound:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: 1
+
+  # 構造滿足唯一解的完整實例（隨機規則、前置變換與偏置線索）
+  instance:
+    formula: 'build_instance(a_upper, b_upper, coef_bound, x_bound)'
+
+  # 從實例中提取多項式、規則、採樣點與線索的可讀參數
+  g_alpha:
+    formula: 'get_field(instance, "g_alpha")'
+  g_beta:
+    formula: 'get_field(instance, "g_beta")'
+  g_gamma:
+    formula: 'get_field(instance, "g_gamma")'
+  g_deg:
+    formula: 'get_field(instance, "g_deg")'
+
+  r_k1:
+    formula: 'get_field(instance, "r_k1")'
+  r_k0:
+    formula: 'get_field(instance, "r_k0")'
+  u_anchor:
+    formula: 'get_field(instance, "u_anchor")'
+  v_anchor:
+    formula: 'get_field(instance, "v_anchor")'
+
+  x1:
+    formula: 'get_field(instance, "x1")'
+  x2:
+    formula: 'get_field(instance, "x2")'
+  x3:
+    formula: 'get_field(instance, "x3")'
+  xq:
+    formula: 'get_field(instance, "xq")'
+
+  S1:
+    formula: 'get_field(instance, "S1")'
+  S2:
+    formula: 'get_field(instance, "S2")'
+
+  # 文本化的規則說明與線索說明
+  f_text:
+    formula: 'get_field(instance, "f_text")'
+  g_text:
+    formula: 'get_field(instance, "g_text")'
+  clue_text1:
+    formula: 'get_field(instance, "clue_text1")'
+  clue_text2:
+    formula: 'get_field(instance, "clue_text2")'
+
+# =========================
+# 求解模式：直接計算模式（不使用 Z3）
+# =========================
+calc_solution: false
+
+# =========================
+# 提問與答案生成：開放題
+# =========================
+queries:
+  q1:
+    desc: '請按列表格式輸出答案 [a, b, h({xq})] 僅接受整數列表 例如 [2, 3, 10]'
+    ans_formula: 'solve_answer(instance)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_unique(instance, _ans) and isinstance(_ans, list) and len(_ans) == 3'
+
+# =========================
+# 問題描述：說明函數與多步推理任務
+# =========================
+desc: '已知複合函數 h(x)=f(g(x)) 其中 g 的具體形式為 {g_text} 且 f 的分支與計算規則為 {f_text}。兩條線索分別為 {clue_text1} 與 {clue_text2}。計算線索左端時 每一項先以 y=g(x) 判定所屬分支 再按該分支公式計得 h(y) 乘以對應權重 若為 減 則取負號 然後再加總。等式右端已包含偏置量 求解時需將右端扣除由分支計數得到的偏置量 即 A 分支項個數乘以 {u_anchor} 減去 B 分支項個數乘以 {v_anchor}。a 與 b 為正整數 且滿足 1 ≤ a ≤ {a_upper} 1 ≤ b ≤ {b_upper}。請計算 h({xq}) 並確定 a 與 b。{q1}'

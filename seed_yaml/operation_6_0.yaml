@@ -1,0 +1,143 @@
+# ===========================
+# 自定义操作符与外部Python文件映射
+# ===========================
+custom_operator:
+  # 比较运算
+  select_larger: operation_6_0.py
+  select_smaller: operation_6_0.py
+  # 计算类函数
+  compute_fraction_expr: operation_6_0.py
+  compute_ineq_X: operation_6_0.py
+  compute_X_two_eq: operation_6_0.py
+  compute_X_two_eq_v2: operation_6_0.py
+  compute_nested_eval: operation_6_0.py
+  # 生成与校验
+  verify_all: operation_6_0.py
+  gen_valid_nums: operation_6_0.py
+  # 格式守卫
+  format_guard_fraction: operation_6_0.py
+  format_guard_int: operation_6_0.py
+  # 唯一性检查
+  check_X_uniqueness: operation_6_0.py
+  check_X_v2_uniqueness: operation_6_0.py
+
+# ===========================
+# 随机参数定义与难度控制
+# ===========================
+variables:
+  # 难度控制：影响取值范围
+  level:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+
+  # 展示符号随机化：仅用于题面显示
+  op_max_sym:
+    formula: '["§", "◇", "△"][randint(0, 2)]'
+  op_min_sym:
+    formula: '["$", "▽", "∇"][randint(0, 2)]'
+
+  # --- 小题1参数：强制真分数 ---
+  a1:
+    type: int
+    domain: '[3, 8 + 2 * level]'
+  b1:
+    type: int
+    domain: '[3, 8 + 2 * level]'
+  a2:
+    type: int
+    domain: '[10 + 2 * level, 20 + 4 * level]'
+  b2:
+    type: int
+    domain: '[10 + 2 * level, 20 + 4 * level]'
+
+  # --- 小题2参数：双方程（和与差）推断唯一整数X ---
+  s1:
+    type: int
+    domain: '[2, 6 + 2 * level]'
+  s2:
+    formula: 's1 + randint(1, 2 + level)'
+  x_base:
+    type: int
+    domain: '[6, 12 + 3 * level]'
+  M_val:
+    formula: 'select_larger(s1, s2)'
+  m_val:
+    formula: 'select_smaller(s1, s2)'
+  x_case:
+    formula: 'randint(0, 1)'
+  x_delta1:
+    formula: 'randint(1, 3 + level)'
+  x_delta2:
+    formula: 'randint(1, x_base - 1)'
+  D_val:
+    formula: 'x_delta1 if x_case == 0 else x_delta2'
+  X_true:
+    formula: 'x_base + D_val if x_case == 0 else x_base - D_val'
+  T_sum:
+    formula: '(X_true * m_val + x_base * M_val) if x_case == 0 else (x_base * m_val + X_true * M_val)'
+
+  # --- 小题3参数：模板随机、数目随机，使用生成器确保结构约束 ---
+  pattern_id:
+    type: int
+    domain: '[1, 3]'
+  numbers_count:
+    formula: '6 if pattern_id in [1, 2] else 8'
+  lowN:
+    type: int
+    domain: '[2, 5]'
+  highN:
+    type: int
+    domain: '[lowN + 5, lowN + 15 + 3 * level]'
+  nums:
+    formula: 'gen_valid_nums(pattern_id, numbers_count, lowN, highN)'
+
+  # ---- 题面文本拼装（避免在desc中出现英文引号） ----
+  q1_text:
+    formula: >
+      f"1 计算表达式 ({a1} {op_max_sym} {b1}) 除以 ({a2} {op_min_sym} {b2}) 其中 {op_max_sym} 表示在两个数中选择较大值 {op_min_sym} 表示在两个数中选择较小值 分母大于1 结果必须为最简真分数a/b格式 分子分母互质 且不含空格 不允许整数 小数 或带分数 答案仅写分数并用双中括号包裹 示例 [[3/4]] 请勿加入花括号 引号 或空格"
+  q2_text:
+    formula: >
+      f"2 已知 (X {op_max_sym} {x_base}) 乘以 ({s1} {op_min_sym} {s2}) 加上 (X {op_min_sym} {x_base}) 乘以 ({s1} {op_max_sym} {s2}) 等于 {T_sum} 且 (X {op_max_sym} {x_base}) 与 (X {op_min_sym} {x_base}) 的差等于 {D_val} 所有出现的数均为正整数 且 {s1} 与 {s2} 不相等 求 X 的值 答案为整数 且仅写数值 用双中括号包裹 示例 [[12]] 请勿加入花括号 引号 或空格"
+  q3_text:
+    formula: >
+      (f"3 计算表达式 (({nums[0]} {op_max_sym} {nums[1]}) {op_min_sym} ({nums[2]} {op_max_sym} {nums[3]})) {op_max_sym} ({nums[4]} {op_min_sym} {nums[5]}) 的值 其中 {op_max_sym} 表示在两个数中选择较大值 {op_min_sym} 表示在两个数中选择较小值 并且每一对比较的两个数均不相等 答案仅写整数 用双中括号包裹 示例 [[9]] 请勿加入花括号 引号 或空格"
+      if pattern_id == 1 else
+      (f"3 计算表达式 ({nums[0]} {op_min_sym} {nums[1]}) {op_max_sym} (({nums[2]} {op_max_sym} {nums[3]}) {op_min_sym} ({nums[4]} {op_max_sym} {nums[5]})) 的值 其中 {op_max_sym} 表示在两个数中选择较大值 {op_min_sym} 表示在两个数中选择较小值 并且每一对比较的两个数均不相等 答案仅写整数 用双中括号包裹 示例 [[9]] 请勿加入花括号 引号 或空格"
+      if pattern_id == 2 else
+      f"3 计算表达式 (({nums[0]} {op_max_sym} {nums[1]}) {op_max_sym} ({nums[2]} {op_max_sym} {nums[3]})) {op_min_sym} (({nums[4]} {op_min_sym} {nums[5]}) {op_max_sym} ({nums[6]} {op_min_sym} {nums[7]})) 的值 其中 {op_max_sym} 表示在两个数中选择较大值 {op_min_sym} 表示在两个数中选择较小值 并且每一对比较的两个数均不相等 答案仅写整数 用双中括号包裹 示例 [[9]] 请勿加入花括号 引号 或空格"))
+
+# ===========================
+# 直接计算模式（无Z3）
+# ===========================
+calc_solution: false
+
+# ===========================
+# 开放题型答案配置（加入格式守卫与唯一性校验）
+# ===========================
+queries:
+  # 小题1：最简真分数
+  q1:
+    desc: '{q1_text}'
+    ans_formula: 'compute_fraction_expr(a1, b1, a2, b2)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'verify_all(a1, b1, a2, b2, x_base, s1, s2, D_val, T_sum, pattern_id, nums, level) and format_guard_fraction(_ans)'
+
+  # 小题2：双方程求唯一整数X
+  q2:
+    desc: '{q2_text}'
+    ans_formula: 'compute_X_two_eq_v2(x_base, s1, s2, D_val, T_sum)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'verify_all(a1, b1, a2, b2, x_base, s1, s2, D_val, T_sum, pattern_id, nums, level) and check_X_v2_uniqueness(x_base, s1, s2, D_val, T_sum) and format_guard_int(_ans)'
+
+  # 小题3：嵌套表达式求值（题面明确“每一对比较的两个数均不相等”）
+  q3:
+    desc: '{q3_text}'
+    ans_formula: 'compute_nested_eval(nums, pattern_id)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'verify_all(a1, b1, a2, b2, x_base, s1, s2, D_val, T_sum, pattern_id, nums, level) and format_guard_int(_ans)'
+
+# ===========================
+# 全局描述（题面）
+# ===========================
+desc: '本题引入两个自定义符号 {op_max_sym} 表示较大值选择 {op_min_sym} 表示较小值选择 请仔细阅读三道小题的规则 每题答案仅写数值或分数a/b 并使用双中括号包裹 示例 [[3/5]] [[12]] [[9]] 每题独立作答 请勿加入花括号 引号 或空格\n{q1}\n{q2}\n{q3}\n'

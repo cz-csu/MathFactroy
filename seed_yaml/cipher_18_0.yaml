@@ -1,0 +1,147 @@
+# Turning grille cipher — decryption with parameter deduction and uniqueness guard
+# =====================================================
+# Custom operators: all referenced functions live in cipher_18_0.py
+custom_operator:
+  randint_inclusive: cipher_18_0.py
+  rand_even: cipher_18_0.py
+  random_choice: cipher_18_0.py
+  random_text: cipher_18_0.py
+  list_len: cipher_18_0.py
+  generate_valid_mask: cipher_18_0.py
+  encrypt_grille: cipher_18_0.py
+  decrypt_grille: cipher_18_0.py
+  make_mask_grid: cipher_18_0.py
+  format_mask_list: cipher_18_0.py
+  format_rotation_sequence: cipher_18_0.py
+  deduce_pad_from_cipher: cipher_18_0.py
+  deduce_dir_from_cipher_auto: cipher_18_0.py
+  recover_plaintext: cipher_18_0.py
+  pad_count_from_cipher: cipher_18_0.py
+  first_plain_char_at_from_cipher: cipher_18_0.py
+  verify_uniqueness_from_cipher: cipher_18_0.py
+  sort_holes: cipher_18_0.py
+  pick_total_len_unique: cipher_18_0.py
+
+# =====================================================
+# Variables: randomized parameters and inputs
+# =====================================================
+variables:
+  # 网格大小 n（偶数）与分块大小
+  n:
+    formula: rand_even(4, 10)
+    diff_factor: 1
+  block_size:
+    formula: n * n
+    diff_factor: 1
+
+  # 旋转方向与填充符（内部用于生成密文，不在题面直接披露）
+  rotate_dir:
+    formula: random_choice(['ccw', 'cw'])
+  pad_pool:
+    formula: "['#', '*', '@', '%', '&']"
+  pad_char:
+    formula: random_choice(pad_pool)
+
+  # 合法模板孔位（长度应为 block_size/4），并生成升序版本用于展示与索引
+  mask:
+    formula: generate_valid_mask(n)
+  mask_sorted:
+    formula: sort_holes(mask)
+
+  # 模板展示文本（同时提供升序坐标列表与网格示意）
+  mask_section_intro:
+    formula: "'下列先给出按坐标升序的孔位列表，随后给出网格示意；四次旋转应正好覆盖全部单元且不重叠；每次写入按孔位坐标升序遍历'"
+  mask_list_text:
+    formula: format_mask_list(mask_sorted)
+  mask_grid_text:
+    formula: make_mask_grid(mask, n)
+
+  # 分块个数与明文总长度（确保最后一块需要填充且方向可唯一反推）
+  block_count:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  total_len:
+    formula: pick_total_len_unique(block_size, block_count, mask)
+  pad_count:
+    formula: block_size * block_count - total_len
+
+  # 明文字符集模式与明文内容（明文不包含 pad_char）
+  alphabet_mode:
+    formula: random_choice(['upper', 'alnum'])
+  plaintext:
+    formula: random_text(total_len, alphabet_mode, pad_char)
+    diff_factor: 1
+
+  # 密文（题面披露用于反推）
+  ciphertext:
+    formula: encrypt_grille(plaintext, block_size, mask, rotate_dir, pad_char)
+
+  # 轨迹与字符定位辅助索引（基于升序列表）
+  pivot_idx:
+    formula: randint_inclusive(0, list_len(mask_sorted) - 1)
+  pivot_coord:
+    formula: mask_sorted[pivot_idx]
+  pivot_coord_text:
+    formula: "'(' + str(pivot_coord[0]) + ', ' + str(pivot_coord[1]) + ')'"
+  probe_index:
+    formula: randint_inclusive(0, block_size - 1)
+
+  # 题面辅助描述
+  alphabet_desc:
+    formula: '"明文字符集为仅大写英文字母" if alphabet_mode == "upper" else "明文字符集为大写英文字母与数字"'
+  pad_pool_text:
+    formula: "', '.join(pad_pool)"
+
+  # 全局唯一性验证标记（基于密文、模板与字符集可唯一恢复）
+  uniqueness_ok:
+    formula: verify_uniqueness_from_cipher(ciphertext, block_size, mask, alphabet_mode)
+
+# =====================================================
+# No symbolic solving; direct computation by custom operators
+# =====================================================
+calc_solution: false
+
+# =====================================================
+# Queries
+# =====================================================
+queries:
+  # 小问1：从密文反推出填充符
+  q1:
+    desc: '1 从给出的密文中推断用于补齐的填充符。填充符取自所给字符集。答案格式 示例 [[#]]，不得包含空格'
+    ans_formula: 'deduce_pad_from_cipher(ciphertext, alphabet_mode)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'uniqueness_ok and isinstance(_ans, str) and (len(_ans) == 1) and (_ans in pad_pool)'
+
+  # 小问2：唯一确定旋转方向
+  q2:
+    desc: '2 唯一确定旋转方向，使用小写字母表示，顺时针为 cw，逆时针为 ccw。答案格式 示例 [[cw]] 或 [[ccw]]，不得包含空格'
+    ans_formula: 'deduce_dir_from_cipher_auto(ciphertext, block_size, mask, alphabet_mode)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'uniqueness_ok and ((_ans == ''cw'') or (_ans == ''ccw''))'
+
+  # 小问3：填充符重复次数（总填充个数）
+  q3:
+    desc: '3 请给出用于补齐的填充符总个数。答案格式 示例 [[12]]，不得包含空格'
+    ans_formula: 'pad_count_from_cipher(ciphertext, block_size, mask, alphabet_mode)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'uniqueness_ok and isinstance(_ans, int) and _ans >= 2'
+
+  # 小问4：孔位旋转轨迹（明确给出坐标与索引）
+  q4:
+    desc: '4 记 pivot 为孔位坐标 {pivot_coord_text}（它是按升序孔位列表中的第 {pivot_idx} 项，采用零基行列），请输出该孔位的四次旋转坐标序列。答案格式：用双方括号包裹一个无空格的坐标列表 示例 [[[(r0,c0),(r1,c1),(r2,c2),(r3,c3)]]]'
+    ans_formula: 'format_rotation_sequence(pivot_coord, n, rotate_dir)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'uniqueness_ok and True'
+
+  # 小问5：第一块明文的第 probe_index 个字符（零基）
+  q5:
+    desc: '5 请输出第一块明文中第 {probe_index} 个位置的字符（零基计数）。答案格式 示例 [[A]]，不得包含空格'
+    ans_formula: 'first_plain_char_at_from_cipher(ciphertext, block_size, mask, alphabet_mode, probe_index)'
+    ans_text: "'[['+_ans+']]'"
+    ans_assertion: 'uniqueness_ok and isinstance(_ans, str) and (len(_ans) == 1)'
+
+# =====================================================
+# Description: final problem statement
+# =====================================================
+desc: '你是一位负责旋转栅栏加密的智能助手。题目环境与规则如下：\n一 网格大小为 {n}×{n}，将字符串按长度为 {block_size} 分块；若最后一块不足，则在尾部用未知填充符补齐至整块，且至少包含两个填充符。填充符取自集合 {pad_pool_text}，具体字符未知。\n二 旋转方向未知，每次旋转九十度，共四次；每次写入时孔位按坐标升序遍历（先行后列），写入完毕后按行读取获得每块密文；所有块拼接即为最终密文。\n三 模板初始孔位的表示：{mask_section_intro}\n升序孔位列表：\n{mask_list_text}\n网格示意：符号 ○ 表示孔位，符号 · 表示非孔位\n{mask_grid_text}\n四 字符集约束：{alphabet_desc}。以下给出密文：\n{ciphertext}\n统一答案格式要求：所有答案均用双方括号包裹，且答案内部不得包含空格，示例 [[ABC123]]。\n请完成以下小问：\n{q1}\n{q2}\n{q3}\n基于你在前述小问中推断的参数，输出如下内容：\n{q4}\n{q5}\n'

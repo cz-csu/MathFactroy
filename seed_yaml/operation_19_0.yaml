@@ -1,0 +1,134 @@
+# 自定义运算高阶版：a★b 定义为从 a 到 b 的积分 kx^p dx，其中 k = (p+1)*m
+# 扩展为五问联动：直接算值、反求端点、链式可加、缩放辨指数、反推出系数
+# 全部答案统一格式 [[...]]，生成 200+ 变体，内置一致性与唯一性校验
+
+custom_operator:
+  # 所有函数均定义在 operation_19_0.py 中
+  star_value: operation_19_0.py
+  solve_for_a: operation_19_0.py
+  count_real_solutions: operation_19_0.py
+  chain_sum: operation_19_0.py
+  infer_p_from_ratio: operation_19_0.py
+  verify_unique_p: operation_19_0.py
+  infer_mscale: operation_19_0.py
+
+# 变量定义：随机化积分阶数与系数，并派生各问参数
+variables:
+  # 核心运算参数：p 为幂次，m 为倍数系数，k = (p + 1) * m
+  p:
+    formula: 'randint(1, 4)'
+    diff_factor: 1
+  mscale:
+    formula: 'randint(1, 5)'
+    diff_factor: 1
+  kcoeff:
+    formula: '(p + 1) * mscale'
+    diff_factor: 1
+
+  # --- Q1 参数 ---
+  a1:
+    formula: 'randint(0, 20)'
+    diff_factor: 1
+  b1:
+    formula: 'a1 + randint(1, 10)'
+    diff_factor: 1
+
+  # --- Q2 参数：构造可控多解结构 ---
+  b2:
+    formula: 'randint(3, 25)'
+    diff_factor: 1
+  root2:
+    formula: 'randint(0, 12)'
+    diff_factor: -1
+  # val2 由目标根 root2 构造，确保 a 的实数解存在且可控
+  val2:
+    formula: 'mscale * (b2 ** (p + 1) - root2 ** (p + 1))'
+    diff_factor: 0
+
+  # --- Q3 参数：严格递增四点，体现积分可加性 ---
+  a3:
+    formula: 'randint(0, 15)'
+    diff_factor: 1
+  b3:
+    formula: 'a3 + randint(1, 6)'
+    diff_factor: 1
+  c3:
+    formula: 'b3 + randint(1, 6)'
+    diff_factor: 1
+  d3:
+    formula: 'c3 + randint(1, 6)'
+    diff_factor: 1
+  sab:
+    formula: 'star_value(a3, b3, kcoeff, p)'
+    diff_factor: 0
+  sbc:
+    formula: 'star_value(b3, c3, kcoeff, p)'
+    diff_factor: 0
+  scd:
+    formula: 'star_value(c3, d3, kcoeff, p)'
+    diff_factor: 0
+
+  # --- Q4 参数：缩放辨别幂次 p ---
+  r4:
+    formula: 'randint(2, 9)'
+    diff_factor: 1
+  s4_0r:
+    formula: 'star_value(0, r4, kcoeff, p)'
+    diff_factor: 0
+  s4_02r:
+    formula: 'star_value(0, r4 * 2, kcoeff, p)'
+    diff_factor: 0
+
+  # --- Q5 参数：由单次观测反推出 m ---
+  a5:
+    formula: 'randint(1, 12)'
+    diff_factor: 1
+  b5:
+    formula: 'a5 + randint(1, 8)'
+    diff_factor: 1
+  s5:
+    formula: 'star_value(a5, b5, kcoeff, p)'
+    diff_factor: 0
+
+# 直接计算模式：无需 Z3 求解
+calc_solution: false
+
+# 查询与答案：严格统一输出格式
+queries:
+  # 问题1：直接计算
+  q1:
+    desc: '计算 {a1}★{b1} 按格式输出 答案格式为 [[数值]] 示例 [[49]]'
+    ans_formula: 'star_value(a1, b1, kcoeff, p)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'True'
+
+  # 问题2：方程反求 a，若存在多解用or连接
+  q2:
+    desc: '若 a★{b2} 等于 {val2} 求 a 多解用or连接 答案格式为 [[xory]] 示例 [[3or-3]] 唯一解时示例 [[0]]'
+    ans_formula: 'solve_for_a(b2, val2, kcoeff, p)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'count_real_solutions(b2, val2, kcoeff, p) >= 1'
+
+  # 问题3：利用可加性进行多步推演
+  q3:
+    desc: '已知 {a3}<{b3}<{c3}<{d3} 且 {a3}★{b3}={sab} {b3}★{c3}={sbc} {c3}★{d3}={scd} 求 {a3}★{d3} 答案格式为 [[数值]] 示例 [[100]]'
+    ans_formula: 'chain_sum(a3, b3, c3, d3, kcoeff, p)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'star_value(a3, d3, kcoeff, p) == chain_sum(a3, b3, c3, d3, kcoeff, p)'
+
+  # 问题4：缩放比值推断幂次 p
+  q4:
+    desc: '已知 0★{r4} 等于 {s4_0r} 且 0★{r4*2} 等于 {s4_02r} 求幂次 p 的值 答案格式为 [[数值]] 示例 [[3]]'
+    ans_formula: 'infer_p_from_ratio(s4_02r, s4_0r)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'verify_unique_p(s4_0r, s4_02r, p)'
+
+  # 问题5：由单次观测反推出 m
+  q5:
+    desc: '已知 {a5}★{b5} 等于 {s5} 且 k 等于 (p+1)×m 求 m 的值 答案格式为 [[数值]] 示例 [[4]]'
+    ans_formula: 'infer_mscale(a5, b5, s5, p)'
+    ans_text: "[[_ans]]"
+    ans_assertion: 'infer_mscale(a5, b5, s5, p) == mscale'
+
+# 整体描述：说明运算定义与可加性与答案格式，避免显见线索，仅给出必要信息
+desc: '本题定义特殊运算 a★b 为从 a 到 b 的积分 {kcoeff}x^{p} dx 设 k 等于 (p+1)×m 由此可得 a★b 等于 m×(b^{p+1} - a^{p+1}) 该运算满足可加性 即若 a<b<c<d 则 a★d 等于 a★b 加 b★c 加 c★d 每问答案格式统一为 [[...]] 示例 第1问 [[100]] 第2问 [[3or-3]] 或 [[0]] 第3问 [[100]] 第4问 [[3]] 第5问 [[4]]\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}'

@@ -1,0 +1,118 @@
+custom_operator:
+  function_1: cipher_11_1.py
+  function_2: cipher_11_1.py
+  function_3: cipher_11_1.py
+
+variables:
+  grid_mode:
+    type: "enum"
+    domain: "['identical', 'keyed', 'random']"
+
+  pt_pairs:
+    type: int
+    domain: "[6, 26]"
+
+  # Stage A 规则数量范围
+  rule_num_min:
+    type: int
+    domain: "[2, 3]"
+  rule_num_max_upper:
+    formula: "min(rule_num_min + 2, 5)"
+  rule_num_max:
+    type: int
+    domain: "[rule_num_min + 1, rule_num_max_upper]"
+
+  # Stage A 步长范围
+  step_min:
+    type: int
+    domain: "[2, 6]"
+  step_max:
+    type: int
+    domain: "[step_min + 1, step_min + 5]"
+
+  # Stage A 分块反转块大小范围
+  block_min:
+    type: int
+    domain: "[2, 6]"
+  block_max_upper:
+    formula: "min(block_min + 6, pt_pairs)"
+  block_max:
+    type: int
+    domain: "[block_min, block_max_upper]"
+
+  # Stage A 旋转步数范围（最终取模）
+  rotate_min:
+    type: int
+    domain: "[1, 5]"
+  rotate_max_upper:
+    formula: "min(rotate_min + 9, pt_pairs)"
+  rotate_max:
+    type: int
+    domain: "[rotate_min + 1, rotate_max_upper]"
+
+  # Stage B 掩码类型与参数范围
+  mask_type:
+    type: "enum"
+    domain: "['pair_row_sum', 'pair_col_diff', 'zigzag_index', 'coord_mix']"
+
+  bias_min:
+    type: int
+    domain: "[0, 3]"
+  bias_max:
+    type: int
+    domain: "[bias_min, bias_min + 5]"
+
+  zigzag_k_min:
+    type: int
+    domain: "[1, 4]"
+  zigzag_k_max:
+    type: int
+    domain: "[zigzag_k_min + 1, zigzag_k_min + 6]"
+  zigzag_m_min:
+    type: int
+    domain: "[0, 6]"
+  zigzag_m_max:
+    type: int
+    domain: "[zigzag_m_min + 1, zigzag_m_min + 6]"
+
+  # 基础字母表（I/J合并）
+  letter_pool:
+    formula: function_2()
+
+  # 执行完整流水线并生成规则与掩码
+  pipeline_result:
+    formula: function_1(pt_pairs, grid_mode, letter_pool, step_min, step_max, block_min, block_max, rotate_min, rotate_max, rule_num_min, rule_num_max, mask_type, bias_min, bias_max, zigzag_k_min, zigzag_k_max, zigzag_m_min, zigzag_m_max)
+
+  # 派生便于题面与答案装配
+  init_ct:
+    formula: "pipeline_result['init_ct']"
+  final_ans:
+    formula: "pipeline_result['final']"
+  TL_grid:
+    formula: "pipeline_result['TL']"
+  TR_grid:
+    formula: "pipeline_result['TR']"
+  BL_grid:
+    formula: "pipeline_result['BL']"
+  BR_grid:
+    formula: "pipeline_result['BR']"
+  rules_text:
+    formula: "pipeline_result['rules_text']"
+  mask_text:
+    formula: "pipeline_result['mask_text']"
+
+  # 唯一性与一致性验证（线性时间重算比对）
+  verify_flag:
+    formula: function_3(pipeline_result)
+
+calc_solution: false
+
+queries:
+  q1:
+    desc: '请输出按流程处理后的最终密文, 使用[[...]]包裹。'
+    ans_formula: final_ans
+    ans_text: "'[[' + _ans + ']]'"
+    ans_assertion: "isinstance(_ans, str) and len(_ans) == len(init_ct) and verify_flag"
+
+# 单行题面，显式 \\n 作为换行；包含答案格式说明
+desc: '场景: 物联网告警日志的多层复合变换加密。采用四方密码(Four-Square)且I/J合并。四个5x5网格按行写为: TL={TL_grid}, TR={TR_grid}, BL={BL_grid}, BR={BR_grid}。将给定初始密文(由原始明文直接加密而来)解密得到明文并切成两字母分组, 依次执行下列Stage A规则(分组索引从1开始):\\n{rules_text}\\n随后应用Stage B掩码(字母位移, 以基础字母表为环):\\n{mask_text}\\n完成上述两阶段后再用四方密码加密得到新的密文。已给定初始密文为 {init_ct}。请按规则与网格执行计算, 输出最终密文并使用[[...]]包裹, 例如[[ABCDE]]。{q1}'

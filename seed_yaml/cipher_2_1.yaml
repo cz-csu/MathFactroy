@@ -1,0 +1,90 @@
+# 自定义算子：全部函数在 cipher_2_1.py 中实现
+custom_operator:
+  decrypt_text: cipher_2_1.py
+  generate_noisy_cipher: cipher_2_1.py
+  generate_mapping_desc: cipher_2_1.py
+  choose_from_list: cipher_2_1.py
+  pick_noise_char: cipher_2_1.py
+  uniqueness_ok: cipher_2_1.py
+  is_upper_space: cipher_2_1.py
+
+# 变量定义：规则、策略、扭转模式、规模与文本描述
+variables:
+  # 可选规则集与匹配策略
+  rule_set_pool:
+    formula: "[1, 2, 3, 4, 5, 6, 7, 8]"
+    diff_factor: 0
+  rule_set_id:
+    formula: choose_from_list(rule_set_pool)
+    diff_factor: 1
+
+  priority_pool:
+    formula: "['longest_first', 'single_first']"
+    diff_factor: 0
+  priority_mode:
+    formula: choose_from_list(priority_pool)
+    diff_factor: 1
+
+  # 词级扭转模式
+  twist_pool:
+    formula: "['odd_rev', 'even_rev', 'odd_rot', 'even_rot']"
+    diff_factor: 0
+  twist_mode:
+    formula: choose_from_list(twist_pool)
+    diff_factor: 1
+
+  # 噪声字符池与选择（避免与令牌字符冲突）
+  noise_pool:
+    formula: "['|', '#', '%', '+', ';', '~', '`', '!', '?', '^']"
+    diff_factor: 0
+  noise_char:
+    formula: pick_noise_char(rule_set_id, noise_pool)
+    diff_factor: 1
+
+  # 令牌数量与噪声比例
+  token_min:
+    type: int
+    domain: "[6, 12]"
+    diff_factor: 1
+  token_max:
+    type: int
+    domain: "[token_min + 4, token_min + 10]"
+    diff_factor: 1
+  noise_ratio:
+    type: float
+    domain: "[0.10, 0.50]"
+    diff_factor: 1
+
+  # 明文规模控制（唯一性校验前提）
+  min_words:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  min_plain_len:
+    type: int
+    domain: "[8, 18]"
+    diff_factor: 1
+
+  # 规则映射与策略描述（嵌入题干，中文名展示令牌）
+  mapping_desc:
+    formula: generate_mapping_desc(rule_set_id, priority_mode, twist_mode)
+    diff_factor: 0
+
+  # 随机生成满足唯一解析与规模约束的含噪密文（内部保证约束）
+  ciphertext:
+    formula: generate_noisy_cipher(rule_set_id, noise_char, token_min, token_max, noise_ratio, min_words, min_plain_len, priority_mode, twist_mode)
+    diff_factor: 0
+
+# 直接计算模式：不使用 Z3
+calc_solution: false
+
+# 问题与答案
+queries:
+  q1:
+    desc: '请输出最终明文，答案必须仅由大写英文字母与单个空格分隔组成，不含前导与尾随空格，且不允许连续空格'
+    ans_formula: decrypt_text(ciphertext, rule_set_id, noise_char, priority_mode, twist_mode)
+    ans_text: str(_ans)
+    ans_assertion: 'len(_ans) >= min_plain_len and is_upper_space(_ans) and len(_ans.split()) >= min_words and uniqueness_ok(ciphertext, rule_set_id, noise_char, priority_mode, twist_mode)'
+
+# 题目描述（公开必要规则与格式要求，不暴露内部生成逻辑）
+desc: '日志清洗与二阶段替换解密任务：给定密文 {ciphertext}。请依次执行以下步骤：\n一，删除所有 {noise_char} 噪声字符；\n二，进行令牌替换：按映射与匹配策略将令牌替换为对应的大写字母或空格，未匹配的字符直接跳过；\n三，词级纠偏：将替换结果按空格切分为若干词，依据下述纠偏规则恢复原词，再以单个空格拼接；\n映射、匹配策略与纠偏规则如下：{mapping_desc}。\n请计算最终明文并作答，答案格式为仅包含大写英文字母和单个空格的字符串，例如 SAMPLE ANSWER，且不得包含前导或尾随空格，不允许连续空格。\n{q1}'

@@ -1,0 +1,144 @@
+# =========================
+# 自定义操作符：引用外部Python文件cipher_15_1.py中的函数
+# =========================
+custom_operator:
+  generate_plaintext: cipher_15_1.py
+  generate_keyword: cipher_15_1.py
+  generate_mask_spec: cipher_15_1.py
+  inject_noise: cipher_15_1.py
+  describe_mask: cipher_15_1.py
+  mask_example: cipher_15_1.py
+  preprocess_and_unmask: cipher_15_1.py
+  preprocess_cipher_text_mode: cipher_15_1.py
+  preprocess_cipher_text: cipher_15_1.py
+  build_polybius_grid_mode: cipher_15_1.py
+  build_polybius_grid: cipher_15_1.py
+  validate_grid: cipher_15_1.py
+  encrypt_with_grid: cipher_15_1.py
+  encrypt_to_pairs: cipher_15_1.py
+  compute_length: cipher_15_1.py
+  generate_format_spec: cipher_15_1.py
+  encrypt_with_format: cipher_15_1.py
+  encrypt_to_pairs_labelled: cipher_15_1.py
+  describe_format: cipher_15_1.py
+  format_example: cipher_15_1.py
+  pairs_example: cipher_15_1.py
+  pairs_example_noquote: cipher_15_1.py
+  unique_format_check: cipher_15_1.py
+  format_pairs_noquote_list: cipher_15_1.py
+  pairs_count: cipher_15_1.py
+  labels_text: cipher_15_1.py
+  is_upper_letters: cipher_15_1.py
+
+# =========================
+# 变量：随机控制参数、诱饵规则与文本、关键字与J模式、网格与格式、难度衡量
+# =========================
+variables:
+  min_words:
+    type: int
+    domain: "[4, 8]"
+  max_words:
+    type: int
+    domain: "[min_words + 2, min_words + 5]"
+  allow_digits:
+    type: bool
+    domain: "[True, False]"
+  allow_punct:
+    type: bool
+    domain: "[True, False]"
+  inject_j_prob:
+    type: float
+    domain: "[0.0, 0.5]"
+  min_kw_len:
+    type: int
+    domain: "[5, 8]"
+  max_kw_len:
+    type: int
+    domain: "[min_kw_len + 2, min_kw_len + 5]"
+  merge_j:
+    type: bool
+    domain: "[True, False]"
+
+  plaintext:
+    formula: "generate_plaintext(min_words, max_words, allow_digits, allow_punct, inject_j_prob)"
+
+  mask_spec:
+    formula: "generate_mask_spec()"
+  mask_description:
+    formula: "describe_mask(mask_spec)"
+  mask_example:
+    formula: "mask_example(mask_spec)"
+
+  obfuscated_text:
+    formula: "inject_noise(plaintext, mask_spec)"
+
+  keyword:
+    formula: "generate_keyword(min_kw_len, max_kw_len, inject_j_prob)"
+
+  j_mode_text:
+    formula: "('合并J到I' if merge_j else '删除J')"
+
+  grid_rule_text:
+    formula: "('关键字去重保序 按相同J处理模式构建 以不含J的字母表补齐并按行填入5x5网格')"
+
+  grid:
+    formula: "build_polybius_grid_mode(keyword, merge_j)"
+
+  processed_text:
+    formula: "preprocess_and_unmask(obfuscated_text, merge_j, mask_spec)"
+
+  format_spec:
+    formula: "generate_format_spec()"
+
+  format_description:
+    formula: "describe_format(format_spec)"
+  format_labels_text:
+    formula: "labels_text(format_spec)"
+  format_example:
+    formula: "format_example(format_spec)"
+  pairs_example:
+    formula: "pairs_example(format_spec)"
+  pairs_example_noquote:
+    formula: "pairs_example_noquote(format_spec)"
+
+  char_count:
+    formula: "compute_length(processed_text)"
+    diff_factor: 1
+
+# =========================
+# 该题为纯计算类，不进行Z3求解
+# =========================
+calc_solution: false
+
+# =========================
+# 查询：多步推演的多问设计，统一答案格式与示例
+# =========================
+queries:
+  q1:
+    desc: '按题面规则：先处理诱饵段再进行J处理并构建网格，然后按坐标标签加密，请输出最终密文，答案格式为{format_description} {format_labels_text} 示例{format_example} 坐标数量需与预处理后明文字母数量一致'
+    ans_formula: 'encrypt_with_format(processed_text, grid, format_spec)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_grid(grid) and is_upper_letters(processed_text) and compute_length(processed_text) > 0 and unique_format_check(processed_text, grid, format_spec) and pairs_count(encrypt_to_pairs_labelled(processed_text, grid, format_spec)) == char_count'
+
+  q2:
+    desc: '请输出预处理后的纯字母明文，先按诱饵规则处理再按J处理模式{j_mode_text}处理，答案格式为纯大写字符串示例ABCDEF'
+    ans_formula: 'processed_text'
+    ans_text: '_ans'
+    ans_assertion: 'validate_grid(grid) and is_upper_letters(processed_text) and compute_length(processed_text) > 0'
+
+  q3:
+    desc: '请输出每个字母的行列坐标标签列表，顺序与明文字母顺序一致，答案格式为坐标对列表字符串示例{pairs_example_noquote} 坐标对数量需与预处理后明文字母数量一致'
+    ans_formula: 'encrypt_to_pairs_labelled(processed_text, grid, format_spec)'
+    ans_text: 'format_pairs_noquote_list(_ans)'
+    ans_assertion: 'validate_grid(grid) and is_upper_letters(processed_text) and compute_length(processed_text) > 0 and unique_format_check(processed_text, grid, format_spec) and pairs_count(encrypt_to_pairs_labelled(processed_text, grid, format_spec)) == char_count'
+
+  q4:
+    desc: '请输出预处理后明文字母数量，答案格式为整数示例6'
+    ans_formula: 'compute_length(processed_text)'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'compute_length(processed_text) > 0'
+
+# =========================
+# 描述：整体问题说明与答案格式示例（不泄露显见线索）
+# =========================
+desc: '情报加密任务升级版：原始明文经诱饵标记处理后的文本为{obfuscated_text}，关键字为{keyword}。诱饵规则说明：{mask_description} 示例{mask_example}。J处理模式为{j_mode_text}。网格构建规则：{grid_rule_text}。随后以行列坐标标签形式加密处理后的明文。坐标格式说明如下：{format_description} {format_labels_text}。答案格式说明：q1输出坐标串示例{format_example}（数量须与预处理后明文字母数一致），q2输出纯大写字符串示例ABCDEF，q3输出坐标对列表示例{pairs_example_noquote}（数量须与预处理后明文字母数一致），q4输出整数示例6。请注意不提供网格或预处理结果，需严格按题面规则分步处理并自行推导。{q1}\n{q2}\n{q3}\n{q4}'

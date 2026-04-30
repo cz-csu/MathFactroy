@@ -1,0 +1,212 @@
+# =========================================
+# Custom operators: external Python helper functions
+# =========================================
+custom_operator:
+  select_vars: logic_2_0.py
+  choose_text_styles: logic_2_0.py
+  choose_equiv_op: logic_2_0.py
+  pick_imp_distrib_variant: logic_2_0.py
+  format_imp_distrib_text: logic_2_0.py
+  choose_nor_nand_symbols: logic_2_0.py
+  gen_implication_instance: logic_2_0.py
+  remove_implications: logic_2_0.py
+  equivalence_imp_distrib: logic_2_0.py
+  gen_simplify_pair: logic_2_0.py
+  simplify_pair_from_str: logic_2_0.py
+  pick_validity_checks: logic_2_0.py
+  validity_checks_eval: logic_2_0.py
+  build_forecast_scenario: logic_2_0.py
+  symbolize_forecasters: logic_2_0.py
+  correctness_categories: logic_2_0.py
+  build_parity_sat_scenario: logic_2_0.py
+  solve_parity_sat: logic_2_0.py
+  build_bicond_chain_scenario: logic_2_0.py
+  solve_bicond_chain: logic_2_0.py
+  parity_rule_robustness: logic_2_0.py
+
+# =========================================
+# Variables: randomized parameters and texts
+# =========================================
+variables:
+  # Difficulty heuristic, higher values induce more clauses and complexity
+  diff_level:
+    type: int
+    domain: '[3, 5]'
+    diff_factor: 1
+
+  # Size of the propositional variable pool and the actual pool
+  pool_size:
+    type: int
+    domain: '[5, 8]'
+    diff_factor: 1
+  var_pool:
+    formula: select_vars(pool_size)
+  vars_str:
+    formula: "', '.join(var_pool)"
+
+  # Global style pack for varied phrasing
+  style_pack:
+    formula: choose_text_styles()
+  style_impl:
+    formula: style_pack['impl_term']
+  style_equiv_name:
+    formula: style_pack['equiv_term']
+  style_nand_name:
+    formula: style_pack['nand_term']
+  style_nor_name:
+    formula: style_pack['nor_term']
+  parity_odd_text:
+    formula: style_pack['parity_odd_text']
+  parity_even_text:
+    formula: style_pack['parity_even_text']
+
+  # Equivalence op for distributivity test with variant
+  equiv_op:
+    formula: choose_equiv_op()
+  q2_variant:
+    formula: pick_imp_distrib_variant()
+  q2_text:
+    formula: format_imp_distrib_text(equiv_op, q2_variant)
+
+  # Randomized visual signs for NOR and NAND
+  ops_signs:
+    formula: choose_nor_nand_symbols()
+  nand_sign:
+    formula: ops_signs['nand']
+  nor_sign:
+    formula: ops_signs['nor']
+
+  # Implication elimination instance
+  imp_case:
+    formula: gen_implication_instance(var_pool, diff_level)
+  imp_expr:
+    formula: imp_case['expr']
+
+  # Simplification pair using randomized NOR and NAND signs
+  simp_case:
+    formula: gen_simplify_pair(var_pool, diff_level, ops_signs)
+  expr3_1:
+    formula: simp_case['expr1']
+  expr3_2:
+    formula: simp_case['expr2']
+
+  # Validity check selection
+  valid_case:
+    formula: pick_validity_checks()
+  valid_txt1:
+    formula: valid_case['txt1']
+  valid_txt2:
+    formula: valid_case['txt2']
+
+  # Forecasting scenario with uniqueness guarantee
+  forecast_scen:
+    formula: build_forecast_scenario(var_pool, diff_level)
+  k_true:
+    formula: forecast_scen['k']
+  f1_text:
+    formula: forecast_scen['F1_text']
+  f2_text:
+    formula: forecast_scen['F2_text']
+  f3_text:
+    formula: forecast_scen['F3_text']
+
+  # Parity-SAT scenario with uniqueness guarantee
+  parity_scen:
+    formula: build_parity_sat_scenario(var_pool, diff_level)
+  par_vars:
+    formula: parity_scen['vars']
+  par_vars_str:
+    formula: "', '.join(par_vars)"
+  par_rules_list:
+    formula: parity_scen['rules']
+  par_rules_text:
+    formula: "'; '.join(par_rules_list)"
+
+  # Biconditional chain scenario with uniqueness
+  bicond_scen:
+    formula: build_bicond_chain_scenario(var_pool, diff_level)
+  bic_vars:
+    formula: bicond_scen['vars']
+  bic_vars_str:
+    formula: "', '.join(bic_vars)"
+  bic_rules_list:
+    formula: bicond_scen['rules']
+  bic_rules_text:
+    formula: "'; '.join(bic_rules_list)"
+
+# =========================================
+# No symbolic solving required for this problem
+# =========================================
+calc_solution: false
+
+# =========================================
+# Queries: each sub-question with direct computation via custom operators
+# =========================================
+queries:
+  # Q1: Implication removal
+  q1:
+    desc: 'Remove implications using the standard equivalence X>Y as !X|Y and use only ! | & in the final answer. Expression is {imp_expr}. Answer format [[ ]]. Example [[(!p|q)&(!r|!s)]].'
+    ans_formula: remove_implications(imp_expr)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  # Q2: Distributivity of implication over chosen op with variant
+  q2:
+    desc: 'Decide whether {q2_text} are equivalent. Output A for yes else B. Answer format [[A]] or [[B]]. Example [[A]].'
+    ans_formula: equivalence_imp_distrib(equiv_op, q2_variant)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  # Q3: Simplify NOR and NAND composites
+  q3:
+    desc: 'Simplify the following to only | & ! with the meanings {style_nand_name} shown as {nand_sign} and {style_nor_name} shown as {nor_sign}  (1) {expr3_1}  (2) {expr3_2}. Answer format [[];[]]. Example [[(!p | !q) & r & !s];[(!x & !y) | (!r & !s)]].'
+    ans_formula: simplify_pair_from_str(expr3_1, expr3_2)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  # Q4: Validity checks
+  q4:
+    desc: 'Validity check mark A if the equivalence is valid else B using the equivalence marker ::=::  (1) {valid_txt1}  (2) {valid_txt2}. Answer format [[A];[B]]. Example [[A];[A]].'
+    ans_formula: validity_checks_eval(valid_case)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  # Q5: Symbolization of forecasters
+  q5:
+    desc: 'Exactly {k_true} of the following variables are true set is {vars_str}. Forecasters claim F1 {f1_text}  F2 {f2_text}  F3 {f3_text}. Symbolize each claim as a conjunction of two literals separated by an ampersand. Answer format [[...];[...];[...]]. Example [[p & !q];[q & !r];[!p & !s]].'
+    ans_formula: symbolize_forecasters(forecast_scen)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  # Q6: Category resolution under exactly k true
+  q6:
+    desc: 'Under the exactly {k_true} true constraint categorize the three claims so that there is one entirely correct one partially correct one entirely incorrect and deduce a canonical solution. Answer format [[{k_true}-true: list like p,q or p,q,r]; [entirely correct: F1/F2/F3]; [partially correct: F1/F2/F3]; [entirely incorrect: F1/F2/F3]]. Example [[{k_true}-true: p,q]; [entirely correct: F1]; [partially correct: F3]; [entirely incorrect: F2]].'
+    ans_formula: correctness_categories(forecast_scen)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  # Q7: Mixed parity and implication SAT with uniqueness guarantee
+  q7:
+    desc: 'Solve the following binary constraint puzzle on variables {par_vars_str}. Rules are shown with indices in order {par_rules_text}. Parity means odd equals the number of true variables is odd and even equals the number of true variables is even. Output the full assignment in alphabetical order as a single bracketed list using 1 for true and 0 for false. Answer format [[p=0,q=1,...]]. Example [[p=0,q=1,r=1]].'
+    ans_formula: solve_parity_sat(parity_scen)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  # Q8: Biconditional chain puzzle with uniqueness guarantee
+  q8:
+    desc: 'Solve the following binary constraint puzzle with equivalences on variables {bic_vars_str}. Rules are shown with indices in order {bic_rules_text}. Output the full assignment in alphabetical order as a single bracketed list using 1 for true and 0 for false. Answer format [[p=0,q=1,...]]. Example [[p=1,q=0]].'
+    ans_formula: solve_bicond_chain(bicond_scen)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+  # Q9: Rule robustness for parity puzzle
+  q9:
+    desc: 'For the parity puzzle on variables {par_vars_str} using the numbered rules as shown in Q7 if you remove each single rule while keeping the others how many assignments satisfy the remaining rules. Index rules starting from 1 following their shown order. Answer format [[1=N1,2=N2,...]]. Example [[1=2,2=5,3=1]].'
+    ans_formula: parity_rule_robustness(parity_scen)
+    ans_text: _ans
+    ans_assertion: 'True'
+
+# =========================================
+# Final problem description rendered for players
+# =========================================
+desc: 'Propositional reasoning with {style_impl} written as > and equivalent to !p|q when read as p implies q  {style_nand_name} is shown as {nand_sign} and means not both  {style_nor_name} is shown as {nor_sign} and means neither  the {style_equiv_name} marker ::=:: denotes logical equivalence. For the parity puzzle {parity_odd_text} and {parity_even_text}. Each sub-question specifies its exact answer format and gives an example  answers must follow those formats exactly for grading. {queries}'

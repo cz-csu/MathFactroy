@@ -1,0 +1,146 @@
+# =========================
+# 自定义运算符统一引用 logic_19_3.py
+# =========================
+custom_operator:
+  compute_u_rate: logic_19_3.py
+  build_symbolic_generalization: logic_19_3.py
+  produce_u_and_symbolic: logic_19_3.py
+  generate_share_partition: logic_19_3.py
+  generate_sample_sizes: logic_19_3.py
+  generate_rule_type: logic_19_3.py
+  generate_min_u: logic_19_3.py
+  generate_region_target: logic_19_3.py
+  render_policy_text: logic_19_3.py
+  generate_success_counts_generalized: logic_19_3.py
+  get_u_zones: logic_19_3.py
+  compute_rates_list: logic_19_3.py
+  weighted_region_rate: logic_19_3.py
+  produce_answer_string: logic_19_3.py
+  build_symbolic_list: logic_19_3.py
+  validate_uniqueness: logic_19_3.py
+  check_syms_min: logic_19_3.py
+  compute_weighted_sum_int: logic_19_3.py
+  get_non_u_zones_sorted: logic_19_3.py
+  get_non_u_rates_sorted: logic_19_3.py
+  get_non_u_shares_sorted: logic_19_3.py
+  compute_deltas: logic_19_3.py
+  build_deltas_text: logic_19_3.py
+  build_non_u_answer_string: logic_19_3.py
+  validate_full_uniqueness: logic_19_3.py
+
+# =========================
+# 变量定义：环境参数与中间量（直接计算模式）
+# =========================
+variables:
+  # 分区数量
+  zone_num:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  # 分区名称
+  zones:
+    formula: generate_letters(zone_num)
+  # 监管阈值百分数（单区下限）
+  threshold_percent:
+    type: int
+    domain: "[80, 95]"
+    diff_factor: 1
+  # 规则类型：exactly 或 at_least
+  policy_type:
+    formula: generate_rule_type()
+  # 至少或恰有多少分区满足U
+  policy_min_uzones:
+    formula: generate_min_u(zone_num)
+    diff_factor: 1
+  # 是否需要总体准时率下限：通过目标值是否为0隐式决定
+  min_region_percent:
+    formula: generate_region_target()
+    diff_factor: 1
+  # 份额列表，总和为100
+  shares:
+    formula: generate_share_partition(zone_num)
+  # 每分区样本量
+  sample_size_list:
+    formula: generate_sample_sizes(shares)
+    diff_factor: 1
+  # 每分区准时个数：按规则模板生成并对非U强制严格递增（修复：非U=份额最小集合）
+  success_counts:
+    formula: generate_success_counts_generalized(sample_size_list, shares, policy_type, policy_min_uzones, threshold_percent, min_region_percent)
+  # 满足U的分区名称列表
+  u_zone_names:
+    formula: get_u_zones(success_counts, sample_size_list, zones)
+  # 每分区准时率百分数（整数）
+  rates_list:
+    formula: compute_rates_list(sample_size_list, success_counts)
+  # 加权总体准时率百分数（整数）
+  region_rate:
+    formula: weighted_region_rate(rates_list, shares)
+  # 分子总和（未除以100）
+  weighted_sum_total:
+    formula: compute_weighted_sum_int(rates_list, shares)
+  # 非U分区数量
+  non_u_count:
+    formula: "len(zones) - len(u_zone_names)"
+  # 非U分区名称顺序列表
+  non_u_zones_sorted:
+    formula: get_non_u_zones_sorted(zones, u_zone_names)
+  # 非U分区准时率顺序列表
+  non_u_rates_sorted:
+    formula: get_non_u_rates_sorted(zones, rates_list, u_zone_names)
+  # 非U分区份额顺序列表
+  non_u_shares_sorted:
+    formula: get_non_u_shares_sorted(zones, shares, u_zone_names)
+  # 非U相邻差值列表
+  non_u_deltas:
+    formula: compute_deltas(non_u_rates_sorted)
+  # 文本渲染辅助：分区名称串
+  zone_names_text:
+    formula: "', '.join(zones)"
+  # 文本渲染辅助：份额串，形如 Z1:xx%;Z2:yy%...
+  shares_text:
+    formula: "'; '.join([zones[i] + ':' + str(shares[i]) + '%' for i in range(len(zones))])"
+  # 文本渲染辅助：样本信息串，仅给出样本量 n
+  sample_info_text_n:
+    formula: "'; '.join([zones[i] + ':n=' + str(sample_size_list[i]) for i in range(len(zones))])"
+  # 文本渲染辅助：非U差值文本
+  non_u_deltas_text:
+    formula: build_deltas_text(non_u_deltas)
+  # 政策文字描述
+  policy_text:
+    formula: render_policy_text(policy_type, policy_min_uzones, threshold_percent, min_region_percent)
+
+# =========================
+# 直接计算模式：不进行Z3求解
+# =========================
+calc_solution: false
+
+# =========================
+# 查询：小问1 输出固定格式字符串综合结果
+# =========================
+queries:
+  q1:
+    desc: '小问1 请按固定格式输出 U与各分区准时率及总体百分数 固定格式 U:分区逗号分隔;Rates:分区=百分数逗号分隔;Region=百分数 示例 U:A1,A3;Rates:A1=100%,A2=92%,A3=90%;Region=93%'
+    ans_formula: produce_answer_string(u_zone_names, zones, rates_list, region_rate)
+    ans_text: "_ans"
+    ans_assertion: 'validate_uniqueness(u_zone_names, zones, sample_size_list, success_counts, threshold_percent, policy_min_uzones, policy_type, region_rate, min_region_percent)'
+  # =========================
+  # 查询：小问2 符号化U Generalization列表
+  # =========================
+  q2:
+    desc: '小问2 请按固定格式输出满足U的分区符号化列表 固定格式 SYMS:分区=IfU(A序号,样本量)->∀x∈P序号,A序号(x) 示例 SYMS:A1=IfU(A1,30)->∀x∈P1,A1(x),A2=IfU(A2,28)->∀x∈P2,A2(x)'
+    ans_formula: build_symbolic_list(u_zone_names, zones, sample_size_list)
+    ans_text: "_ans"
+    ans_assertion: 'check_syms_min(u_zone_names, policy_min_uzones)'
+  # =========================
+  # 查询：小问3 依据题面线索推出全部非U分区的准时率
+  # =========================
+  q3:
+    desc: '小问3 请根据题面给出的非U数量 非U与份额最小分区一致 严格递增及相邻差值 以及份额加权百分比总和 推出所有非U分区各自的准时率 按固定格式输出 固定格式 NonU:分区=百分数逗号分隔 示例 NonU:A2=92%,A4=95%'
+    ans_formula: build_non_u_answer_string(non_u_zones_sorted, non_u_rates_sorted)
+    ans_text: "_ans"
+    ans_assertion: 'validate_full_uniqueness(zones, shares, rates_list, u_zone_names, non_u_deltas, weighted_sum_total, threshold_percent, sample_size_list)'
+
+# =========================
+# 问题描述：呈现环境与规则 说明答案格式与示例
+# =========================
+desc: '某区域划分为{zone_num}个分区 名称为{zone_names_text} 各分区份额如下 {shares_text}\n今天对每个分区抽取样本 仅公布每个分区的样本量n 具体为 {sample_info_text_n}\nU Generalization的定义 若某分区样本全部准时 则判定该分区U成立 即认为该分区所有个体在当天均准时 其余未达U的分区记为非U分区\n{policy_text}\n已知当天共有{len(u_zone_names)}个分区满足U 且非U分区恰好是份额最小的{non_u_count}个分区 若份额并列则按名称顺序取前者\n非U分区的准时率按分区名称顺序严格递增 若非U数量大于1 相邻差值依次为{non_u_deltas_text}\n加权总体准时率的计算为各分区准时率按份额加权后再取整 今日公布的总体准时率为{region_rate}% 另有审计记录 份额加权百分比总和为{weighted_sum_total}\n答案格式说明\n小问1 固定格式 U:分区逗号分隔;Rates:分区=百分数逗号分隔;Region=百分数 示例 U:A1,A3;Rates:A1=100%,A2=92%,A3=90%;Region=93%\n小问2 固定格式 SYMS:分区=IfU(A序号,样本量)->∀x∈P序号,A序号(x) 示例 SYMS:A1=IfU(A1,30)->∀x∈P1,A1(x),A2=IfU(A2,28)->∀x∈P2,A2(x)\n小问3 固定格式 NonU:分区=百分数逗号分隔 示例 NonU:A2=92%,A4=95%\n{q1}\n{q2}\n{q3}'

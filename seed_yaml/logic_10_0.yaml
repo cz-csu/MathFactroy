@@ -1,0 +1,94 @@
+# =========================
+# Custom operators
+# =========================
+custom_operator:
+  # 所有函数均在logic_10_1.py中定义
+  generate_syllogism_instance: logic_10_0.py
+  get_field: logic_10_0.py
+  format_answer: logic_10_0.py
+  choose_figures: logic_10_0.py
+  format_figures: logic_10_0.py
+
+# =========================
+# Variables
+# =========================
+variables:
+  # 难度提示，影响式样抽样权重
+  difficulty_hint:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: 1
+  # 术语池大小，控制随机术语的多样性
+  term_pool_size:
+    type: int
+    domain: "[12, 24]"
+    diff_factor: 1
+  # 模板约束提示强度，数值越大越容易唯一
+  template_hint_level:
+    type: int
+    domain: "[1, 3]"
+    diff_factor: -1
+  # 候选图式数量，1至4之间
+  fig_count:
+    type: int
+    domain: "[1, 4]"
+    diff_factor: 0
+  # 汉语句式风格，决定A E I O的呈现方式
+  phrase_style:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 0
+  # 可用图式集合（随机选择若干个）
+  allow_figures:
+    formula: choose_figures(fig_count)
+  # 将可用图式列表格式化为文本，公开给题面
+  allow_figures_text:
+    formula: format_figures(allow_figures)
+  # 核心生成包，包含题面所需所有文本与答案
+  syllogism_info:
+    formula: generate_syllogism_instance(difficulty_hint, allow_figures, term_pool_size, template_hint_level, phrase_style)
+  # 将字典内字段拆出为独立变量，便于desc渲染
+  major_text:
+    formula: get_field(syllogism_info, 'major_text')
+  minor_text:
+    formula: get_field(syllogism_info, 'minor_text')
+  conclusion_text:
+    formula: get_field(syllogism_info, 'conclusion_text')
+  template_text:
+    formula: get_field(syllogism_info, 'template_text')
+  template_constraints_text:
+    formula: get_field(syllogism_info, 'template_constraints_text')
+  ans_example:
+    formula: get_field(syllogism_info, 'ans_example')
+  uniqueness_verified:
+    formula: get_field(syllogism_info, 'uniqueness_verified')
+  template_figure:
+    formula: get_field(syllogism_info, 'template_figure')
+  bracket_instruction_text:
+    formula: get_field(syllogism_info, 'bracket_instruction_text')
+  template_note:
+    formula: get_field(syllogism_info, 'template_note')
+
+# =========================
+# Calculation mode
+# =========================
+calc_solution: false
+
+# =========================
+# Queries
+# =========================
+queries:
+  q1:
+    # 小问描述与答案格式要求
+    desc: '请按格式输出本题答案，格式为[[图式];[式样]]====[[模板首括号字母];[模板末括号字母]] 示例格式为{ans_example} 注意示例非本题答案 请严格遵循括号说明完成作答'
+    # 直接计算模式下调用辅助函数生成答案
+    ans_formula: format_answer(syllogism_info)
+    # 标准答案字符串，直接用于相等判断
+    ans_text: _ans
+    # 断言唯一性验证已通过（生成阶段已严格验证）
+    ans_assertion: 'uniqueness_verified'
+
+# =========================
+# Description
+# =========================
+desc: '你将分析一个范畴三段论系统。你的任务分为两部分：1 确定题目中三段论的图式与式样；2 根据给出的独立模板与附加约束在括号中填入应当出现的字母。答案必须使用固定格式：[[图式];[式样]]====[[模板首括号字母];[模板末括号字母]] 示例格式为{ans_example} 示例仅用于说明格式非本题答案。为避免语言表达差异造成困扰，本题的汉语句式可能采用不同表达但语义等价，例如所有X都是Y、每个X均为Y、一切X皆是Y等对应A类命题；没有X是Y、任一X都不是Y、无X为Y对应E类；有些与存在一些与某些对应I类与O类。术语对照 全称对应A或E 特称对应I或O 肯定对应A或I 否定对应E或O 式样的三字母按大前提小前提结论的顺序排列。\n图式指中项在两个前提中的位置：I对应M-P; S-M; S-P，II对应P-M; S-M; S-P，III对应M-P; M-S; S-P，IV对应P-M; M-S; S-P。式样为三句的字母组合，A表示所有S是P，E表示没有S是P，I表示有些S是P，O表示有些S不是P。\n可用图式集合为：{allow_figures_text}。\n题目环境如下：\n1 大前提：{major_text}\n2 小前提：{minor_text}\n3 结论：{conclusion_text}\n独立模板（模板图式为{template_figure}）：\n{template_text}\n附加约束：{template_constraints_text}\n{bracket_instruction_text}\n模板说明：{template_note}\n{q1}'

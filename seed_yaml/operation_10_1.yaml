@@ -1,0 +1,91 @@
+# 自定义运算符：引入外部Python函数作为造题与验证辅助
+custom_operator:
+  synergy_index: operation_10_1.py
+  reduce_fraction: operation_10_1.py
+  format_fraction: operation_10_1.py
+  generate_coprime_pair: operation_10_1.py
+  verify_unique_enhanced: operation_10_1.py
+  gen_parity_hint: operation_10_1.py
+  choose_extra_clues: operation_10_1.py
+  choose_style: operation_10_1.py
+  choose_op_symbol: operation_10_1.py
+  compose_rule_text: operation_10_1.py
+
+# 变量定义：参数化与随机化，确保多样性与难度
+variables:
+  # m与n的取值范围
+  m_min:
+    type: int
+    domain: "[2, 20]"
+  m_max:
+    type: int
+    domain: "[m_min + 10, m_min + 30]"
+    diff_factor: 1
+  n_min:
+    type: int
+    domain: "[m_min + 2, m_max - 2]"
+  n_max:
+    type: int
+    domain: "[n_min + 5, n_min + 20]"
+
+  # 两位数公共块大小d
+  d:
+    type: int
+    domain: "[10, 99]"
+    diff_factor: 1
+
+  # 生成互质且有序的[m, n]对
+  mn_pair:
+    formula: generate_coprime_pair(m_min, m_max, n_min, n_max)
+
+  # 解构得到m与n
+  m:
+    formula: mn_pair[0]
+  n:
+    formula: mn_pair[1]
+
+  # 构造A与B以及派生量
+  A:
+    formula: m * d
+  B:
+    formula: n * d
+  T_total:
+    formula: A + B
+  C_val:
+    formula: m * m + n * n
+  D_val:
+    formula: n - m
+  P_val:
+    formula: m * n
+  Q_val:
+    formula: m * m * m + n * n * n
+
+  # 奇偶性提示
+  parity_hint:
+    formula: gen_parity_hint(m, n)
+
+  # 线索与风格
+  extra_clues:
+    formula: choose_extra_clues()
+  style_id:
+    formula: choose_style()
+  op_symbol:
+    formula: choose_op_symbol()
+
+  # 合成题面规则文本（按行编号）
+  rule_text:
+    formula: compose_rule_text(d, T_total, C_val, D_val, P_val, Q_val, parity_hint, extra_clues, style_id)
+
+# 采用直接计算模式：不使用Z3符号求解
+calc_solution: false
+
+# 问题与答案生成：S = A{op_symbol}B 的既约分数，唯一性验证通过verify_unique_enhanced
+queries:
+  q1:
+    desc: '请计算协同指数S答案格式为a/b示例 3/5'
+    ans_formula: synergy_index(A, B)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'verify_unique_enhanced(T_total, C_val, D_val, P_val, Q_val, parity_hint, d, extra_clues)'
+
+# 总体描述：给出题目环境与规则，并附上问题文本
+desc: '在数据压缩流程中定义协同指数S为S = A{op_symbol}B其中A与B表示两段数据的大小为保证公平比较需先约去它们共享的两位数块d并把比值化为既约分数现给出如下信息：\n{rule_text}\n请回答：\n{q1}'

@@ -1,0 +1,79 @@
+# 自定义运算符：引用外部 Python 文件 logic_20_3.py 中的函数
+custom_operator:
+  gen_q1_scenario: logic_20_3.py
+  gen_q2_scenario: logic_20_3.py
+  gen_q3_scenario: logic_20_3.py
+  gen_q4_scenario: logic_20_3.py
+  render_q1_desc: logic_20_3.py
+  render_q2_desc: logic_20_3.py
+  render_q3_desc: logic_20_3.py
+  render_q4_desc: logic_20_3.py
+  solve_q1: logic_20_3.py
+  solve_q2: logic_20_3.py
+  solve_q3: logic_20_3.py
+  solve_q4: logic_20_3.py
+  validate_unique_q1: logic_20_3.py
+  validate_unique_q2: logic_20_3.py
+  validate_unique_q3: logic_20_3.py
+  validate_unique_q4: logic_20_3.py
+
+# 变量定义：随机化情境与文本渲染，包含难度评估变量与统一答案格式提示
+variables:
+  diff_seed:
+    type: int
+    domain: '[1, 10000]'
+    diff_factor: 1
+  q_num:
+    type: int
+    domain: '[4, 4]'
+    diff_factor: 0
+  # 四个子问的情境
+  q1_s:
+    formula: 'gen_q1_scenario(diff_seed)'
+  q2_s:
+    formula: 'gen_q2_scenario(diff_seed)'
+  q3_s:
+    formula: 'gen_q3_scenario(diff_seed)'
+  q4_s:
+    formula: 'gen_q4_scenario(diff_seed)'
+  # 四个子问的描述文本（不包含固定答案格式提示，统一由format_notice追加）
+  q1_desc:
+    formula: 'render_q1_desc(q1_s)'
+  q2_desc:
+    formula: 'render_q2_desc(q2_s)'
+  q3_desc:
+    formula: 'render_q3_desc(q3_s)'
+  q4_desc:
+    formula: 'render_q4_desc(q4_s)'
+  # 统一的答案格式提示文本（直接计算模式下的常量字符串）
+  format_notice:
+    formula: '"答案格式 统一使用 [[A]] [[B]] [[C]] 仅填写一个选项 示例 [[A]]"'
+
+# 本题为直接计算，不进行Z3符号求解
+calc_solution: false
+
+# 查询：四个子问，答案固定为 [[A]] [[B]] [[C]] 三选一
+queries:
+  q1:
+    desc: '{q1_desc}\n{format_notice}'
+    ans_formula: 'solve_q1(q1_s)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_unique_q1(q1_s, _ans)'
+  q2:
+    desc: '{q2_desc}\n{format_notice}'
+    ans_formula: 'solve_q2(q2_s)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_unique_q2(q2_s, _ans)'
+  q3:
+    desc: '{q3_desc}\n{format_notice}'
+    ans_formula: 'solve_q3(q3_s)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_unique_q3(q3_s, _ans)'
+  q4:
+    desc: '{q4_desc}\n{format_notice}'
+    ans_formula: 'solve_q4(q4_s)'
+    ans_text: '_ans'
+    ans_assertion: 'validate_unique_q4(q4_s, _ans)'
+
+# 整体描述：呈现四个子问题与总说明，明确答案格式与示例，避免暴露生成与唯一性逻辑
+desc: '本题包含四个子问 请统一使用 [[A]] [[B]] [[C]] 的固定格式作答 并在每个子问中仅填写一个选项 示例 [[A]] 每个子问的题面中给出了背景与数据及判定规则 请阅读每个情境中的规则与观察并按要求作答\n{q1}\n{q2}\n{q3}\n{q4}'

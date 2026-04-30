@@ -1,0 +1,151 @@
+# =================================================================
+# 自定义操作符：全部指向 operation_23_2.py 中的已实现函数
+# =================================================================
+custom_operator:
+  compute_pipeline_general: operation_23_2.py
+  compute_pipeline_alternate: operation_23_2.py
+  validate_unique_solution: operation_23_2.py
+  compute_gamma_masked: operation_23_2.py
+  format_matrix_fixed: operation_23_2.py
+  gen_base_matrix: operation_23_2.py
+  gen_exp_matrix: operation_23_2.py
+  gen_row_weights: operation_23_2.py
+  gen_col_weights: operation_23_2.py
+  gen_clip_bounds: operation_23_2.py
+  choose_mask_type: operation_23_2.py
+  choose_weight_mode: operation_23_2.py
+  choose_norm_mode: operation_23_2.py
+  choose_power_mode: operation_23_2.py
+  choose_post_scale_mode: operation_23_2.py
+  validate_instance: operation_23_2.py
+  round_to: operation_23_2.py
+  example_matrix_str: operation_23_2.py
+  label_mask_type: operation_23_2.py
+  label_weight_mode: operation_23_2.py
+  label_norm_mode: operation_23_2.py
+  label_power_mode: operation_23_2.py
+  label_post_scale_mode: operation_23_2.py
+
+# =================================================================
+# 变量：规模适中、规则随机化；按顺序定义，避免前向引用
+# =================================================================
+variables:
+  # 尺寸与精度
+  rows:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 0
+  cols:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 0
+  precision:
+    type: int
+    domain: "[2, 3]"
+    diff_factor: 1
+
+  # 随机范围与生成小数位数（底数与指数）
+  base_min:
+    type: float
+    domain: "[0.05, 0.30]"
+    diff_factor: -1
+  base_max:
+    type: float
+    domain: "[0.70, 0.95]"
+    diff_factor: 1
+  base_decimals:
+    type: int
+    domain: "[2, 2]"
+    diff_factor: 0
+  exp_min:
+    type: float
+    domain: "[0.30, 0.50]"
+    diff_factor: 0
+  exp_max:
+    type: float
+    domain: "[1.50, 2.00]"
+    diff_factor: 1
+  exp_decimals:
+    type: int
+    domain: "[2, 2]"
+    diff_factor: 0
+
+  # 掩码类型与权重模式、归一化模式、激活变换、后处理缩放
+  mask_type:
+    formula: "choose_mask_type()"
+  weight_mode:
+    formula: "choose_weight_mode()"
+  norm_mode:
+    formula: "choose_norm_mode()"
+  power_mode:
+    formula: "choose_power_mode()"
+  post_scale_mode:
+    formula: "choose_post_scale_mode()"
+  # 可读标签（中文）
+  mask_type_label:
+    formula: "label_mask_type(mask_type)"
+  weight_mode_label:
+    formula: "label_weight_mode(weight_mode)"
+  norm_mode_label:
+    formula: "label_norm_mode(norm_mode)"
+  power_mode_label:
+    formula: "label_power_mode(power_mode)"
+  post_scale_mode_label:
+    formula: "label_post_scale_mode(post_scale_mode)"
+
+  mask_bias:
+    type: float
+    domain: "[0.00, 0.15]"
+    diff_factor: 0
+  # 对外展示与计算的掩码偏置（保留3位），提升可读性并确保题面与计算一致
+  mask_bias_r:
+    formula: "round_to(mask_bias, 3)"
+
+  # 行/列权重
+  row_weights:
+    formula: "gen_row_weights(rows)"
+  col_weights:
+    formula: "gen_col_weights(cols)"
+
+  # 截断区间生成
+  clip_bounds:
+    formula: "gen_clip_bounds(0.00, 0.25, 0.75, 1.00)"
+  clip_low:
+    formula: "clip_bounds[0]"
+  clip_high:
+    formula: "clip_bounds[1]"
+
+  # 基础矩阵与指数矩阵（两位小数，便于手算与核对）
+  A:
+    formula: "gen_base_matrix(rows, cols, base_min, base_max, base_decimals)"
+  B:
+    formula: "gen_exp_matrix(rows, cols, exp_min, exp_max, exp_decimals)"
+  # 以固定小数位字符串形式展示输入矩阵，确保与计算精度一致
+  A_str:
+    formula: "format_matrix_fixed(A, base_decimals)"
+  B_str:
+    formula: "format_matrix_fixed(B, exp_decimals)"
+
+  # 与精度一致的答案格式示例
+  example_str:
+    formula: "example_matrix_str(precision)"
+
+# =================================================================
+# 直接计算模式：无Z3符号与约束，答案由自定义函数确定
+# =================================================================
+calc_solution: false
+
+# =================================================================
+# 问题与答案（开放题）
+# =================================================================
+queries:
+  q1:
+    desc: '给定两个同型矩阵A与B：\nA = {A_str}\nB = {B_str}\n请按规则计算输出矩阵：\n1) 建立激活掩码M。掩码类型为{mask_type_label}（{mask_type}），对B的对应均值加偏置{mask_bias_r}作为阈值：行均值时比较B第i行均值加偏置，列均值时比较B第j列均值加偏置，全局均值时比较全矩阵均值加偏置；当B[i][j]大于对应阈值时M[i][j]=1，否则为0。\n2) 激活变换类型为{power_mode_label}（{power_mode}）：mul表示若M[i][j]=1则A[i][j]乘以B[i][j]，否则为A[i][j]；add表示若M[i][j]=1则A[i][j]加上B[i][j]，否则为A[i][j]。\n3) 归一化模式为{norm_mode_label}（{norm_mode}）：global表示按全矩阵最小最大值进行minmax归一化；row表示按行分别进行minmax归一化；col表示按列分别进行minmax归一化。若某范围内所有值相等，则归一化为0。\n4) 后处理缩放为{post_scale_mode_label}（{post_scale_mode}）：none不变；square将x变为x^2；sqrt将x变为sqrt(x)；invert将x变为1减x。\n5) 权重模式为{weight_mode_label}（{weight_mode}）：none不变；row按行权重{row_weights}逐行乘；col按列权重{col_weights}逐列乘；both先按行再按列均乘。\n6) 将所有元素截断到区间[{clip_low}, {clip_high}]。\n7) 把每个元素四舍五入到{precision}位小数。\n答案格式为二维嵌套列表Python风格，每个元素固定保留{precision}位小数，例如{example_str}。请直接输出最终矩阵'
+    ans_formula: compute_pipeline_general(A, B, mask_type, mask_bias_r, power_mode, norm_mode, weight_mode, post_scale_mode, row_weights, col_weights, clip_low, clip_high, precision)
+    ans_text: format_matrix_fixed(_ans, precision)
+    ans_assertion: 'validate_instance(A, B, mask_type, mask_bias_r, power_mode, norm_mode, weight_mode, post_scale_mode, row_weights, col_weights, precision, clip_low, clip_high) and validate_unique_solution(A, B, mask_type, mask_bias_r, power_mode, norm_mode, weight_mode, post_scale_mode, row_weights, col_weights, precision, clip_low, clip_high)'
+
+# =================================================================
+# 题目整体描述（不泄露生成逻辑，仅呈现规则与问题）
+# =================================================================
+desc: '矩阵变换与掩码加权归一化问题：\n尺寸为{rows}行{cols}列的矩阵A与B给定。遵循题面规则完成计算并输出最终矩阵。请严格按答案格式输出，确保每个元素保留{precision}位小数。\n{q1}'

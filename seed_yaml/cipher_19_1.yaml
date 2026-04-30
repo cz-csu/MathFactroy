@@ -1,0 +1,91 @@
+custom_operator:
+  # 加密与矩阵构造
+  adfgvx_encrypt_general: cipher_19_1.py
+  gen_square_sequence: cipher_19_1.py
+  build_matrix: cipher_19_1.py
+  # 基础生成与工具
+  sanitize_plaintext: cipher_19_1.py
+  gen_plaintext_bounded: cipher_19_1.py
+  gen_labels: cipher_19_1.py
+  gen_digit_order: cipher_19_1.py
+  gen_bool: cipher_19_1.py
+  choose_fill: cipher_19_1.py
+  gen_readout_mode: cipher_19_1.py
+  readout_text_cn: cipher_19_1.py
+  str_len: cipher_19_1.py
+  join_chars: cipher_19_1.py
+  join_with_space: cipher_19_1.py
+  fill_text: cipher_19_1.py
+  order_text: cipher_19_1.py
+  gen_square_key: cipher_19_1.py
+  all_in_set: cipher_19_1.py
+  example_answer_general: cipher_19_1.py
+  # 新增唯一性与稳健性
+  is_cipher_unambiguous: cipher_19_1.py
+  gen_plaintext_bounded_unique: cipher_19_1.py
+  unique_guard: cipher_19_1.py
+
+# 变量定义：参数化ADFGVX扩展变体
+variables:
+  labels:
+    formula: gen_labels()
+    diff_factor: 0
+  labels_str:
+    formula: join_with_space(labels)
+  letters_first:
+    formula: gen_bool()
+  digit_order:
+    formula: gen_digit_order()
+  digit_order_str:
+    formula: join_chars(digit_order)
+  fill_by:
+    formula: choose_fill()
+  fill_text_cn:
+    formula: fill_text(fill_by)
+  order_text_cn:
+    formula: order_text(letters_first)
+  readout_mode:
+    formula: gen_readout_mode()
+  readout_text_cn:
+    formula: readout_text_cn(readout_mode)
+  square_key:
+    formula: gen_square_key()
+  sequence36:
+    formula: gen_square_sequence(square_key, letters_first, digit_order)
+  polybius_matrix:
+    formula: build_matrix(sequence36, fill_by)
+  min_len:
+    type: int
+    domain: "[9, 14]"
+    diff_factor: 1
+  max_len:
+    type: int
+    domain: "[min_len + 0, min_len + 6]"
+    diff_factor: 1
+  plaintext:
+    formula: gen_plaintext_bounded_unique(min_len, max_len, polybius_matrix, labels)
+    diff_factor: 1
+  plaintext_len:
+    formula: str_len(plaintext)
+    diff_factor: 1
+  unicheck:
+    formula: unique_guard(plaintext, polybius_matrix, labels, readout_mode)
+  example_ans:
+    formula: example_answer_general(labels, readout_mode)
+
+# 无符号与条件（直接计算模式）
+symbols: {}
+conditions: {}
+
+# 直接计算：关闭Z3求解
+calc_solution: false
+
+queries:
+  q1:
+    desc: '根据下述规则加密后请输出密文'
+    ans_formula: 'adfgvx_encrypt_general(plaintext, polybius_matrix, labels, readout_mode)'
+    ans_text: _ans
+    ans_assertion: 'len(_ans) == plaintext_len * 2 and all_in_set(_ans, labels) and unicheck'
+
+# 题面描述（不暴露唯一性验证细节，明确蛇形与索引映射）
+desc: '任务 无人机任务指令编码 进阶版 使用6乘6矩阵包含A至Z与0至9 行列标签顺序为 {labels_str}\n矩阵构造规则 使用关键字 {square_key} 先去重保留首次出现顺序 然后按 {order_text_cn} 追加未出现的字符 未出现的字母按字母序补齐 未出现的数字按给定顺序补齐 数字顺序为 {digit_order_str}\n填充方式 为 {fill_text_cn} 将构造的36字符序列依次填入6乘6矩阵 若为行蛇形则第0行从左到右第1行从右到左交替进行 若为列蛇形则第0列自上而下第1列自下而上交替进行\n索引与标签 映射规则为第i行映射为标签列表中的第i个标签第j列映射为标签列表中的第j个标签 i和j均从0到5\n明文预处理 将明文转为大写并移除非字母数字\n查表编码 每个明文字符在矩阵中定位其行与列 将行索引映射为行标签 将列索引映射为列标签 读序规则为 {readout_text_cn}\n给定明文 {plaintext}\n答案格式 仅由标签集中六个字母组成 不含空格与其他字符 长度应为 {plaintext_len * 2} 示例 {example_ans}\n请输出最终密文\n{q1}'

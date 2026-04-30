@@ -1,0 +1,163 @@
+# ============================
+# 自定义操作符绑定到 cipher_25_3.py
+# ============================
+custom_operator:
+  encrypt_two_segments_cfg: cipher_25_3.py
+  render_rule_text_flex: cipher_25_3.py
+  pick_one: cipher_25_3.py
+  gen_plaintext_segment: cipher_25_3.py
+  str_len: cipher_25_3.py
+  validate_cipher_format: cipher_25_3.py
+  is_consistent_answer: cipher_25_3.py
+  randint_inclusive: cipher_25_3.py
+  ensure_unique_and_consistent: cipher_25_3.py
+  ensure_unique_and_consistent_hint: cipher_25_3.py
+  hash_digest_size: cipher_25_3.py
+  compute_counter_ranges: cipher_25_3.py
+  validate_ranges_consistent: cipher_25_3.py
+  compute_block_counts: cipher_25_3.py
+  validate_block_counts: cipher_25_3.py
+  compute_counter_report: cipher_25_3.py
+  ensure_unique_ranges_report: cipher_25_3.py
+  pick_ks_mode: cipher_25_3.py
+  render_rotated_keystream_hint: cipher_25_3.py
+  render_unrotated_keystream_hint: cipher_25_3.py
+
+# ============================
+# 随机参数与难度评估（正向生成）
+# ============================
+variables:
+  # 密钥与明文长度与模式
+  key_len:
+    type: int
+    domain: "[8, 20]"
+    diff_factor: 1
+  key_mode:
+    formula: "pick_one(['upper', 'alnum'])"
+    diff_factor: 0
+
+  # 哈希相关参数与块长度需在段长度之前，以便后续长度生成可参考块长
+  hash_name:
+    formula: "pick_one(['SHA256', 'SHA512'])"
+    diff_factor: 1
+  block_bytes:
+    formula: "hash_digest_size(hash_name)"
+    diff_factor: 1
+
+  # 段长度与模式（根据块长度随机生成，但不直接约束在题面中表现为固定区间）
+  seg1_len:
+    formula: "randint_inclusive(10, 32)"
+    diff_factor: 1
+  seg2_len:
+    formula: "randint_inclusive(8, 28)"
+    diff_factor: 1
+  seg1_mode:
+    formula: "pick_one(['upper', 'alnum'])"
+    diff_factor: 0
+  seg2_mode:
+    formula: "pick_one(['upper', 'alnum'])"
+    diff_factor: 0
+
+  # 随机生成密钥种子与两段明文
+  key_plain:
+    formula: "gen_plaintext_segment(key_mode, key_len)"
+    diff_factor: 0
+  plain1:
+    formula: "gen_plaintext_segment(seg1_mode, seg1_len)"
+    diff_factor: 0
+  plain2:
+    formula: "gen_plaintext_segment(seg2_mode, seg2_len)"
+    diff_factor: 0
+
+  # 加密规则参数（基础）
+  counter_bits:
+    formula: "pick_one([32, 64])"
+    diff_factor: 1
+  endian:
+    formula: "pick_one(['big', 'little'])"
+    diff_factor: 1
+  chain_mode:
+    formula: "pick_one(['contiguous', 'reset'])"
+    diff_factor: 1
+  start_counter:
+    formula: "randint_inclusive(0, 5)"
+    diff_factor: 1
+
+  # 复合规则参数（混合与旋转）
+  mixer_mode:
+    formula: "pick_one(['base', 'salted', 'interleave', 'xor_len'])"
+    diff_factor: 1
+  rotate_bits:
+    formula: "randint_inclusive(1, 7)"
+    diff_factor: 1
+  segment_order:
+    formula: "pick_one(['normal', 'swap'])"
+    diff_factor: 1
+
+  # 高阶参数：计数器步进、密钥流来源、段级旋转偏移
+  counter_stride:
+    formula: "pick_one([1, 2, 3])"
+    diff_factor: 1
+  ks_mode:
+    formula: "pick_ks_mode(chain_mode)"
+    diff_factor: 1
+  tweak_mode:
+    formula: "pick_one(['none', 'seg_rot_offsets'])"
+    diff_factor: 1
+  rot1:
+    formula: "randint_inclusive(0, 7)"
+    diff_factor: 1
+  rot2:
+    formula: "randint_inclusive(0, 7)"
+    diff_factor: 1
+
+  # 文本风格与派生信息
+  style_mode:
+    formula: "pick_one(['formal', 'compact'])"
+    diff_factor: 0
+  total_len:
+    formula: "str_len(plain1) + str_len(plain2)"
+    diff_factor: 1
+  rule_text:
+    formula: "render_rule_text_flex(hash_name, counter_bits, endian, chain_mode, start_counter, mixer_mode, rotate_bits, segment_order, block_bytes, style_mode, counter_stride, ks_mode, tweak_mode, rot1, rot2)"
+    diff_factor: 0
+
+  # 未旋转密钥流提示（包含显式长度标记）
+  keystream_hint_unrotated:
+    formula: "render_unrotated_keystream_hint(key_plain, plain1, plain2, hash_name, counter_bits, endian, chain_mode, start_counter, mixer_mode, rotate_bits, segment_order, counter_stride, ks_mode)"
+    diff_factor: 0
+
+# ============================
+# 直接计算模式：不使用符号求解器
+# ============================
+calc_solution: false
+
+# ============================
+# 问题设置（3个小问，均为开放题，答案严格格式化）
+# ============================
+queries:
+  # 问题1：计算每段所需的密钥块数量（需结合块长度与UTF8长度）
+  q1:
+    desc: '请计算两段分别所需的密钥块数量 答案格式为b1;b2 示例 3;2'
+    ans_formula: 'compute_block_counts(block_bytes, plain1, plain2)'
+    ans_text: _ans
+    ans_assertion: 'validate_block_counts(_ans, block_bytes, plain1, plain2)'
+
+  # 问题2：输出包含模式、段顺序与计数器步进的区间报告（区间为闭区间，报告的输出顺序固定为段1;段2 与段顺序策略无关）
+  q2:
+    desc: '请给出包含模式 段顺序 与计数器步进的计数器使用区间报告 区间为闭区间 报告的输出顺序固定为段1;段2 与段顺序策略无关 答案格式为mode=<chain_mode>;order=<segment_order>;stride=<counter_stride>;[begin1,end1];[begin2,end2] 示例 mode=contiguous;order=swap;stride=2;[2,4];[5,7]'
+    ans_formula: 'compute_counter_report(hash_name, counter_bits, chain_mode, start_counter, segment_order, block_bytes, plain1, plain2, counter_stride)'
+    ans_text: _ans
+    ans_assertion: 'ensure_unique_ranges_report(_ans, hash_name, counter_bits, chain_mode, start_counter, segment_order, block_bytes, plain1, plain2, counter_stride)'
+
+  # 问题3：输出两段密文（需综合所有加密规则与高阶参数）
+  q3:
+    desc: '请输出两段密文 注意提示为未旋转密钥流 未旋转仅指未进行每字节左旋处理 根密钥派生与题面配置一致 提示字符串已包含长度标记 便于核对 连续模式需按段顺序切分再按规则每字节左旋后与UTF8明文字节异或 重置模式分别对两段未旋转密钥流按规则左旋后与各自UTF8明文字节异或 答案格式为[[hex1]]====[[hex2]] 示例 [[abcd]]====[[ef12]]'
+    ans_formula: 'encrypt_two_segments_cfg(key_plain, plain1, plain2, hash_name, counter_bits, endian, chain_mode, start_counter, mixer_mode, rotate_bits, segment_order, counter_stride, ks_mode, tweak_mode, rot1, rot2)'
+    ans_text: _ans
+    ans_assertion: 'ensure_unique_and_consistent_hint(_ans, keystream_hint_unrotated, key_plain, plain1, plain2, hash_name, counter_bits, endian, chain_mode, start_counter, mixer_mode, rotate_bits, segment_order, counter_stride, ks_mode, tweak_mode, rot1, rot2)'
+
+# ============================
+# 题目描述（包含答案格式与示例，单行，无英文引号）
+# ============================
+desc: '双段可配置流加密任务 所有字符串采用UTF8编码 已知密钥种子为字符串 {key_plain} 加密规则如下 {rule_text} 为便于手算 提供未旋转的密钥流提示 {keystream_hint_unrotated} 未旋转仅指未进行每字节左旋处理 根密钥派生与题面配置一致 连续模式下提示为contiguous_keystream并附total_len 重置模式下分别给出seg1_keystream与seg2_keystream并附各自len1与len2 计算密文时需根据段顺序切分并在异或前按规则完成每字节左旋 区间报告的输出顺序固定为段1;段2 与段顺序策略无关 两段明文分别为 段1 {plain1} 段2 {plain2} 请严格依照规则完成以下三问 一 请计算两段分别所需的密钥块数量 答案格式为b1;b2 示例 3;2 二 请给出包含模式 段顺序 与计数器步进的计数器使用区间报告 区间为闭区间 报告的输出顺序固定为段1;段2 与段顺序策略无关 答案格式为mode=<chain_mode>;order=<segment_order>;stride=<counter_stride>;[begin1,end1];[begin2,end2] 示例 mode=contiguous;order=swap;stride=2;[2,4];[5,7] 三 请输出两段密文 答案格式为[[hex1]]====[[hex2]] 示例 [[abcd]]====[[ef12]] {q1}{q2}{q3}'

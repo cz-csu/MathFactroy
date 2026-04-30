@@ -1,0 +1,172 @@
+# -------------------------------
+# 自定义操作符：单词生成、集合成员判断、集合名美化、权重生成与美化、按数字选集合名、稳健选择提示字母、从模型求单词值
+# -------------------------------
+custom_operator:
+  generate_addition_words: puzzle_5_3.py
+  z3_in_set: puzzle_5_3.py
+  pretty_set_name: puzzle_5_3.py
+  gen_weights: puzzle_5_3.py
+  format_weights: puzzle_5_3.py
+  pick_set_name_for_digit: puzzle_5_3.py
+  choose_hint_letters: puzzle_5_3.py
+  compute_word_value: puzzle_5_3.py
+
+# -------------------------------
+# 变量：长度、单词、字母集、进位名、集合、权重与示例
+# -------------------------------
+variables:
+  add_len:
+    type: int
+    domain: "[3, 4]"
+    diff_factor: 1
+  words_triplet:
+    formula: generate_addition_words(add_len)
+  word1:
+    formula: words_triplet[0]
+  word2:
+    formula: words_triplet[1]
+  word3:
+    formula: words_triplet[2]
+  result_len:
+    formula: len(word3)
+  # 十进制位权重，避免在 optimize.formula 中使用幂运算
+  place_weights:
+    formula: "[10 ** (result_len - 1 - j) for j in range(result_len)]"
+  letters:
+    formula: "sorted(list(set(list(word1 + word2 + word3))))"
+  carry_names:
+    formula: "['c' + str(i + 1) for i in range(add_len)]"
+  squares:
+    formula: "[0, 1, 4, 9]"
+  primes:
+    formula: "[2, 3, 5, 7]"
+  evens:
+    formula: "[0, 2, 4, 6, 8]"
+  odds:
+    formula: "[1, 3, 5, 7, 9]"
+  letters_count:
+    formula: "len(letters)"
+    diff_factor: 1
+  example_ans:
+    formula: "'1' + '0' * (result_len - 1)"
+  # 权重序列与展示文本
+  weights:
+    formula: gen_weights(letters_count)
+  weights_text:
+    formula: format_weights(weights)
+
+# -------------------------------
+# 符号：每个字母对应一个数字，每个进位对应0或1
+# -------------------------------
+symbols:
+  letters_d:
+    source:
+    - letters
+    type: int
+    desc: '{_letters} 对应的数字'
+  carries:
+    source:
+    - carry_names
+    type: int
+    desc: '{_carry_names} 为列加法进位'
+
+# -------------------------------
+# 约束：取值域、互异、首位非零、列加法
+# -------------------------------
+conditions:
+  # 基本取值范围与互异
+  letters_in_range:
+    formula: And([And(letters_d[ch] >= 0, letters_d[ch] <= 9) for ch in letters])
+    desc: '所有字母对应的数字均在0到9之间'
+  carries_in_range:
+    formula: And([Or(carries[c] == 0, carries[c] == 1) for c in carry_names])
+    desc: '每个进位取值为0或1'
+  leading_nonzero:
+    formula: And(letters_d[word1[0]] > 0, letters_d[word2[0]] > 0, letters_d[word3[0]] > 0)
+    desc: '每个单词的首字母对应的数字均非零'
+  all_distinct:
+    formula: Distinct([letters_d[ch] for ch in letters])
+    desc: '所有不同字母对应不同数字'
+
+  # 列加法约束：最低位
+  col_units:
+    formula: letters_d[word1[add_len - 1]] + letters_d[word2[add_len - 1]] == letters_d[word3[result_len - 1]] + 10 * carries[carry_names[0]]
+    desc: '最低位加法与进位关系成立'
+  # 列加法约束：中间各位
+  col_mids:
+    formula: And([letters_d[word1[add_len - 1 - i]] + letters_d[word2[add_len - 1 - i]] + carries[carry_names[i - 1]] == letters_d[word3[result_len - 1 - i]] + 10 * carries[carry_names[i]] for i in range(1, add_len)])
+    desc: '中间各位的加法与进位关系成立'
+  # 列加法约束：最高位进位等于结果首位
+  col_top:
+    formula: carries[carry_names[add_len - 1]] == letters_d[word3[0]]
+    desc: '最高位进位等于结果单词的首位数字'
+
+# -------------------------------
+# 后置生成：提取聚合线索与集合线索并写回约束（确保与首个可行解一致）
+# -------------------------------
+post_generation:
+  post_gen_vars:
+    even_idx_sum: "sum([get_value(_sol, letters_d[letters[i]]) for i in range(0, letters_count, 2)])"
+    odd_idx_sum: "sum([get_value(_sol, letters_d[letters[i]]) for i in range(1, letters_count, 2)])"
+    carry_ones: "sum([get_value(_sol, carries[c]) for c in carry_names])"
+    weighted_total: "sum([weights[i] * get_value(_sol, letters_d[letters[i]]) for i in range(letters_count)])"
+    # 稳健选择三个用于集合线索的字母（尽量避开结果首字母，且互不相同）
+    hint_list: "choose_hint_letters(letters, word3[0])"
+    hint_l1: "hint_list[0]"
+    hint_l2: "hint_list[1]"
+    hint_l3: "hint_list[2]"
+    # 基于 _sol 中对应数字，选择与其一致且信息量尽可能高的集合名
+    hint_s1: "pick_set_name_for_digit(get_value(_sol, letters_d[hint_l1]), squares, primes, evens, odds)"
+    hint_s2: "pick_set_name_for_digit(get_value(_sol, letters_d[hint_l2]), squares, primes, evens, odds)"
+    hint_s3: "pick_set_name_for_digit(get_value(_sol, letters_d[hint_l3]), squares, primes, evens, odds)"
+  post_gen_conditions:
+    even_sum_cond:
+      formula: Sum([letters_d[letters[i]] for i in range(0, letters_count, 2)]) == even_idx_sum
+      desc: '按字母表序的不同字母中，偶数位置的字母对应数字之和等于 {even_idx_sum}'
+    odd_sum_cond:
+      formula: Sum([letters_d[letters[i]] for i in range(1, letters_count, 2)]) == odd_idx_sum
+      desc: '按字母表序的不同字母中，奇数位置的字母对应数字之和等于 {odd_idx_sum}'
+    carry_total_cond:
+      formula: Sum([carries[c] for c in carry_names]) == carry_ones
+      desc: '所有进位中取值为1的总数等于 {carry_ones}'
+    weighted_cond:
+      formula: Sum([letters_d[letters[i]] * weights[i] for i in range(letters_count)]) == weighted_total
+      desc: '将每个权重与相同位置的字母对应数字相乘后并相加得到的加权和等于 {weighted_total}'
+    # 三条与解一致的集合成员线索
+    set_hint_1:
+      formula: z3_in_set(letters_d[hint_l1], hint_s1, squares, primes, evens, odds)
+      desc: '{hint_l1} 所对应的数字属于 {pretty_set_name(hint_s1)}'
+    set_hint_2:
+      formula: z3_in_set(letters_d[hint_l2], hint_s2, squares, primes, evens, odds)
+      desc: '{hint_l2} 所对应的数字属于 {pretty_set_name(hint_s2)}'
+    set_hint_3:
+      formula: z3_in_set(letters_d[hint_l3], hint_s3, squares, primes, evens, odds)
+      desc: '{hint_l3} 所对应的数字属于 {pretty_set_name(hint_s3)}'
+
+# -------------------------------
+# 优化目标：最大化结果单词的数值（线性且不含幂运算）
+# -------------------------------
+optimize:
+  type: maximize
+  formula: Sum([letters_d[word3[j]] * place_weights[j] for j in range(result_len)])
+
+# -------------------------------
+# 显式开启求解与唯一解限制
+# -------------------------------
+calc_solution: true
+max_solution: 1
+
+# -------------------------------
+# 问答：输出最大值（答案为纯数字）
+# -------------------------------
+queries:
+  q1:
+    desc: '在满足全部条件的前提下，{word1} 加 {word2} 等于 {word3} 时，{word3} 的最大可能数值是多少。答案格式为纯数字不含空格例如：{example_ans}'
+    ans_formula: 'compute_word_value(_solutions[0], letters_d, word3, place_weights)'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# -------------------------------
+# 题面描述
+# -------------------------------
+desc: '用互不相同的十进制数字替换字母使加法等式 {word1} + {word2} = {word3} 成立。要求每个不同字母对应不同数字且任何单词的首字母不为零。竖式逐位相加并允许进位，最低位、中间位与最高位进位关系均需满足。另给出以下集合线索以帮助推理：\n{set_hint_1}\n{set_hint_2}\n{set_hint_3}\n此外，为了提高线索密度，给出以下聚合提示（将不同字母按字母表升序排列后依次编号从0开始）：\n1. 偶数位置的字母对应数字之和为 {even_idx_sum}，奇数位置的字母对应数字之和为 {odd_idx_sum}。\n2. 所有进位中取值为1的总数为 {carry_ones}。\n3. 提供一组权重序列（按字母表序对应同序字母）：{weights_text}，将每个权重与相同位置的字母对应数字相乘后并相加，得到的加权和为 {weighted_total}。\n请在上述条件下使 {word3} 的数值最大化并给出该最大值。答案格式为纯数字不含空格例如：{example_ans}\n{q1}'

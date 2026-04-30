@@ -1,0 +1,66 @@
+# 题目生成配置：城市能耗三城合并为最小公倍数的优化计算（增强约束与唯一解版）
+# 自定义操作符：引用外部Python文件中的函数，函数名需与文件中定义一致
+custom_operator:
+  gen_target: operation_5_1.py
+  gen_objective: operation_5_1.py
+  gen_op_symbol: operation_5_1.py
+  render_rule_text: operation_5_1.py
+  render_struct_text: operation_5_1.py
+  solve_generic: operation_5_1.py
+  check_solution_generic: operation_5_1.py
+
+# 变量定义（全局参数随机化与难度控制）
+variables:
+  prime_cnt:
+    type: int
+    domain: "[2, 4]"
+    diff_factor: 1
+  p_low:
+    type: int
+    domain: "[2, 13]"
+    diff_factor: 0
+  p_high:
+    formula: "p_low + randint(8, 20)"
+  exp_low:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 0
+  exp_high:
+    formula: "exp_low + randint(1, 2)"
+  max_divisors:
+    type: int
+    domain: "[60, 300]"
+    diff_factor: 1
+  max_value:
+    type: int
+    domain: "[50000, 500000]"
+    diff_factor: -1
+  target:
+    formula: "gen_target(prime_cnt, p_low, p_high, exp_low, exp_high, max_divisors, max_value)"
+    diff_factor: 1
+  objective:
+    formula: "gen_objective()"
+    diff_factor: 1
+  op_symbol:
+    formula: "gen_op_symbol()"
+    diff_factor: 0
+  rule_text:
+    formula: "render_rule_text(objective, op_symbol)"
+    diff_factor: 0
+  struct_text:
+    formula: "render_struct_text(target)"
+    diff_factor: 0
+
+# 计算模式：直接计算，不使用Z3求解
+calc_solution: false
+
+# 查询：开放题，答案为三元组，严格格式化输出
+queries:
+  q1:
+    desc: '按下述规则作答 输出满足三城合并总能耗条件的三元组x y z 答案必须以中括号列表形式给出 且为形如[整数, 整数, 整数]的格式 每个逗号后必须有一个空格 示例[2, 5, 13]'
+    ans_formula: 'solve_generic(target, objective)'
+    ans_text: 'str([_ans[0], _ans[1], _ans[2]])'
+    ans_assertion: 'check_solution_generic(target, objective, _ans)'
+
+# 题干描述（算符解释 结构性约束与唯一性规则 以及答案格式说明）
+desc: '在一个能源调度模型中定义记号{op_symbol}表示两城合并能耗其中a{op_symbol}b等于a与b的最小公倍数 三城合并总能耗按从左到右计算即先求x{op_symbol}y再与z求{op_symbol}其结果等价于三数的最小公倍数 已知三城合并总能耗等于{target} {struct_text} 并依据如下优化规则在所有可行三元组中唯一确定答案 {rule_text} 请严格按列表格式填写答案 每个逗号后必须包含一个空格 示例[2, 5, 13] 现在请给出满足条件的三元组 {q1}'

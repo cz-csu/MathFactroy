@@ -1,0 +1,158 @@
+# ---------------------------
+# 自定义函数导入
+# ---------------------------
+custom_operator:
+  render_formula: logic_6_1.py
+  is_canonical_formula: logic_6_1.py
+  ensure_unique_answer: logic_6_1.py
+  pick_one: logic_6_1.py
+  gen_t: logic_6_1.py
+  gen_r: logic_6_1.py
+  gen_s: logic_6_1.py
+  pick_two_distinct: logic_6_1.py
+  user_limit_k_from_mode: logic_6_1.py
+  uniq_text: logic_6_1.py
+  other_bound_text_ex: logic_6_1.py
+  admin_policy_text: logic_6_1.py
+  user_limit_text_k: logic_6_1.py
+  include_text: logic_6_1.py
+  exclude_text: logic_6_1.py
+  no_shared_other_text: logic_6_1.py
+  atleast_other_text: logic_6_1.py
+  assemble_cn_statement3: logic_6_1.py
+  gen_mc_options: logic_6_1.py
+  format_options_block: logic_6_1.py
+  idx_to_letter: logic_6_1.py
+  mc_bundle_valid: logic_6_1.py
+  is_valid_mc_answer: logic_6_1.py
+  opts_all_canonical: logic_6_1.py
+  notation_block: logic_6_1.py
+
+# ---------------------------
+# 随机参数与文本片段（高可变参数化）
+# ---------------------------
+variables:
+  # 用户数量
+  user_num:
+    type: int
+    domain: "[5, 10]"
+    diff_factor: 1
+  # 密码数量
+  pass_num:
+    type: int
+    domain: "[3, 8]"
+    diff_factor: 1
+  # 用户标识列表
+  users:
+    formula: generate_letters(user_num)
+  # 密码标识列表
+  passwords:
+    formula: generate_letters(pass_num)
+
+  # 文本化列表，避免在desc中使用英文引号
+  users_text:
+    formula: "', '.join(users)"
+  passwords_text:
+    formula: "', '.join(passwords)"
+
+  # 是否唯一一个目标密码
+  uniq_password:
+    formula: pick_one([True, False])
+    diff_factor: 1
+
+  # 其他密码计数边界类型 atmost/atleast/exact
+  other_bound_type:
+    formula: pick_one(['atmost', 'atleast', 'exact'])
+  # 其他密码范围 for_all_others 或 exists_other
+  other_scope:
+    formula: pick_one(['for_all_others', 'exists_other'])
+
+  # t的生成 恰有t位不同用户知道目标密码
+  t_exact:
+    formula: gen_t(user_num)
+    diff_factor: 1
+
+  # 其他密码计数边界数值r
+  other_bound_val:
+    formula: gen_r(user_num, other_bound_type)
+
+  # 管理员策略 only_admins/at_least_one_admin/no_admin
+  admin_policy:
+    formula: pick_one(['only_admins', 'at_least_one_admin', 'no_admin'])
+
+  # 用户至多知道K个密码的限制模式 none/at_most_1/at_most_2
+  user_limit_mode:
+    formula: pick_one(['none', 'at_most_1', 'at_most_2'])
+  user_limit_k:
+    formula: user_limit_k_from_mode(user_limit_mode)
+    diff_factor: -1
+
+  # 是否加入包含或排除某特定用户的限制
+  include_user_flag:
+    formula: pick_one([True, False])
+  exclude_user_flag:
+    formula: pick_one([True, False])
+  # 从用户中选出两个不同的用户作为候选
+  two_users:
+    formula: pick_two_distinct(users)
+  include_user:
+    formula: two_users[0]
+  exclude_user:
+    formula: two_users[1]
+
+  # 高阶附加约束开关
+  no_shared_other_flag:
+    formula: pick_one([True, False])
+  atleast_other_flag:
+    formula: pick_one([True, False])
+  s_atleast:
+    formula: gen_s(t_exact)
+
+  # 中文命题片段
+  uniq_text_piece:
+    formula: uniq_text(uniq_password)
+  other_bound_text_piece:
+    formula: other_bound_text_ex(other_bound_type, other_scope, other_bound_val)
+  admin_text_piece:
+    formula: admin_policy_text(admin_policy)
+  user_limit_text_piece:
+    formula: user_limit_text_k(user_limit_k)
+  include_text_piece:
+    formula: include_text(include_user_flag, include_user)
+  exclude_text_piece:
+    formula: exclude_text(exclude_user_flag, exclude_user)
+  no_shared_other_text_piece:
+    formula: no_shared_other_text(no_shared_other_flag)
+  atleast_other_text_piece:
+    formula: atleast_other_text(atleast_other_flag, s_atleast)
+
+  # 完整命题中文描述
+  proposition_text:
+    formula: assemble_cn_statement3(uniq_text_piece, t_exact, admin_text_piece, other_bound_text_piece, user_limit_text_piece, include_text_piece, exclude_text_piece, no_shared_other_text_piece, atleast_other_text_piece)
+
+  # 选择题选项bundle与渲染（四个公式与正确索引）
+  opt_bundle:
+    formula: gen_mc_options(users, passwords, t_exact, uniq_password, other_bound_type, other_bound_val, other_scope, admin_policy, user_limit_k, include_user_flag, include_user, exclude_user_flag, exclude_user, no_shared_other_flag, atleast_other_flag, s_atleast)
+  options_block:
+    formula: format_options_block(opt_bundle)
+
+  # 逻辑记号说明文本
+  notation_text:
+    formula: notation_block()
+
+# ---------------------------
+# 求解模式与问题（直接计算模式）
+# ---------------------------
+calc_solution: false
+
+queries:
+  q1:
+    desc: '下列四个一阶逻辑公式中哪一个与上文命题完全等价 选项均为使用双中括号包裹的规范公式格式 请直接回答选项字母A B C D 答案格式 请输出一个大写字母 示例 A'
+    ans_formula: idx_to_letter(opt_bundle['answer'])
+    ans_text: _ans
+    ans_assertion: 'is_valid_mc_answer(_ans) and mc_bundle_valid(opt_bundle, users, passwords, t_exact, uniq_password, other_bound_type, other_bound_val, other_scope, admin_policy, user_limit_k, include_user_flag, include_user, exclude_user_flag, exclude_user, no_shared_other_flag, atleast_other_flag, s_atleast) and ensure_unique_answer(users, passwords, t_exact, uniq_password, other_bound_type, other_bound_val, other_scope, admin_policy, user_limit_k, include_user_flag, include_user, exclude_user_flag, exclude_user, no_shared_other_flag, atleast_other_flag, s_atleast) and opts_all_canonical(opt_bundle)'
+
+# ---------------------------
+# 题面描述
+# ---------------------------
+desc: '通用域包含用户与密码两类对象以及角色信息谓词说明如下 User(x) 表示x是用户 Pass(k) 表示k是密码 Admin(x) 表示x是管理员 Knows(x, k) 表示用户x知道密码k Eq(x, y) 表示x与y相等 记号参考如下 {notation_text} 已知共有 {user_num} 位用户与 {pass_num} 个密码 用户标识为 {users_text} 密码标识为 {passwords_text} 命题为 {proposition_text} 其中 对所有其他密码 表示对除目标密码外的全部密码 至少一种其他密码 表示存在至少一个非目标密码 若出现每个用户至多知道两个密码 则含义为任意用户不可能同时知道三个彼此不同的密码 若出现至少有 s 位知其他密码 则表示在知道目标密码的用户中至少有 s 位另各自知道一枚不同于目标的其他密码 若出现任意两位知道该密码的用户不存在共同的其他密码 则表示任意两位知道目标密码的不同用户不可能同时知道同一枚非目标密码 选项如下 \n{options_block}\n{q1}'

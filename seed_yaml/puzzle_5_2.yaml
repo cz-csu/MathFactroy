@@ -1,0 +1,310 @@
+# =========================
+# 自定义操作符：外部Python文件函数
+# =========================
+custom_operator:
+  generate_doubling_pair: puzzle_5_2.py
+  unique_letters: puzzle_5_2.py
+  build_coeffs: puzzle_5_2.py
+  mapping_str: puzzle_5_2.py
+  compute_word_value: puzzle_5_2.py
+  rand_choice: puzzle_5_2.py
+  rand_int: puzzle_5_2.py
+  generate_words: puzzle_5_2.py
+  build_equation_text: puzzle_5_2.py
+  alphabet_upper: puzzle_5_2.py
+  str_len: puzzle_5_2.py
+  list_len: puzzle_5_2.py
+  sort_letters: puzzle_5_2.py
+  range_list: puzzle_5_2.py
+  max_int: puzzle_5_2.py
+  make_pos_cols: puzzle_5_2.py
+  mul_prefix: puzzle_5_2.py
+  carry_range_text: puzzle_5_2.py
+  carry_flow_text: puzzle_5_2.py
+  carry_initial_final_text: puzzle_5_2.py
+
+# =========================
+# 变量定义：运算类型、长度、单词与展示文本
+# =========================
+variables:
+  alphabet_pool:
+    formula: 'alphabet_upper()'
+  op_type:
+    formula: 'rand_choice(["mul", "sum"])'
+    diff_factor: 1
+  k:
+    type: int
+    domain: '[2, 3]'
+    diff_factor: 1
+  word_len1:
+    type: int
+    domain: '[4, 7]'
+    diff_factor: 1
+  word_len2:
+    formula: 'rand_int(max_int(3, word_len1 - 2), word_len1)'
+    diff_factor: 0
+  len_adjust:
+    type: int
+    domain: '[0, 1]'
+    diff_factor: 0
+  words:
+    formula: 'generate_words(alphabet_pool, op_type, word_len1, word_len2, len_adjust, k)'
+  addend_word1:
+    formula: 'words[0]'
+  addend_word2:
+    formula: 'words[1]'
+  result_word:
+    formula: 'words[2]'
+  len1:
+    formula: 'str_len(addend_word1)'
+  len2:
+    formula: 'str_len(addend_word2)'
+  lenr:
+    formula: 'str_len(result_word)'
+  letters:
+    formula: 'unique_letters([addend_word1, addend_word2, result_word])'
+  letter_num:
+    formula: 'list_len(letters)'
+    diff_factor: 1
+  word1_coeffs:
+    formula: 'build_coeffs(addend_word1)'
+  word2_coeffs:
+    formula: 'build_coeffs(addend_word2)'
+  result_coeffs:
+    formula: 'build_coeffs(result_word)'
+  positions_r:
+    formula: 'range_list(lenr)'
+  ordered_letters:
+    formula: 'sort_letters(letters)'
+  ordered_letters_text:
+    formula: "'、'.join(ordered_letters)"
+  equation_text:
+    formula: 'build_equation_text(op_type, addend_word1, addend_word2, result_word, k)'
+  pos_cols:
+    formula: 'make_pos_cols(len1, len2, lenr)'
+  parity_wordlist:
+    formula: "['奇', '偶']"
+  compare_wordlist:
+    formula: "['小于', '大于']"
+  mul_prefix_text:
+    formula: 'mul_prefix(op_type, k)'
+  carry_range_text:
+    formula: 'carry_range_text(op_type)'
+  carry_flow_text:
+    formula: 'carry_flow_text(op_type, k)'
+  carry_initial_final_text:
+    formula: 'carry_initial_final_text(op_type, len_adjust)'
+
+# =========================
+# 符号定义：字母对应的数字（0..9）与列进位
+# =========================
+symbols:
+  letter_s:
+    source:
+    - letters
+    type: int
+    desc: '{_letters} 对应的数字'
+  carry_s:
+    source:
+    - pos_cols
+    type: int
+    desc: '第{_pos_cols}列的进位'
+
+# =========================
+# 条件约束：主等式、进位与动态线索
+# =========================
+conditions:
+  digit_range:
+    formula: 'And([And(letter_s[l] >= 0, letter_s[l] <= 9) for l in letters])'
+    desc: '所有字母对应的数字均在0到9之间。'
+  all_distinct:
+    formula: 'Distinct([letter_s[l] for l in letters])'
+    desc: '所有字母对应的数字互不相同。'
+  leading_nonzero:
+    formula: 'And(letter_s[addend_word1[0]] != 0, letter_s[result_word[0]] != 0) if len2 == 0 else And(letter_s[addend_word1[0]] != 0, letter_s[addend_word2[0]] != 0, letter_s[result_word[0]] != 0)'
+    desc: '所有参与单词的首字母为非零。'
+  main_equation:
+    formula: '((Sum([letter_s[addend_word1[i]] * word1_coeffs[i] for i in range(len1)]) + Sum([letter_s[addend_word2[i]] * word2_coeffs[i] for i in range(len2)])) == Sum([letter_s[result_word[i]] * result_coeffs[i] for i in range(lenr)])) if op_type == "sum" else (k * Sum([letter_s[addend_word1[i]] * word1_coeffs[i] for i in range(len1)]) == Sum([letter_s[result_word[i]] * result_coeffs[i] for i in range(lenr)]))'
+    desc: '核心等式与题面一致。'
+  carry_range:
+    formula: 'And([Or(carry_s[i] == 0, carry_s[i] == 1) for i in pos_cols]) if op_type == "sum" else And([And(carry_s[i] >= 0, carry_s[i] <= 2) for i in pos_cols])'
+    desc: '各列进位范围与运算规则一致。'
+  carry_flow:
+    formula: '(And([ (If(i < len1, letter_s[addend_word1[len1 - 1 - i]], 0) + If(i < len2, letter_s[addend_word2[len2 - 1 - i]], 0) + carry_s[i]) == (letter_s[result_word[lenr - 1 - i]] + 10 * carry_s[i + 1]) for i in range(lenr) ])) if op_type == "sum" else (And([ (k * If(i < len1, letter_s[addend_word1[len1 - 1 - i]], 0) + carry_s[i]) == (letter_s[result_word[lenr - 1 - i]] + 10 * carry_s[i + 1]) for i in range(lenr) ]))'
+    desc: '十进制逐列运算规则成立。'
+  carry_initial_final:
+    formula: '(And(carry_s[pos_cols[0]] == 0, (carry_s[lenr] == 0 if len_adjust == 0 else carry_s[lenr] >= 1))) if op_type == "mul" else (And(carry_s[pos_cols[0]] == 0, (carry_s[lenr] == 0 if len_adjust == 0 else carry_s[lenr] == 1)))'
+    desc: '首尾进位与长度关系一致。'
+  parity_constraints:
+    domain: '[1, 3]'
+    source:
+    - letters
+    - '[0, 1]'
+    amount:
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[i][0][0][0] for i in range(len(l))])) == len(l)'
+    formula: 'If(_sym[1][0] == 1, Or(letter_s[_sym[0][0]] == 0, letter_s[_sym[0][0]] == 2, letter_s[_sym[0][0]] == 4, letter_s[_sym[0][0]] == 6, letter_s[_sym[0][0]] == 8), Or(letter_s[_sym[0][0]] == 1, letter_s[_sym[0][0]] == 3, letter_s[_sym[0][0]] == 5, letter_s[_sym[0][0]] == 7, letter_s[_sym[0][0]] == 9))'
+    desc: '{_sym[0][0]} 对应的数字为{parity_wordlist[_sym[1][0]]}数。\n'
+  order_constraints:
+    domain: '[1, 3]'
+    source:
+    - letters
+    - '[False, True]'
+    amount:
+    - '2'
+    - '1'
+    order:
+    - false
+    - true
+    dim_cond:
+    - - 0
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([tuple(sorted([l[i][0][0][0], l[i][0][0][1]])) for i in range(len(l))])) == len(l)'
+    formula: 'If(_sym[1][0], letter_s[_sym[0][0]] > letter_s[_sym[0][1]], letter_s[_sym[0][0]] < letter_s[_sym[0][1]])'
+    desc: '{_sym[0][0]} 对应的数字{compare_wordlist[_sym[1][0]]} {_sym[0][1]} 对应的数字。\n'
+  range_bucket_constraints:
+    domain: '[0, 2]'
+    source:
+    - letters
+    - '[0, 1]'
+    amount:
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[i][0][0][0] for i in range(len(l))])) == len(l)'
+    formula: 'If(_sym[1][0] == 0, And(letter_s[_sym[0][0]] >= 0, letter_s[_sym[0][0]] <= 4), And(letter_s[_sym[0][0]] >= 5, letter_s[_sym[0][0]] <= 9))'
+    desc: '{_sym[0][0]} 对应的数字属于{_sym[1][0] * 5}到{_sym[1][0] * 5 + 4}。\n'
+  pair_parity_with_result_position:
+    domain: '[0, 2]'
+    source:
+    - letters
+    - positions_r
+    amount:
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[i][0][0][0] for i in range(len(l))])) == len(l)'
+    formula: 'Or(And(Or(letter_s[_sym[0][0]] == 0, letter_s[_sym[0][0]] == 2, letter_s[_sym[0][0]] == 4, letter_s[_sym[0][0]] == 6, letter_s[_sym[0][0]] == 8), Or(letter_s[result_word[_sym[1][0]]] == 0, letter_s[result_word[_sym[1][0]]] == 2, letter_s[result_word[_sym[1][0]]] == 4, letter_s[result_word[_sym[1][0]]] == 6, letter_s[result_word[_sym[1][0]]] == 8)), And(Or(letter_s[_sym[0][0]] == 1, letter_s[_sym[0][0]] == 3, letter_s[_sym[0][0]] == 5, letter_s[_sym[0][0]] == 7, letter_s[_sym[0][0]] == 9), Or(letter_s[result_word[_sym[1][0]]] == 1, letter_s[result_word[_sym[1][0]]] == 3, letter_s[result_word[_sym[1][0]]] == 5, letter_s[result_word[_sym[1][0]]] == 7, letter_s[result_word[_sym[1][0]]] == 9)))'
+    desc: '{_sym[0][0]} 与 {result_word[_sym[1][0]]} 对应的数字之和为偶数。\n'
+  digit_adjacent_diff_one:
+    domain: '[0, 2]'
+    source:
+    - letters
+    amount:
+    - '2'
+    order:
+    - false
+    dim_cond:
+    - - 0
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([tuple(sorted([l[i][0][0][0], l[i][0][0][1]])) for i in range(len(l))])) == len(l)'
+    formula: 'Or(letter_s[_sym[0][0]] - letter_s[_sym[0][1]] == 1, letter_s[_sym[0][1]] - letter_s[_sym[0][0]] == 1)'
+    desc: '{_sym[0][0]} 与 {_sym[0][1]} 对应的数字相差1。\n'
+  digit_linear_combo:
+    domain: '[0, 2]'
+    source:
+    - letters
+    - '[0, 1, 2]'
+    amount:
+    - '3'
+    - '1'
+    order:
+    - false
+    dim_cond:
+    - - 0
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([tuple(sorted([l[i][0][0][0], l[i][0][0][1], l[i][0][0][2]])) for i in range(len(l))])) == len(l)'
+    formula: 'letter_s[_sym[0][0]] + letter_s[_sym[0][1]] == letter_s[_sym[0][2]] + _sym[1][0]'
+    desc: '{_sym[0][0]} 与 {_sym[0][1]} 之和等于 {_sym[0][2]} 加 {_sym[1][0]}。\n'
+  digit_scaled_plus_c:
+    domain: '[0, 2]'
+    source:
+    - letters
+    - '[0, 1, 2]'
+    amount:
+    - '2'
+    - '1'
+    order:
+    - false
+    - true
+    dim_cond:
+    - - 0
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([tuple(sorted([l[i][0][0][0], l[i][0][0][1]])) for i in range(len(l))])) == len(l)'
+    formula: '(letter_s[_sym[0][0]] == k * letter_s[_sym[0][1]] + _sym[1][0]) if op_type == "mul" else (letter_s[_sym[0][0]] == letter_s[_sym[0][1]] + _sym[1][0])'
+    desc: '{_sym[0][0]} 的数字等于{mul_prefix_text}{_sym[0][1]}对应的数字加上常数{_sym[1][0]}。\n'
+  digit_not_in_set:
+    domain: '[0, 2]'
+    source:
+    - letters
+    - '[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]'
+    amount:
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[i][0][0][0] for i in range(len(l))])) == len(l)'
+    formula: 'letter_s[_sym[0][0]] != _sym[1][0]'
+    desc: '{_sym[0][0]} 对应的数字不等于 {_sym[1][0]}。\n'
+  result_msd_compare:
+    domain: '[0, 2]'
+    source:
+    - letters
+    - '[False, True]'
+    amount:
+    - '1'
+    - '1'
+    custom_cond:
+    - scope: domain
+      fields: [0]
+      constraint: 'lambda l: len(set([l[i][0][0][0] for i in range(len(l))])) == len(l)'
+    formula: 'If(_sym[1][0], letter_s[result_word[0]] > letter_s[_sym[0][0]], letter_s[result_word[0]] < letter_s[_sym[0][0]])'
+    desc: '结果最高位对应的数字{compare_wordlist[_sym[1][0]]} {_sym[0][0]} 对应的数字。\n'
+
+# =========================
+# 求解与唯一性验证
+# =========================
+calc_solution: true
+max_solution: 6000
+
+# =========================
+# 查询：答案格式与断言
+# =========================
+queries:
+  q1:
+    desc: '问题一：请按{ordered_letters_text}依次对应的数字串作为答案不含空格与分隔符例如012345'
+    ans_formula: 'mapping_str(_solutions[0], ordered_letters, letter_s)'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '问题二：{result_word}的数值是多少答案以十进制整数输出例如12345'
+    ans_formula: 'compute_word_value(_solutions[0], result_word, letter_s)'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+  q3:
+    desc: '问题三：{addend_word1}的数值是多少答案以十进制整数输出例如12345'
+    ans_formula: 'compute_word_value(_solutions[0], addend_word1, letter_s)'
+    ans_text: _ans
+    ans_assertion: 'len(_solutions) == 1'
+
+# =========================
+# 题面描述：问题与线索汇总
+# =========================
+desc: '将每个字母替换成一个0到9的数字且各不相同设有等式{equation_text}并满足以下条件\n• 所有字母对应的数字均在0到9之间并且互不相同\n• 所有参与单词的首字母为非零\n• 计算采用十进制竖式规则如下\n  - {carry_range_text}\n  - {carry_flow_text}\n  - {carry_initial_final_text}\n本题涉及的字母按字母序为：{ordered_letters_text}\n此外还给出以下线索\n{parity_constraints}{order_constraints}{range_bucket_constraints}{pair_parity_with_result_position}{digit_adjacent_diff_one}{digit_linear_combo}{digit_scaled_plus_c}{digit_not_in_set}{result_msd_compare}\n请注意答题格式：\n- 问题一以连续数字串输出不含空格与任何分隔符例如012345\n- 问题二与问题三以十进制整数输出例如12345\n{q1}\n{q2}\n{q3}'

@@ -1,0 +1,89 @@
+# 自定义操作符：引用同名外部 Python 文件中的函数
+custom_operator:
+  gen_rsa_params: cipher_23_3.py
+  gen_rule_set: cipher_23_3.py
+  render_rule_text: cipher_23_3.py
+  gen_plaintext_with_pad: cipher_23_3.py
+  encrypt_with_rule: cipher_23_3.py
+  decrypt_with_rule_csv: cipher_23_3.py
+  ints_to_csv: cipher_23_3.py
+  format_list: cipher_23_3.py
+  format_text: cipher_23_3.py
+  compute_shift: cipher_23_3.py
+  check_encrypt_answer: cipher_23_3.py
+  check_decrypt_answer: cipher_23_3.py
+  check_shift_answer: cipher_23_3.py
+
+# 变量定义：随机化复合规则、RSA 参数与两段明文，并据此生成第二问的密文
+variables:
+  # 为生成素数的区间端点，规模友好
+  p_min:
+    type: int
+    domain: "[11, 29]"
+    diff_factor: 1
+  p_max:
+    type: int
+    domain: "[31, 89]"
+    diff_factor: 0
+
+  # 规则字典与说明文案（规则内部保证 pairwise_swap 场景长度为偶数）
+  rule:
+    formula: "gen_rule_set()"
+  rule_text:
+    formula: "render_rule_text(rule)"
+  pad_char:
+    formula: "rule['pad_char']"
+
+  # 两段明文长度（缩短以降低运算量）
+  len_enc:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+  len_dec:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+
+  # 两段明文内容（末位不为填充字符）
+  plaintext_enc:
+    formula: "gen_plaintext_with_pad(len_enc, pad_char)"
+  plaintext_dec:
+    formula: "gen_plaintext_with_pad(len_dec, pad_char)"
+
+  # RSA 参数打包生成（e ∈ {3,5,7} 且 100 < n ≤ 5000）
+  rsa:
+    formula: "gen_rsa_params(p_min, p_max)"
+  e:
+    formula: "rsa['e']"
+  n:
+    formula: "rsa['n']"
+
+  # 第二问的密文串，由 plaintext_dec 加密得到
+  ciphertext_str:
+    formula: "ints_to_csv(encrypt_with_rule(plaintext_dec, e, n, rule))"
+
+# 本题为直接计算类，无需符号约束求解
+calc_solution: false
+
+# 问题与答案：三个子任务，均要求双中括号格式
+queries:
+  q_encrypt:
+    desc: '任务1 加密 使用给定明文依照题面规则完成补位 主变换 辅助变换 位移与逐字符模幂加密 位移按完成主变换与辅助变换后的文本下标判定 列表内整数使用英文逗号加单个空格分隔 输出双中括号包裹的整数列表 示例 [[65, 66, 67]] 请仅填写本问答案'
+    ans_formula: 'encrypt_with_rule(plaintext_enc, e, n, rule)'
+    ans_text: 'format_list(_ans)'
+    ans_assertion: 'check_encrypt_answer(_ans, e, n, plaintext_enc, rule)'
+
+  q_decrypt:
+    desc: '任务2 解密 使用给定密文依照题面规则逐字符解密 位移按完成主变换与辅助变换后的文本下标判定 并逆向辅助与主变换 最后根据补位策略去除填充字符 输出双中括号包裹的纯文本 示例 [[HELLO]] 请仅填写本问答案'
+    ans_formula: 'decrypt_with_rule_csv(ciphertext_str, e, n, rule)'
+    ans_text: '_ans'
+    ans_assertion: 'check_decrypt_answer(_ans, ciphertext_str, e, n, rule)'
+
+  q_shift:
+    desc: '任务3 位移值 根据规则文本计算加密时使用的位移值 位移按完成主变换与辅助变换后的文本下标判定 输出双中括号包裹的单个整数 示例 [[3]] 请仅填写本问答案'
+    ans_formula: 'compute_shift(e, n, rule)'
+    ans_text: 'format_list([_ans])'
+    ans_assertion: 'check_shift_answer(_ans, e, n, rule)'
+
+# 描述模板：总体说明、规则、参数与三个任务（明确 ASCII 编码 大写约束 去填充细则 位移按变换后位置判定 以及明文末尾不为填充字符）
+desc: '你将看到一个使用简化RSA的小模数示例 已给定 e 为 {e} n 为 {n} 规则 {rule_text} 填空格式要求 列表内整数使用英文逗号加单个空格分隔 任务1 输出双中括号包裹的整数列表 示例 [[65, 66, 67]] 任务2 输出双中括号包裹的纯文本 示例 [[HELLO]] 任务3 输出双中括号包裹的单个整数 示例 [[3]] 本题保证给定的明文末尾不为填充字符 位移按完成主变换与辅助变换后的文本下标判定 已知 任务1 的明文为 {plaintext_enc} 已知 任务2 的密文逗号分隔为 {ciphertext_str} 每一问请分别独立作答仅填写对应格式的答案\n{q_encrypt}\n{q_decrypt}\n{q_shift}'

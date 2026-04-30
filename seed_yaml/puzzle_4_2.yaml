@@ -1,0 +1,146 @@
+# ============================================
+# 自定义操作符：使用外部Python文件中的工具函数
+# ============================================
+custom_operator:
+  pick_base_word: puzzle_4_2.py
+  letters_of: puzzle_4_2.py
+  anagrams_of: puzzle_4_2.py
+  list_len: puzzle_4_2.py
+  pick_rule_kind: puzzle_4_2.py
+  pick_letter_mode: puzzle_4_2.py
+  pick_pos_targets: puzzle_4_2.py
+  pick_pair_diff_pos: puzzle_4_2.py
+  pick_letter_targets_v2: puzzle_4_2.py
+  pick_animal_length: puzzle_4_2.py
+  pick_animal_pick_rule: puzzle_4_2.py
+  pick_animal_filter_rule: puzzle_4_2.py
+  pick_animal_forbid_starts: puzzle_4_2.py
+  animals_pool_text: puzzle_4_2.py
+  get_animals_4: puzzle_4_2.py
+  get_animals_5: puzzle_4_2.py
+  generate_rule_desc_v5: puzzle_4_2.py
+  compute_answer_v5: puzzle_4_2.py
+  verify_unique_answer_v7: puzzle_4_2.py
+
+# ============================================
+# 变量定义：基础单词与规则参数
+# ============================================
+variables:
+  # 基础单词：需有≥2个常见7字母变位词，且存在4或5字母动物名可由其字母构成
+  base_word:
+    formula: pick_base_word()
+    diff_factor: 1
+
+  # 基础单词的字母列表
+  letters:
+    formula: letters_of(base_word)
+    diff_factor: 0
+
+  # 常见7字母变位词列表（按字典序）
+  anagrams:
+    formula: anagrams_of(base_word)
+    diff_factor: 1
+
+  # 变位词列表文本（题面展示，已按字典序）
+  anagrams_text:
+    formula: "', '.join(anagrams)"
+    diff_factor: 0
+
+  # 选择变位词规则模板（仅在 by_start、by_end、by_pos 中选择）
+  rule_kind:
+    formula: pick_rule_kind(anagrams)
+    diff_factor: 1
+
+  # 若涉及首尾或位置规则，选择模式 start end 或 pos
+  letter_mode:
+    formula: pick_letter_mode(rule_kind, anagrams)
+    diff_factor: 0
+
+  # 若为位置规则，选择两个不同位置
+  pos_targets:
+    formula: pick_pos_targets(anagrams)
+    diff_factor: 0
+  pos1:
+    formula: pos_targets[0]
+    diff_factor: 0
+  pos2:
+    formula: pos_targets[1]
+    diff_factor: 0
+
+  # 选择两个不同字母作为约束参数，位置模式需结合 pos1 与 pos2
+  letters_target:
+    formula: pick_letter_targets_v2(anagrams, letter_mode, pos1, pos2)
+    diff_factor: 0
+  ch1:
+    formula: letters_target[0]
+    diff_factor: 0
+  ch2:
+    formula: letters_target[1]
+    diff_factor: 0
+
+  # 二元组位置差异约束：选择两个不同位置 dp1, dp2
+  diff_pos_targets:
+    formula: pick_pair_diff_pos(anagrams)
+    diff_factor: 1
+  dp1:
+    formula: diff_pos_targets[0]
+    diff_factor: 0
+  dp2:
+    formula: diff_pos_targets[1]
+    diff_factor: 0
+
+  # 随机选择要构造的动物名长度（在可行长度集合{4,5}中随机）
+  chosen_animal_len:
+    formula: pick_animal_length(letters)
+    diff_factor: -1
+
+  # 动物选择取法：在候选非空前提下取字典序最小或最大
+  animal_pick:
+    formula: pick_animal_pick_rule(letters, chosen_animal_len)
+    diff_factor: 0
+
+  # 动物过滤规则：none even_vowel 或 odd_vowel 在可行时才启用
+  animal_filter:
+    formula: pick_animal_filter_rule(letters, chosen_animal_len)
+    diff_factor: 1
+
+  # 与变位词约束联动的动物名称首字母禁止集（若不可行则为空列表）
+  animal_forbid_starts:
+    formula: pick_animal_forbid_starts(letter_mode, ch1, ch2, letters, chosen_animal_len, animal_filter)
+    diff_factor: 1
+
+  # 基础单词长度（用于题面展示）
+  word_len:
+    formula: list_len(letters)
+    diff_factor: 0
+
+  # 动物候选集合文本（题面展示）
+  animals_text:
+    formula: animals_pool_text()
+    diff_factor: 0
+
+  # 规则文本描述（中文，无英文引号；包含位置差异约束、元音定义、最终输出顺序、首字母禁集与动物不得包含差异位字母；并说明按字典序依次尝试选择首个可行二元组；若严格条件下无动物候选则放宽位置字母禁止仅保留首字母限制与元音过滤继续尝试）
+  rule_text:
+    formula: generate_rule_desc_v5(rule_kind, ch1, ch2, letter_mode, pos1, pos2, dp1, dp2, animal_pick, chosen_animal_len, animal_filter, animal_forbid_starts)
+    diff_factor: 0
+
+# ============================================
+# 求解模式：直接计算（不使用Z3）
+# ============================================
+calc_solution: false
+
+# ============================================
+# 查询：答案由规则唯一确定，输出固定格式
+# ============================================
+queries:
+  q1:
+    desc: '请按题干给出的规则选择两个变位词与一个动物名称并按固定格式输出为 [[word1, word2, word3]] 示例 [[alpha, beta, gamma]]'
+    ans_formula: compute_answer_v5(anagrams, rule_kind, ch1, ch2, pos1, pos2, dp1, dp2, letters, chosen_animal_len, animal_pick, animal_filter, animal_forbid_starts)
+    ans_text: '_ans'
+    ans_assertion: 'verify_unique_answer_v7(base_word, anagrams, rule_kind, ch1, ch2, pos1, pos2, dp1, dp2, letters, chosen_animal_len, animal_pick, animal_filter, animal_forbid_starts)'
+
+# ============================================
+# 整体描述（题面文本）
+# 注意：无英文引号，花括号仅做变量占位；单行字符串以\n换行
+# ============================================
+desc: '已选取的基础单词为{base_word}其长度为{word_len}请完成以下任务\n一常见七字母英文变位词集合如下已按字典序排列\n{anagrams_text}\n二根据以下规则挑选两个不同的变位词以及一个动物名称具体规则如下\n{rule_text}\n所有位置采用一基索引所有比较均基于小写字母的字典序\n动物候选集合如下\n{animals_text}\n最终将两个变位词按字典序升序输出为word1和word2动物名称作为word3\n答案格式要求为 [[word1, word2, word3]] 示例 [[alpha, beta, gamma]]\n{q1}'

@@ -1,0 +1,124 @@
+# ================================================================
+# 自定义操作符：外部Python文件 operation_14_1.py
+# ================================================================
+custom_operator:
+  compute_expression: operation_14_1.py
+  compute_expression_alt: operation_14_1.py
+  compute_sum_before_global: operation_14_1.py
+  to_str_complex: operation_14_1.py
+  to_str_pair: operation_14_1.py
+  format_expression: operation_14_1.py
+  validate_instance: operation_14_1.py
+  validate_pre_global: operation_14_1.py
+  validate_uniqueness: operation_14_1.py
+  build_rule_text: operation_14_1.py
+  gen_signs: operation_14_1.py
+  gen_coeffs: operation_14_1.py
+  modulus_sq: operation_14_1.py
+
+# ================================================================
+# 变量定义：参数与文本风格控制（至少一个变量包含 diff_factor）
+# ================================================================
+variables:
+  # 项数
+  t_num:
+    type: int
+    domain: "[3, 6]"
+    diff_factor: 1
+
+  # 系数上界（用于随机）
+  coeff_max:
+    type: int
+    domain: "[2, 5]"
+    diff_factor: 1
+
+  # 是否允许首项为负号
+  allow_neg_first:
+    type: int
+    domain: "[0, 1]"
+
+  # 项级管线 0: 共轭→乘幂→系数→符号  1: 乘幂→共轭→系数→符号
+  pipeline_id:
+    type: int
+    domain: "[0, 1]"
+
+  # 基础实部列表
+  re_list:
+    formula: "[randint(-9, 9) for _ in range(t_num)]"
+
+  # 基础虚部列表
+  im_list:
+    formula: "[randint(-9, 9) for _ in range(t_num)]"
+
+  # 系数列表
+  coeffs:
+    formula: "gen_coeffs(t_num, coeff_max)"
+
+  # 符号列表（±1）
+  signs:
+    formula: "gen_signs(t_num, allow_neg_first)"
+
+  # 共轭标志列表 0或1
+  conj_flags:
+    formula: "[randint(0, 1) for _ in range(t_num)]"
+
+  # i 的幂次 0到3
+  i_pows:
+    formula: "[randint(0, 3) for _ in range(t_num)]"
+
+  # 全局管线参数
+  g_i_pow:
+    type: int
+    domain: "[0, 3]"
+  g_conj_flag:
+    type: int
+    domain: "[0, 1]"
+  g_pipeline_id:
+    type: int
+    domain: "[0, 1]"
+
+  # 文本风格参数
+  conj_label:
+    formula: "(['共轭', '取共轭'])[randint(0, 1)]"
+  i_notation:
+    type: int
+    domain: "[0, 1]"
+  mul_sep:
+    formula: "['·', '×'][randint(0, 1)]"
+
+  # 表达式文本与规则文本（使用改进后的括号与记号）
+  expr_text:
+    formula: "format_expression(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, allow_neg_first, conj_label, i_notation, mul_sep, g_i_pow, g_conj_flag, g_pipeline_id)"
+  rule_text:
+    formula: "build_rule_text(pipeline_id, coeff_max, allow_neg_first, conj_label, i_notation, mul_sep, g_i_pow, g_conj_flag, g_pipeline_id)"
+
+# ================================================================
+# 直接计算模式：不使用Z3符号求解
+# ================================================================
+calc_solution: false
+
+# ================================================================
+# 查询：
+# q1：最终结果 [[x+yi]]；q2：模长平方；q3：全局管线前的和 S（[[x+yi]]）
+# ================================================================
+queries:
+  q1:
+    desc: '小问一 将最终结果写成 [[x+yi]] 的格式 示例 [[3+4i]] 答案必须为双中括号包裹且x与y均为整数 答案不得包含空格'
+    ans_formula: compute_expression(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, g_i_pow, g_conj_flag, g_pipeline_id)
+    ans_text: to_str_complex(_ans)
+    ans_assertion: 'validate_instance(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, g_i_pow, g_conj_flag, g_pipeline_id, _ans) and validate_uniqueness(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, g_i_pow, g_conj_flag, g_pipeline_id, _ans)'
+  q2:
+    desc: '小问二 计算小问一中最终结果的模长平方 即x的平方加y的平方 输出为整数 示例 25'
+    ans_formula: modulus_sq(compute_expression(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, g_i_pow, g_conj_flag, g_pipeline_id))
+    ans_text: str(_ans)
+    ans_assertion: 'validate_instance(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, g_i_pow, g_conj_flag, g_pipeline_id, compute_expression(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, g_i_pow, g_conj_flag, g_pipeline_id)) and validate_uniqueness(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, g_i_pow, g_conj_flag, g_pipeline_id, compute_expression(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, g_i_pow, g_conj_flag, g_pipeline_id))'
+  q3:
+    desc: '小问三 给出和 S 在未施加全局管线前的结果 写成 [[x+yi]] 的格式 示例 [[3+4i]] 答案必须为双中括号包裹且x与y均为整数 答案不得包含空格'
+    ans_formula: compute_sum_before_global(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id)
+    ans_text: to_str_complex(_ans)
+    ans_assertion: 'validate_pre_global(t_num, re_list, im_list, coeffs, signs, conj_flags, i_pows, pipeline_id, _ans)'
+
+# ================================================================
+# 描述：题面文本（单引号、无英文引号）
+# ================================================================
+desc: '在复数域内 记 x◎y 表示复数 x 加 yi 本题中的每一项依照项级管线独立变换 再按符号相加得到和 S 此后对 S 继续施加一次全局管线 以得到最终结果 具体规则为 {rule_text} 下面给出一个由若干项叠加而成的表达式 各项的选择与操作均按上述规则执行 表达式如下 {expr_text} 请化简并解答下列小问 为了避免格式歧义 请严格使用指定格式作答\n{q1}\n{q2}\n{q3}\n'

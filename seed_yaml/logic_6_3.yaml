@@ -1,0 +1,122 @@
+# 自定义操作符：导入生成与校验函数（文件名与函数名一致且存在）
+custom_operator:
+  generate_logic_answers: logic_6_3.py
+  gen_params: logic_6_3.py
+  check_format: logic_6_3.py
+  check_semantics: logic_6_3.py
+  check_uniqueness: logic_6_3.py
+
+# 变量定义：难度与随机参数；所有参数经由 gen_params 统一产生并在下方引用
+variables:
+  version:
+    type: int
+    domain: '[1, 1]'
+    diff_factor: 0
+  diff_level:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  params:
+    formula: 'gen_params(diff_level)'
+
+  # 数值参数
+  a:
+    formula: "params['a']"
+  b:
+    formula: "params['b']"
+  u:
+    formula: "params['u']"
+  v:
+    formula: "params['v']"
+  w:
+    formula: "params['w']"
+  z:
+    formula: "params['z']"
+
+  # 记号与谓词关系名称（统一固定为规范记号）
+  univ_sym:
+    formula: "params['univ_sym']"
+  exist_sym:
+    formula: "params['exist_sym']"
+  imp_sym:
+    formula: "params['imp_sym']"
+  and_sym:
+    formula: "params['and_sym']"
+  domain_sym:
+    formula: "params['domain_sym']"
+
+  # 一元谓词与关系：基础集合
+  pF:
+    formula: "params['pF']"
+  pP:
+    formula: "params['pP']"
+  pG:
+    formula: "params['pG']"
+  pL:
+    formula: "params['pL']"
+  rR:
+    formula: "params['rR']"
+  rH:
+    formula: "params['rH']"
+  rM:
+    formula: "params['rM']"
+  rN:
+    formula: "params['rN']"
+
+  # 常量与变量
+  const_main:
+    formula: "params['const_main']"
+  const_aux:
+    formula: "params['const_aux']"
+  var_x:
+    formula: "params['var_x']"
+  var_y:
+    formula: "params['var_y']"
+
+  # 希腊字母
+  eps_sym:
+    formula: "params['eps_sym']"
+  lam_sym:
+    formula: "params['lam_sym']"
+
+  # 动态选择用于各子题的谓词与关系
+  pU:
+    formula: "params['pU']"
+  rBin:
+    formula: "params['rBin']"
+  pA:
+    formula: "params['pA']"
+  pB:
+    formula: "params['pB']"
+  pC:
+    formula: "params['pC']"
+  pD:
+    formula: "params['pD']"
+  p3_pred:
+    formula: "params['p3_pred']"
+  p3_cond:
+    formula: "params['p3_cond']"
+  r_forall:
+    formula: "params['r_forall']"
+  pAnte:
+    formula: "params['pAnte']"
+  pLam:
+    formula: "params['pLam']"
+
+  # 示例字符串（与最终答案格式一致但内容与真实答案解耦）
+  example_str:
+    formula: "params['example']"
+
+# 直接计算模式：不进行Z3求解，答案由Python函数生成与校验
+calc_solution: false
+
+# 查询：单问答，输出四段字符串；内部调用生成与校验函数
+queries:
+  q1:
+    desc: '请依据题目环境完成四个子题的符号化与推理 并按答案格式输出 四段字符串用双方括号包裹 段与段之间用四个等号分隔 每段内部的多句用分号分隔 不要包含空格 所用变量名一律使用题面给定的记号 形式化与推理要求如下\n1）若数字 {a} 满足选定的一元谓词 {pU} 则数字 {b} 也满足 {pU} 用蕴涵表达 并输出到第一段 同时若选定的二元关系 {rBin} 在有序对 ({u},{v}) 与 ({v},{z}) 上均成立 则 {rBin} 在有序对 ({u},{z}) 上成立 要求将二者的合取置于前件 用蕴涵表达 并与前一句一并输出到第一段 两句用分号分隔\n2）已知以下四条公理 a）对所有 {var_x} 有 {pA}({var_x}) b）存在某个 {var_x} 满足 {pB}({var_x}) c）对所有 {var_x} 若 {pA}({var_x}) 则 {pC}({var_x}) d）对所有 {var_x} 若 {pC}({var_x}) 则 {pD}({var_x}) 请仅根据 a c d 进行链式推理 按顺序在第二段输出三句 第一句写 c 的形式化 {univ_sym}{var_x}({pA}({var_x}){imp_sym}{pC}({var_x})) 第二句由 a 与 c 推出 {univ_sym}{var_x}{pC}({var_x}) 第三句由第二句与 d 推出 {univ_sym}{var_x}{pD}({var_x})\n3）形式化句子 存在一个 {var_x} 使得 {p3_pred}({var_x}) 成立 并且对所有 {var_y} 若 {p3_cond}({var_y}) 则 {r_forall}({var_x},{var_y}) 成立 将该句输出到第三段\n4）形式化句子 对所有 {eps_sym} 若 {pAnte}({eps_sym}) 则存在某个 {lam_sym} 满足 {pLam}({lam_sym}) 且若 {rM}({const_main},{const_aux},{lam_sym}) 则 {rN}({const_main},{const_aux},{eps_sym}) 将该句输出到第四段\n答案格式 四段字符串用双方括号包裹 段内多句用分号分隔 段与段之间用四个等号分隔 不要插入空格 示例 {example_str} 请直接给出最终答案 不要附加解释'
+    ans_formula: 'generate_logic_answers(params)'
+    ans_text: _ans
+    ans_assertion: 'check_format(_ans) and check_semantics(params, _ans) and check_uniqueness(params, _ans)'
+
+# 最终描述：完整题面与答案格式说明以及作答引导（示例与真实答案解耦，仅演示格式）
+desc: '在通用域 {domain_sym} 中定义的谓词与关系以及常量如下 {pF} 与 {pP} 与 {pG} 与 {pL} 为一元谓词 {rR} 与 {rH} 为二元关系 {rM} 与 {rN} 为三元关系 常量 {const_main} 与 {const_aux} 表示两个已知对象 全称量词为 {univ_sym} 存在量词为 {exist_sym} 蕴涵记号为 {imp_sym} 连接词与为 {and_sym}\n第一题使用 {pU} 与 {rBin} 第二题使用 {pA} 与 {pB} 与 {pC} 与 {pD} 第三题使用 {p3_pred} 与 {p3_cond} 与 {r_forall} 第四题使用 {pAnte} 与 {pLam} 及 {rM} 与 {rN} 所有量词及变量名必须按题面给定的记号使用 不允许替换或省略 答案中不得出现空格\n请完成四个子题并严格按照答案格式输出 每段用双方括号包裹并以四个等号分隔 段内多句用分号分隔 第二段需按序写出三句 推理链为 c 的形式化 再由 a 与 c 推出结论 再由该结论与 d 推出最终结论 示例 {example_str}\n{q1}'

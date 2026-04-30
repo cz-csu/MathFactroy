@@ -1,0 +1,199 @@
+# ================================================================
+# 自定义操作符：权重生成、互质比、漂移、数值/字符串格式化、数值化舍入
+# ================================================================
+custom_operator:
+  gen_coprime_pair: operation_7_2.py
+  generate_drift: operation_7_2.py
+  rand_weight_pair: operation_7_2.py
+  to_fixed: operation_7_2.py
+  to_fixed_num: operation_7_2.py
+  format_pair: operation_7_2.py
+
+# ================================================================
+# 变量：权重方案、比值与直接权重、真实参数与校准读数、模式与文本片段
+# ================================================================
+variables:
+  scheme:
+    formula: "['ratio', 'direct'][randint(0, 1)]"
+
+  alpha_beta:
+    formula: 'gen_coprime_pair(2, 9)'
+  alpha:
+    formula: 'alpha_beta[0]'
+    diff_factor: 1
+  beta:
+    formula: 'alpha_beta[1]'
+
+  w_pair:
+    formula: 'rand_weight_pair(10)'
+
+  w1:
+    formula: "(alpha / (alpha + beta)) if scheme == 'ratio' else w_pair[0]"
+  w2:
+    formula: "(beta / (alpha + beta)) if scheme == 'ratio' else w_pair[1]"
+
+  T1a:
+    formula: 'randint(250, 360) / 10.0'
+  T2a:
+    formula: 'randint(250, 360) / 10.0'
+
+  solve_mode:
+    formula: 'randint(1, 2)'
+
+  gt_c:
+    formula: 'randint(-50, 50) / 10.0'
+  gt_k:
+    formula: 'randint(70, 130) / 100.0'
+  gt_g1:
+    formula: 'randint(70, 130) / 100.0'
+  gt_g2:
+    formula: 'randint(70, 130) / 100.0'
+
+  cal_a2_t1_tenth:
+    formula: 'generate_drift(-20, 20, 1, True)'
+  cal_a2_t2_tenth:
+    formula: 'generate_drift(-20, 20, 1, True)'
+  T1b:
+    formula: 'T1a + cal_a2_t1_tenth / 10.0'
+  T2b:
+    formula: 'T2a + cal_a2_t2_tenth / 10.0'
+
+  cal_a3_t1_tenth:
+    formula: 'generate_drift(-25, 25, 1, True)'
+  cal_a3_t2_tenth:
+    formula: 'generate_drift(-25, 25, 1, True)'
+  T1c:
+    formula: 'T1a + cal_a3_t1_tenth / 10.0'
+  T2c:
+    formula: 'T2a + cal_a3_t2_tenth / 10.0'
+
+  true1_raw:
+    formula: '(gt_k * (w1 * T1a + w2 * T2a) + gt_c) if solve_mode == 1 else (w1 * (gt_g1 * T1a) + w2 * (gt_g2 * T2a) + gt_c)'
+  true2_raw:
+    formula: '(gt_k * (w1 * T1b + w2 * T2b) + gt_c) if solve_mode == 1 else (w1 * (gt_g1 * T1b) + w2 * (gt_g2 * T2b) + gt_c)'
+  true3_raw:
+    formula: '(gt_k * (w1 * T1c + w2 * T2c) + gt_c) if solve_mode == 1 else (w1 * (gt_g1 * T1c) + w2 * (gt_g2 * T2c) + gt_c)'
+
+  true1_r:
+    formula: 'to_fixed_num(true1_raw, 3)'
+  true2_r:
+    formula: 'to_fixed_num(true2_raw, 3)'
+  true3_r:
+    formula: 'to_fixed_num(true3_raw, 3)'
+
+  drift_mode:
+    formula: "['T1', 'T2', 'both'][randint(0, 2)]"
+  delta1_tenth:
+    formula: 'generate_drift(-15, 15, 1, True)'
+  delta2_tenth:
+    formula: 'generate_drift(-15, 15, 1, True)'
+  d1:
+    formula: "delta1_tenth / 10.0 if drift_mode in ['T1', 'both'] else 0.0"
+  d2:
+    formula: "delta2_tenth / 10.0 if drift_mode in ['T2', 'both'] else 0.0"
+  T1_new:
+    formula: 'T1a + d1'
+  T2_new:
+    formula: 'T2a + d2'
+
+  key_unk:
+    formula: "['C', 'K', 'G1', 'G2']"
+
+  weight_value_desc:
+    formula: "(f'采用比值方案 比值为 {alpha}:{beta} 因此 w1为 {to_fixed(w1,3)} w2为 {to_fixed(w2,3)}' if scheme == 'ratio' else f'采用直接方案 w1为 {to_fixed(w1,3)} w2为 {to_fixed(w2,3)}')"
+  mode_desc:
+    formula: "'模型一 含比例系数k与加性偏置c' if solve_mode == 1 else '模型二 含各自增益g1 g2与加性偏置c'"
+  equation_desc:
+    formula: "'在每次校准时刻均满足 真实温度 等于 k乘以融合温度再加c' if solve_mode == 1 else '在每次校准时刻均满足 真实温度 等于 w1乘以g1乘以T1加w2乘以g2乘以T2再加c'"
+  drift_desc:
+    formula: "'仅 T1 漂移' if drift_mode == 'T1' else ('仅 T2 漂移' if drift_mode == 'T2' else '两者同时漂移')"
+  calib_text:
+    formula: "(f'校准时刻一 T1等于 {to_fixed(T1a,3)} T2等于 {to_fixed(T2a,3)} 真实温度等于 {to_fixed(true1_r,3)}。校准时刻二 T1等于 {to_fixed(T1b,3)} T2等于 {to_fixed(T2b,3)} 真实温度等于 {to_fixed(true2_r,3)}。' if solve_mode == 1 else f'校准时刻一 T1等于 {to_fixed(T1a,3)} T2等于 {to_fixed(T2a,3)} 真实温度等于 {to_fixed(true1_r,3)}。校准时刻二 T1等于 {to_fixed(T1b,3)} T2等于 {to_fixed(T2b,3)} 真实温度等于 {to_fixed(true2_r,3)}。校准时刻三 T1等于 {to_fixed(T1c,3)} T2等于 {to_fixed(T2c,3)} 真实温度等于 {to_fixed(true3_r,3)}。')"
+  pred_text:
+    formula: "f'预测阶段传感器产生已知漂移 {drift_desc} 得到新的读数 T1等于 {to_fixed(T1_new,3)} T2等于 {to_fixed(T2_new,3)}'"
+
+# ================================================================
+# 符号：未知量 c k g1 g2（统一建模 通过条件切换启用）
+# ================================================================
+symbols:
+  unk_s:
+    source:
+    - key_unk
+    type: float
+    desc: '{_key_unk} 的取值'
+
+# ================================================================
+# 约束：根据模式切换启用方程 保证线性与唯一解（以题面三位小数参与计算）
+# ================================================================
+conditions:
+  k_mode_gate:
+    formula: 'unk_s[key_unk[1]] == 1 if solve_mode == 2 else True'
+    desc: '若为模型二则 k 等于 1'
+  g1_mode_gate:
+    formula: 'unk_s[key_unk[2]] == 1 if solve_mode == 1 else True'
+    desc: '若为模型一则 g1 等于 1'
+  g2_mode_gate:
+    formula: 'unk_s[key_unk[3]] == 1 if solve_mode == 1 else True'
+    desc: '若为模型一则 g2 等于 1'
+
+  calibration_eq1:
+    formula: '(unk_s[key_unk[1]] * (w1 * T1a + w2 * T2a) + unk_s[key_unk[0]] == true1_r) if solve_mode == 1 else (w1 * (unk_s[key_unk[2]] * T1a) + w2 * (unk_s[key_unk[3]] * T2a) + unk_s[key_unk[0]] == true1_r)'
+    desc: '校准时刻一满足模型等式'
+  calibration_eq2:
+    formula: '(unk_s[key_unk[1]] * (w1 * T1b + w2 * T2b) + unk_s[key_unk[0]] == true2_r) if solve_mode == 1 else (w1 * (unk_s[key_unk[2]] * T1b) + w2 * (unk_s[key_unk[3]] * T2b) + unk_s[key_unk[0]] == true2_r)'
+    desc: '校准时刻二满足模型等式'
+  calibration_eq3:
+    formula: 'True if solve_mode == 1 else (w1 * (unk_s[key_unk[2]] * T1c) + w2 * (unk_s[key_unk[3]] * T2c) + unk_s[key_unk[0]] == true3_r)'
+    desc: '若为模型二则校准时刻三满足模型等式'
+
+  fusion_distinct_ab:
+    formula: 'True if solve_mode == 2 else ((w1 * T1a + w2 * T2a) != (w1 * T1b + w2 * T2b))'
+    desc: '模型一条件：两次校准的加权融合值不同'
+  calib_independent_m2:
+    formula: 'True if solve_mode == 1 else ((T1a*(T2b - T2c) - T2a*(T1b - T1c) + (T1b*T2c - T2b*T1c)) != 0)'
+    desc: '模型二条件：三次校准数据不共线'
+
+# ================================================================
+# 求解后抽取并锁定：固化 c k g1 g2 用于一致性验证与查询
+# ================================================================
+post_generation:
+  post_gen_vars:
+    c_val: get_value(_sol, unk_s[key_unk[0]])
+    k_val: get_value(_sol, unk_s[key_unk[1]])
+    g1_val: get_value(_sol, unk_s[key_unk[2]])
+    g2_val: get_value(_sol, unk_s[key_unk[3]])
+  post_gen_conditions:
+    lock_unk_vals:
+      formula: And(unk_s[key_unk[0]] == c_val, unk_s[key_unk[1]] == k_val, unk_s[key_unk[2]] == g1_val, unk_s[key_unk[3]] == g2_val)
+      desc: '固定未知量用于一致性验证'
+
+# ================================================================
+# 开放题：三问（答案严格为三位小数字符串或列表字符串）
+# ================================================================
+queries:
+  q1:
+    desc: '问题一 求偏置 c 的数值 答案格式为数值字符串 保留三位小数 示例 1.234 不要包含多余空格'
+    ans_formula: 'to_fixed(c_val, 3)'
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+  q2:
+    desc: '问题二 若为模型一请输出 k 的数值字符串 保留三位小数 示例 0.987 若为模型二请输出列表字符串 [g1,  g2] 两个数均保留三位小数 示例 [0.980, 1.025] 不要包含多余空格'
+    ans_formula: '(to_fixed(k_val, 3) if solve_mode == 1 else format_pair(g1_val, g2_val, 3))'
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+  q3:
+    desc: '问题三 在预测阶段所述漂移下的新估计温度 答案格式为数值字符串 保留三位小数 示例 1.234 不要包含多余空格'
+    ans_formula: 'to_fixed(((k_val * (w1 * T1_new + w2 * T2_new) + c_val) if solve_mode == 1 else (w1 * (g1_val * T1_new) + w2 * (g2_val * T2_new) + c_val)), 3)'
+    ans_text: '_ans'
+    ans_assertion: 'len(_solutions) == 1'
+
+# ================================================================
+# 使用 Z3 求解 并限制最大解数量
+# ================================================================
+calc_solution: true
+max_solution: 200
+
+# ================================================================
+# 题面描述：规则说明 清晰标注校准与预测阶段及答案格式（三位小数参与计算）
+# ================================================================
+desc: '线性融合与多模型校准估计 本题有两个温度传感器 读数分别记为 T1 与 T2 采用线性融合 融合温度等于 w1乘以T1 加 w2乘以T2 且 w1加w2等于1 {weight_value_desc} 本题当前采用 {mode_desc} 并满足如下模型等式 {equation_desc} 已知校准信息如下 若为模型一提供两次校准数据 若为模型二提供三次校准数据 {calib_text} 同时在模型一条件下两次校准的加权融合值不同 在模型二条件下三次校准数据不共线 {pred_text} 为避免歧义 本题给出的所有数值均已保留三位小数 并以该精度参与计算 现请完成三问 所有答案均要求严格按格式输出 且必须与示例格式完全一致 不要包含多余空格 问题一 答案格式为数值字符串并保留三位小数 示例 1.234 问题二 若为模型一答案为 k 的数值字符串 保留三位小数 示例 0.987 若为模型二答案为列表字符串 [g1,  g2] 两个数均保留三位小数 示例 [0.980, 1.025] 问题三 答案格式为数值字符串并保留三位小数 示例 1.234\n{q1}\n{q2}\n{q3}'

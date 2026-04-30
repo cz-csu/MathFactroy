@@ -1,0 +1,162 @@
+# ================================
+# 自定义算子：全部来自 logic_15_0.py
+# ================================
+custom_operator:
+  make_commands: logic_15_0.py
+  pick_single_index: logic_15_0.py
+  pick_k_distinct: logic_15_0.py
+  pick_k_with_dup: logic_15_0.py
+  pick_len_range: logic_15_0.py
+  pick_phi: logic_15_0.py
+  pick_choice_sort: logic_15_0.py
+  build_rule_bank: logic_15_0.py
+  format_rule_options: logic_15_0.py
+  expr_seq_general: logic_15_0.py
+  expr_poss: logic_15_0.py
+  expr_choice_general: logic_15_0.py
+  expr_loop: logic_15_0.py
+  expr_subst: logic_15_0.py
+  expr_concurrent: logic_15_0.py
+  expr_choice_then_seq: logic_15_0.py
+  expr_conc_then_choice: logic_15_0.py
+  pick_exception_letter: logic_15_0.py
+  pick_resource_letter: logic_15_0.py
+  check_canonical: logic_15_0.py
+  verify_unique_form: logic_15_0.py
+  make_q1_desc_mix: logic_15_0.py
+  make_q2_desc: logic_15_0.py
+  make_q3_desc: logic_15_0.py
+  make_q4_desc: logic_15_0.py
+  make_q5_desc: logic_15_0.py
+  make_q6_desc_mix: logic_15_0.py
+  make_q7_desc: logic_15_0.py
+  make_q8_desc: logic_15_0.py
+  make_intro_desc: logic_15_0.py
+
+# ================================
+# 变量：参数化与难度因子
+# ================================
+variables:
+  difficulty_hint:
+    type: int
+    domain: '[1, 3]'
+    diff_factor: 1
+  cmd_num:
+    type: int
+    domain: '[3, 6]'
+    diff_factor: 1
+  cmds:
+    formula: make_commands(cmd_num)
+  phi:
+    formula: pick_phi()
+  # 序列与选择的可变长度
+  seq_len:
+    formula: pick_len_range(2, 3)
+  choice_len:
+    formula: pick_len_range(2, 3)
+  # 索引选择
+  seq_indices:
+    formula: pick_k_distinct(cmd_num, seq_len)
+  # 选择多重集（允许重复）用于提升规范化推理深度
+  choice_multiset:
+    formula: pick_k_with_dup(cmd_num, choice_len)
+  mono_idx:
+    formula: pick_single_index(cmd_num)
+  equiv_pair:
+    formula: pick_k_distinct(cmd_num, 2)
+  concurrent_pair:
+    formula: pick_k_distinct(cmd_num, 2)
+  use_diamond:
+    type: bool
+    domain: '[True, False]'
+    diff_factor: 0
+  # 选择规范排序策略（固定为 True，字典序与去重）
+  choice_sort:
+    formula: pick_choice_sort(difficulty_hint)
+  # 规则库与选项文本
+  rule_bank:
+    formula: build_rule_bank()
+  letters_text:
+    formula: format_rule_options(rule_bank)
+  # 随机化问题文案（增强多步推理）
+  q1_desc:
+    formula: make_q1_desc_mix(cmds, seq_indices, choice_multiset, phi)
+  q2_desc:
+    formula: make_q2_desc(cmds, mono_idx, phi)
+  q3_desc:
+    formula: make_q3_desc(cmds, choice_multiset, phi)
+  q4_desc:
+    formula: make_q4_desc(cmds, mono_idx, phi)
+  q5_desc:
+    formula: make_q5_desc(cmds, equiv_pair, phi)
+  q6_desc:
+    formula: make_q6_desc_mix(cmds, concurrent_pair, choice_multiset, phi, use_diamond)
+  q7_desc:
+    formula: make_q7_desc(letters_text)
+  q8_desc:
+    formula: make_q8_desc(letters_text)
+  intro_desc:
+    formula: make_intro_desc(cmds, phi, letters_text, difficulty_hint, seq_len, choice_len, use_diamond, choice_sort)
+
+# ================================
+# 直接计算模式：不使用 Z3
+# ================================
+calc_solution: false
+
+# ================================
+# 查询：八个问答题，均提供唯一性断言
+# ================================
+queries:
+  # 组合规范化：选择后接序列
+  q1:
+    desc: '{q1_desc}'
+    ans_formula: expr_choice_then_seq(cmds, choice_multiset, seq_indices, phi, choice_sort)
+    ans_text: _ans
+    ans_assertion: 'check_canonical(_ans, 8, choice_multiset, seq_indices, cmds, phi, choice_sort) and verify_unique_form(_ans, 8, choice_multiset, seq_indices, cmds, phi, choice_sort)'
+  # 可能语义
+  q2:
+    desc: '{q2_desc}'
+    ans_formula: expr_poss(cmds[mono_idx], phi)
+    ans_text: _ans
+    ans_assertion: 'check_canonical(_ans, 1, cmds[mono_idx], phi) and verify_unique_form(_ans, 1, cmds[mono_idx], phi)'
+  # 选择必真
+  q3:
+    desc: '{q3_desc}'
+    ans_formula: expr_choice_general(cmds, choice_multiset, phi, choice_sort)
+    ans_text: _ans
+    ans_assertion: 'check_canonical(_ans, 2, choice_multiset, cmds, phi, choice_sort) and verify_unique_form(_ans, 2, choice_multiset, cmds, phi, choice_sort)'
+  # 循环必真
+  q4:
+    desc: '{q4_desc}'
+    ans_formula: expr_loop(cmds[mono_idx], phi)
+    ans_text: _ans
+    ans_assertion: 'check_canonical(_ans, 3, cmds[mono_idx], phi) and verify_unique_form(_ans, 3, cmds[mono_idx], phi)'
+  # 等价替换
+  q5:
+    desc: '{q5_desc}'
+    ans_formula: expr_subst(cmds[equiv_pair[1]], phi)
+    ans_text: _ans
+    ans_assertion: 'check_canonical(_ans, 4, cmds[equiv_pair[1]], phi) and verify_unique_form(_ans, 4, cmds[equiv_pair[1]], phi)'
+  # 组合规范化：并发后接选择
+  q6:
+    desc: '{q6_desc}'
+    ans_formula: expr_conc_then_choice(cmds, concurrent_pair, choice_multiset, phi, use_diamond, choice_sort)
+    ans_text: _ans
+    ans_assertion: 'check_canonical(_ans, 9, concurrent_pair, choice_multiset, cmds, phi, use_diamond, choice_sort) and verify_unique_form(_ans, 9, concurrent_pair, choice_multiset, cmds, phi, use_diamond, choice_sort)'
+  # 异常 e 规则字母识别
+  q7:
+    desc: '{q7_desc}'
+    ans_formula: pick_exception_letter(rule_bank)
+    ans_text: _ans
+    ans_assertion: 'check_canonical(_ans, 6, rule_bank) and verify_unique_form(_ans, 6, rule_bank)'
+  # 资源 R 规则字母识别
+  q8:
+    desc: '{q8_desc}'
+    ans_formula: pick_resource_letter(rule_bank)
+    ans_text: _ans
+    ans_assertion: 'check_canonical(_ans, 7, rule_bank) and verify_unique_form(_ans, 7, rule_bank)'
+
+# ================================
+# 题面说明：统一答案格式与八问合并渲染
+# ================================
+desc: '{intro_desc}\n{q1}\n{q2}\n{q3}\n{q4}\n{q5}\n{q6}\n{q7}\n{q8}'

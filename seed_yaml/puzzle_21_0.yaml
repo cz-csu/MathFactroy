@@ -1,0 +1,201 @@
+# ============================
+# Minesweeper Puzzle - 高阶泛化版（多元区域计数、唯一解验证）
+# ============================
+
+# 自定义操作符：外部函数均在 puzzle_21_0.py 中定义
+custom_operator:
+  build_consistent_seed: puzzle_21_0.py
+  random_transform_and_hide: puzzle_21_0.py
+  to_display: puzzle_21_0.py
+  format_grid_no_quotes: puzzle_21_0.py
+  pick_indices: puzzle_21_0.py
+  choose_diag_type: puzzle_21_0.py
+  diag_indices: puzzle_21_0.py
+  choose_parity: puzzle_21_0.py
+  select_blocks: puzzle_21_0.py
+  choose_ring: puzzle_21_0.py
+  ring_indices: puzzle_21_0.py
+  choose_knight_bases: puzzle_21_0.py
+  knight_targets: puzzle_21_0.py
+  cross_centers: puzzle_21_0.py
+  cross_indices: puzzle_21_0.py
+
+# 变量定义（参数化随机，提升覆盖范围与复杂度）
+variables:
+  n:
+    type: int
+    domain: "[5, 8]"
+    diff_factor: 1
+  rows:
+    formula: "[str(i) for i in range(n)]"
+  cols:
+    formula: "[str(j) for j in range(n)]"
+  density_min_pct:
+    type: int
+    domain: "[18, 30]"
+    diff_factor: 1
+  density_max_pct:
+    type: int
+    domain: "[density_min_pct + 2, density_min_pct + 10]"
+    diff_factor: 1
+  reveal_min:
+    type: int
+    domain: "[n + 2, n + 5]"
+    diff_factor: -1
+  reveal_max:
+    type: int
+    domain: "[reveal_min + 2, n + 10]"
+    diff_factor: -1
+  base_seed:
+    formula: "build_consistent_seed(n, density_min_pct, density_max_pct, reveal_min, reveal_max)"
+  hide_count:
+    type: int
+    domain: "[0, n + 3]"
+    diff_factor: 1
+  given_num:
+    formula: "random_transform_and_hide(base_seed, hide_count)"
+  given_display:
+    formula: "to_display(given_num)"
+  given_text:
+    formula: "format_grid_no_quotes(given_num)"
+  num_cells:
+    formula: "[(i, j) for i in range(n) for j in range(n) if isinstance(given_num[i][j], int)]"
+  extra_row_num:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+  extra_col_num:
+    type: int
+    domain: "[1, 2]"
+    diff_factor: 1
+  extra_rows:
+    formula: "pick_indices(n, extra_row_num, True)"
+  extra_cols:
+    formula: "pick_indices(n, extra_col_num, True)"
+  diag_type:
+    formula: "choose_diag_type()"
+  diag_coords:
+    formula: "diag_indices(n, diag_type)"
+  parity_type:
+    formula: "choose_parity()"
+  block_num:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  blocks:
+    formula: "select_blocks(n, block_num)"
+  ring_type:
+    formula: "choose_ring(n)"
+  ring_coords:
+    formula: "ring_indices(n, ring_type)"
+  knight_base_num:
+    type: int
+    domain: "[0, 3]"
+    diff_factor: 1
+  knight_bases:
+    formula: "choose_knight_bases(n, knight_base_num)"
+  knight_cells:
+    formula: "knight_targets(n, knight_bases)"
+  cross_num:
+    type: int
+    domain: "[0, 2]"
+    diff_factor: 1
+  cross_centers_var:
+    formula: "cross_centers(n, cross_num)"
+  cross_coords:
+    formula: "cross_indices(n, cross_centers_var)"
+
+# 符号定义：每个格子是否为地雷（布尔）
+symbols:
+  mine:
+    source:
+    - rows
+    - cols
+    type: bool
+    desc: '{_rows},{_cols}位置是否為地雷'
+
+# 约束条件（基础环境与规则）
+conditions:
+  no_mine_on_numbers:
+    formula: And([Not(mine[(str(i), str(j))]) for (i, j) in num_cells])
+    desc: '所有帶數字的格子不含地雷'
+  number_consistency:
+    formula: And([Sum([If(mine[(str(ri), str(ci))], 1, 0) for ri in range(n) for ci in range(n) if (ri >= i - 1 and ri <= i + 1 and ci >= j - 1 and ci <= j + 1 and not (ri == i and ci == j))]) == given_num[i][j] for (i, j) in num_cells])
+    desc: '每個數字等於其周圍八格地雷數量'
+  corner_not_mine:
+    formula: Not(mine[(str(0), str(0))])
+    desc: '左上角格子不含地雷'
+
+# 先解后约束：从初次求解中抽取计数信息并加入新约束（全部在题面中公开）
+post_generation:
+  post_gen_vars:
+    total_mines: "sum([1 if get_value(_sol, mine[(str(i), str(j))]) else 0 for i in range(n) for j in range(n)])"
+    row0_m: "sum([1 if get_value(_sol, mine[(str(0), str(j))]) else 0 for j in range(n)])"
+    col0_m: "sum([1 if get_value(_sol, mine[(str(i), str(0))]) else 0 for i in range(n)])"
+    r_idx_list: "extra_rows"
+    r_cnt_list: "[sum([1 if get_value(_sol, mine[(str(r), str(j))]) else 0 for j in range(n)]) for r in extra_rows]"
+    c_idx_list: "extra_cols"
+    c_cnt_list: "[sum([1 if get_value(_sol, mine[(str(i), str(c))]) else 0 for i in range(n)]) for c in extra_cols]"
+    rows_hint: "'；'.join([f'第{r + 1}行地雷數量為 {cnt}' for r, cnt in zip(r_idx_list, r_cnt_list)]) if len(r_idx_list) > 0 else '無額外行提示'"
+    cols_hint: "'；'.join([f'第{c + 1}列地雷數量為 {cnt}' for c, cnt in zip(c_idx_list, c_cnt_list)]) if len(c_idx_list) > 0 else '無額外列提示'"
+    diag_cnt: "sum([1 if get_value(_sol, mine[(str(diag_coords[k][0]), str(diag_coords[k][1]))]) else 0 for k in range(len(diag_coords))])"
+    diag_hint: "('主對角線' if diag_type == 'main' else '副對角線') + f'地雷數量為 {diag_cnt}'"
+    parity_cnt: "sum([1 if (((i + j) % 2 == 0 and parity_type == 'black') or ((i + j) % 2 == 1 and parity_type == 'white')) and get_value(_sol, mine[(str(i), str(j))]) else 0 for i in range(n) for j in range(n)])"
+    parity_hint: "(('黑' if parity_type == 'black' else '白') + f'格的地雷數量為 {parity_cnt}')"
+    blocks_cnt_list: "[sum([1 if get_value(_sol, mine[(str(blocks[k][0] + di), str(blocks[k][1] + dj))]) else 0 for di in range(2) for dj in range(2)]) for k in range(len(blocks))]"
+    blocks_hint: "'；'.join([f'第{blocks[k][0] + 1}行第{blocks[k][1] + 1}列為起點的2x2區塊地雷數量為 {blocks_cnt_list[k]}' for k in range(len(blocks))]) if len(blocks) > 0 else '無區塊提示'"
+    ring_cnt: "sum([1 if get_value(_sol, mine[(str(rc[0]), str(rc[1]))]) else 0 for rc in ring_coords])"
+    ring_hint: "(('外圈' if ring_type == 'outer' else '內圈') + f'地雷數量為 {ring_cnt}') if len(ring_coords) > 0 else '無環提示'"
+    knight_cnt: "sum([1 if get_value(_sol, mine[(str(rc[0]), str(rc[1]))]) else 0 for rc in knight_cells])"
+    knight_hint: "('馬步可達格地雷數量為 ' + str(knight_cnt)) if len(knight_cells) > 0 else '無馬步提示'"
+    cross_cnt_list: "[sum([1 if get_value(_sol, mine[(str(cell[0]), str(cell[1]))]) else 0 for cell in cross_coords[k]]) for k in range(len(cross_coords))]"
+    cross_hint: "'；'.join([f'以第{cross_centers_var[k][0] + 1}行第{cross_centers_var[k][1] + 1}列為中心的十字形地雷數量為 {cross_cnt_list[k]}' for k in range(len(cross_coords))]) if len(cross_coords) > 0 else '無十字形提示'"
+  post_gen_conditions:
+    tm_rule:
+      formula: Sum([If(mine[(str(i), str(j))], 1, 0) for i in range(n) for j in range(n)]) == total_mines
+      desc: '全盤地雷總數為 {total_mines}'
+    r0_rule:
+      formula: Sum([If(mine[(str(0), str(j))], 1, 0) for j in range(n)]) == row0_m
+      desc: '第一行地雷數量為 {row0_m}'
+    c0_rule:
+      formula: Sum([If(mine[(str(i), str(0))], 1, 0) for i in range(n)]) == col0_m
+      desc: '第一列地雷數量為 {col0_m}'
+    extra_rows_cond:
+      formula: And([Sum([If(mine[(str(r_idx_list[i]), str(j))], 1, 0) for j in range(n)]) == r_cnt_list[i] for i in range(len(r_idx_list))] + [True])
+      desc: '{rows_hint}'
+    extra_cols_cond:
+      formula: And([Sum([If(mine[(str(ri), str(c_idx_list[i]))], 1, 0) for ri in range(n)]) == c_cnt_list[i] for i in range(len(c_idx_list))] + [True])
+      desc: '{cols_hint}'
+    diag_rule:
+      formula: Sum([If(mine[(str(diag_coords[k][0]), str(diag_coords[k][1]))], 1, 0) for k in range(len(diag_coords))]) == diag_cnt
+      desc: '{diag_hint}'
+    parity_rule:
+      formula: Sum([If(mine[(str(i), str(j))], 1, 0) for i in range(n) for j in range(n) if ((i + j) % 2 == 0 and parity_type == 'black') or ((i + j) % 2 == 1 and parity_type == 'white')]) == parity_cnt
+      desc: '{parity_hint}'
+    blocks_cond:
+      formula: And([Sum([If(mine[(str(blocks[k][0] + di), str(blocks[k][1] + dj))], 1, 0) for di in range(2) for dj in range(2)]) == blocks_cnt_list[k] for k in range(len(blocks))] + [True])
+      desc: '{blocks_hint}'
+    ring_rule:
+      formula: Sum([If(mine[(str(ring_coords[k][0]), str(ring_coords[k][1]))], 1, 0) for k in range(len(ring_coords))]) == ring_cnt
+      desc: '{ring_hint}'
+    knight_rule:
+      formula: Sum([If(mine[(str(knight_cells[k][0]), str(knight_cells[k][1]))], 1, 0) for k in range(len(knight_cells))]) == knight_cnt
+      desc: '{knight_hint}'
+    cross_cond:
+      formula: And([Sum([If(mine[(str(cell[0]), str(cell[1]))], 1, 0) for cell in cross_coords[k]]) == cross_cnt_list[k] for k in range(len(cross_coords))] + [True])
+      desc: '{cross_hint}'
+
+# 计算解
+calc_solution: true
+max_solution: 6000
+
+# 查询：生成最终答案（二维列表）
+queries:
+  q1:
+    desc: '根據所有規則找出地雷位置只將含雷的未知格X替換為A輸出整個棋盤的二維列表答案為Python風格的二維列表字面量每個元素均為字串且只能取X A 或0到8為便於排版示例省略了引號例如 {{[[X,2,X],[X,X,3],[1,X,2]]}} 實際作答時請保持元素為字串'
+    ans_formula: '[[(''A'' if get_value(_solutions[0], mine[(str(i), str(j))]) else given_display[i][j]) for j in range(n)] for i in range(n)]'
+    ans_text: 'str(_ans)'
+    ans_assertion: 'len(_solutions) == 1'
+
+# 描述：题面文本（包含所有公开约束与答案格式说明）
+desc: '在一個{n}乘{n}的棋盤上部分格子標示了周圍八格地雷數目其餘格子以X表示給定棋盤如下 {given_text} 所有帶數字的格子不含地雷每個數字等於其周圍八格地雷數量左上角格子不含地雷此外{tm_rule}且{r0_rule}且{c0_rule}且{extra_rows_cond}且{extra_cols_cond}且{diag_rule}且{parity_rule}且{blocks_cond}且{ring_rule}且{knight_rule}且{cross_cond}請根據題面所有規則找出所有地雷位置僅將你判定為地雷的未知格X標記為A其餘未知格X保持X答案為Python風格的二維列表字面量元素需為字串示例省略了引號例如 {{[[X,2,X],[X,X,3],[1,X,2]]}} 對應地雷位置的X替換為A\n{q1}'

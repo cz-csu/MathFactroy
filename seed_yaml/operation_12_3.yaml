@@ -1,0 +1,74 @@
+# =========================
+# 自定义操作符：引用 operation_12_3.py 中的辅助函数
+# =========================
+custom_operator:
+  gen_params: operation_12_3.py
+  describe_fixed_point_condition: operation_12_3.py
+  analyze_affine: operation_12_3.py
+  cycle_upper_bound: operation_12_3.py
+  gen_style: operation_12_3.py
+  format_affine_result: operation_12_3.py
+  check_q1_format: operation_12_3.py
+  check_q2_format: operation_12_3.py
+  check_int: operation_12_3.py
+
+# =========================
+# 变量：参数与风格词汇的随机化
+# =========================
+variables:
+  # 随机风格词汇，不影响答案格式，仅用于题面措辞多样化
+  style_pack:
+    formula: gen_style()
+  term_fp:
+    formula: style_pack['fp']
+    diff_factor: 0
+  term_cycle:
+    formula: style_pack['cycle']
+    diff_factor: 0
+
+  # 参数采样：保证实例多样且可推理
+  param_pack:
+    formula: gen_params(6, 300)
+
+  k:
+    formula: param_pack[0]
+    diff_factor: 1
+  a:
+    formula: param_pack[1]
+    diff_factor: 1
+  b:
+    formula: param_pack[2]
+    diff_factor: 0
+  n:
+    formula: param_pack[3]
+    diff_factor: -1
+
+# =========================
+# 直接计算模式：答案由外部 Python 函数计算，无需 Z3
+# =========================
+calc_solution: false
+
+# =========================
+# 查询：三问对应充要条件、循环行为、全局上界
+# =========================
+queries:
+  q1:
+    desc: '在给定 a,b,k 的情况下，映射 u_{{i+1}} 等于 a 乘 u_{{i}} 加 b 对 k 取余的{term_fp}存在的充要条件与标准表示为，请输出固定格式字符串，格式为 g 等于 数值，m 等于 数值，充要条件为 b 对 g 的余数为 0，满足时不动点集合为 x 等于 某数 加上 t 乘以 某数，其中 t 属于整数；若不满足则输出 g 等于 数值，m 等于 数值，充要条件为 b 对 g 的余数为 0，当前不满足，因而不存在不动点；例如 g 等于 4，m 等于 7，充要条件为 b 对 g 的余数为 0，满足时不动点集合为 x 等于 3 加上 t 乘以 7，其中 t 属于整数'
+    ans_formula: describe_fixed_point_condition(a, b, k)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'check_q1_format(_ans)'
+  q2:
+    desc: '在给定起点 n 的情况下，该序列是否会在有限步后进入{term_cycle}；请输出固定格式字符串 will_cycle 等于 布尔值, fixed_point 等于 数值或 None, r 等于 数值或 None, length 等于 数值。说明：fixed_point 若存在则给出一个代表元，r 为 n 与该代表元在模 k 下的差值，length 为从 n 出发进入{term_cycle}后的最小周期长度；例如 will_cycle 等于 True, fixed_point 等于 5, r 等于 3, length 等于 2'
+    ans_formula: format_affine_result(a, b, k, n)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'check_q2_format(_ans)'
+  q3:
+    desc: '该映射在以上参数下所有轨道的最短{term_cycle}长度上界为，请输出整数'
+    ans_formula: cycle_upper_bound(a, b, k)
+    ans_text: 'str(_ans)'
+    ans_assertion: 'check_int(_ans)'
+
+# =========================
+# 题干描述：一般性表述、答案格式说明与示例
+# =========================
+desc: '给定正整数 k 以及整数 a 和 b，定义序列满足 u_{{1}} 等于 n 且对所有 i≥1 有 u_{{i+1}} 等于 a 乘 u_{{i}} 加 b 对 k 取余。请回答以下问题：\n1 充要条件：在给定 a,b,k 下，{term_fp}存在的充要条件，并采用标准形式给出全体{term_fp}的表示；例如 g 等于 4，m 等于 7，充要条件为 b 对 g 的余数为 0，满足时不动点集合为 x 等于 3 加上 t 乘以 7，其中 t 属于整数；\n2 循环行为：从给定起点 n 出发，该序列是否会在有限步后进入{term_cycle}；答案需输出固定格式字符串 will_cycle 等于 布尔值, fixed_point 等于 数值或 None, r 等于 数值或 None, length 等于 数值；例如 will_cycle 等于 True, fixed_point 等于 5, r 等于 3, length 等于 2；\n3 上界：该参数下所有轨道的最短{term_cycle}长度的全局上界；例如 6。\n答案格式要求（严格一致）：\nq1 输出固定字符串，形如 g 等于 数值，m 等于 数值，充要条件为 b 对 g 的余数为 0，满足时不动点集合为 x 等于 某数 加上 t 乘以 某数，其中 t 属于整数；若条件不满足则输出 g 等于 数值，m 等于 数值，充要条件为 b 对 g 的余数为 0，当前不满足，因而不存在不动点；\nq2 输出固定格式字符串，形如 will_cycle 等于 True, fixed_point 等于 5, r 等于 3, length 等于 2（当无{term_fp}时 fixed_point 与 r 输出 None，length 为从 n 出发进入{term_cycle}后的最小周期长度）；\nq3 输出整数，例如 6。\n本题参数为 k 等于 {k}，a 等于 {a}，b 等于 {b}，n 等于 {n}。\n{q1}\n{q2}\n{q3}'
